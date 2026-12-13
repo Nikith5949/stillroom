@@ -11,7 +11,7 @@ use super::brush_panel::{CHECKBOX_ONLY_START, SECTIONS, section_flag, section_lo
 use super::brush_sections::SectionOut;
 use super::brush_settings_events::{apply_action, apply_section_events};
 use super::{brush_preview, brush_sections};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use crate::theme::Tokens;
 
@@ -37,7 +37,7 @@ fn sections(brush: &mut BrushSettings, pressure_opacity: bool) -> Vec<BrushSecti
         .collect()
 }
 
-pub(super) fn brush_settings(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn brush_settings(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let text = Tokens::get(&ctx).text;
     let before = (*app.session.tools.brush).clone();

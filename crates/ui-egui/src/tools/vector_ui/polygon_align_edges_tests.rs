@@ -11,7 +11,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{Tool, ToolOptions};
 
 /// The drag every test draws, from a fractional press to a fractional release.
@@ -23,8 +23,8 @@ const SNAPPED: [f64; 4] = [10.0, 11.0, 30.0, 20.0];
 /// A 200 × 100 document after a Polygon drag the framework tool committed as the box from `from`
 /// to `to`, with the tool options `set` gives: the exact fractions go to `finish_drag` as the tool
 /// hands them over.
-fn drawn(set: impl FnOnce(&mut ToolOptions), from: [f64; 2], to: [f64; 2]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn drawn(set: impl FnOnce(&mut ToolOptions), from: [f64; 2], to: [f64; 2]) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool = Tool::Polygon;
     set(&mut app.ui.tool_options);
@@ -34,7 +34,7 @@ fn drawn(set: impl FnOnce(&mut ToolOptions), from: [f64; 2], to: [f64; 2]) -> Bo
 }
 
 /// The live polygon box `[x, y, w, h]` of the active layer after the drag, `None` when it made no layer.
-fn polygon_box(app: &mut PhotocraftApp) -> Option<[f64; 4]> {
+fn polygon_box(app: &mut StillroomApp) -> Option<[f64; 4]> {
     let st = app.session.active().unwrap();
     if st.doc.layers.len() == 1 {
         return None;
@@ -63,7 +63,7 @@ fn on_by_default_the_box_snaps_and_off_it_keeps_the_drags_fractions() {
 
 #[test]
 fn path_and_pixels_mode_keep_snapping_with_the_greyed_checkbox_off() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool_options.align_edges = false;
     for mode in [VectorMode::Path, VectorMode::Pixels] {

@@ -6,7 +6,7 @@ use super::*;
 
 const CHECKBOX: &str = "Use Legacy";
 
-fn use_legacy(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn use_legacy(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     match layer(h).1 {
         Adjustment::Vibrance { use_legacy, .. } => use_legacy,
         other => panic!("not a Vibrance layer: {other:?}"),

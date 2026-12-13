@@ -11,7 +11,7 @@ use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::{Child, child_of, take_child};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The levels of the contour editor's curve (it plots `0..=LEVELS` on both axes).
 const LEVELS: f32 = 255.0;
@@ -55,7 +55,7 @@ pub(super) fn to_param(c: &Contour) -> Value {
 }
 
 /// The user's contour library.
-pub(super) fn user_contours(app: &PhotocraftApp) -> Vec<Contour> {
+pub(super) fn user_contours(app: &StillroomApp) -> Vec<Contour> {
     app.session.presets().contours.iter().map(from_doc).collect()
 }
 
@@ -73,7 +73,7 @@ pub(super) fn sampler(points: &[[f32; 2]]) -> Vec<f32> {
 }
 
 /// Opens the Contour Editor on `request` as a child of the Layer Style dialog `parent`.
-pub(super) fn open_editor(app: &mut PhotocraftApp, parent: DialogId, request: ContourRequest) {
+pub(super) fn open_editor(app: &mut StillroomApp, parent: DialogId, request: ContourRequest) {
     let (key, initial) = (request.key.clone(), request.contour.clone());
     let id = app.framework.dialogs.open_child(ContourEditorDialog::new(request).sampler(sampler), parent);
     app.layer_style_child = Some((parent, Child::Editor { id, key, initial }));
@@ -82,7 +82,7 @@ pub(super) fn open_editor(app: &mut PhotocraftApp, parent: DialogId, request: Co
 /// Once per pass: while the editor is open its edits are the draft's contour (the preview follows)
 /// and its library asks are answered; when it is gone, OK keeps its contour and Cancel restores the
 /// one it opened with.
-pub(super) fn answered(app: &mut PhotocraftApp, parent: DialogId) {
+pub(super) fn answered(app: &mut StillroomApp, parent: DialogId) {
     let Some(Child::Editor { id, key, initial }) = child_of(app, parent).cloned() else { return };
     if let Some(open) = app.framework.dialogs.get_mut_by_id::<ContourEditorDialog>(id) {
         let action = open.take_action();
@@ -102,14 +102,14 @@ pub(super) fn answered(app: &mut PhotocraftApp, parent: DialogId) {
     }
 }
 
-fn set_contour(app: &mut PhotocraftApp, parent: DialogId, key: &str, contour: Contour) {
+fn set_contour(app: &mut StillroomApp, parent: DialogId, key: &str, contour: Contour) {
     if let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedLayerStyle>(parent) {
         dialog.set_contour(key, contour);
     }
 }
 
 /// Gives the open Layer Style dialog the library as it is now.
-fn refresh(app: &mut PhotocraftApp) {
+fn refresh(app: &mut StillroomApp) {
     let list = user_contours(app);
     if let Some((id, ..)) = app.layer_style_target
         && let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedLayerStyle>(id)
@@ -120,7 +120,7 @@ fn refresh(app: &mut PhotocraftApp) {
 
 /// Load, Replace, Save, Delete or New for the user's contours: the library lives in the session,
 /// the file is an `.shc`.
-pub(super) fn library_action(app: &mut PhotocraftApp, action: ContourAction) {
+pub(super) fn library_action(app: &mut StillroomApp, action: ContourAction) {
     let r = match action {
         ContourAction::Load | ContourAction::Replace => {
             let replace = action == ContourAction::Replace;
@@ -164,7 +164,7 @@ fn contour_file(c: &Contour) -> Result<Vec<u8>, String> {
     contour_to_shc(&to_doc(c)).map_err(|e| e.to_string())
 }
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r
         && e != crate::file_dialog::CANCELLED
     {

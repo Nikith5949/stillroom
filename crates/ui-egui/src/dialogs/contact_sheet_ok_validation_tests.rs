@@ -7,7 +7,7 @@ use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 use serde_json::{Value, json};
 
 use super::contact_sheet_layout_tests::{H, field, harness, image_folder, opened, set};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The open alerts: their ids and messages.
 fn alerts(h: &H) -> Vec<(DialogId, String)> {
@@ -47,14 +47,14 @@ fn values(h: &H, id: DialogId) -> Vec<Value> {
 fn a_fresh_dialog_has_no_folder_chosen() {
     let (h, id) = opened();
     assert_eq!(field(&h, id, "input"), json!(""), "not the working folder");
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()));
     let input = rows.iter().find(|p| p.key == "input").expect("an Input row");
     assert_eq!(input.kind.default_value().and_then(|v| serde_json::to_value(v).ok()), Some(json!("")));
 
     // Nor the folder of the saved document in front.
     let mut session = photocraft_engine::Session::new();
     session.add_document(Document::with_background("a", Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::WHITE), Some("/tmp/photos/a.psd".into()));
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, super::COMMAND, json!({})).unwrap();
     let id = app.framework.dialogs.open_dialogs()[0].id;

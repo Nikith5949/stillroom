@@ -8,9 +8,9 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use crate::shortcut_dispatch::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn zooms(h: &AppHarness) -> Vec<f32> {
     h.state().ui.views.iter().map(|view| view.zoom).collect()
@@ -57,7 +57,7 @@ fn documents() -> photocraft_engine::Session {
 
 #[test]
 fn zoom_shortcuts_follow_the_active_document_when_all_documents_float() {
-    let mut h = app_harness(PhotocraftApp::new(documents(), Services::default()));
+    let mut h = app_harness(StillroomApp::new(documents(), Services::default()));
     invoke(&mut h, "window.arrange.floatAllInWindows");
     assert!(h.state().ui.document_windows.docked.is_empty());
     assert_eq!(h.state().ui.document_windows.floating.len(), 3);
@@ -104,9 +104,9 @@ fn main_window_zoom_shortcuts_reach_a_separate_viewport() {
 
         let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+        StillroomApp::setup_window(&cc.egui_ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
         cc.egui_ctx.set_embed_viewports(false);
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), documents(), Services::default())
+        StillroomApp::with_context(cc.egui_ctx.clone(), documents(), Services::default())
     });
     h.run_steps(4);
     invoke(&mut h, "window.arrange.floatAllInWindows");

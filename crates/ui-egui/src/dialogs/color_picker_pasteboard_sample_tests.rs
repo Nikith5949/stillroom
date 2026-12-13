@@ -2,7 +2,7 @@ use craft::ui::style::{StyleCx, SurroundLook};
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{canvas_tool_menu, testing};
 use crate::dialogs::canvas_input::{self, DialogPick};
 use crate::state::Tool;
@@ -10,8 +10,8 @@ use crate::state::Tool;
 const PASTEBOARD: [f64; 2] = [-24.0, 32.0];
 const IMAGE: [f64; 2] = [32.0, 32.0];
 
-fn open_picker(preferences: Value) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn open_picker(preferences: Value) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "white"})).expect("create the small image inside the pasteboard");
     app.session.execute("tools.setColors", json!({"foreground": "#123456"})).expect("set the picker's opening foreground color");
     app.run("prefs.set", json!({"values": preferences})).expect("set the fixture's theme and canvas preferences");
@@ -26,7 +26,7 @@ fn open_picker(preferences: Value) -> Box<PhotocraftApp> {
     app
 }
 
-fn picker_color(app: &mut PhotocraftApp) -> Value {
+fn picker_color(app: &mut StillroomApp) -> Value {
     let report = testing::control(app, "ui.inspect", json!({}));
     let dialogs = report["result"]["dialogs"].as_array().expect("inspect reports the open dialog stack");
     dialogs.last().expect("the Color Picker is still open")["fields"]["color"].clone()

@@ -9,18 +9,18 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::{LayerContent, LiveShape};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const ALERT: &str = "An integer between 3 and 20 is required. Closest value inserted.";
 
 /// The options bar of `tool`, with the dialog host that draws the alerts.
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -31,7 +31,7 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Types `text` into the Sides field, then Tabs out of it.
-fn type_sides(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_sides(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some("Sides")).expect("the Sides field").click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -42,12 +42,12 @@ fn type_sides(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
 }
 
 /// The messages of the open alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// A Star tool drag from 400,300 to 501,401 on the canvas: the live shape it makes, and its anchor count.
-fn drag_star(app: &mut PhotocraftApp) -> (LiveShape, usize) {
+fn drag_star(app: &mut StillroomApp) -> (LiveShape, usize) {
     use crate::canvas::testing;
     app.ui.tool = Tool::Star;
     app.sync_views();

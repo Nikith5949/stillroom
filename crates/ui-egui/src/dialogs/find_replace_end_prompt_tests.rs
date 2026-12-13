@@ -5,18 +5,18 @@ use crate::Services;
 use egui_kittest::kittest::Queryable as _;
 use photocraft_engine::Session;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn type_layer(app: &mut PhotocraftApp, text: &str) -> u64 {
+fn type_layer(app: &mut StillroomApp, text: &str) -> u64 {
     app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap()
 }
 
 /// A raster layer on top, active when the window opens, and the window searching for "cat".
-fn open_over_raster(app: &mut PhotocraftApp) -> LayerId {
+fn open_over_raster(app: &mut StillroomApp) -> LayerId {
     let raster = LayerId(app.run("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
     open(app).unwrap();
     set_field(app, "find", json!("cat")).unwrap();
@@ -24,7 +24,7 @@ fn open_over_raster(app: &mut PhotocraftApp) -> LayerId {
     raster
 }
 
-fn end(app: &PhotocraftApp) -> Value {
+fn end(app: &StillroomApp) -> Value {
     inspect(app).unwrap()["endMessage"].clone()
 }
 
@@ -100,7 +100,7 @@ fn enter_steps_to_the_next_layer_without_the_message() {
 fn the_command_reply_says_when_the_round_ended() {
     let mut app = app();
     type_layer(&mut app, "cat");
-    let find = |app: &mut PhotocraftApp, action: &str| app.run(COMMAND, json!({"find": "cat", "replace": "dog", "action": action})).unwrap();
+    let find = |app: &mut StillroomApp, action: &str| app.run(COMMAND, json!({"find": "cat", "replace": "dog", "action": action})).unwrap();
     assert_eq!(find(&mut app, "find")["searchEnded"], false);
     assert_eq!(find(&mut app, "find")["searchEnded"], true);
     let all = find(&mut app, "changeAll");
@@ -118,7 +118,7 @@ fn enter_answers_the_message_and_closes_the_window() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     let raster = open_over_raster(h.state_mut());
     h.run_steps(3);
     command(h.state_mut(), "changeAll").unwrap();
@@ -141,7 +141,7 @@ fn escape_answers_the_message_as_ok() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open_over_raster(h.state_mut());
     h.run_steps(3);
     command(h.state_mut(), "find").unwrap();

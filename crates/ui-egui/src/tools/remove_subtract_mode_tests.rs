@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -21,8 +21,8 @@ const SUBTRACT: &str = "Subtract from brushed area";
 /// The red (220,30,30) square of the issue's test document: x 300-360, y 250-310.
 const RED: [f32; 3] = [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
     app
 }
@@ -30,8 +30,8 @@ fn app() -> Box<PhotocraftApp> {
 /// The Remove tool on the issue's test document (800 x 600 RGB 8 bit): vertical 20 px stripes of
 /// (60,120,200) and (200,200,80), and the red square at x 300-360, y 250-310. Remove after each
 /// stroke is off, so the strokes wait, and the brush is 30 px and hard-edged.
-fn measured() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn measured() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     for x in (20..800).step_by(40) {
         app.run("paint.pencil", json!({"points": [[x, 0], [x, 600]], "size": 40, "color": "#3c78c8"})).unwrap();
@@ -47,13 +47,13 @@ fn measured() -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &StillroomApp) -> &photocraft_doc::Layer {
     let st = app.session.active().unwrap();
     st.active_layer.and_then(|id| st.doc.layer(id)).unwrap()
 }
 
 /// The active layer's colour at `x`, `y`, without the alpha.
-fn px(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 3] {
+fn px(app: &StillroomApp, x: i32, y: i32) -> [f32; 3] {
     let c = active(app).surface().unwrap().rgba(x, y);
     [c[0], c[1], c[2]]
 }
@@ -63,7 +63,7 @@ fn is_red(c: [f32; 3]) -> bool {
 }
 
 /// Down at the first point, a move through each next one, up at the last, with `mods` held.
-fn drag(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: egui::Modifiers) {
+fn drag(app: &mut StillroomApp, points: &[[f64; 2]], mods: egui::Modifiers) {
     let [x, y] = points[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     for &[x, y] in &points[1..] {
@@ -74,18 +74,18 @@ fn drag(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: egui::Modifiers) {
 }
 
 /// The three strokes across the square of [`measured`], held to the pending area.
-fn stroke_the_square(app: &mut PhotocraftApp) {
+fn stroke_the_square(app: &mut StillroomApp) {
     for y in [250.0, 280.0, 310.0] {
         drag(app, &[[290.0, y], [330.0, y], [370.0, y]], egui::Modifiers::NONE);
     }
 }
 
 /// A settled options bar with the Remove tool.
-fn remove_bar() -> Harness<'static, Box<PhotocraftApp>> {
+fn remove_bar() -> Harness<'static, Box<StillroomApp>> {
     let mut app = app();
     app.ui.tool = Tool::Remove;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -93,24 +93,24 @@ fn remove_bar() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The bar's control named `label`, by a role that is no text node.
-fn control<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &'a str) -> egui_kittest::Node<'a> {
+fn control<'a>(h: &'a Harness<'static, Box<StillroomApp>>, label: &'a str) -> egui_kittest::Node<'a> {
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() != Role::Label).unwrap_or_else(|| panic!("no control named {label:?}"))
 }
 
 /// Whether the bar shows `label` as the picked one of its pair.
-fn picked(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> bool {
+fn picked(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> bool {
     let node = control(h, label).accesskit_node();
     node.toggled() == Some(Toggled::True) || node.is_selected() == Some(true)
 }
 
 /// The 100 x 60 document of [`app`] with a grey field and two dark marks, at x 30 and x 60.
-fn stripe_marks(app: &mut PhotocraftApp) {
+fn stripe_marks(app: &mut StillroomApp) {
     app.run("paint.pencil", json!({"points": [[0, 30], [100, 30]], "size": 200, "color": "#808080"})).unwrap();
     app.run("paint.pencil", json!({"points": [[30, 15], [30, 45]], "size": 4, "color": "#000000"})).unwrap();
     app.run("paint.pencil", json!({"points": [[60, 15], [60, 45]], "size": 4, "color": "#000000"})).unwrap();
@@ -187,7 +187,7 @@ fn subtract_on_the_bar_takes_its_footprint_out_too() {
     app.run("paint.pencil", json!({"points": [[60, 15], [60, 45]], "size": 4, "color": "#000000"})).unwrap();
     app.ui.tool_options.remove_after_each_stroke = false;
     app.run("tools.setBrush", json!({"brush": {"size": 12.0, "hardness": 1.0}})).unwrap();
-    let dark = |app: &PhotocraftApp, x: i32| px(app, x, 30).iter().all(|v| *v < 0.05);
+    let dark = |app: &StillroomApp, x: i32| px(app, x, 30).iter().all(|v| *v < 0.05);
     assert!(dark(h.state(), 30) && dark(h.state(), 60), "both marks are dark to start with");
     // One Add stroke across both marks; the bar's Subtract then takes the second one back out.
     drag(h.state_mut(), &[[24.0, 30.0], [66.0, 30.0]], egui::Modifiers::NONE);
@@ -256,11 +256,11 @@ fn a_subtract_stroke_with_nothing_pending_changes_nothing() {
 fn a_subtract_stroke_takes_its_reach_out_of_the_waiting_tint() {
     let mut app = measured();
     stroke_the_square(&mut app);
-    let tinted = |app: &PhotocraftApp| {
+    let tinted = |app: &StillroomApp| {
         let trail = app.remove_trail.as_ref().expect("the waiting strokes are tinted");
         (230..330).flat_map(|y| (260..450).map(move |x| (x, y))).filter(|(x, y)| trail.coverage(*x, *y) > 0).count()
     };
-    let covered = |app: &PhotocraftApp, x: i32, y: i32| app.remove_trail.as_ref().is_some_and(|t| t.coverage(x as usize, y as usize) > 0);
+    let covered = |app: &StillroomApp, x: i32, y: i32| app.remove_trail.as_ref().is_some_and(|t| t.coverage(x as usize, y as usize) > 0);
     let before = tinted(&app);
     assert!(before > 0, "the Add strokes tint what they cover");
     assert!(covered(&app, 360, 280) && covered(&app, 300, 280) && covered(&app, 300, 250), "the middle and the top stroke are tinted before the cut");
@@ -403,7 +403,7 @@ fn the_other_retouch_bars_keep_their_own_cells() {
         let mut app = app();
         app.ui.tool = tool;
         let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-            |ui, app: &mut Box<PhotocraftApp>| {
+            |ui, app: &mut Box<StillroomApp>| {
                 if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                     return;
                 }
@@ -411,7 +411,7 @@ fn the_other_retouch_bars_keep_their_own_cells() {
             },
             app,
         );
-        PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
         h.run_steps(4);
         for label in [ADD, SUBTRACT] {
             assert!(h.query_all_by_label(label).next().is_none(), "{tool:?}: no {label:?} cell");
@@ -420,7 +420,7 @@ fn the_other_retouch_bars_keep_their_own_cells() {
     let mut app = app();
     app.ui.tool = Tool::Patch;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -428,7 +428,7 @@ fn the_other_retouch_bars_keep_their_own_cells() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert!(h.query_all_by_label("Lasso around an area, then drag the selection").next().is_some(), "the Patch arm's hint is where it was");
     assert!(h.query_all_by_label("Patch").next().is_some(), "the Patch arm's own picker is where it was");

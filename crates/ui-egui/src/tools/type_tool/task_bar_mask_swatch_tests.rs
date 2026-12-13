@@ -7,13 +7,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
 /// New text started with `tool` by a click in the canvas, the task bar under it.
-fn editing(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
     app.ui.panels.context_task_bar = true;
@@ -33,7 +33,7 @@ fn editing(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 
 /// Whether the task bar's colour swatch reports itself disabled, after a click on it, and whether the click opened
 /// a dialog (the colour picker).
-fn click_swatch(h: &mut Harness<'_, Box<PhotocraftApp>>) -> (bool, bool) {
+fn click_swatch(h: &mut Harness<'_, Box<StillroomApp>>) -> (bool, bool) {
     assert!(!h.state().dialog_open(), "no dialog before the click");
     let swatch = h.get_by_role_and_label(Role::ColorWell, "Set text color");
     let disabled = swatch.accesskit_node().is_disabled();

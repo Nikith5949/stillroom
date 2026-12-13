@@ -6,7 +6,7 @@ use egui::Modifiers;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -14,8 +14,8 @@ const SAVED: &str = "Path 1";
 
 /// Shapes A (50,50-150,150) and B (300,50-400,150), B active, and a saved path square (100,300-200,400) shown in the
 /// Paths panel, with Path Selection.
-fn setup(all_layers: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn setup(all_layers: bool) -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [50, 50, 100, 100], "fill": "#2050c0"})).unwrap();
     let a = app.session.active().unwrap().active_layer.unwrap();
@@ -29,7 +29,7 @@ fn setup(all_layers: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
 }
 
 /// The immediate reply to `method` with `params` over the control channel.
-fn control(app: &mut PhotocraftApp, method: &str, params: serde_json::Value) -> serde_json::Value {
+fn control(app: &mut StillroomApp, method: &str, params: serde_json::Value) -> serde_json::Value {
     let ctx = app.ctx().clone();
     let (r, _) = crate::control::ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &r) {
@@ -38,12 +38,12 @@ fn control(app: &mut PhotocraftApp, method: &str, params: serde_json::Value) -> 
     }
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut StillroomApp, at: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, Modifiers::NONE);
 }
 
-fn selected(app: &PhotocraftApp) -> Vec<LayerId> {
+fn selected(app: &StillroomApp) -> Vec<LayerId> {
     app.session.active().unwrap().selected_layers().to_vec()
 }
 
@@ -125,7 +125,7 @@ fn the_value_is_kept_across_tool_switches_and_reset_tool_and_ui_set_and_inspect_
     assert!(reply.to_string().contains("pathSelectLayers"), "a wrong value is refused, naming the key: {reply}");
 }
 
-fn saved_knots(app: &PhotocraftApp) -> serde_json::Value {
+fn saved_knots(app: &StillroomApp) -> serde_json::Value {
     let st = app.session.active().unwrap();
     serde_json::to_value(&st.doc.paths.iter().find(|p| p.name == SAVED).unwrap().path).unwrap()
 }

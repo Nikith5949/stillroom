@@ -1,10 +1,10 @@
 use craft::behavior::kurbo;
 use photocraft_text::warp::Warp;
 
-use super::{Affine, Arc, Document, LayerContent, LayerId, PhotocraftApp, Point, PoisonError, TextLayer, TextLayout, text_layer};
+use super::{Affine, Arc, Document, LayerContent, LayerId, StillroomApp, Point, PoisonError, TextLayer, TextLayout, text_layer};
 
 /// Layout of a type layer (cached per document revision) and its text → document transform.
-pub fn layout(app: &mut PhotocraftApp, id: LayerId) -> Option<(Arc<TextLayout>, Affine, String)> {
+pub fn layout(app: &mut StillroomApp, id: LayerId) -> Option<(Arc<TextLayout>, Affine, String)> {
     let dragged = crate::type_transform::current_transform(app, id);
     // Borrows the document in place (no clone): the canvas hover hit-tests type every frame.
     let st = app.session.active()?;
@@ -29,7 +29,7 @@ pub(super) fn to_text(aff: &Affine, x: f64, y: f64) -> (f32, f32) {
 /// Topmost shown type layer (it and every group around it visible, #4320) whose laid-out text
 /// contains the document point. The press and the canvas hover (`hover_path_target`) share it, so
 /// the pointer never promises a path click that the press would turn into editing this layer.
-pub(crate) fn hit_layer(app: &mut PhotocraftApp, x: f64, y: f64) -> Option<LayerId> {
+pub(crate) fn hit_layer(app: &mut StillroomApp, x: f64, y: f64) -> Option<LayerId> {
     let slop = hit_slop(app);
     hit_candidates(app)?.into_iter().find(|id| {
         // The pixels shown count too: a PSD's type keeps Photoshop's rendering until edited,
@@ -46,13 +46,13 @@ pub(crate) fn hit_layer(app: &mut PhotocraftApp, x: f64, y: f64) -> Option<Layer
 }
 
 /// How far from a type layer's text a press still lands on it, in document units: 6 screen points.
-fn hit_slop(app: &PhotocraftApp) -> f32 {
+fn hit_slop(app: &StillroomApp) -> f32 {
     6.0 / app.point_zoom().max(0.01)
 }
 
 /// The type layers a press can land on, topmost first: the shown ones, and a Type Mask session's text, a hidden layer
 /// that is still the text being edited.
-fn hit_candidates(app: &PhotocraftApp) -> Option<Vec<LayerId>> {
+fn hit_candidates(app: &StillroomApp) -> Option<Vec<LayerId>> {
     let editing = app.ui.text_edit.as_ref().filter(|ed| ed.mask).map(|ed| LayerId(ed.layer));
     let doc = &app.session.active()?.doc;
     let mut ids: Vec<LayerId> = doc
@@ -66,7 +66,7 @@ fn hit_candidates(app: &PhotocraftApp) -> Option<Vec<LayerId>> {
 }
 
 /// The bounds of the pixels `id` shows, grown by `slop`, in document units; `None` with nothing shown.
-fn shown_bounds(app: &PhotocraftApp, id: LayerId, slop: f32) -> Option<kurbo::Rect> {
+fn shown_bounds(app: &StillroomApp, id: LayerId, slop: f32) -> Option<kurbo::Rect> {
     let r = text_layer(&app.session.active()?.doc, id)?.cache.as_ref()?.content_bounds();
     let s = f64::from(slop);
     (!r.is_empty()).then(|| kurbo::Rect::new(f64::from(r.x0) - s, f64::from(r.y0) - s, f64::from(r.x1) + s, f64::from(r.y1) + s))
@@ -74,7 +74,7 @@ fn shown_bounds(app: &PhotocraftApp, id: LayerId, slop: f32) -> Option<kurbo::Re
 
 /// The two areas [`hit_layer`] finds `id` in, as document quads: its shown pixels' bounds and its layout's bounds
 /// through its transform (`text_point_inside`), each grown by `slop`.
-fn hit_quads(app: &mut PhotocraftApp, id: LayerId, slop: f32) -> Vec<[kurbo::Point; 4]> {
+fn hit_quads(app: &mut StillroomApp, id: LayerId, slop: f32) -> Vec<[kurbo::Point; 4]> {
     let mut quads = Vec::new();
     if let Some(r) = shown_bounds(app, id, slop) {
         quads.push([kurbo::Point::new(r.x0, r.y0), kurbo::Point::new(r.x1, r.y0), kurbo::Point::new(r.x1, r.y1), kurbo::Point::new(r.x0, r.y1)]);
@@ -96,7 +96,7 @@ fn hit_quads(app: &mut PhotocraftApp, id: LayerId, slop: f32) -> Vec<[kurbo::Poi
 /// its box (the caret). So the areas are each other layer's hit areas, less the edited layer's where it lies above
 /// that layer, less the edited box and its handle squares. They are kept to the edited frame grown by the move reach:
 /// further out nothing of the edit takes a press, which is the tool's anyway.
-pub(crate) fn claimed_regions(app: &mut PhotocraftApp) -> Vec<Vec<kurbo::Point>> {
+pub(crate) fn claimed_regions(app: &mut StillroomApp) -> Vec<Vec<kurbo::Point>> {
     let Some(ed) = app.ui.text_edit.clone() else { return Vec::new() };
     if super::editing::edit_home(app, &ed) != app.session.active_index() {
         return Vec::new();
@@ -212,13 +212,13 @@ pub(crate) fn shows_own_layout(doc: &Document, t: &TextLayer) -> bool {
 }
 
 /// Whether layer `id` runs its text vertically.
-pub(super) fn is_vertical(app: &PhotocraftApp, id: LayerId) -> bool {
+pub(super) fn is_vertical(app: &StillroomApp, id: LayerId) -> bool {
     app.session.active().and_then(|s| text_layer(&s.doc, id)).is_some_and(|t| t.orientation == photocraft_doc::text::Orientation::Vertical)
 }
 
 /// The warp of a layer set on a path (type on a path), `None` for any other text. The path carries the line, so
 /// carets, selections and hits go through it.
-pub(super) fn path_warp(app: &PhotocraftApp, id: LayerId, l: &TextLayout) -> Option<Warp> {
+pub(super) fn path_warp(app: &StillroomApp, id: LayerId, l: &TextLayout) -> Option<Warp> {
     let t = text_layer(&app.session.active()?.doc, id)?;
     let text_start = l.line_bounds().map_or(0.0, |bounds| f64::from(bounds[0]));
     Warp::on_path_oriented(&t.shape, text_start, l.vertical)
@@ -240,7 +240,7 @@ pub(super) fn doc_point(l: &TextLayout, aff: &Affine, warp: Option<&Warp>, x: f3
 
 /// The character offset of the caret position nearest document point (`x`, `y`) in layer `id`, and the laid-out
 /// line the point is on.
-pub(super) fn hit_at(app: &mut PhotocraftApp, id: LayerId, x: f64, y: f64) -> (usize, usize) {
+pub(super) fn hit_at(app: &mut StillroomApp, id: LayerId, x: f64, y: f64) -> (usize, usize) {
     let Some((l, aff, text)) = layout(app, id) else { return (0, 0) };
     let (tx, ty) = to_text(&aff, x, y);
     // Type on a path: the point's place along the path is the position in the (single) line.
@@ -252,6 +252,6 @@ pub(super) fn hit_at(app: &mut PhotocraftApp, id: LayerId, x: f64, y: f64) -> (u
 }
 
 /// The character offset of the caret position nearest document point (`x`, `y`) in layer `id`.
-pub(crate) fn offset_at(app: &mut PhotocraftApp, id: LayerId, x: f64, y: f64) -> usize {
+pub(crate) fn offset_at(app: &mut StillroomApp, id: LayerId, x: f64, y: f64) -> usize {
     hit_at(app, id, x, y).0
 }

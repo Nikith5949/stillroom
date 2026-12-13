@@ -1,7 +1,7 @@
 use super::overlay::selected_saved_path_index;
 use super::paths_panel::{PathEntry, PathRow, path_rows};
 use super::pen::pen_commit;
-use super::{Affine, Document, LayerContent, Path, PhotocraftApp, Tool, Value, json};
+use super::{Affine, Document, LayerContent, Path, StillroomApp, Tool, Value, json};
 use crate::direct_select::PathRef;
 use craft::behavior::kurbo::Point as EditPoint;
 use craft::draw::ui::pen::{EditPath, EditSubpath, Knot as EditKnot};
@@ -10,7 +10,7 @@ use craft::ui::runtime::env::{Label, UnitKind, Units};
 /// The path that path commands act on without a name: the one selected in the Paths panel, else
 /// the work path while it is shown (not after Make Selection hid it, #6079), else the selected
 /// layer's shape path or vector mask; `None` when there's none.
-pub fn active_path_name(app: &PhotocraftApp) -> Option<String> {
+pub fn active_path_name(app: &StillroomApp) -> Option<String> {
     let st = app.session.active()?;
     let rows = path_rows(&st.doc, st.active_layer);
     let key = |r: &PathEntry| match r.kind {
@@ -29,7 +29,7 @@ pub fn takes_path_mask(id: &str) -> bool {
 }
 
 /// The work or saved path explicitly selected in the Paths panel (not a layer's own path).
-pub fn selected_document_path(app: &PhotocraftApp) -> Option<String> {
+pub fn selected_document_path(app: &StillroomApp) -> Option<String> {
     let st = app.session.active()?;
     let sel = app.ui.selected_path.as_deref()?;
     let listed = path_rows(&st.doc, st.active_layer).iter().any(|r| match r.kind {
@@ -44,7 +44,7 @@ pub fn selected_document_path(app: &PhotocraftApp) -> Option<String> {
 /// as in Photoshop (#1419): the command gets it as `"path"` unless the caller set one (`null`
 /// opts out). Only an explicitly selected work or saved path counts; deselect it by clicking the
 /// panel's empty area.
-pub fn with_active_path(app: &PhotocraftApp, id: &str, params: Value) -> Value {
+pub fn with_active_path(app: &StillroomApp, id: &str, params: Value) -> Value {
     if !takes_path_mask(id) || params.get("path").is_some() {
         return params;
     }
@@ -61,7 +61,7 @@ pub fn with_active_path(app: &PhotocraftApp, id: &str, params: Value) -> Value {
 /// ⌘↩ / Ctrl+Enter (#306): load a path as a selection, like Photoshop with a Pen or Path
 /// Selection tool or a path selected in the Paths panel. A path being drawn with the Pen is
 /// finished first and loads; otherwise [`active_path_name`]. `params` may set feather, mode…
-pub fn path_to_selection(app: &mut PhotocraftApp, params: Value) -> Result<Value, String> {
+pub fn path_to_selection(app: &mut StillroomApp, params: Value) -> Result<Value, String> {
     if app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2) {
         // The finished path becomes the work path, or a shape layer's path or a vector mask.
         if !pen_commit(app, false) {
@@ -84,7 +84,7 @@ pub fn path_to_selection(app: &mut PhotocraftApp, params: Value) -> Result<Value
 /// stays), see [`super::pen::make_shape_from_draft`]. A shape layer's own path or vector mask
 /// isn't copied. The Work Path becomes the shape's path, so it is no longer selected in the Paths
 /// panel.
-pub fn make_shape(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn make_shape(app: &mut StillroomApp) -> Result<Value, String> {
     // #12910 measured: with the Pen in an Indexed Color document the reference application shows this
     // alert with OK and changes nothing, so return before the draft is touched or any command runs.
     // The alert names the tool: #12840 measures the Freeform Pen with different wording, and the
@@ -117,13 +117,13 @@ pub fn make_shape(app: &mut PhotocraftApp) -> Result<Value, String> {
 /// Whether the active document is Indexed Color: the colour mode the reference application refuses the
 /// Pen for (#12910; the Freeform Pen's own wording is #12840). Bitmap, Duotone and Multichannel were
 /// not measured and keep today's behaviour.
-pub(super) fn indexed_document(app: &PhotocraftApp) -> bool {
+pub(super) fn indexed_document(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
 }
 
 /// The path Make Shape makes a shape from without a draft: [`active_path_name`] when it is the
 /// Work Path or a saved path, never a layer's own path (that would duplicate the shape or mask).
-pub fn shape_source_path(app: &PhotocraftApp) -> Option<String> {
+pub fn shape_source_path(app: &StillroomApp) -> Option<String> {
     active_path_name(app).filter(|n| n != "layer")
 }
 
@@ -132,7 +132,7 @@ pub fn shape_source_path(app: &PhotocraftApp) -> Option<String> {
 /// path itself stays (#6079). The Work Path is hidden too when a saved path was loaded, so no
 /// path is the target path afterwards. A shape layer's path or vector mask (`"layer"`) stays the active
 /// path, so layer targeting is unchanged.
-pub(crate) fn deselect_loaded_path(app: &mut PhotocraftApp, name: &str) {
+pub(crate) fn deselect_loaded_path(app: &mut StillroomApp, name: &str) {
     if name == "layer" {
         return;
     }
@@ -144,7 +144,7 @@ pub(crate) fn deselect_loaded_path(app: &mut PhotocraftApp, name: &str) {
 
 /// Path Selection has components of the saved path targeted in the Paths panel selected: what its bare Enter and
 /// Esc deselect (#13287).
-pub(crate) fn saved_path_components_selected(app: &PhotocraftApp) -> bool {
+pub(crate) fn saved_path_components_selected(app: &StillroomApp) -> bool {
     selected_saved_path_index(app).is_some_and(|(index, _)| matches!(crate::path_components::selected(app), Some((PathRef::Saved(i), ..)) if i == index))
 }
 
@@ -152,14 +152,14 @@ pub(crate) fn saved_path_components_selected(app: &PhotocraftApp) -> bool {
 /// [`deselect_loaded_path`] hid it, until the Work Path is selected again in the Paths panel (which
 /// ends the hide; a saved path or a layer's path doesn't show it) or it changes (a new one drawn, Make Work Path,
 /// `path.set`…) (#6079).
-pub(crate) fn work_path_shown(app: &PhotocraftApp) -> bool {
+pub(crate) fn work_path_shown(app: &StillroomApp) -> bool {
     app.session.active().is_none_or(|st| work_path_shown_in(app, &st.doc))
 }
 
 /// [`work_path_shown`] for `doc`, which the canvas may draw while another document is already
 /// active (the frame a click into another arranged tile activates it). The Paths panel's
 /// selection belongs to the active document only.
-pub(crate) fn work_path_shown_in(app: &PhotocraftApp, doc: &Document) -> bool {
+pub(crate) fn work_path_shown_in(app: &StillroomApp, doc: &Document) -> bool {
     let active = app.session.active().is_some_and(|st| st.doc.id == doc.id);
     if active && app.ui.selected_path.as_deref() == Some("work") {
         return true;
@@ -173,7 +173,7 @@ pub(crate) fn work_path_shown_in(app: &PhotocraftApp, doc: &Document) -> bool {
 
 /// The work or saved path explicitly selected in the Paths panel, by name, and its geometry. Only
 /// such a selection overrides the active layer's path.
-pub(super) fn selected_document_geometry(app: &PhotocraftApp) -> Option<(String, &Path)> {
+pub(super) fn selected_document_geometry(app: &StillroomApp) -> Option<(String, &Path)> {
     let st = app.session.active()?;
     match app.ui.selected_path.as_deref()? {
         "work" => st.doc.work_path.as_ref().map(|p| ("work".into(), p)),
@@ -183,13 +183,13 @@ pub(super) fn selected_document_geometry(app: &PhotocraftApp) -> Option<(String,
 }
 
 /// The targeted vector mask of the active layer, if the Layers panel targets it.
-pub(crate) fn targeted_vector_mask(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn targeted_vector_mask(app: &StillroomApp) -> Option<(u64, Path)> {
     let id = targeted_vector_mask_id(app)?;
     let mask = app.session.active()?.doc.layer(photocraft_doc::LayerId(id))?.vector_mask.as_ref()?;
     Some((id, mask.path.clone()))
 }
 
-pub(super) fn targeted_vector_mask_id(app: &PhotocraftApp) -> Option<u64> {
+pub(super) fn targeted_vector_mask_id(app: &StillroomApp) -> Option<u64> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
     let targeted = app.ui.vector_mask_target || st.channel_view.target == photocraft_engine::channel_cmds::ChannelTarget::VectorMask;
@@ -198,7 +198,7 @@ pub(super) fn targeted_vector_mask_id(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The active type layer's path in document space, if it is type on a path (#9114).
-pub(crate) fn active_type_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn active_type_path(app: &StillroomApp) -> Option<(u64, Path)> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
     match &l.content {
@@ -208,7 +208,7 @@ pub(crate) fn active_type_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
 }
 
 /// The active shape layer's path, if the active layer is a shape layer.
-pub(crate) fn active_shape_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn active_shape_path(app: &StillroomApp) -> Option<(u64, Path)> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
     match &l.content {
@@ -222,7 +222,7 @@ pub(crate) fn active_shape_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
 /// shape layer or targeted vector mask in front of it), as in Photoshop (#5702, #12695). It was
 /// drawn whenever one of these tools was active, but the key reached Edit › Clear, so it looked
 /// impossible to delete. A selected anchor goes first (the overlay's own key).
-pub(crate) fn delete_key_deletes_work_path(app: &PhotocraftApp) -> bool {
+pub(crate) fn delete_key_deletes_work_path(app: &StillroomApp) -> bool {
     matches!(app.ui.tool, Tool::Pen | Tool::FreeformPen | Tool::CurvaturePen | Tool::PathSelection)
         && app.ui.pen.is_none()
         && app.ui.transform.is_none()
@@ -239,7 +239,7 @@ pub(crate) fn delete_key_deletes_work_path(app: &PhotocraftApp) -> bool {
 /// shape layer, a saved path or a vector mask, the selected components go
 /// (`path.deleteComponents`), or with none selected the targeted saved path (#13269); the layer
 /// stays. Direct Selection's shape layer path isn't measured: the key keeps deleting the layer.
-pub(crate) fn delete_key_edits_path(app: &PhotocraftApp) -> Option<(&'static str, Value)> {
+pub(crate) fn delete_key_edits_path(app: &StillroomApp) -> Option<(&'static str, Value)> {
     if delete_key_deletes_work_path(app) {
         return Some(("path.delete", json!({"name": "work"})));
     }
@@ -296,11 +296,11 @@ pub(crate) fn delete_key_edits_path(app: &PhotocraftApp) -> Option<(&'static str
 
 /// The path Path Selection edits: the selected Work or saved path, the targeted vector mask, the
 /// active shape layer's path (both `PathRef::Layer`), else the work path.
-pub(super) fn target_path(app: &PhotocraftApp) -> Option<(PathRef, Path)> {
+pub(super) fn target_path(app: &StillroomApp) -> Option<(PathRef, Path)> {
     target_path_ref(app).map(|(target, path)| (target, path.clone()))
 }
 
-fn target_path_ref(app: &PhotocraftApp) -> Option<(PathRef, &Path)> {
+fn target_path_ref(app: &StillroomApp) -> Option<(PathRef, &Path)> {
     let st = app.session.active()?;
     match app.ui.selected_path.as_deref() {
         Some("work") => {
@@ -369,7 +369,7 @@ pub(crate) fn edit_path(path: &Path, key: u64) -> EditPath {
 /// selection spanning no area (one straight anchor, anchors on one line) frames its whole component
 /// and moves only those anchors (#19684). A shape layer's path, a vector mask, anchors across
 /// subpaths, a segment on its own and no selection keep today's whole-path transform.
-pub(crate) fn free_transform_path(app: &PhotocraftApp) -> Option<(Value, Path)> {
+pub(crate) fn free_transform_path(app: &StillroomApp) -> Option<(Value, Path)> {
     if !matches!(app.ui.tool, Tool::PathSelection | Tool::DirectSelection) {
         return None;
     }
@@ -387,7 +387,7 @@ pub(crate) fn free_transform_path(app: &PhotocraftApp) -> Option<(Value, Path)> 
 /// whole-path transform. Every index addresses a knot of `path` and the selection is still the one
 /// this document and revision made, so a selection left over from elsewhere cannot name a point that
 /// is not there.
-fn free_transform_anchor_selection(app: &PhotocraftApp, target: PathRef, path: &Path) -> Option<Vec<[usize; 2]>> {
+fn free_transform_anchor_selection(app: &StillroomApp, target: PathRef, path: &Path) -> Option<Vec<[usize; 2]>> {
     if app.ui.tool != Tool::DirectSelection || !matches!(target, PathRef::Work | PathRef::Saved(_)) {
         return None;
     }
@@ -492,7 +492,7 @@ pub fn pick_shape_at(doc: &Document, at: [f64; 2], tol: f64) -> Option<photocraf
 
 /// The shape Path Selection picks at `at`: with Select: All Layers any shape ([`pick_shape_at`]), with Active Layers
 /// only a shape of a selected layer (#13272).
-pub(crate) fn path_selection_pick(app: &PhotocraftApp, at: [f64; 2], tol: f64) -> Option<photocraft_doc::LayerId> {
+pub(crate) fn path_selection_pick(app: &StillroomApp, at: [f64; 2], tol: f64) -> Option<photocraft_doc::LayerId> {
     let st = app.session.active()?;
     if app.ui.tool_options.path_select_all_layers {
         return pick_shape_at(&st.doc, at, tol);
@@ -609,7 +609,7 @@ fn outline_bounds(path: &Path) -> Option<craft::behavior::kurbo::Rect> {
 /// shape that is no longer a live box (rotated, skewed, drawn with the Pen) and one with Align
 /// Edges are not measured and move unsnapped, as before. With its bounds come the path and the
 /// shape layer it belongs to: a shape's snap draws smart guides, a saved path snaps with none (#19818).
-fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect, &Path, Option<photocraft_doc::LayerId>)> {
+fn snapped_outline(app: &StillroomApp) -> Option<(craft::behavior::kurbo::Rect, &Path, Option<photocraft_doc::LayerId>)> {
     if crate::path_components::moved_selected(app, [0.0; 2]).is_some() {
         return None;
     }
@@ -650,7 +650,7 @@ fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect,
 /// the host, each ending where the moved outline meets its line ([`meeting_line`]); a saved path snaps with none
 /// (#19818).
 fn outline_snap(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     cx: &mut craft::ui::canvas::ToolContext<'_>,
     path: &Path,
     moved: craft::behavior::kurbo::Rect,
@@ -760,7 +760,7 @@ fn meets(path: &Path, along: craft::behavior::Axis, position: f64) -> Option<(f6
 
 /// The layer whose path a Path Selection drag in progress moves: it is no snap target of that drag
 /// (`snap_ui::moving_set`).
-pub(crate) fn path_selection_moving_layer(app: &PhotocraftApp) -> Option<photocraft_doc::LayerId> {
+pub(crate) fn path_selection_moving_layer(app: &StillroomApp) -> Option<photocraft_doc::LayerId> {
     let d = app.canvas_tools.vector.path_selection.drag()?;
     if !d.owner.as_ref().is_some_and(|owner| owner.valid(app)) {
         return None;
@@ -983,7 +983,7 @@ pub(crate) enum MovedPath {
 /// The outline of a Path Selection drag, moved to the offset used by [`path_selection_finish`].
 /// The preview never edits the document. A vector mask keeps its ordinary outline during a plain drag; an ⌥-drag shows
 /// its copies.
-pub(crate) fn path_selection_preview(app: &PhotocraftApp, doc: &Document) -> Option<(MovedPath, Path)> {
+pub(crate) fn path_selection_preview(app: &StillroomApp, doc: &Document) -> Option<(MovedPath, Path)> {
     let d = app.canvas_tools.vector.path_selection.drag().filter(|d| d.owner.as_ref().is_some_and(|o| o.valid(app)))?;
     if app.session.active().is_none_or(|st| st.doc.id != doc.id) {
         return None;
@@ -1015,7 +1015,7 @@ pub(crate) fn path_selection_preview(app: &PhotocraftApp, doc: &Document) -> Opt
 
 /// What the preview of `path` moves. A move of several selected components of one shape layer shows its original
 /// outline; `duplicate` (an ⌥-drag, whose preview holds the sources and their copies) shows them all.
-fn preview_kind(app: &PhotocraftApp, doc: &Document, target: PathRef, path: &Path, duplicate: bool) -> Option<MovedPath> {
+fn preview_kind(app: &StillroomApp, doc: &Document, target: PathRef, path: &Path, duplicate: bool) -> Option<MovedPath> {
     match target {
         PathRef::Work => Some(MovedPath::Work),
         PathRef::Saved(_) => Some(MovedPath::Saved),
@@ -1045,13 +1045,13 @@ fn preview_kind(app: &PhotocraftApp, doc: &Document, target: PathRef, path: &Pat
 /// Selects the layer a Path Selection click picked. With Select: Active Layers a pick of one of several selected layers
 /// makes it the active layer and keeps the others selected, so their shapes stay pickable (#13272); otherwise it
 /// becomes the only selected layer.
-fn select_picked_layer(app: &mut PhotocraftApp, id: photocraft_doc::LayerId) {
+fn select_picked_layer(app: &mut StillroomApp, id: photocraft_doc::LayerId) {
     let keep = !app.ui.tool_options.path_select_all_layers
         && app.session.active().is_some_and(|st| st.selected_layers().len() > 1 && st.selected_layers().contains(&id));
     let _ = app.run("layer.select", if keep { json!({"layer": id.0, "mode": "add"}) } else { json!({"layer": id.0}) });
 }
 
-pub fn path_selection_finish(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) {
+pub fn path_selection_finish(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2]) {
     path_selection_finish_snapped(app, start, end, [0.0; 2], false, false);
 }
 
@@ -1064,7 +1064,7 @@ pub(super) fn duplicates(mods: craft::keymap::Mods) -> bool {
 /// [`path_selection_finish`] for a drag View › Snap To pulled `snap` further than the pointer went (#19817), and for a
 /// press with Shift held (`shift`), whose empty click keeps the selected layers. With `duplicate` (an ⌥-drag), copies
 /// of the selected components move instead, or of the component under `start` when none is selected (#13280).
-pub(super) fn path_selection_finish_snapped(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2], snap: [f64; 2], shift: bool, duplicate: bool) {
+pub(super) fn path_selection_finish_snapped(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2], snap: [f64; 2], shift: bool, duplicate: bool) {
     let tol = 6.0 / f64::from(app.point_zoom().max(0.01));
     let Some([dx, dy]) = snapped_offset(start, end, snap) else {
         match path_selection_pick(app, start, tol) {

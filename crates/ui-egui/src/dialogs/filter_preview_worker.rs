@@ -124,7 +124,7 @@ impl Worker {
 }
 
 /// Stop and release previews of closed dialogs even when their canvas is no longer being drawn.
-pub(crate) fn discard_closed(app: &mut crate::PhotocraftApp) {
+pub(crate) fn discard_closed(app: &mut crate::StillroomApp) {
     use craft::ui::dialog::StackDialog as _;
     use craft::ui::patterns::form_dialogs::HostedParamDialog;
     // An open parameter dialog with its Preview box on keeps the preview alive; a smart filter edit also needs

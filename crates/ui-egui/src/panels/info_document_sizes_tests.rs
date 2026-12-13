@@ -6,16 +6,16 @@ use serde_json::json;
 
 use super::super::chrome_ui::{fmt_bytes, status_values};
 use super::info_panel;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[test]
 fn info_shows_status_bar_document_sizes_and_updates_the_layered_total() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(420.0, 440.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| info_panel(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| info_panel(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.step();
     assert!(h.query_by_label_contains("Doc:").is_none(), "no document has no size line");
 

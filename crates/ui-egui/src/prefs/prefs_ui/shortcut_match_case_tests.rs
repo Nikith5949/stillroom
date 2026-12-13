@@ -1,27 +1,27 @@
 //! #14317: Edit › Keyboard Shortcuts has a Match Case box beside Search, off when the dialog opens.
 //! The box and its matching are craft-menu's (`Options::match_case`, with its own trials); this
-//! checks that PhotoCraft's dialog turns it on and that ticking it changes what the search finds.
+//! checks that Stillroom's dialog turns it on and that ticking it changes what the search finds.
 
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 
 use super::shortcut_capture_tests::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const NO_MATCHES: &str = "No matching commands";
 
-fn match_case(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<Toggled> {
+fn match_case(h: &Harness<'_, Box<StillroomApp>>) -> Option<Toggled> {
     h.get_by_role_and_label(Role::CheckBox, "Match Case").accesskit_node().toggled()
 }
 
 /// The dialog's Search text field (its `Field` wrapper carries the same label).
-fn search_field<'h>(h: &'h Harness<'_, Box<PhotocraftApp>>) -> Node<'h> {
+fn search_field<'h>(h: &'h Harness<'_, Box<StillroomApp>>) -> Node<'h> {
     h.query_all_by_label("Search:").find(|n| matches!(n.accesskit_node().role(), Role::TextInput | Role::SearchInput)).expect("the Search field")
 }
 
 /// Types `text` into the dialog's Search field.
-fn search(h: &mut Harness<'_, Box<PhotocraftApp>>, text: &str) {
+fn search(h: &mut Harness<'_, Box<StillroomApp>>, text: &str) {
     search_field(h).click();
     h.run_steps(1);
     search_field(h).type_text(text);

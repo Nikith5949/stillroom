@@ -14,7 +14,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDia
 use craft::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The pending table: colours and the transparent entry.
 type Table = (Vec<[u8; 3]>, Option<u16>);
@@ -35,7 +35,7 @@ fn loaded(fields: &DialogFields) -> Option<Vec<Option<[u8; 3]>>> {
     Some(list.iter().map(|v| if let FieldValue::Text(s) = v { unhex(s) } else { None }).collect())
 }
 
-fn doc_table(app: &PhotocraftApp) -> Option<Table> {
+fn doc_table(app: &StillroomApp) -> Option<Table> {
     let t = app.session.active()?.doc.color_table.clone()?;
     Some((t.colors, t.transparent.map(u16::from)))
 }
@@ -59,13 +59,13 @@ fn pending_over(fields: &DialogFields, document: Option<Table>) -> Option<Table>
     document
 }
 
-fn pending(app: &PhotocraftApp, fields: &DialogFields) -> Option<Table> {
+fn pending(app: &StillroomApp, fields: &DialogFields) -> Option<Table> {
     pending_over(fields, doc_table(app))
 }
 
 /// The Color Table row of the filter dialog: the pending table as touching swatches. The document's
 /// table is snapshotted here, as the row cannot read the app.
-pub fn rows(app: &PhotocraftApp) -> Vec<Param> {
+pub fn rows(app: &StillroomApp) -> Vec<Param> {
     let document = doc_table(app);
     vec![Param::custom("colors", tl!("Colors"), move |ui, fields, _cx| {
         let shown = pending_over(fields, document.clone()).map(|(colors, _)| colors).unwrap_or_default();
@@ -95,7 +95,7 @@ pub fn command_params(fields: &DialogFields, mut params: Value) -> Value {
 use crate::dialogs::alerts::report_error;
 
 /// A Load… or Save… footer button of the dialog `id` was pressed (`action` is `"load"` or `"save"`).
-pub fn footer_action(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId, action: &str) {
+pub fn footer_action(app: &mut StillroomApp, _ctx: &egui::Context, id: DialogId, action: &str) {
     match action {
         "load" => {
             let types: [(&str, &[&str]); 3] = [(tl!("Color Table"), &["act"]), (tl!("Swatches"), &["aco"]), (tl!("Palette"), &["pal"])];
@@ -147,8 +147,8 @@ pub fn footer_action(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId
 mod tests {
     use super::*;
 
-    fn app() -> Box<PhotocraftApp> {
-        PhotocraftApp::new(photocraft_engine::Session::new(), Default::default())
+    fn app() -> Box<StillroomApp> {
+        StillroomApp::new(photocraft_engine::Session::new(), Default::default())
     }
 
     fn loaded_fields(table: &str) -> DialogFields {

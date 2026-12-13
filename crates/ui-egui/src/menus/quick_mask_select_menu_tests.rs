@@ -4,15 +4,15 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
 const IMAGE_SELECTIONS: [&str; 4] = ["select.colorRange", "select.focusArea", "select.subject", "select.sky"];
 const LAYER_ITEMS: [&str; 4] = ["select.allLayers", "select.deselectLayers", "select.findLayers", "select.isolateLayers"];
 
 /// A document with a pixel layer and a selection.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -21,7 +21,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The Select menu row's state as the menu builds it.
-fn enabled(app: &PhotocraftApp, id: &str) -> bool {
+fn enabled(app: &StillroomApp, id: &str) -> bool {
     let rows = crate::menus::menu_rows(app);
     let row = crate::menus::items::row(&rows, id).map(|r| (r.path.clone(), r.enabled));
     let (path, enabled) = row.unwrap_or_else(|| panic!("{id} is in the menu"));
@@ -29,7 +29,7 @@ fn enabled(app: &PhotocraftApp, id: &str) -> bool {
     enabled
 }
 
-fn quick_mask(app: &mut PhotocraftApp, on: bool) {
+fn quick_mask(app: &mut StillroomApp, on: bool) {
     app.run("select.editInQuickMaskMode", json!({"on": on})).unwrap();
     assert_eq!(app.session.active().unwrap().doc.quick_mask.is_some(), on);
 }
@@ -74,7 +74,7 @@ fn the_layer_items_keep_their_state() {
 }
 
 /// `ui.menu.invoke` answers `reply` for `id`.
-fn invoke(app: &mut PhotocraftApp, id: &str) -> serde_json::Value {
+fn invoke(app: &mut StillroomApp, id: &str) -> serde_json::Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id}));
     let Reply::Done(reply) = handle(app, &ctx, &req) else { panic!("{id}: ui.menu.invoke answers at once") };

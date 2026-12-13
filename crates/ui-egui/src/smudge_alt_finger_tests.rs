@@ -9,12 +9,12 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(finger_painting: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(finger_painting: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ffffff"})).unwrap();
@@ -31,7 +31,7 @@ fn app(finger_painting: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, from: f64, to: f64, mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: f64, to: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from, y: 50.0, pressure: 1.0 }, mods);
     let mut x = from;
     while x < to {
@@ -41,7 +41,7 @@ fn drag(app: &mut PhotocraftApp, from: f64, to: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x: to, y: 50.0 }, mods);
 }
 
-fn pixel(app: &PhotocraftApp, x: i32) -> [u8; 3] {
+fn pixel(app: &StillroomApp, x: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let c = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, 50);
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)

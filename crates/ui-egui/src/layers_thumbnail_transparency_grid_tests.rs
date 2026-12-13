@@ -9,7 +9,7 @@ use photocraft_doc::{Document, Layer, LayerId};
 use photocraft_geom::{Rect, Size};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::PhotoThumbs;
 
 const LIGHT: Color32 = Color32::from_rgb(0x33, 0x66, 0x99);
@@ -21,8 +21,8 @@ fn request() -> ThumbRequest {
 
 /// A 64 x 64 document of `mode` and `depth` with an empty layer and a layer that is half-opaque black in its top half,
 /// with the grid in custom colours; the empty layer's and the half layer's ids.
-fn app(mode: ColorMode, sample: SampleType) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: ColorMode, sample: SampleType) -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let hex = |c: Color32| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b());
     let grid = json!({"gridColors": "custom", "customLight": hex(LIGHT), "customDark": hex(DARK)});
     app.run("prefs.set", json!({"path": "transparencyAndGamut", "value": grid})).unwrap();
@@ -38,7 +38,7 @@ fn app(mode: ColorMode, sample: SampleType) -> (Box<PhotocraftApp>, LayerId, Lay
     (app, ids.0, ids.1)
 }
 
-fn thumbnail(app: &PhotocraftApp, layer: LayerId) -> ColorImage {
+fn thumbnail(app: &StillroomApp, layer: LayerId) -> ColorImage {
     let doc = &app.session.active().unwrap().doc;
     let key = LayerThumb::pixels(layer, ThumbContents::EntireDocument);
     let ThumbRender::Ready(image) = PhotoThumbs::new(app, doc).render(&key, &request()) else { panic!("the Layers thumbnail renders synchronously") };
@@ -76,7 +76,7 @@ fn half_transparent_pixels_darken_the_grid_they_sit_on() {
 #[test]
 fn a_new_grid_colour_reaches_the_thumbnail() {
     let (mut app, empty, _) = app(ColorMode::Rgb, SampleType::U8);
-    let revision = |app: &PhotocraftApp| {
+    let revision = |app: &StillroomApp| {
         let doc = &app.session.active().unwrap().doc;
         PhotoThumbs::new(app, doc).revision(&LayerThumb::pixels(empty, ThumbContents::EntireDocument), &request())
     };

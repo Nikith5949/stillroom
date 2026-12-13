@@ -40,7 +40,7 @@ pub use transform::{CamTransform, ContentAwareOptions, DocMap, Extras, FreeTrans
 pub struct Panels {
     pub options_bar: bool,
     pub status_bar: bool,
-    /// The title bar with the in-window menus. An app that embeds PhotoCraft's UI and draws its own
+    /// The title bar with the in-window menus. An app that embeds Stillroom's UI and draws its own
     /// bar can hide it; the caption buttons of a custom title bar go with it.
     #[serde(default = "yes")]
     pub menu_bar: bool,
@@ -115,7 +115,7 @@ impl Default for Panels {
 pub struct View {
     /// Screen (device) pixels per document pixel: the user-facing zoom (`100%` is `1.0`).
     /// Canvas geometry works in egui points and divides by `ctx.pixels_per_point`
-    /// (`PhotocraftApp::point_zoom`), so neither the display scale nor Interface › UI Scale
+    /// (`StillroomApp::point_zoom`), so neither the display scale nor Interface › UI Scale
     /// magnifies the image (#1943, #2121).
     pub zoom: f32,
     /// Document-space point shown at the canvas centre.

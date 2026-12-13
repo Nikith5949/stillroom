@@ -1,7 +1,7 @@
 //! #12709: ⌥ with Add Anchor Point works on a whole subpath, as in the reference application. An
 //! ⌥-click on a segment selects the subpath and records nothing; an ⌥-drag on a segment copies the
 //! subpath and moves the copy (one step, Drag Path). ⌥ never turns the tool into Delete Anchor Point.
-//! The overlay reports these edits (craft-libs#2284); these tests check what PhotoCraft makes of them.
+//! The overlay reports these edits (craft-libs#2284); these tests check what Stillroom makes of them.
 
 use egui::Modifiers;
 use photocraft_doc::vector::Path;
@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::add_anchor_lock_tests::click_with_modifiers;
 use super::delete_anchor_targeted_path_tests::{select_layer, setup, shape_path, steps};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
@@ -18,7 +18,7 @@ use crate::state::Tool;
 /// The epic's test document: the saved path "Path 1", targeted in the Paths panel, with the closed
 /// square A (100,300)-(300,500), the open line B (400,300)→(700,300) and the open S-curve C
 /// (400,450)→(700,450).
-fn path_one() -> Box<PhotocraftApp> {
+fn path_one() -> Box<StillroomApp> {
     let (mut app, _) = setup(Tool::AddAnchorPoint);
     let path = json!({"subpaths": [
         {"closed": true, "knots": [[100, 300], [300, 300], [300, 500], [100, 500]]},
@@ -30,11 +30,11 @@ fn path_one() -> Box<PhotocraftApp> {
     app
 }
 
-fn path(app: &PhotocraftApp) -> Path {
+fn path(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths[0].path.clone()
 }
 
-fn undo_label(app: &PhotocraftApp) -> Option<&str> {
+fn undo_label(app: &StillroomApp) -> Option<&str> {
     app.session.active().unwrap().history.undo_label()
 }
 
@@ -43,7 +43,7 @@ fn near(got: Point, want: [f64; 2], what: &str) {
     assert!((got.x - want[0]).abs() < 0.01 && (got.y - want[1]).abs() < 0.01, "{what}: got ({}, {}), want {want:?}", got.x, got.y);
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     testing::move_to(app, [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0], mods);
     testing::move_to(app, to, mods);

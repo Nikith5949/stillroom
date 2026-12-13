@@ -15,7 +15,7 @@ use craft::ui::runtime::env::Label;
 use photocraft_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, dialogs::params};
+use crate::{StillroomApp, dialogs::params};
 
 pub(crate) const COMMAND: &str = "file.import.variableDataSets";
 const SELECT: &str = "selectDataSetFile";
@@ -96,7 +96,7 @@ fn rows() -> Vec<Param> {
     ]
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub(crate) fn open(app: &mut StillroomApp) -> Result<DialogId, String> {
     if let Some(why) = app.session.disabled_reason(COMMAND) {
         return Err(why);
     }
@@ -119,13 +119,13 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
     Ok(id)
 }
 
-pub(crate) fn cancel(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId) {
+pub(crate) fn cancel(app: &mut StillroomApp, _ctx: &egui::Context, id: DialogId) {
     if app.ui.import_data_set_dialog.open.as_ref().is_some_and(|open| open.id == id) {
         app.ui.import_data_set_dialog.open = None;
     }
 }
 
-pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn footer(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, action: &str) {
     if action != SELECT {
         return;
     }
@@ -134,7 +134,7 @@ pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId,
     }
 }
 
-fn choose(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<Value, String> {
+fn choose(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) -> Result<Value, String> {
     let generation = app
         .ui
         .import_data_set_dialog
@@ -187,7 +187,7 @@ fn unsupported(settings: &Settings) -> Option<String> {
     }
 }
 
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let Some(open) = app.ui.import_data_set_dialog.open.take().filter(|open| open.id == result.id) else { return };
     let path = result.fields.text("path").unwrap_or_default().to_string();
     let file = if path == open.file.path { open.file } else { Input { path, contents: None } };

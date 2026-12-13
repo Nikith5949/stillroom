@@ -8,7 +8,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -27,11 +27,11 @@ const BRUSH: &str = "Drag to paint with the foreground color. Shift, Alt and Ctr
 const BRUSH: &str = "Drag to paint with the foreground color. Shift, Option and Command change the brush options.";
 const GRADIENT: &str = "Drag to fill with a gradient.";
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 /// A document with one horizontal type layer in it, the Info panel open, and `tool` selected.
-fn info_app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn info_app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("type.create", json!({"text": "Hello", "x": 50.0, "y": 80.0, "size": 24.0})).unwrap();
     crate::tool_memory::select(&mut app, tool);
@@ -49,7 +49,7 @@ fn info_harness(tool: Tool) -> AppHarness {
 }
 
 /// A harness for an app that is already set up (a preference the stock app does not carry).
-fn info_harness_of(mut app: Box<PhotocraftApp>) -> AppHarness {
+fn info_harness_of(mut app: Box<StillroomApp>) -> AppHarness {
     app.sync_views();
     app_harness(app)
 }
@@ -130,7 +130,7 @@ const ESC_CAPS_OFF: &str = "Click outside the text to accept it; Escape, or Ctrl
 const ESC_CAPS_OFF: &str = "Click outside the text to accept it; Escape, or Command and period, discard the edit.";
 
 /// Preferences > Type > "Use Escape to Commit", as the options panel writes it.
-fn esc_to_commit(app: &mut PhotocraftApp, on: bool) {
+fn esc_to_commit(app: &mut StillroomApp, on: bool) {
     app.run("prefs.set", json!({"path": "type.useEscToCommit", "value": on})).unwrap();
 }
 

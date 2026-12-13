@@ -4,7 +4,7 @@
 //! so far. A missing image in the last set keeps today's error (not measured). Agents get the same
 //! choice without a prompt through the command's `missingImage` and `start` parameters, and the
 //! result lists the sets left out (`skipped`) or stopped at (`stopped`).
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::{DialogId, StandardPrompt};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -25,8 +25,8 @@ fn scratch(name: &str) -> PathBuf {
 
 /// A document whose raster layer `photo` is bound to a Pixel Replacement variable, with one data
 /// set per entry of `images` ("Data Set 1", …): `true` names `ok.png`, `false` a file that is not there.
-fn app(dir: &Path, images: &[bool]) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(dir: &Path, images: &[bool]) -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layer.new.layer", json!({"name": "photo"})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap().0;
@@ -53,7 +53,7 @@ fn files(dir: &Path) -> Vec<String> {
 }
 
 /// Opens the form through the menu and confirms it with `out` as the destination.
-fn export_from_form(app: &mut PhotocraftApp, ctx: &egui::Context, out: &Path) {
+fn export_from_form(app: &mut StillroomApp, ctx: &egui::Context, out: &Path) {
     let reply = crate::menus::invoke(app, ctx, EXPORT, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     let dialog = app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap();
@@ -62,7 +62,7 @@ fn export_from_form(app: &mut PhotocraftApp, ctx: &egui::Context, out: &Path) {
 }
 
 /// The open missing-image question and its message.
-fn question(app: &PhotocraftApp) -> Option<(DialogId, String)> {
+fn question(app: &StillroomApp) -> Option<(DialogId, String)> {
     let id = crate::dialogs::alerts::prompt_tagged::<crate::view_cmds::dialogs::DataSetsMissingImage>(app)?;
     let prompt = app.framework.dialogs.get::<StandardPrompt>()?;
     let host = app.framework.host();
@@ -70,7 +70,7 @@ fn question(app: &PhotocraftApp) -> Option<(DialogId, String)> {
     Some((id, format!("{} | {} | {}", prompt.shown_title(host), prompt.shown_message(host), buttons.join(" / "))))
 }
 
-fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, yes: bool) {
+fn answer(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, yes: bool) {
     if !yes {
         app.framework.dialogs.set_json_field(ctx, id, "choice", json!("cancel")).unwrap();
     }

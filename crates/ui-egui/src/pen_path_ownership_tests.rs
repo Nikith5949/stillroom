@@ -4,38 +4,38 @@ use egui::Modifiers;
 use photocraft_doc::{LayerContent, Path};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 use crate::vector_ui;
 use craft::draw::ui::VectorMode;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.ui.tool = tool;
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn seed(app: &mut PhotocraftApp, name: &str, y: f64) {
+fn seed(app: &mut StillroomApp, name: &str, y: f64) {
     app.run("path.set", json!({"name": name, "path": {"subpaths": [{"closed": false, "knots": [[10.0, y], [90.0, y]]}]}})).unwrap();
 }
 
-fn path(app: &PhotocraftApp, name: &str) -> Path {
+fn path(app: &StillroomApp, name: &str) -> Path {
     let doc = &app.session.active().unwrap().doc;
     if name == "work" { doc.work_path.clone().unwrap() } else { doc.paths.iter().find(|p| p.name == name).unwrap().path.clone() }
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn click(app: &mut StillroomApp, x: f64, y: f64) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x, y }, Modifiers::NONE);
 }
 
-fn draft(app: &mut PhotocraftApp) {
+fn draft(app: &mut StillroomApp) {
     click(app, 30.0, 60.0);
     click(app, 130.0, 60.0);
 }

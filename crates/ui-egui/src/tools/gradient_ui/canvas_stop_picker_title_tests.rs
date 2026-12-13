@@ -5,7 +5,7 @@
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{double_click, frame, press, release};
 use crate::state::Tool;
 use photocraft_doc::LayerId;
@@ -13,8 +13,8 @@ use photocraft_engine::gradient_fill_cmds as cmds;
 
 /// A 200×120 document with a Gradient Fill layer drawn from (20, 60) to (180, 60) and a third stop added on the
 /// line a third of the way along; returns the app and that stop's point.
-fn app_with_three_stops() -> (Box<PhotocraftApp>, [f64; 2]) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_three_stops() -> (Box<StillroomApp>, [f64; 2]) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.ui.tool = Tool::Gradient;
     let m = Modifiers::NONE;
@@ -32,12 +32,12 @@ fn app_with_three_stops() -> (Box<PhotocraftApp>, [f64; 2]) {
     (app, on_line)
 }
 
-fn get(app: &mut PhotocraftApp) -> Value {
+fn get(app: &mut StillroomApp) -> Value {
     app.run(cmds::GET, json!({})).unwrap()
 }
 
 /// The texts the last frame painted.
-fn painted(app: &mut PhotocraftApp) -> Vec<String> {
+fn painted(app: &mut StillroomApp) -> Vec<String> {
     frame(app);
     app.canvas_tools.frames.as_ref().expect("the frames ran").texts().iter().map(|t| t.text.clone()).collect()
 }
@@ -77,7 +77,7 @@ fn gradient_stop_picker_titles_are_translated_in_french() {
     const CATALOG: &str = "\tColor Picker\tSélecteur de couleurs\n\
                            \tColor Picker ({name})\tSélecteur de couleurs ({name})\n\
                            \tStop Color\tCouleur du point\n";
-    type OpenStop = fn(&mut PhotocraftApp, LayerId, usize);
+    type OpenStop = fn(&mut StillroomApp, LayerId, usize);
     let fr = fixture_lang("fr", CATALOG);
     let cases: [(OpenStop, &str); 2] =
         [(super::edit_canvas_stop_color, "Sélecteur de couleurs"), (super::edit_stop_color, "Sélecteur de couleurs (Couleur du point)")];

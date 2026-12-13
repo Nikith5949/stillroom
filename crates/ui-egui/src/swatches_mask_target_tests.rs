@@ -4,7 +4,7 @@ use egui::{Color32, Pos2, RawInput, Rect, Shape, vec2};
 use serde_json::json;
 
 use super::super::chip_pair;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn has_fill(shape: &Shape, color: Color32) -> bool {
     match shape {
@@ -16,7 +16,7 @@ fn has_fill(shape: &Shape, color: Color32) -> bool {
     }
 }
 
-fn check_swatches(app: &PhotocraftApp, expected: [Color32; 2], unexpected: [Color32; 2]) {
+fn check_swatches(app: &StillroomApp, expected: [Color32; 2], unexpected: [Color32; 2]) {
     let screen_rect = Some(Rect::from_min_size(Pos2::ZERO, vec2(140.0, 140.0)));
     let mut output = app.ctx().run_ui(RawInput { screen_rect, ..Default::default() }, |ui| {
         let mut active = Well::Primary;
@@ -33,8 +33,8 @@ fn check_swatches(app: &PhotocraftApp, expected: [Color32; 2], unexpected: [Colo
 
 #[test]
 fn toolbar_swatches_show_gray_on_a_mask_or_alpha_without_changing_swatch_colors() -> Result<(), String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-    PhotocraftApp::setup_context(app.ctx(), crate::theme::AppTheme::pro());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
+    StillroomApp::setup_context(app.ctx(), crate::theme::AppTheme::pro());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "white"}))?;
     app.run("layer.new.layer", json!({"name": "Top"}))?;
     app.run("layer.layerMask.revealAll", json!({}))?;

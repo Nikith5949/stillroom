@@ -8,29 +8,29 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 use crate::state::{Tool, ToolOptions};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The options bar of the Rectangular Marquee in Fixed Size `width` x `height` px on a 72 ppi document.
 fn harness(width: f32, height: f32) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200, "resolution": 72})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::RectMarquee;
     let o = &mut app.ui.tool_options;
     (o.marquee_style, o.marquee_width, o.marquee_height) = ("fixedSize".into(), width, height);
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1400.0, 360.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::panels::options_bar(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

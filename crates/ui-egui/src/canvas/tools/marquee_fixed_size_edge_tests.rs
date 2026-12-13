@@ -5,14 +5,14 @@ use egui::Modifiers;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// An 800 x 600 document, the Rectangular Marquee in Fixed Size `w` x `h`, snapping off so the
 /// clicks land where they are sent.
-fn app(w: f32, h: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(w: f32, h: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.ui.extras.snap = false;
     app.ui.tool = Tool::RectMarquee;
@@ -21,16 +21,16 @@ fn app(w: f32, h: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2], m: Modifiers) {
+fn click(app: &mut StillroomApp, p: [f64; 2], m: Modifiers) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, m);
 }
 
-fn bounds(app: &PhotocraftApp) -> Rect {
+fn bounds(app: &StillroomApp) -> Rect {
     app.session.active().unwrap().doc.selection.as_ref().map_or(Rect::EMPTY, |s| s.content_bounds())
 }
 
-fn step(app: &PhotocraftApp) -> Option<String> {
+fn step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_string)
 }
 

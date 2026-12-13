@@ -1,11 +1,11 @@
 use serde_json::json;
 
 use super::{RESET, RESET_ALL, invoke};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{Tool, ToolOptions};
 
-fn art_history_brush(pressure_size: bool, pressure_opacity: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn art_history_brush(pressure_size: bool, pressure_opacity: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.ui.tool = Tool::ArtHistoryBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -13,7 +13,7 @@ fn art_history_brush(pressure_size: bool, pressure_opacity: bool) -> Box<Photocr
     app
 }
 
-fn pressure(app: &PhotocraftApp) -> (bool, bool) {
+fn pressure(app: &StillroomApp) -> (bool, bool) {
     let brush = &app.session.tools.brush;
     (brush.pressure_size, brush.pressure_opacity)
 }

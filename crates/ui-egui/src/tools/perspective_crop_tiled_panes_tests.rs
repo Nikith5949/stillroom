@@ -8,9 +8,9 @@ use serde_json::json;
 use crate::canvas::{CanvasHost, arranged_cells, canvas_view, testing::to_screen};
 use crate::perspective_crop_ui;
 use crate::theme::AppTheme;
-use crate::{PhotocraftApp, Tool};
+use crate::{StillroomApp, Tool};
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<StillroomApp>>;
 
 fn press(h: &mut App, pos: Pos2, pressed: bool) {
     h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
@@ -31,8 +31,8 @@ fn quad_centres(h: &App) -> Vec<Pos2> {
 #[test]
 fn a_perspective_crop_quad_is_drawn_only_in_its_own_tile() -> Result<(), String> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
     });
     let app = h.state_mut();
     for name in ["Reference", "Perspective"] {
@@ -76,7 +76,7 @@ fn a_perspective_crop_quad_is_drawn_only_in_its_own_tile() -> Result<(), String>
 
 #[test]
 fn a_second_view_of_the_same_document_has_no_perspective_crop_quad() -> Result<(), String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "Perspective"}))?;
     app.sync_views();
     let ctx = app.ctx().clone();
@@ -90,7 +90,7 @@ fn a_second_view_of_the_same_document_has_no_perspective_crop_quad() -> Result<(
     let own = Rect::from_min_size(pos2(20.0, 20.0), vec2(440.0, 340.0));
     let copy = own.translate(vec2(480.0, 0.0));
     let mut h = Harness::builder().with_size(vec2(960.0, 400.0)).with_context(ctx).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| {
                 let own_view = app.ui.views[0].clone();
                 let copy_view = app.ui.window_views[&window].clone();

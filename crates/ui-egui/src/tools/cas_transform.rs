@@ -32,13 +32,13 @@ use photocraft_engine::edit_menu_cmds::ContentAwareScalePreview;
 use photocraft_engine::jobs::JobCtx;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{ContentAwareOptions, FreeTransform};
 
 pub const COMMAND: &str = "edit.contentAwareScale";
 
 /// UI-only restrictions aren't visible to the engine's disabled-reason lookup (#7107).
-pub(crate) fn disabled_reason(app: &PhotocraftApp) -> Option<String> {
+pub(crate) fn disabled_reason(app: &StillroomApp) -> Option<String> {
     let layer_refusal = crate::enable_rules::refusal(app, COMMAND, &Value::Null);
     let background_needs_selection = layer_refusal.is_none()
         && app.session.active().is_some_and(|st| st.doc.selection.is_none() && st.active_layer.is_some_and(|id| st.doc.is_background(id)))
@@ -121,7 +121,7 @@ impl Live {
 }
 
 /// Edit › Content-Aware Scale from the menu: open the box (`Err` says why it can't).
-pub fn begin(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<Value, String> {
+pub fn begin(app: &mut StillroomApp, ctx: &egui::Context) -> Result<Value, String> {
     if app.ui.transform.is_some() {
         return Err("Commit or cancel the transform first".into());
     }
@@ -224,7 +224,7 @@ pub(crate) fn params(t: &FreeTransform, o: &ContentAwareOptions, place: bool) ->
 }
 
 /// ↩: run the command for the box. An untouched box changes nothing and adds no step.
-pub(crate) fn commit(app: &mut PhotocraftApp, t: &FreeTransform, o: &ContentAwareOptions) {
+pub(crate) fn commit(app: &mut StillroomApp, t: &FreeTransform, o: &ContentAwareOptions) {
     if t.session.is_untouched() {
         return;
     }
@@ -236,7 +236,7 @@ pub(crate) fn commit(app: &mut PhotocraftApp, t: &FreeTransform, o: &ContentAwar
 
 /// Once per frame while the box is open: take a finished preview, cancel one gone stale and start
 /// one for the box as it is now.
-pub fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn tick(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(t) = app.ui.transform.as_ref() else { return };
     let Some(o) = t.content_aware.as_ref() else { return };
     let unscaled = box_size(t) == source_size(t);
@@ -318,7 +318,7 @@ pub fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// Tones. It reports and applies only what the user changed in this pass (the controls hold the
 /// session's values and a second pass of a frame gets no input), writing the options to the open
 /// session's `content_aware`.
-pub fn fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, t: &FreeTransform) {
+pub fn fields(app: &mut StillroomApp, ui: &mut egui::Ui, t: &FreeTransform) {
     let Some(o) = t.content_aware.clone() else { return };
     let mut next = o.clone();
     let caption = FieldLayout::Beside;
@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn partial_colour_sets_cannot_start_content_aware_or_mesh_transform_previews() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width":32,"height":24})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn menu_opens_a_scale_box_and_enter_commits_one_step() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
@@ -427,7 +427,7 @@ mod tests {
     /// commit names the layer the box was opened on.
     #[test]
     fn commit_scales_the_boxs_layer_after_the_selection_grew() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
@@ -456,7 +456,7 @@ mod tests {
     #[test]
     fn on_the_background_the_preview_vacates_to_the_background_colour() {
         for depth in [8, 16] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             let ctx = app.ctx().clone();
             app.run("file.new", json!({"width": 64, "height": 48, "depth": depth, "background": "white"})).unwrap();
             app.session.tools.background = [0.0, 0.0, 1.0, 1.0];

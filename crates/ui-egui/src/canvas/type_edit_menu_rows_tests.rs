@@ -8,11 +8,11 @@ use photocraft_doc::{LayerContent, LayerId};
 
 use super::tests::open_here;
 use super::{CanvasToolMenu, EDIT_CLEAR, MenuKind, Tool, available, choose, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A document with `params`' type layer being edited by `tool`, and the edit menu opened on it.
-fn editing(tool: Tool, params: serde_json::Value) -> (Box<PhotocraftApp>, CanvasToolMenu, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing(tool: Tool, params: serde_json::Value) -> (Box<StillroomApp>, CanvasToolMenu, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.ui.tool = tool;
     let layer = app.run("type.create", params).unwrap()["layer"].as_u64().unwrap();
@@ -38,7 +38,7 @@ fn groups(menu: &CanvasToolMenu) -> Vec<Vec<&'static str>> {
     rows(menu).split(Option::is_none).map(|g| g.iter().flatten().map(|(_, id)| *id).collect()).collect()
 }
 
-fn text_of(app: &PhotocraftApp, id: u64) -> String {
+fn text_of(app: &StillroomApp, id: u64) -> String {
     match &app.session.active().unwrap().doc.layer(LayerId(id)).unwrap().content {
         LayerContent::Text(t) => t.text.clone(),
         other => panic!("not type: {other:?}"),

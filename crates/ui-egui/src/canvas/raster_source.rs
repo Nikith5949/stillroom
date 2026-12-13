@@ -14,7 +14,7 @@ use photocraft_engine::display_color::CanvasDisplay;
 use super::channel_view::Overlay;
 use super::display::{LiveProposal, cache_key, display_image};
 use super::textures::{CanvasPicture, ProxyPreview, canvas_picture, damage_since};
-use super::{Document, PhotocraftApp};
+use super::{Document, StillroomApp};
 use photocraft_geom::Rect as DRect;
 
 /// How many of the revisions a source handed out it can still tell damage since: a display's whole-document and
@@ -121,7 +121,7 @@ impl SourceLogs {
 
 /// The picture a source draws from this pass ([`canvas_picture`]) and what its damage reads.
 struct Picture<'a> {
-    app: &'a PhotocraftApp,
+    app: &'a StillroomApp,
     idx: usize,
     doc: Arc<Document>,
     /// The document's revision and the raw preview key.
@@ -134,7 +134,7 @@ struct Picture<'a> {
 }
 
 impl<'a> Picture<'a> {
-    fn new(app: &'a PhotocraftApp, idx: usize, p: CanvasPicture, display_key: u64) -> Self {
+    fn new(app: &'a StillroomApp, idx: usize, p: CanvasPicture, display_key: u64) -> Self {
         let shown = Shown::of(&p, display_key);
         Picture { app, idx, doc: p.doc, now: (p.revision, p.preview_key), display_key, last_damage: p.last_damage, shown }
     }
@@ -202,7 +202,7 @@ pub(crate) struct CompositePrep {
 impl CompositePrep {
     /// Document `idx`'s picture on `output` (`None`: the main window's display); `None` when no such document is open.
     /// `live` is the gradient a tool proposes this pass.
-    pub(crate) fn new(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize, output: Option<u32>, live: LiveProposal<'_>) -> Option<Self> {
+    pub(crate) fn new(app: &mut StillroomApp, ctx: &egui::Context, idx: usize, output: Option<u32>, live: LiveProposal<'_>) -> Option<Self> {
         let mut p = canvas_picture(app, ctx, idx, output, ProxyPreview::Document, live)?;
         let display = p.display.take();
         let shown = Shown::of(&p, p.display_key);
@@ -213,7 +213,7 @@ impl CompositePrep {
     }
 
     /// The source over `app`, the app this was prepared with.
-    pub(crate) fn source(self, app: &PhotocraftApp) -> PhotoComposite<'_> {
+    pub(crate) fn source(self, app: &StillroomApp) -> PhotoComposite<'_> {
         let log = app.raster_logs.get(&self.log_key).map(|l| &l.composite);
         let display_key = self.picture.display_key;
         PhotoComposite { picture: Picture::new(app, self.idx, self.picture, display_key), display: self.display, revision: self.revision, log }
@@ -267,7 +267,7 @@ impl MaskTint {
     const OPACITY: f32 = 0.5;
 
     /// The tint document `idx` shows; `None` while it shows none.
-    fn of(app: &PhotocraftApp, idx: usize) -> Option<Self> {
+    fn of(app: &StillroomApp, idx: usize) -> Option<Self> {
         if app.ui.tool != crate::state::Tool::AdjustmentBrush || !app.ui.tool_options.adjustment_brush_overlay {
             return None;
         }
@@ -327,7 +327,7 @@ pub(crate) struct OverlayPrep {
 impl OverlayPrep {
     /// Document `idx`'s view on `output` (`None`: the main window's display); `None` when no such document is open or
     /// it shows the plain composite and no mask tint. `live` is the gradient a tool proposes this pass.
-    pub(crate) fn new(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize, output: Option<u32>, live: LiveProposal<'_>) -> Option<Self> {
+    pub(crate) fn new(app: &mut StillroomApp, ctx: &egui::Context, idx: usize, output: Option<u32>, live: LiveProposal<'_>) -> Option<Self> {
         let p = canvas_picture(app, ctx, idx, output, ProxyPreview::Preview, live)?;
         let overlay = Overlay::of(app, idx, &p.doc, output);
         let tint = MaskTint::of(app, idx);
@@ -343,7 +343,7 @@ impl OverlayPrep {
     }
 
     /// The source over `app`, the app this was prepared with.
-    pub(crate) fn source(self, app: &PhotocraftApp) -> ChannelOverlay<'_> {
+    pub(crate) fn source(self, app: &StillroomApp) -> ChannelOverlay<'_> {
         let log = app.raster_logs.get(&self.log_key).map(|l| &l.overlay);
         let picture = Picture::new(app, self.idx, self.picture, 0);
         ChannelOverlay { picture, overlay: self.overlay, tint: self.tint, key: self.key, revision: self.revision, log }

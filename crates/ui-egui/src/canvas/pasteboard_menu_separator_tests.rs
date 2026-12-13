@@ -5,12 +5,12 @@ use egui::{Modifiers, vec2};
 use serde_json::json;
 
 use super::canvas_tool_menu::tests::{harness, right_click};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 #[test]
 fn pasteboard_menu_has_no_separator_between_custom_and_select_custom_color() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.ui.tool = Tool::RectMarquee;
     let mut h = harness(app);

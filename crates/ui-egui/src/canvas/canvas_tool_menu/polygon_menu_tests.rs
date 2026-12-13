@@ -14,7 +14,7 @@ use super::line_menu_tests::{greyed, menu, shown};
 use super::rectangle_menu_tests::{EMPTY, INSIDE, check_pixel_layer_menu, entries_at, opens_nothing, pixel_layer, with_tool};
 use super::tests::{any_dialog, app, harness, open_here, pick};
 use super::{available, entry_enabled};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const POLYGON: Tool = Tool::Polygon;
@@ -40,8 +40,8 @@ fn polygon(rect: [f64; 4]) -> serde_json::Value {
 
 /// A 200 × 200 document with a filled five-sided polygon from (40, 40) to (120, 120) and a 2 px
 /// stroke, drawn in Shape mode: its shape layer is active.
-fn shape_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn shape_layer() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let mut app = with_tool(app, POLYGON, VectorMode::Shape);
     app.ui.tool_options.shape_fill = true;
@@ -56,7 +56,7 @@ fn shape_layer() -> Box<PhotocraftApp> {
 
 /// A pixel layer active and, in Path mode, a Work Path holding two polygon components: the one of
 /// [`shape_layer`] and a second at (130, 130)–(190, 190).
-fn work_path() -> Box<PhotocraftApp> {
+fn work_path() -> Box<StillroomApp> {
     let mut app = with_tool(pixel_layer(POLYGON), POLYGON, VectorMode::Path);
     let mut outline = photocraft_engine::vector_cmds::shape_path(&polygon([40.0, 40.0, 80.0, 80.0])).unwrap();
     let second = photocraft_engine::vector_cmds::shape_path(&polygon([130.0, 130.0, 60.0, 60.0])).unwrap();
@@ -90,7 +90,7 @@ fn greyed_rows(spec: &str, greyed: &[&str], pixel: bool) -> Vec<String> {
         .collect()
 }
 
-fn pick_row(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str) {
+fn pick_row(h: &mut Harness<'static, Box<StillroomApp>>, label: &str) {
     h.get_by_label(label).click();
     h.run_steps(2);
     assert!(h.state().ui.canvas_tool_menu.is_none(), "{label} closes the menu");
@@ -158,7 +158,7 @@ fn the_subpath_rows_are_greyed_for_the_control_channel_too() {
 type Outcome = (bool, Vec<String>, bool, usize);
 
 /// A document builder.
-type Make = fn() -> Box<PhotocraftApp>;
+type Make = fn() -> Box<StillroomApp>;
 
 /// Choose `command` from `menu_tool`'s menu on the document `make` builds.
 fn outcome(make: Make, menu_tool: Tool, command: &str) -> Outcome {

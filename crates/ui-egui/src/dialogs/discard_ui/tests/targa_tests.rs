@@ -17,7 +17,7 @@ fn asked(bits: Option<u8>) -> Vec<u8> {
 }
 
 /// Records the Targa options on each write without encoding or touching the filesystem.
-fn targa_writes(app: &mut PhotocraftApp) -> Writes {
+fn targa_writes(app: &mut StillroomApp) -> Writes {
     let writes: Writes = Rc::default();
     let written = writes.clone();
     app.services.export = Some(Box::new(|_, _, settings| Ok((asked(settings.tga_bits.map(TgaBits::bits)), Vec::new()))));
@@ -44,7 +44,7 @@ fn targa_app(alpha_channel: bool, to: &str) -> (Prompted, Writes) {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Windows);
     (h, writes)
 }
@@ -86,8 +86,8 @@ fn targa_options_writes_the_choice_or_cancels() {
 #[test]
 fn escape_cancels_targa_options_before_deselecting() {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1100.0, 760.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
         app
     });

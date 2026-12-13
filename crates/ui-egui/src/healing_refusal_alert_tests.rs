@@ -5,13 +5,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{active, alerts, app, refused, steps, stroke};
 
 /// An Alt-click: the clone source.
-fn set_source(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn set_source(app: &mut StillroomApp, x: f64, y: f64) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Up { x, y }, Modifiers::ALT);
 }

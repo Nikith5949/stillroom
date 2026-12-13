@@ -9,7 +9,7 @@ use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog, Param, Pa
 use craft::ui::runtime::env::Label;
 use photocraft_engine::artboard_cmds::PRESETS;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(super) const COMMAND: &str = "layer.new.artboardFromLayers";
 /// The row's key, and the command param it sends.
@@ -30,7 +30,7 @@ fn size_of(name: &str) -> Option<(i64, i64)> {
 }
 
 /// Keeps Preset and the size fields in step: a newly picked preset fills them, a changed size shows Custom.
-pub(crate) fn reconcile(app: &mut PhotocraftApp) {
+pub(crate) fn reconcile(app: &mut StillroomApp) {
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id(COMMAND)) else { return };
     let fields = dialog.fields();
     let preset = fields.text(KEY).unwrap_or_default().to_owned();

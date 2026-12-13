@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::{DEFAULT_SCALE, SET_SCALE};
 use crate::control::{ControlRequest, Reply};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 fn submenu<'a>(nodes: &'a [Node], name: &str) -> (&'a [Node], bool) {
     nodes
@@ -22,7 +22,7 @@ fn submenu<'a>(nodes: &'a [Node], name: &str) -> (&'a [Node], bool) {
 
 #[test]
 fn analysis_menu_groups_are_measured_and_scale_is_greyed_without_a_document() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     let ctx = app.ctx().clone();
     let image = crate::menus::model(&mut app, &ctx).source().menus.iter().find(|menu| menu.title == "Image").unwrap();
     let (analysis, _) = submenu(&image.children, "Analysis");
@@ -56,7 +56,7 @@ fn analysis_menu_groups_are_measured_and_scale_is_greyed_without_a_document() {
     assert!(submenu(submenu(&image.children, "Analysis").0, "Set Measurement Scale").1);
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new(method, params);
     let Reply::Done(reply) = crate::control::handle(app, &ctx, &request) else { panic!("{method} replies immediately") };
@@ -64,7 +64,7 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     reply["result"].clone()
 }
 
-fn checked_scale_rows(app: &mut PhotocraftApp) -> (bool, bool) {
+fn checked_scale_rows(app: &mut StillroomApp) -> (bool, bool) {
     let menu = call(app, "ui.menu.list", json!({}));
     let rows = menu.as_array().unwrap();
     let checked = |id: &str| rows.iter().find(|row| row["id"] == id).unwrap()["checked"].as_bool().unwrap();
@@ -73,7 +73,7 @@ fn checked_scale_rows(app: &mut PhotocraftApp) -> (bool, bool) {
 
 #[test]
 fn the_scale_check_follows_engine_changes_and_menu_default_resets_immediately() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     assert_eq!(checked_scale_rows(&mut app), (true, false));
 
@@ -89,7 +89,7 @@ fn the_scale_check_follows_engine_changes_and_menu_default_resets_immediately() 
     assert_eq!(checked_scale_rows(&mut app), (true, false));
 }
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn focus_menu_item(h: &mut AppHarness, role: Role, label: &str) {
     for _ in 0..64 {
@@ -110,8 +110,8 @@ fn keyboard_reaches_checked_scale_choices_and_custom_focuses_the_dialog() {
     let ctx = egui::Context::default();
     let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut h = crate::shortcut_dispatch::tests::app_harness(PhotocraftApp::with_context(ctx, session, Services::default()));
+    StillroomApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut h = crate::shortcut_dispatch::tests::app_harness(StillroomApp::with_context(ctx, session, Services::default()));
 
     h.key_press_modifiers(Modifiers::ALT, Key::I);
     h.run_steps(6);

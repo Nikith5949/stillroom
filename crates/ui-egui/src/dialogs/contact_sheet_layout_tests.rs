@@ -6,21 +6,21 @@ use craft::ui::patterns::form_dialogs::{HostedParamDialog, ParamKind};
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-pub(super) type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+pub(super) type H = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The open dialogs drawn over `app`, as the window shows them.
-pub(super) fn harness(app: Box<PhotocraftApp>) -> H {
+pub(super) fn harness(app: Box<StillroomApp>) -> H {
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 1000.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::dialogs::run(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }
@@ -28,7 +28,7 @@ pub(super) fn harness(app: Box<PhotocraftApp>) -> H {
 /// The app's dialogs with Contact Sheet II open from the menu, without a document (the command
 /// needs none).
 pub(super) fn opened() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, super::COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().map(str::to_owned).or_else(|| reply["dialog"].as_u64().map(|v| v.to_string())).expect("the reply names a dialog");
@@ -67,7 +67,7 @@ pub(super) fn image_folder() -> tempfile::TempDir {
 
 /// The options of the list row `key`, as `(id, label)`.
 fn options(key: &str) -> Vec<(String, String)> {
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()));
     let row = rows.iter().find(|p| p.key == key).unwrap_or_else(|| panic!("a {key} row"));
     let ParamKind::Choice { options, .. } = &row.kind else { panic!("{key} is a list") };
     options.iter().map(|(id, label)| (id.clone(), label.as_str().to_owned())).collect()
@@ -116,7 +116,7 @@ fn mode_bit_depth_place_and_units_list_the_reference_entries() {
     assert_eq!(labels("mode"), ["Grayscale", "RGB Color", "CMYK Color", "Lab Color"]);
     assert_eq!(labels("depth"), ["8-bit", "16-bit"]);
     assert_eq!(labels("place"), ["across first", "down first"]);
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()));
     let resolution = rows.iter().find(|p| p.key == "resolution").expect("a Resolution row");
     assert_eq!(resolution.unit_key(), Some("resolution.unit"), "Resolution has its own unit list");
 }

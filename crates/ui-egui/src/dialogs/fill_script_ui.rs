@@ -14,7 +14,7 @@ use craft::ui::value_drag::SliderScale;
 use photocraft_compose::scripted_pattern::{Area, Control, SCRIPTS, SYMMETRY_TYPES, controls, greyed_by, render, sample_curve, uses_path};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params::{captured, memory_scope, open_param};
 
 /// The dialog key of a script is this prefix and the script's parameter value (`edit.fill.script.brickFill`).
@@ -197,7 +197,7 @@ fn opening(ctx: &egui::Context, key: &str, controls: &[Control]) -> DialogFields
 /// names. A script without a dialog yet runs the fill as it is, so the engine reports it as not supported; so does
 /// Place Along Path without a selected path, which the engine answers with "No path selected" (#17430). A script that
 /// keeps to a path gets the Paths panel's selected path, when there is one.
-pub(crate) fn open(app: &mut PhotocraftApp, script: &str, mut fill: Value, held: &Value) -> Option<DialogId> {
+pub(crate) fn open(app: &mut StillroomApp, script: &str, mut fill: Value, held: &Value) -> Option<DialogId> {
     if script == "placeAlongPath" {
         let path = app.ui.selected_path.clone().filter(|name| path_exists(app, name))?;
         fill["path"] = json!(path);
@@ -247,7 +247,7 @@ pub fn params(script: &str, f: &DialogFields, fill: &Value) -> Value {
 }
 
 /// OK: fill with the script's values, remembered for the next time once the fill succeeded.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let held = captured(app, &result.key);
     let p = params(script_of(&result.key), &result.fields, held.get("fill").unwrap_or(&Value::Null));
     match app.run(super::fill_ui::COMMAND, p) {
@@ -257,7 +257,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamRes
 }
 
 /// Reset puts back the values the dialog opened with.
-pub(crate) fn footer(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn footer(app: &mut StillroomApp, _ctx: &egui::Context, id: DialogId, action: &str) {
     if action != "reset" {
         return;
     }
@@ -284,7 +284,7 @@ pub(crate) fn footer(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId
 
 /// Each pass: Preset › Default sets the factory values and a changed value turns Preset to Custom; the preview follows
 /// the values.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     let ids: Vec<DialogId> = app.framework.dialogs.stack().ids().collect();
     for id in ids {
         let Some(dialog) = app.framework.dialogs.get_by_id::<HostedParamDialog>(id) else { continue };
@@ -364,7 +364,7 @@ fn preview(
 }
 
 /// Whether the document has the path `name` the Paths panel selected ("work", "layer" or a saved path).
-fn path_exists(app: &PhotocraftApp, name: &str) -> bool {
+fn path_exists(app: &StillroomApp, name: &str) -> bool {
     let Some(st) = app.session.active() else { return false };
     match name {
         "work" => st.doc.work_path.is_some(),

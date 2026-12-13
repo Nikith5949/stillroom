@@ -12,16 +12,16 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::selection_look;
 use crate::selection_brush_preview::SelectionTint;
 use crate::state::{SelectionOverlayColor, Tool};
 
 /// The desktop shell on an 800 x 600 white document with the Selection Brush picked.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
         app.ui.tool = Tool::SelectionBrush;
         app
@@ -30,8 +30,8 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.ui.tool = Tool::SelectionBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -39,7 +39,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = crate::control::ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &req) {
@@ -48,7 +48,7 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     }
 }
 
-fn overlay_color(app: &mut PhotocraftApp) -> Value {
+fn overlay_color(app: &mut StillroomApp) -> Value {
     control(app, "ui.inspect", json!({}))["result"]["selectionBrush"]["overlayColor"].clone()
 }
 
@@ -70,11 +70,11 @@ fn near(a: [i32; 3], b: [i32; 3]) -> bool {
     a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 3)
 }
 
-fn focused_name(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<String> {
+fn focused_name(h: &Harness<'_, Box<StillroomApp>>) -> Option<String> {
     h.root().children_recursive().find(|n| n.accesskit_node().is_focused()).and_then(|n| n.accesskit_node().label())
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, name: &str) {
     let at = h.query_all_by_label(name).min_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{name} shows")).rect().center();
     h.event(Event::PointerMoved(at));
     h.run_steps(1);
@@ -122,9 +122,9 @@ fn the_tint_replaces_the_ants_only_while_the_selection_brush_is_active() {
 #[test]
 fn the_canvas_draws_the_tint_and_follows_every_selection_change() {
     let mut h = harness();
-    let tint_shown = |h: &Harness<'_, Box<PhotocraftApp>>| h.query_all_by_label_contains("Selection Brush overlay").next().is_some();
+    let tint_shown = |h: &Harness<'_, Box<StillroomApp>>| h.query_all_by_label_contains("Selection Brush overlay").next().is_some();
     assert!(!tint_shown(&h), "no selection, no tint");
-    let revision = |app: &PhotocraftApp| {
+    let revision = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         st.doc
             .selection
@@ -168,7 +168,7 @@ fn the_gear_opens_overlay_option_with_the_thirteen_colours_and_keyboard_access()
 
     // The list, in the measured order: the rows it shows, then End scrolls to the last.
     press(&mut h, "Color:");
-    let listed = |h: &Harness<'static, Box<PhotocraftApp>>| {
+    let listed = |h: &Harness<'static, Box<StillroomApp>>| {
         let mut rows: Vec<(f32, usize)> = SelectionOverlayColor::ALL
             .iter()
             .enumerate()

@@ -5,14 +5,14 @@ use craft::ui::dialog::DialogId;
 use egui::Key;
 use std::sync::Arc;
 
-fn app_with_docs(n: usize) -> Box<PhotocraftApp> {
+fn app_with_docs(n: usize) -> Box<StillroomApp> {
     app_with_docs_over(n, None)
 }
 
 /// `n` new documents in an app whose host serves `files`: the host takes them when the app is made, so a
 /// later `services.files` assignment would not reach the pickers.
-fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
     for _ in 0..n {
         app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     }
@@ -20,12 +20,12 @@ fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<Photocraft
     app
 }
 
-fn make_dirty(app: &mut PhotocraftApp, doc: usize) {
+fn make_dirty(app: &mut StillroomApp, doc: usize) {
     app.session.set_active(doc);
     app.run("layer.new.layer", json!({})).unwrap();
 }
 
-fn doc_id(app: &PhotocraftApp, i: usize) -> DocId {
+fn doc_id(app: &StillroomApp, i: usize) -> DocId {
     app.session.documents()[i].doc.id
 }
 
@@ -192,15 +192,15 @@ fn exit_is_held_back_until_confirmed() {
     assert!(app.allow_close);
 }
 
-type Prompted = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Prompted = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The unsaved-changes prompt for `command` over `app`'s dirty documents, as `os` draws it (with
 /// the file dialogs answered at the end of each frame, as the app does).
-fn prompt_for(app: Box<PhotocraftApp>, command: &str, os: craft::host::target::Os) -> Prompted {
+fn prompt_for(app: Box<StillroomApp>, command: &str, os: craft::host::target::Os) -> Prompted {
     prompt_for_params(app, command, &Value::Null, os)
 }
 
-fn prompt_for_params(app: Box<PhotocraftApp>, command: &str, params: &Value, os: craft::host::target::Os) -> Prompted {
+fn prompt_for_params(app: Box<StillroomApp>, command: &str, params: &Value, os: craft::host::target::Os) -> Prompted {
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(800.0, 600.0)).build_ui_state(
         |ui, app| {
             // As `ui_frame` starts: a pass carrying injected input acts for the automation client.
@@ -210,7 +210,7 @@ fn prompt_for_params(app: Box<PhotocraftApp>, command: &str, params: &Value, os:
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     craft::ui::testing::windows::set_os(&h.ctx, os);
     assert!(intercept(h.state_mut(), command, params));
     // The first pass opens the question, the second draws it, the third shows it to the access tree.
@@ -401,7 +401,7 @@ fn a_second_pass_in_one_frame_applies_an_answer_once() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     assert!(intercept(h.state_mut(), "file.closeAll", &Value::Null));
     h.run_steps(2);
     answer(&mut h, "dontSave", false);
@@ -542,7 +542,7 @@ fn command_d_answers_the_prompt_rather_than_deselecting() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Mac);
     assert!(intercept(h.state_mut(), "file.close", &json!({"document": 0})));
     h.run_steps(3);
@@ -614,7 +614,7 @@ fn saving_from_the_prompt_waits_for_a_background_save_then_closes() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Windows);
     assert!(intercept(h.state_mut(), "file.close", &Value::Null));
     h.run_steps(2);
@@ -707,7 +707,7 @@ mod dds_tests;
 mod jpeg_tests;
 
 /// One frame with the window's close button pressed; the commands the close path sent.
-fn window_close_commands(app: &mut PhotocraftApp) -> Vec<egui::ViewportCommand> {
+fn window_close_commands(app: &mut StillroomApp) -> Vec<egui::ViewportCommand> {
     let mut info = egui::ViewportInfo::default();
     info.events.push(egui::ViewportEvent::Close);
     let mut input = egui::RawInput::default();
@@ -718,7 +718,7 @@ fn window_close_commands(app: &mut PhotocraftApp) -> Vec<egui::ViewportCommand> 
 }
 
 /// One frame with the window's close button pressed; whether the guard cancelled the close.
-fn press_window_close(app: &mut PhotocraftApp) -> bool {
+fn press_window_close(app: &mut StillroomApp) -> bool {
     let commands = &window_close_commands(app);
     let cancelled = commands.iter().any(|c| matches!(c, egui::ViewportCommand::CancelClose));
     assert_eq!(commands.iter().any(|c| matches!(c, egui::ViewportCommand::Focus)), cancelled);
@@ -750,7 +750,7 @@ fn window_close_goes_through_once_the_window_device_is_lost() {
 /// lost they must close instead.
 #[test]
 fn file_exit_quits_without_a_prompt_once_the_window_device_is_lost() {
-    let exit = |app: &mut PhotocraftApp| {
+    let exit = |app: &mut StillroomApp| {
         let ctx = app.ctx().clone();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             let _ = crate::menus::invoke(app, ui.ctx(), EXIT, json!({}));
@@ -790,7 +790,7 @@ fn window_close_goes_through_when_nothing_is_unsaved_or_it_was_confirmed() {
 }
 
 /// A dirty single RGB/8 Background whose bucket shows Normal but retains Clear or Behind.
-fn dirty_bucket_background(behind: bool, files: Option<Arc<dyn Files>>) -> Box<PhotocraftApp> {
+fn dirty_bucket_background(behind: bool, files: Option<Arc<dyn Files>>) -> Box<StillroomApp> {
     let mut app = app_with_docs_over(0, files);
     app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap();

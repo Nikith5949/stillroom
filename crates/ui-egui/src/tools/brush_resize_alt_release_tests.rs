@@ -9,7 +9,7 @@ use craft::ui::runtime::windows::{Released, WindowHost};
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -23,8 +23,8 @@ fn mods_of(m: Modifiers) -> Mods {
 }
 
 /// A white 400 × 400 document with an empty layer, the Brush at 13 px and hardness 0 %.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::Brush;
@@ -40,19 +40,19 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn hardness(app: &PhotocraftApp) -> f32 {
+fn hardness(app: &StillroomApp) -> f32 {
     app.session.tools.brush.hardness
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn painted_since(app: &PhotocraftApp, journal: usize) -> bool {
+fn painted_since(app: &StillroomApp, journal: usize) -> bool {
     app.session.journal[journal..].iter().any(|(id, _)| id == "paint.stroke")
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -64,7 +64,7 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 
 /// A press of `button` at (200, 100) with `held`, a drag 100 px down in four steps, then the rest of the path with
 /// `then` held (another 100 px down in four steps), and the release.
-fn drive(app: &mut PhotocraftApp, button: PointerButton, held: Modifiers, then: Modifiers, second_leg: bool) {
+fn drive(app: &mut StillroomApp, button: PointerButton, held: Modifiers, then: Modifiers, second_leg: bool) {
     testing::shown(app);
     let host = WindowHost::of(&testing::ctx(app));
     let at = |y: f64| testing::to_screen(app, [200.0, y]);

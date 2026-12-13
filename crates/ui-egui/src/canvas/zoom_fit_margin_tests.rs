@@ -7,14 +7,14 @@ use craft::behavior::kurbo::Point;
 use craft::ui::canvas::{ViewCommands, ViewRequest};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ctx, shown, view, window};
 
 /// A pixel either way: the view's centre lands on whole device pixels.
 const PIXEL: f64 = 1.0;
 
-fn app(width: u32, height: u32, bitmap: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(width: u32, height: u32, bitmap: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();
     window(&mut app, egui::vec2(1400.0, 900.0));
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
@@ -28,7 +28,7 @@ fn app(width: u32, height: u32, bitmap: bool) -> Box<PhotocraftApp> {
 
 /// The gaps between the document and the canvas's left, top, right and bottom edges after View › Fit on Screen, in
 /// screen pixels, the device zoom it fitted at, and the canvas's size in screen pixels.
-fn fitted(app: &mut PhotocraftApp) -> ([f64; 4], f64, (f64, f64)) {
+fn fitted(app: &mut StillroomApp) -> ([f64; 4], f64, (f64, f64)) {
     shown(app);
     let context = ctx(app);
     crate::menus::invoke(app, &context, "view.fitOnScreen", json!({})).unwrap();

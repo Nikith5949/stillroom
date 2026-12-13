@@ -9,8 +9,8 @@ use crate::shortcut_dispatch::tests::{app_harness, tap};
 
 const BRUSH: &str = "Highlight test Brush";
 
-fn app(current_tool_only: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(current_tool_only: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("tool.presets.new", json!({"name": BRUSH, "tool": "brush", "options": {}})).unwrap();
     remember_current_tool_only(&mut app, current_tool_only);
@@ -18,12 +18,12 @@ fn app(current_tool_only: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn event(app: &mut PhotocraftApp, event: PresetEvent<PresetKey>) {
+fn event(app: &mut StillroomApp, event: PresetEvent<PresetKey>) {
     let ctx = app.ctx().clone();
     apply(app, &ctx, TOOL_PRESETS, &[], &[], vec![event]);
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut StillroomApp) {
     event(app, PresetEvent::select(PresetKey::Item(BRUSH.into()), Mods::NONE));
     assert_eq!(app.ui.presets_ui.selected.get(TOOL_PRESETS.id).map(String::as_str), Some(BRUSH));
 }
@@ -126,7 +126,7 @@ fn a_temporary_pen_eraser_keeps_the_preset_but_an_explicit_eraser_clears_it() {
                 let read = Arc::clone(&eraser);
                 app.services.pen_end = Some(Box::new(move || Some(read.load(Ordering::Relaxed))));
             }
-            let set_end = |app: &mut PhotocraftApp, flipped| {
+            let set_end = |app: &mut StillroomApp, flipped| {
                 eraser.store(flipped, Ordering::Relaxed);
                 if !platform {
                     app.stylus.feed.set(Some(PenSample { eraser: flipped, ..Default::default() }));

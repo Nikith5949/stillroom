@@ -6,15 +6,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
 
 const PICK: &str = "Click to choose a new foreground color";
 
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     app.ui.tool = tool;
     for panel in ["navigator", "histogram", "info"] {
@@ -25,7 +25,7 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     app_harness(app)
 }
 
-fn shows_pick(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> bool {
+fn shows_pick(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> bool {
     h.event(Event::ModifiersChanged(mods));
     h.run_steps(4);
     h.query_by_role_and_label(Role::Label, PICK).is_some()

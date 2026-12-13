@@ -22,7 +22,7 @@ use photocraft_engine::BrushSettings;
 use photocraft_engine::paint::{BrushPreset, MAX_BRUSH_SIZE, TipShape};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::brush_panel::brushes::{BrushKey, brush_source, current_key, run_picks, tip_paint};
 use crate::brush_panel::commit_keyed;
 use crate::state::{Tool, ToolOptions};
@@ -95,7 +95,7 @@ fn tip_only() -> BrushCardParts {
 /// Notes the current preset in the picker's recent row, once per frame, so a preset chosen anywhere (the picker, the
 /// Brushes panel, a key, the control channel) joins it; a deleted preset leaves it. The state is written only when it
 /// changes, so the picker's views replay at rest.
-pub(crate) fn note_recent(app: &mut PhotocraftApp) {
+pub(crate) fn note_recent(app: &mut StillroomApp) {
     let tools = &app.session.tools;
     let current = current_key(tools);
     let exists = |key: &BrushKey| matches!(key, BrushKey::Preset(name) if tools.presets.iter().any(|p| &p.name == name));
@@ -140,7 +140,7 @@ impl CompactRows {
 
     /// Commits what the rows edited: the brush as one `tools.setBrush` per gesture, the tool's "Tolerance:" control,
     /// and the range alert of a value typed out of range.
-    fn apply(self, app: &mut PhotocraftApp, ui: &egui::Ui) {
+    fn apply(self, app: &mut StillroomApp, ui: &egui::Ui) {
         commit_keyed(app, &self.before, &self.brush, self.key);
         if let (Some(stored), Some(tolerance)) = (tolerance_control(app, self.tool), self.tolerance)
             && *stored != tolerance
@@ -154,7 +154,7 @@ impl CompactRows {
 }
 
 /// The "Tolerance:" pen control of `tool`'s compact popup, a tool option; `None` for a tool without the compact form.
-fn tolerance_control(app: &mut PhotocraftApp, tool: Tool) -> Option<&mut String> {
+fn tolerance_control(app: &mut StillroomApp, tool: Tool) -> Option<&mut String> {
     match tool {
         Tool::BackgroundEraser => Some(&mut app.ui.tool_options.bg_tolerance_control),
         Tool::ColorReplacement => Some(&mut app.ui.tool_options.cr_tolerance_control),
@@ -179,7 +179,7 @@ type CompactInput<'a> = (Tool, &'a Tracked<BrushSettings>, Option<&'a String>);
 
 /// Sends each event of a head edit as a `tools.setBrush`; the events of one gesture share the coalesce key, so the
 /// gesture is one command.
-fn commit_edits<T>(app: &mut PhotocraftApp, events: &EditEvents<T>, set: impl Fn(&mut BrushSettings, &T)) {
+fn commit_edits<T>(app: &mut StillroomApp, events: &EditEvents<T>, set: impl Fn(&mut BrushSettings, &T)) {
     for event in events.iter() {
         let Some(value) = event.landed() else { continue };
         let before = (*app.session.tools.brush).clone();
@@ -193,7 +193,7 @@ fn commit_edits<T>(app: &mut PhotocraftApp, events: &EditEvents<T>, set: impl Fn
 /// Runs what the picker reported: the head's edits, Escape's revert, the range alert for a Size or Hardness typed out
 /// of range (the picker stays open under it, #11817), the saved view and the picks. `keys` are every row's key in list
 /// order (a reorder pick is placed by them); `ui` words the alert's range.
-pub(crate) fn apply(app: &mut PhotocraftApp, ui: &egui::Ui, keys: &[BrushKey], out: BrushPresetPickerOutput<BrushKey>) {
+pub(crate) fn apply(app: &mut StillroomApp, ui: &egui::Ui, keys: &[BrushKey], out: BrushPresetPickerOutput<BrushKey>) {
     commit_edits(app, &out.diameter, |b, v| b.size = *v as f32);
     commit_edits(app, &out.hardness, |b, v| b.hardness = *v as f32);
     commit_edits(app, &out.tip, |b, v| {
@@ -232,7 +232,7 @@ pub(crate) fn apply(app: &mut PhotocraftApp, ui: &egui::Ui, keys: &[BrushKey], o
 /// a picker closes it. The Background Eraser, the Color Replacement tool and Quick Selection show the compact form with
 /// their own rows under the head. A memoized view: it runs when the presets, the brush's tip or face, the current
 /// preset, the picker's state or the compact rows' inputs change, or when input reaches its popover.
-pub(crate) fn show_at(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+pub(crate) fn show_at(ui: &mut egui::Ui, app: &mut StillroomApp) {
     let Some(at) = app.ui.brush_picker else { return };
     if !crate::paint_mouse::has_brush_picker(app.ui.tool) {
         close(app);
@@ -333,7 +333,7 @@ struct FieldEvent(BrushPresetPickerOutput<BrushKey>, Vec<BrushKey>, Option<Compa
 /// canvas right-click (#11931), and so does Quick Selection's (#12928); the Selection Brush's opens it with Size and
 /// Hardness alone (#16848). A memoized view: it runs when the presets, the brush's tip or face, the current preset,
 /// the picker's state or the compact rows' inputs change, while its popover is open, or when input reaches it.
-pub(crate) fn show_field(ui: &mut egui::Ui, app: &mut PhotocraftApp, enabled: bool) {
+pub(crate) fn show_field(ui: &mut egui::Ui, app: &mut StillroomApp, enabled: bool) {
     let mut sent = Vec::new();
     let tools = &app.session.tools;
     let props = FieldProps {
@@ -380,18 +380,18 @@ fn field_view(props: &mut FieldProps<'_>, ui: &mut egui::Ui) {
 
 #[cfg(test)]
 /// Where the canvas picker is open, in screen points; `None` while it is closed.
-pub(crate) fn opened_at(app: &PhotocraftApp) -> Option<egui::Pos2> {
+pub(crate) fn opened_at(app: &StillroomApp) -> Option<egui::Pos2> {
     app.ui.brush_picker.map(|at| egui::pos2(at[0], at[1]))
 }
 
 /// Opens the canvas picker at `at`. The framework popover closes itself on an outside press and keeps its own opening
 /// baseline for Escape.
-pub(crate) fn open(app: &mut PhotocraftApp, at: [f32; 2]) {
+pub(crate) fn open(app: &mut StillroomApp, at: [f32; 2]) {
     app.ui.brush_picker = Some(at);
 }
 
 /// Closes the canvas picker. A hold of its recent row ends, so a brush picked there takes its place in the row.
-pub(crate) fn close(app: &mut PhotocraftApp) {
+pub(crate) fn close(app: &mut StillroomApp) {
     app.ui.brush_picker = None;
     let mut state = (*app.ui.brush_picker_state).clone();
     if state.release_recent() {
@@ -399,14 +399,14 @@ pub(crate) fn close(app: &mut PhotocraftApp) {
     }
 }
 
-/// PhotoCraft's view before the user changes it: name and stroke shown, tip hidden, search bar on, scale 1.
+/// Stillroom's view before the user changes it: name and stroke shown, tip hidden, search bar on, scale 1.
 fn default_settings() -> BrushPickerSettings {
     BrushPickerSettings::new(BrushCardParts::ALL.set(BrushCardPart::Tip, false), 1.0)
 }
 
-/// Restores the picker's remembered view at launch. A missing or malformed key keeps PhotoCraft's default; the
+/// Restores the picker's remembered view at launch. A missing or malformed key keeps Stillroom's default; the
 /// framework clamps the scale and turns the parts on when none is.
-pub fn restore(app: &mut PhotocraftApp) {
+pub fn restore(app: &mut StillroomApp) {
     let mut saved = app.session.prefs().brush_picker.clone();
     if saved.is_null() {
         app.ui.brush_picker_state.restore(&default_settings());
@@ -424,7 +424,7 @@ pub fn restore(app: &mut PhotocraftApp) {
 }
 
 /// Remembers the picker's view in the preferences when it differs from what is stored.
-fn save(app: &mut PhotocraftApp, settings: &BrushPickerSettings) {
+fn save(app: &mut StillroomApp, settings: &BrushPickerSettings) {
     let Ok(now) = serde_json::to_value(settings) else { return };
     if app.session.prefs().brush_picker != now {
         app.session.prefs.edit(|p| p.brush_picker = now);
@@ -464,7 +464,7 @@ fn gear_rows(ui: &mut egui::Ui, section: GearSection) {
 }
 
 /// Shows the Brush Settings panel on its settings tab (what F5 does when it is hidden).
-pub fn open_settings(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn open_settings(app: &mut StillroomApp, ctx: &egui::Context) {
     if crate::panel_docking::is_shown(app, "brushSettings") {
         // The panel is already showing; there is no tab to switch.
         return;
@@ -475,12 +475,12 @@ pub fn open_settings(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// The options-bar button beside the brush field that shows and hides Brush Settings (F5).
-pub(crate) fn settings_toggle(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+pub(crate) fn settings_toggle(ui: &mut egui::Ui, app: &mut StillroomApp) {
     panel_toggle(ui, app, PanelToggle::BrushSettings);
 }
 
 /// Healing's button beside the brush field runs the existing Window > Clone Source command.
-pub(crate) fn clone_source_toggle(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+pub(crate) fn clone_source_toggle(ui: &mut egui::Ui, app: &mut StillroomApp) {
     panel_toggle(ui, app, PanelToggle::CloneSource);
 }
 
@@ -491,7 +491,7 @@ enum PanelToggle {
     CloneSource,
 }
 
-fn panel_toggle(ui: &mut egui::Ui, app: &mut PhotocraftApp, panel: PanelToggle) {
+fn panel_toggle(ui: &mut egui::Ui, app: &mut StillroomApp, panel: PanelToggle) {
     let (key, id, command) = match panel {
         PanelToggle::BrushSettings => ("brush-settings-toggle", "brushSettings", "window.panel.brushSettings"),
         PanelToggle::CloneSource => ("clone-source-toggle", "cloneSource", "window.panel.cloneSource"),

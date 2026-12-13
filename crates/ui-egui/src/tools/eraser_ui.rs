@@ -16,10 +16,10 @@ use photocraft_engine::eraser_cmds::{MAGIC_ERASER_BITMAP_ERROR, MAGIC_ERASER_IND
 use serde_json::{Value, json};
 
 use super::option_cells;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -29,7 +29,7 @@ fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
 /// The alert this document gets instead of a Magic Eraser click (#12032): `Some(text)` means the
 /// click is refused. The check is the engine's, so the press and `paint.magicEraser` can never
 /// disagree about what is erased.
-fn document_alert(app: &PhotocraftApp) -> Option<&'static str> {
+fn document_alert(app: &StillroomApp) -> Option<&'static str> {
     app.session.active().and_then(|st| photocraft_engine::eraser_cmds::magic_eraser_refusal(&st.doc))
 }
 
@@ -41,7 +41,7 @@ fn error_alert(error: &str) -> Option<&'static str> {
 
 /// Opens the alert: the message and one OK button, as a refused Move press does
 /// (`move_lock::prompt`).
-fn refuse(app: &mut PhotocraftApp, message: &str) {
+fn refuse(app: &mut StillroomApp, message: &str) {
     crate::dialogs::alerts::alert(app, alert_text(message));
 }
 
@@ -60,7 +60,7 @@ fn alert_text(message: &str) -> &str {
 }
 
 /// Magic Eraser click at document `(x, y)`. Returns false for other tools.
-pub fn click(app: &mut PhotocraftApp, tool: Tool, x: f64, y: f64) -> bool {
+pub fn click(app: &mut StillroomApp, tool: Tool, x: f64, y: f64) -> bool {
     if tool != Tool::MagicEraser {
         return false;
     }
@@ -94,7 +94,7 @@ pub fn click(app: &mut PhotocraftApp, tool: Tool, x: f64, y: f64) -> bool {
 }
 
 /// Finishes a Background Eraser stroke. Returns false for other tools.
-pub fn finish_stroke(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], line: bool, mouse_shift_click: bool) -> bool {
+pub fn finish_stroke(app: &mut StillroomApp, tool: Tool, points: &[[f64; 3]], line: bool, mouse_shift_click: bool) -> bool {
     if tool != Tool::BackgroundEraser {
         return false;
     }
@@ -110,7 +110,7 @@ pub fn finish_stroke(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], l
 
 /// `paint.backgroundEraser` params for a stroke along `points`: shared by the live preview and
 /// the commit, with the jitter seed from the first point (`retouch_ui::stroke_seed`).
-pub(crate) fn background_eraser_params(app: &PhotocraftApp, points: &[[f64; 3]]) -> Value {
+pub(crate) fn background_eraser_params(app: &StillroomApp, points: &[[f64; 3]]) -> Value {
     let o = &app.ui.tool_options;
     json!({
         "points": points,
@@ -124,33 +124,33 @@ pub(crate) fn background_eraser_params(app: &PhotocraftApp, points: &[[f64; 3]])
 
 /// The tool a drag with `tool` runs as: the History Brush for an Eraser that erases to history. ⌥
 /// at the press reverses the option for that stroke, as in Photoshop.
-pub fn drag_tool(app: &PhotocraftApp, tool: Tool, alt: bool) -> Tool {
+pub fn drag_tool(app: &StillroomApp, tool: Tool, alt: bool) -> Tool {
     if tool == Tool::Eraser && app.ui.tool_options.erase_to_history != alt { Tool::HistoryBrush } else { tool }
 }
 
 /// Whether `tool` is the Eraser in Pencil mode: it erases hard, aliased pixels through
 /// `paint.pencil` (`"erase": true`) and shows the Pencil's pixel-grid cursor (#2662).
-pub fn pencil_mode(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn pencil_mode(app: &StillroomApp, tool: Tool) -> bool {
     tool == Tool::Eraser && app.ui.tool_options.eraser_mode == "pencil"
 }
 
 /// Whether `tool` is the Eraser in Block mode: it erases a hard square of 16 screen pixels
 /// (`16 / zoom` document pixels) through `paint.pencil` (`"block": true`); Size, Hardness,
 /// Opacity and Flow don't apply (#2770).
-pub fn block_mode(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn block_mode(app: &StillroomApp, tool: Tool) -> bool {
     tool == Tool::Eraser && app.ui.tool_options.eraser_mode == "block"
 }
 
 /// Whether the fired command `id` is a brush size or hardness key (`[`, `]`, ⇧[, ⇧]) that the Eraser in Block mode
 /// ignores, as in Photoshop: the block is 16 screen pixels whatever the tip, so the keys change nothing and leave the
 /// stored tip for Brush and Pencil mode, with no journal or history entry (#17695).
-pub(crate) fn block_mode_ignores_key(app: &PhotocraftApp, id: &str) -> bool {
+pub(crate) fn block_mode_ignores_key(app: &StillroomApp, id: &str) -> bool {
     block_mode(app, app.ui.tool)
         && matches!(id, "tools.decreaseBrushSize" | "tools.increaseBrushSize" | "tools.decreaseBrushHardness" | "tools.increaseBrushHardness")
 }
 
 /// The Block's edge in document pixels at the current zoom (what the engine erases).
-pub fn block_size(app: &PhotocraftApp) -> f32 {
+pub fn block_size(app: &StillroomApp) -> f32 {
     photocraft_engine::brush_cmds::block_size(f64::from(app.point_zoom()))
 }
 
@@ -172,7 +172,7 @@ fn check(ui: &mut egui::Ui, label: &str, value: Bind<'_, bool>, tip: Option<&str
 
 /// The members of the Eraser group's options bars, added to the host's `Bar` body. Returns false
 /// for other tools. The Eraser's own Mode is `PaintBar::eraser_mode`, not a member here.
-pub fn options_bar(ui: &mut egui::Ui, app: &mut PhotocraftApp, tool: Tool) -> bool {
+pub fn options_bar(ui: &mut egui::Ui, app: &mut StillroomApp, tool: Tool) -> bool {
     match tool {
         Tool::MagicEraser => magic_eraser_members(ui, app),
         Tool::BackgroundEraser => background_eraser_members(ui, app),
@@ -181,7 +181,7 @@ pub fn options_bar(ui: &mut egui::Ui, app: &mut PhotocraftApp, tool: Tool) -> bo
     true
 }
 
-fn magic_eraser_members(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+fn magic_eraser_members(ui: &mut egui::Ui, app: &mut StillroomApp) {
     // Whole numbers; a value past the range keeps the closest one and says so (#12019).
     let mut alerts = Vec::new();
     let tolerance = option_cells::number(tl!("Tolerance:"), bind_tracked!(app.ui.tool_options => tolerance), 0.0..=255.0)
@@ -208,7 +208,7 @@ fn magic_eraser_members(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
     }
 }
 
-fn background_eraser_members(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+fn background_eraser_members(ui: &mut egui::Ui, app: &mut StillroomApp) {
     let mut alerts = Vec::new();
     {
         let sampling = [
@@ -318,10 +318,10 @@ mod tests {
 
     /// The app with a white 64x48 document in `mode` open and the Magic Eraser picked: a click on
     /// it would wipe the flat canvas out.
-    fn app_in(mode: ColorMode) -> Box<PhotocraftApp> {
+    fn app_in(mode: ColorMode) -> Box<StillroomApp> {
         let mut s = photocraft_engine::Session::new();
         s.add_document(Document::with_background("p", Size::new(64, 48), mode, SampleType::U8, Color::WHITE), None);
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         app.ui.tool = Tool::MagicEraser;
         app
     }

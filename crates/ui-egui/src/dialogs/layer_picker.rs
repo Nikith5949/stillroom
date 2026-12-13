@@ -14,7 +14,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::adjust_editors::is_gray;
 use crate::state::Tool;
 use craft::imaging::ui::adjust::TonePicker;
@@ -49,7 +49,7 @@ pub fn tone_picker(picker: &LayerPicker) -> Option<TonePicker> {
 }
 
 /// Arms `picker` on `layer` for the current tool, or disarms the picker when it is `layer`'s.
-pub fn arm(app: &mut PhotocraftApp, layer: LayerId, picker: Option<TonePicker>) {
+pub fn arm(app: &mut StillroomApp, layer: LayerId, picker: Option<TonePicker>) {
     match picker {
         Some(p) => app.ui.layer_picker = Some(LayerPicker { doc: active_doc(app), layer: layer.0, point: point_name(p).into(), tool: app.ui.tool }),
         None if app.ui.layer_picker.as_ref().is_some_and(|armed| armed.layer == layer.0) => app.ui.layer_picker = None,
@@ -59,7 +59,7 @@ pub fn arm(app: &mut PhotocraftApp, layer: LayerId, picker: Option<TonePicker>) 
 
 /// The armed picker if it still applies: same document and tool, the layer still the active Levels or Curves
 /// layer, and the point supported in the document's colour mode.
-pub fn armed(app: &PhotocraftApp) -> Option<(LayerId, TonePicker)> {
+pub fn armed(app: &StillroomApp) -> Option<(LayerId, TonePicker)> {
     let picker = app.ui.layer_picker.as_ref()?;
     let st = app.session.active()?;
     let layer = LayerId(picker.layer);
@@ -70,7 +70,7 @@ pub fn armed(app: &PhotocraftApp) -> Option<(LayerId, TonePicker)> {
 
 /// Arms (`on`) the White balance eyedropper on Vibrance layer `layer` for the current tool, or disarms it
 /// when it is `layer`'s.
-pub fn arm_white_balance(app: &mut PhotocraftApp, layer: LayerId, on: bool) {
+pub fn arm_white_balance(app: &mut StillroomApp, layer: LayerId, on: bool) {
     if on {
         app.ui.layer_picker = Some(LayerPicker { doc: active_doc(app), layer: layer.0, point: WHITE_BALANCE.into(), tool: app.ui.tool });
     } else if app.ui.layer_picker.as_ref().is_some_and(|armed| armed.layer == layer.0 && armed.point == WHITE_BALANCE) {
@@ -80,7 +80,7 @@ pub fn arm_white_balance(app: &mut PhotocraftApp, layer: LayerId, on: bool) {
 
 /// The Vibrance layer whose White balance eyedropper is armed, if it still applies: same document and tool, the
 /// layer still the active Vibrance layer, in a document where Temperature and Tint work.
-pub fn white_balance_armed(app: &PhotocraftApp) -> Option<LayerId> {
+pub fn white_balance_armed(app: &StillroomApp) -> Option<LayerId> {
     let picker = app.ui.layer_picker.as_ref().filter(|p| p.point == WHITE_BALANCE)?;
     let st = app.session.active()?;
     let layer = LayerId(picker.layer);
@@ -90,26 +90,26 @@ pub fn white_balance_armed(app: &PhotocraftApp) -> Option<LayerId> {
 }
 
 /// The active document's id, which an armed picker keeps.
-fn active_doc(app: &PhotocraftApp) -> Option<u64> {
+fn active_doc(app: &StillroomApp) -> Option<u64> {
     app.session.active().map(|st| st.doc.id.0)
 }
 
 /// Drops a picker that no longer applies, so returning to its tool or layer doesn't re-arm it.
-pub fn prune(app: &mut PhotocraftApp) {
+pub fn prune(app: &mut StillroomApp) {
     if app.ui.layer_picker.is_some() && armed(app).is_none() && white_balance_armed(app).is_none() {
         app.ui.layer_picker = None;
     }
 }
 
 /// Esc: disarms the picker. Returns whether there was one.
-pub fn cancel(app: &mut PhotocraftApp) -> bool {
+pub fn cancel(app: &mut StillroomApp) -> bool {
     app.ui.layer_picker.take().is_some()
 }
 
 /// Sets the armed point from the image at document point (x, y): one `layer.setAdjustment`.
 /// Returns whether a picker was armed (and so owns the click), even if the sample failed (off
 /// the image, transparent): that is reported in the status bar and the picker stays armed.
-pub fn sample_at(app: &mut PhotocraftApp, x: f64, y: f64) -> bool {
+pub fn sample_at(app: &mut StillroomApp, x: f64, y: f64) -> bool {
     let (layer, point) = match (armed(app), white_balance_armed(app)) {
         (Some((layer, point)), _) => (layer, point_name(point)),
         (None, Some(layer)) => (layer, WHITE_BALANCE),

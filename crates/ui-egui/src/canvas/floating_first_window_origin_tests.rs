@@ -7,9 +7,9 @@ use egui::{Pos2, Rect, ViewportId, ViewportInfo, vec2};
 use serde_json::json;
 
 use super::{app_window, arranged, desktop, pass, placed};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn open_document(app: &mut PhotocraftApp, number: usize) {
+fn open_document(app: &mut StillroomApp, number: usize) {
     app.run("file.new", json!({ "width": 400, "height": 300, "name": format!("doc {number}") })).expect("open test document");
     app.sync_views();
 }

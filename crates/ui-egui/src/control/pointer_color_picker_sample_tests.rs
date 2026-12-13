@@ -5,7 +5,7 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::dialogs::canvas_input::{self, DialogPick};
 use crate::state::Tool;
@@ -14,7 +14,7 @@ use crate::state::Tool;
 /// the cyan patch's outside and the canvas corners.
 const WATCHED: &[(f64, f64)] = &[(40.0, 40.0), (32.0, 32.0), (28.0, 28.0), (24.0, 24.0), (16.0, 16.0), (55.0, 9.0), (9.0, 55.0), (3.0, 3.0)];
 
-fn call(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (req, _rx) = ControlRequest::new(method, params);
     match handle(app, ctx, &req) {
         Reply::Done(v) => v,
@@ -28,7 +28,7 @@ fn nothing_queued(ctx: &egui::Context) -> bool {
 
 /// `ui.pointer` as the canvas takes it: the request is handled on the app's own context, then
 /// canvas passes run until the window host reports its queue idle.
-fn pointer(app: &mut PhotocraftApp, params: Value) -> Value {
+fn pointer(app: &mut StillroomApp, params: Value) -> Value {
     let ctx = app.ctx().clone();
     crate::canvas::testing::frame(app);
     let reply = call(app, &ctx, "ui.pointer", params);
@@ -43,28 +43,28 @@ fn pointer(app: &mut PhotocraftApp, params: Value) -> Value {
 }
 
 /// The `ui.inspect` `dialogs` list: the hosted dialogs in stack order, the top last.
-fn dialogs(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<Value> {
+fn dialogs(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<Value> {
     call(app, ctx, "ui.inspect", json!({}))["result"]["dialogs"].as_array().cloned().unwrap_or_default()
 }
 
 /// The colour the top dialog lists for the picker (`ui.inspect`'s `fields.color`).
-fn shown_color(app: &mut PhotocraftApp, ctx: &egui::Context) -> Value {
+fn shown_color(app: &mut StillroomApp, ctx: &egui::Context) -> Value {
     dialogs(app, ctx).last().cloned().unwrap_or(Value::Null)["fields"]["color"].clone()
 }
 
 /// The composite colour at every watched point: the pixel content around the gesture.
-fn composites(app: &mut PhotocraftApp) -> Vec<Option<[f32; 3]>> {
+fn composites(app: &mut StillroomApp) -> Vec<Option<[f32; 3]>> {
     WATCHED.iter().map(|(x, y)| crate::canvas::composite_color(app, *x, *y)).collect()
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// A 64x64 document, every pixel orange `#ff8000` except the square x/y 12..20 cyan `#00ffff`,
 /// and the Pencil selected: a gesture that drives a tool shows as a stroke.
-fn pencil_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn pencil_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.session.execute("tools.setColors", json!({"foreground": "#ff8000"})).unwrap();
     app.session.execute("select.rect", json!({"x": 0, "y": 0, "width": 64, "height": 64})).unwrap();
@@ -82,7 +82,7 @@ fn pencil_app() -> Box<PhotocraftApp> {
 }
 
 /// The app with the foreground Color Picker open as the top dialog, its canvas eyedropper armed.
-fn with_picker_open() -> (Box<PhotocraftApp>, egui::Context) {
+fn with_picker_open() -> (Box<StillroomApp>, egui::Context) {
     let mut app = pencil_app();
     let ctx = app.ctx().clone();
     let opened = call(&mut app, &ctx, "ui.dialog.open", json!({"kind": "colorPicker", "target": "foreground"}));

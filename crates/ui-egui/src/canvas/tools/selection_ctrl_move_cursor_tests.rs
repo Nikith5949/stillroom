@@ -9,13 +9,13 @@ use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
 /// The cursor the tool host was asked for at document point (`x`, `y`) with `mods` held. The harness's guide is at
 /// x = 200, so no point here is on it.
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32, mods: Modifiers) -> Option<Cursor> {
     hover(h, x, y, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -30,7 +30,7 @@ fn move_tools_cursor() -> Option<Cursor> {
 const TOOLS: [Tool; 5] = [Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso, Tool::RectMarquee, Tool::EllipseMarquee];
 
 /// The selection over 50..150 × 50..150; (100, 100) is inside it, (300, 220) outside.
-fn selected(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn selected(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(tool);
     h.state_mut().run("select.rect", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap();
     h.run_steps(2);
@@ -38,7 +38,7 @@ fn selected(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The cursors at (`x`, `y`) without ⌘, with ⌘, ⌘+Shift and ⌘+Alt, and after ⌘ is released.
-fn cursors(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) -> [Option<Cursor>; 5] {
+fn cursors(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32) -> [Option<Cursor>; 5] {
     [
         cursor_at(h, x, y, Modifiers::NONE),
         cursor_at(h, x, y, Modifiers::COMMAND),
@@ -89,7 +89,7 @@ fn command_outside_the_selection_shows_the_move_tools_cursor_and_inside_the_tool
 }
 
 /// A click at document point (`x`, `y`): the Polygonal Lasso's first point, which opens its outline.
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32) {
     let pos = screen(h, x, y);
     h.event(egui::Event::PointerMoved(pos));
     h.run_steps(1);

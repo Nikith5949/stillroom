@@ -9,7 +9,7 @@ use egui::Modifiers;
 use photocraft_doc::vector::{Path, PathOp};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
@@ -18,8 +18,8 @@ const SQUARE: [[i32; 2]; 4] = [[100, 300], [300, 300], [300, 500], [100, 500]];
 const TRIANGLE: [[i32; 2]; 3] = [[400, 300], [600, 300], [500, 500]];
 const ALT: Modifiers = Modifiers { alt: true, ..Modifiers::NONE };
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -36,7 +36,7 @@ fn path_1() -> serde_json::Value {
     ]})
 }
 
-fn saved(app: &PhotocraftApp) -> Path {
+fn saved(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths[0].path.clone()
 }
 
@@ -44,15 +44,15 @@ fn anchors(path: &Path, sub: usize) -> Vec<[f64; 2]> {
     path.subpaths[sub].knots.iter().map(|k| [k.anchor.x, k.anchor.y]).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.entries().last().map(ToString::to_string)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);
@@ -64,7 +64,7 @@ fn selected_anchors(sub: usize, knots: usize) -> Vec<[usize; 2]> {
     (0..knots).map(|k| [sub, k]).collect()
 }
 
-fn with_path_1(app: &mut PhotocraftApp) {
+fn with_path_1(app: &mut StillroomApp) {
     app.run("path.set", json!({"name": "Path 1", "path": path_1()})).unwrap();
     app.ui.selected_path = Some("Path 1".into());
 }
@@ -94,7 +94,7 @@ fn alt_drag_duplicates_a_shape_layer_component_inside_the_layer() {
     let mut app = app();
     let id = app.run("shape.create", json!({"kind": "rect", "rect": [550, 50, 200, 150], "fill": "#000000"})).unwrap()["layer"].as_u64().unwrap();
     let layers = app.session.active().unwrap().doc.layers.len();
-    let shape = |app: &PhotocraftApp| {
+    let shape = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         let photocraft_doc::LayerContent::Shape(sh) = &st.doc.layer(photocraft_doc::LayerId(id)).unwrap().content else { panic!("shape") };
         sh.path.clone()
@@ -121,7 +121,7 @@ fn alt_drag_duplicates_a_shape_layer_component_inside_the_layer() {
 fn alt_drag_duplicates_a_component_of_the_work_path() {
     let mut app = app();
     app.run("path.set", json!({"name": "work", "path": path_1()})).unwrap();
-    let work = |app: &PhotocraftApp| app.session.active().unwrap().doc.work_path.clone().unwrap();
+    let work = |app: &StillroomApp| app.session.active().unwrap().doc.work_path.clone().unwrap();
     let before = work(&app);
     drag(&mut app, [500.0, 350.0], [500.0, 400.0], ALT);
     let after = work(&app);
@@ -138,7 +138,7 @@ fn alt_drag_duplicates_a_component_of_a_vector_mask() {
     let id = app.session.active().unwrap().active_layer.unwrap().0;
     app.run("layer.vectorMask.add", json!({"layer": id, "path": path_1()})).unwrap();
     app.ui.vector_mask_target = true;
-    let mask = |app: &PhotocraftApp| app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().vector_mask.as_ref().unwrap().path.clone();
+    let mask = |app: &StillroomApp| app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().vector_mask.as_ref().unwrap().path.clone();
     let before = mask(&app);
     drag(&mut app, [200.0, 400.0], [250.0, 430.0], ALT);
     let after = mask(&app);

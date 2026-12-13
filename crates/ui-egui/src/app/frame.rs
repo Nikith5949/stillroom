@@ -1,5 +1,5 @@
 use super::{
-    PhotocraftApp, canvas, discard_ui, gpu_canvas, gpu_status, i18n, jobs_ui, last_brush, monitor_status, native_menu, notices, paint_mouse, panels, prefs_ui,
+    StillroomApp, canvas, discard_ui, gpu_canvas, gpu_status, i18n, jobs_ui, last_brush, monitor_status, native_menu, notices, paint_mouse, panels, prefs_ui,
     screen_picker, shortcuts, smart_svg_ui, tool_memory, transform_tool, type_tool, updates_ui, view_cmds,
 };
 use craft::ui::contract::Bind;
@@ -7,7 +7,7 @@ use craft::ui::runtime::env::WindowKey;
 use craft::ui::runtime::windows::WindowHost;
 use craft::ui::shell::AppShell;
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Close this frame's stage record (`frame_stages`): keep it if it was slow, and hand it to
     /// the stroke trace. `ui_ms` is this pass's UI build. A pass egui will run again
     /// (`request_discard`, such as a sizing pass) leaves the record open, so a frame is one
@@ -40,7 +40,7 @@ impl PhotocraftApp {
     }
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Whether the Home screen is what the canvas area shows this frame. Files opening in the
     /// background (#210) have tabs before they have documents, so they win over Home. The frame
     /// draws no tool strip, options bar, status bar or docks under Home, and the canvas area
@@ -106,7 +106,7 @@ impl PhotocraftApp {
         monitor_status::poll_frame(self, ctx, frame);
         // Control requests and persisted preferences can change the language in this frame.
         i18n::sync_context(ctx, &self.session.prefs().interface.language);
-        // The runtime's close path, which asks PhotoCraft when the window was asked to close.
+        // The runtime's close path, which asks Stillroom when the window was asked to close.
         craft::ui::shell::embed::logic(ctx, || discard_ui::close_decision(self));
         // A component refused its input (a zoom field turning a Tab or Alt away, a dialog field):
         // the alert plays once per frame, whatever the number of refusals.
@@ -321,14 +321,14 @@ impl PhotocraftApp {
 
 #[cfg(test)]
 mod tests {
-    use super::PhotocraftApp;
+    use super::StillroomApp;
     use crate::theme::AppTheme;
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
     use serde_json::json;
 
-    fn options_height(harness: &Harness<'_, Box<PhotocraftApp>>) -> f32 {
+    fn options_height(harness: &Harness<'_, Box<StillroomApp>>) -> f32 {
         // The shell's region contains the tool controls' own Options group.
         harness.query_all_by_role_and_label(Role::Group, "Options").next().expect("the shell options region").rect().height()
     }
@@ -338,8 +338,8 @@ mod tests {
         for theme in [AppTheme::studio(), AppTheme::pro()] {
             let theme_id = theme.id().as_str().to_owned();
             let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, theme.clone());
+                let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
                 app.set_theme(&cc.egui_ctx, theme);
                 app.run("file.new", json!({"width": 200, "height": 160, "background": "white"})).unwrap();
                 app.ui.tool = crate::state::Tool::RectMarquee;
@@ -347,7 +347,7 @@ mod tests {
             });
             h.run_steps(5);
             assert_eq!(h.state().ui.theme.id().as_str(), theme_id);
-            let action_width = |h: &Harness<'_, Box<PhotocraftApp>>| h.get_by_role_and_label(Role::Button, "Select and Mask…").rect().width();
+            let action_width = |h: &Harness<'_, Box<StillroomApp>>| h.get_by_role_and_label(Role::Button, "Select and Mask…").rect().width();
             let height = options_height(&h);
             let width = action_width(&h);
             h.state_mut().run("prefs.set", json!({"path": "workspace.enableNarrowOptionsBar", "value": true})).unwrap();

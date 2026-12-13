@@ -9,13 +9,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The options bar of `tool` at 50 % opacity, flow and smoothing, with the dialog host that draws
 /// its alerts.
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -23,7 +23,7 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(2400.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -34,12 +34,12 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The messages of the open framework alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// Clicks into the number field named `name` and selects its whole text.
-fn enter_field(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
+fn enter_field(h: &mut Harness<'static, Box<StillroomApp>>, name: &str) {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.trim_end_matches(':') == name))
         .unwrap_or_else(|| panic!("the {name} field"))
@@ -50,22 +50,22 @@ fn enter_field(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
 }
 
 /// Types `c` as one keystroke, with no commit.
-fn keystroke(h: &mut Harness<'static, Box<PhotocraftApp>>, c: &str) {
+fn keystroke(h: &mut Harness<'static, Box<StillroomApp>>, c: &str) {
     h.event(egui::Event::Text(c.into()));
     h.run_steps(2);
 }
 
-type Read = fn(&PhotocraftApp) -> f32;
+type Read = fn(&StillroomApp) -> f32;
 
-fn opacity(app: &PhotocraftApp) -> f32 {
+fn opacity(app: &StillroomApp) -> f32 {
     app.session.tools.brush.opacity
 }
 
-fn flow(app: &PhotocraftApp) -> f32 {
+fn flow(app: &StillroomApp) -> f32 {
     app.session.tools.brush.flow
 }
 
-fn smoothing(app: &PhotocraftApp) -> f32 {
+fn smoothing(app: &StillroomApp) -> f32 {
     app.session.tools.brush.smoothing.amount
 }
 
@@ -76,7 +76,7 @@ fn near(a: f32, b: f32) -> bool {
 }
 
 /// "1", "15", "150" from 50: each in-range keystroke applies, the out-of-range one keeps 15 %.
-fn type_150(h: &mut Harness<'static, Box<PhotocraftApp>>, field: &str, read: Read) {
+fn type_150(h: &mut Harness<'static, Box<StillroomApp>>, field: &str, read: Read) {
     enter_field(h, field);
     for (typed, kept) in [("1", 0.01), ("5", 0.15), ("0", 0.15)] {
         keystroke(h, typed);

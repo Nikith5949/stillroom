@@ -11,11 +11,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::object_finder::Update;
 use crate::state::{ObjectFinderMode, OverlayShow, Tool, ToolOptions};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const GEAR: &str = "Set additional options";
 const SHOW_ALL: &str = "Show all objects";
@@ -24,13 +24,13 @@ const COLORS: [&str; 13] = ["Blue", "Green", "Chartreuse", "Yellow", "Orange", "
 
 /// The options bar with `tool` active, no popup open.
 fn bar_of(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160})).unwrap();
     app.ui.tool = tool;
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 400.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -140,8 +140,8 @@ const DISC: [f64; 2] = [100.0, 80.0];
 
 /// A 200 x 160 document: a red disc (centre 100,80, radius 45) on blue, nothing selected, the Object
 /// Selection tool active with the finder on.
-fn disc_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn disc_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -156,7 +156,7 @@ fn disc_app() -> Box<PhotocraftApp> {
 }
 
 /// Hovers at `at` until the lookup settles (time advances past the debounce).
-fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> Update {
+fn hover(app: &mut StillroomApp, at: [f64; 2]) -> Update {
     let ctx = app.ctx().clone();
     let mut t = 100.0;
     loop {
@@ -490,7 +490,7 @@ fn the_object_finder_still_highlights_what_a_click_selects() {
 
 /// One whole-app pass at `time` with the pointer at `pointer`, in the order eframe runs them; the
 /// hover tint the pass uploaded comes back, if it uploaded one.
-fn pass(app: &mut PhotocraftApp, ctx: &egui::Context, time: f64, pointer: Option<egui::Pos2>) -> Option<egui::ColorImage> {
+fn pass(app: &mut StillroomApp, ctx: &egui::Context, time: f64, pointer: Option<egui::Pos2>) -> Option<egui::ColorImage> {
     use eframe::App as _;
     let events = pointer.map(egui::Event::PointerMoved).into_iter().collect();
     let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(1200.0, 800.0));
@@ -520,11 +520,11 @@ fn uploaded_tint(ctx: &egui::Context, delta: &egui::TexturesDelta) -> Option<egu
 
 /// The disc document on a 100 % canvas, the pointer resting on the disc until the finder shows its
 /// tint; the tint's pixels come back with the app, its context, the pointer and the time reached.
-fn hovered_disc(set: impl FnOnce(&mut ToolOptions)) -> (Box<PhotocraftApp>, egui::Context, egui::Pos2, f64, egui::ColorImage) {
+fn hovered_disc(set: impl FnOnce(&mut ToolOptions)) -> (Box<StillroomApp>, egui::Context, egui::Pos2, f64, egui::ColorImage) {
     let mut app = disc_app();
     set(&mut app.ui.tool_options);
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     let mut t = 1.0;
     for _ in 0..3 {
         pass(&mut app, &ctx, t, None);
@@ -551,7 +551,7 @@ fn hovered_disc(set: impl FnOnce(&mut ToolOptions)) -> (Box<PhotocraftApp>, egui
 }
 
 /// The tint the canvas uploads after `set` changes the settings of an app already hovering the disc.
-fn retinted(hovered: &mut (Box<PhotocraftApp>, egui::Context, egui::Pos2, f64, egui::ColorImage), set: impl FnOnce(&mut ToolOptions)) -> egui::ColorImage {
+fn retinted(hovered: &mut (Box<StillroomApp>, egui::Context, egui::Pos2, f64, egui::ColorImage), set: impl FnOnce(&mut ToolOptions)) -> egui::ColorImage {
     let (app, ctx, p, t, _) = hovered;
     set(&mut app.ui.tool_options);
     for _ in 0..8 {

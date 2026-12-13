@@ -1,4 +1,4 @@
-//! The real PhotoCraft dialog and engine preference command, exercised with built-in format names.
+//! The real Stillroom dialog and engine preference command, exercised with built-in format names.
 
 use egui::accesskit::Role;
 use egui::{Key, Pos2};
@@ -9,10 +9,10 @@ use photocraft_engine::prefs::SavedPrefsExt;
 use serde_json::json;
 
 use super::{COMMAND, SaveFormats};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn open(h: &mut AppHarness) {
     assert!(h.state().session.is_enabled(COMMAND));
@@ -89,7 +89,7 @@ fn save_format_orders_are_atomic_and_survive_reloading_preferences() {
 
 #[test]
 fn save_format_dialog_reorders_both_lists_and_done_is_the_only_commit() {
-    let mut h = app_harness(PhotocraftApp::new(Session::new(), crate::Services::default()));
+    let mut h = app_harness(StillroomApp::new(Session::new(), crate::Services::default()));
     assert!(h.state().session.active().is_none(), "the command works with no document");
     let defaults = SaveFormats::default();
     open(&mut h);
@@ -128,7 +128,7 @@ fn save_format_dialog_reorders_both_lists_and_done_is_the_only_commit() {
 
 #[test]
 fn keyboard_buttons_move_a_selected_format_and_clear_keeps_both_required_formats() {
-    let mut h = app_harness(PhotocraftApp::new(Session::new(), crate::Services::default()));
+    let mut h = app_harness(StillroomApp::new(Session::new(), crate::Services::default()));
     open(&mut h);
     let saved = h.state().session.prefs().save_formats.clone();
     h.get_by_label("BMP").click();

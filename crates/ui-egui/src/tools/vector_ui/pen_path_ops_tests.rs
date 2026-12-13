@@ -9,28 +9,28 @@ use photocraft_doc::{LayerContent, LayerId, Path};
 use serde_json::json;
 
 use super::pen_path_op;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 use craft::draw::ui::VectorMode;
 
-fn app() -> Box<PhotocraftApp> {
-    prepared(PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()))
+fn app() -> Box<StillroomApp> {
+    prepared(StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()))
 }
 
 /// The app on `ctx`, a harness's context that has the framework installed.
-fn app_on(ctx: egui::Context) -> Box<PhotocraftApp> {
-    prepared(PhotocraftApp::with_context(ctx, photocraft_engine::Session::new(), crate::Services::default()))
+fn app_on(ctx: egui::Context) -> Box<StillroomApp> {
+    prepared(StillroomApp::with_context(ctx, photocraft_engine::Session::new(), crate::Services::default()))
 }
 
-fn prepared(mut app: Box<PhotocraftApp>) -> Box<PhotocraftApp> {
+fn prepared(mut app: Box<StillroomApp>) -> Box<StillroomApp> {
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.ui.tool = Tool::Pen;
     app
 }
 
 /// Clicks a closed square with the Pen, from `(x, y)` with side `side`.
-fn square(app: &mut PhotocraftApp, x: f64, y: f64, side: f64) {
+fn square(app: &mut StillroomApp, x: f64, y: f64, side: f64) {
     for (dx, dy) in [(0.0, 0.0), (side, 0.0), (side, side), (0.0, side)] {
         testing::click(app, [x + dx, y + dy], Modifiers::NONE);
     }
@@ -38,21 +38,21 @@ fn square(app: &mut PhotocraftApp, x: f64, y: f64, side: f64) {
 }
 
 /// The options bar of the Pen in a harness `width` wide.
-fn options_harness(app: Box<PhotocraftApp>, width: f32) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn options_harness(app: Box<StillroomApp>, width: f32) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(vec2(width, 400.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 ui.horizontal(|ui| super::options_bar(app, ui, Tool::Pen));
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
 
-fn shape_path(app: &PhotocraftApp) -> (LayerId, Path) {
+fn shape_path(app: &StillroomApp) -> (LayerId, Path) {
     let st = app.session.active().unwrap();
     let id = st.active_layer.unwrap();
     match &st.doc.layer(id).unwrap().content {
@@ -61,11 +61,11 @@ fn shape_path(app: &PhotocraftApp) -> (LayerId, Path) {
     }
 }
 
-fn work(app: &PhotocraftApp) -> Path {
+fn work(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.work_path.clone().expect("a work path")
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
@@ -109,7 +109,7 @@ fn a_locked_shape_layer_keeps_the_drawn_path() {
 }
 
 /// A hole drawn for a locked shape layer: the Pen's draft, refused, and the History length then.
-fn refused_hole(app: &mut PhotocraftApp) -> (LayerId, Path, usize) {
+fn refused_hole(app: &mut StillroomApp) -> (LayerId, Path, usize) {
     app.ui.tool_options.vector_mode = VectorMode::Shape;
     square(app, 20.0, 20.0, 100.0);
     let (id, body) = shape_path(app);
@@ -123,7 +123,7 @@ fn refused_hole(app: &mut PhotocraftApp) -> (LayerId, Path, usize) {
 
 /// The refused hole ended for good: kept, closed, as the Work Path, one History step; the locked
 /// shape is as it was.
-fn assert_kept_as_work_path(app: &PhotocraftApp, id: LayerId, body: &Path, steps: usize) {
+fn assert_kept_as_work_path(app: &StillroomApp, id: LayerId, body: &Path, steps: usize) {
     assert!(app.ui.pen.is_none() && app.ui.pen_doc.is_none());
     assert_eq!(shape_path(app), (id, body.clone()), "the locked shape is unchanged");
     let w = work(app);
@@ -141,7 +141,7 @@ fn assert_kept_as_work_path(app: &PhotocraftApp, id: LayerId, body: &Path, steps
 #[test]
 fn switching_tools_ends_a_refused_draft_once() {
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         app_on(cc.egui_ctx.clone())
     });
     h.run_steps(2);
@@ -227,7 +227,7 @@ fn the_options_bar_menu_sets_the_operation_and_merges() {
     square(&mut app, 50.0, 50.0, 40.0);
     app.ui.tool_options.pen_path_op = "combine".into();
     let mut h = options_harness(app, 1100.0);
-    let open = |h: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>| {
+    let open = |h: &mut egui_kittest::Harness<'_, Box<StillroomApp>>| {
         h.get_by_label("Path operations").click();
         h.run_steps(3);
     };
@@ -402,7 +402,7 @@ fn make_shape_keeps_a_saved_path() {
 }
 
 /// Clicks an open path with the Pen through `points`, without finishing it.
-fn draw(app: &mut PhotocraftApp, points: &[(f64, f64)]) {
+fn draw(app: &mut StillroomApp, points: &[(f64, f64)]) {
     for &(x, y) in points {
         testing::click(app, [x, y], Modifiers::NONE);
     }

@@ -6,10 +6,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
 /// Use 60 Hz frames so two clicks fall inside the double-click interval.
-fn harness(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(documents: usize) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_step_dt(1.0 / 60.0).with_size(egui::vec2(1200.0, 1100.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"values": {"general.animatedZoom": false}})).expect("disable zoom animation");
         // Home hides the toolbar, so the empty-document case uses the workspace.
         app.session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = false);
@@ -25,11 +25,11 @@ fn harness(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The shown tool's rail button, excluding the options-bar button and the flyout corner.
-fn slot(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> egui::Pos2 {
+fn slot(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> egui::Pos2 {
     h.query_all_by_label(label).rfind(|node| node.rect().width() >= 16.0).expect("the toolbar shows the tool").rect().center()
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, at: egui::Pos2) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, at: egui::Pos2) {
     h.event(egui::Event::PointerMoved(at));
     for pressed in [true, false] {
         h.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });

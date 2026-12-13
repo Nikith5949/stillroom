@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The update checker's state (desktop); the web build has none.
 pub(crate) struct Runtime {
@@ -39,7 +39,7 @@ impl Default for Runtime {
 
 /// Help ▸ Check for Updates: starts a check whose outcome the result window shows.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn check(app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
+pub(crate) fn check(app: &mut StillroomApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
     let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
         if crate::os_window::stable_services_allowed() { "Update checks are not available here" } else { "Nightly updates are managed by ArtCraft Launcher" }
     })?;
@@ -50,14 +50,14 @@ pub(crate) fn check(app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Valu
 
 /// Update checks need a desktop install.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn check(_app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
+pub(crate) fn check(_app: &mut StillroomApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
     Err("Update checks are not available here".into())
 }
 
 /// Once per pass: the check at start when the preference is on (the `Updater` runs it once per
 /// launch), else only the read of the last update's outcome (also once, inside the `Updater`).
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn tick(app: &mut PhotocraftApp) {
+pub(crate) fn tick(app: &mut StillroomApp) {
     use craft::update::updater::Status;
     let Some(updater) = app.updates_rt.updater.as_mut() else { return };
     if app.session.prefs().general.automatically_check_updates {
@@ -73,16 +73,16 @@ pub(crate) fn tick(app: &mut PhotocraftApp) {
 
 /// The web build has no checker.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn tick(_app: &mut PhotocraftApp) {}
+pub(crate) fn tick(_app: &mut StillroomApp) {}
 
 /// The web build has no checker.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn show(_app: &mut PhotocraftApp, _ctx: &egui::Context) {}
+pub(crate) fn show(_app: &mut StillroomApp, _ctx: &egui::Context) {}
 
 /// Drives the updater's own prompt and the check-result dialog on the framework dialog host. Runs
 /// before `DialogHost::run`.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut StillroomApp, ctx: &egui::Context) {
     use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
     use craft::update::updater::{Action, Status};
 
@@ -140,19 +140,19 @@ pub(crate) fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// The updater's installation progress or error line, for `ui.inspect`.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn status_message(app: &PhotocraftApp) -> Option<String> {
+pub(crate) fn status_message(app: &StillroomApp) -> Option<String> {
     app.updates_rt.updater.as_ref()?.status_message()
 }
 
 /// The web build has no updater, so no message.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn status_message(_app: &PhotocraftApp) -> Option<String> {
+pub(crate) fn status_message(_app: &StillroomApp) -> Option<String> {
     None
 }
 
 /// Offers `version` as an available release, as a check at start would, for the snapshot example.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn preview_release(app: &mut PhotocraftApp, version: &str, url: &str) {
+pub fn preview_release(app: &mut StillroomApp, version: &str, url: &str) {
     if app.updates_rt.updater.is_none() {
         // The snapshot harness can offer a synthetic release without enabling live checks.
         app.updates_rt.updater = stable_updater(Some(crate::os_window::identity()), || {
@@ -165,7 +165,7 @@ pub fn preview_release(app: &mut PhotocraftApp, version: &str, url: &str) {
     updater.offer(craft::update::Release {
         tag: format!("v{version}"),
         version: craft::update::parse_version(version),
-        name: format!("PhotoCraft {version}"),
+        name: format!("Stillroom {version}"),
         html_url: url.into(),
         ..Default::default()
     });
@@ -180,8 +180,8 @@ mod tests {
     use std::sync::{Arc, Mutex, mpsc};
     use std::time::Duration;
 
-    fn app() -> Box<PhotocraftApp> {
-        PhotocraftApp::new(Session::new(), Services::default())
+    fn app() -> Box<StillroomApp> {
+        StillroomApp::new(Session::new(), Services::default())
     }
 
     #[test]
@@ -222,7 +222,7 @@ mod tests {
     fn update_window_is_drivable_and_bad_state_changes_are_atomic() {
         let mut app = app();
         let ctx = app.ctx().clone();
-        let call = |app: &mut PhotocraftApp, method: &str, params: Value| {
+        let call = |app: &mut StillroomApp, method: &str, params: Value| {
             let (req, _) = crate::control::ControlRequest::new(method, params);
             match crate::control::handle(app, &ctx, &req) {
                 crate::control::Reply::Done(value) => value,

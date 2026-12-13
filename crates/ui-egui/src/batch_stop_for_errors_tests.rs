@@ -12,14 +12,14 @@ use egui_kittest::kittest::Queryable;
 use photocraft_engine::jobs::{JobId, Started};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app_harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(8).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 320, "height": 240})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.background_jobs = true;
         app
     });
@@ -28,7 +28,7 @@ fn app_harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Step at least `min` frames and until `ready` holds; fail after 60 s.
-fn frames_until(h: &mut Harness<'_, Box<PhotocraftApp>>, min: u64, ready: impl Fn(&Harness<'_, Box<PhotocraftApp>>) -> bool) {
+fn frames_until(h: &mut Harness<'_, Box<StillroomApp>>, min: u64, ready: impl Fn(&Harness<'_, Box<StillroomApp>>) -> bool) {
     let t = std::time::Instant::now();
     let mut n = 0;
     while n < min || !ready(h) {
@@ -39,7 +39,7 @@ fn frames_until(h: &mut Harness<'_, Box<PhotocraftApp>>, min: u64, ready: impl F
 }
 
 /// A desktop Batch worker parks on each failed input and reports both answers in its result.
-fn pausing_batch(h: &mut Harness<'_, Box<PhotocraftApp>>) -> photocraft_engine::jobs::JobId {
+fn pausing_batch(h: &mut Harness<'_, Box<StillroomApp>>) -> photocraft_engine::jobs::JobId {
     h.state_mut().session.set_batch_failure_questions(true);
     let Started::Job(id) = h
         .state_mut()
@@ -66,7 +66,7 @@ fn pausing_batch(h: &mut Harness<'_, Box<PhotocraftApp>>) -> photocraft_engine::
     id
 }
 
-fn question_text(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn question_text(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_label("The command \"Invert\" is not currently available.").count() >= 1
 }
 

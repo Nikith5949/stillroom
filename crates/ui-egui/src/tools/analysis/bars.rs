@@ -17,7 +17,7 @@ use photocraft_doc::Ruler;
 use serde_json::{Value, json};
 
 use super::{count_readout, note_alerts};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -44,7 +44,7 @@ pub(super) fn count_size_params(marker: f32, label: f32) -> Value {
 
 /// Draws the options bar of `tool` when it is one of the analysis tools; false for any other tool. With no document
 /// the bar is empty, so the host does not fall through to another tool's bar.
-pub(crate) fn options(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub(crate) fn options(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if !matches!(tool, Tool::Ruler | Tool::Count | Tool::Note | Tool::ColorSampler) {
         return false;
     }
@@ -59,13 +59,13 @@ pub(crate) fn options(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) ->
 }
 
 /// Puts a refusal on the status line.
-fn report(app: &mut PhotocraftApp, error: String) {
+fn report(app: &mut StillroomApp, error: String) {
     app.ui.status = error;
     app.ui.status_error = true;
 }
 
 /// Runs `command`; a refusal other than a cancelled dialog goes to the status line.
-fn run(app: &mut PhotocraftApp, command: &str, params: Value) {
+fn run(app: &mut StillroomApp, command: &str, params: Value) {
     if let Err(error) = app.run(command, params)
         && error != "cancelled"
     {
@@ -81,7 +81,7 @@ fn ruler_line(r: &Ruler) -> RulerLine {
     }
 }
 
-fn ruler(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
+fn ruler(app: &mut StillroomApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
     let factor = doc.measurement.scale.factor();
     let can_straighten = app.session.is_enabled("image.analysis.straightenLayer");
     let line = doc.measurement.ruler.as_ref().map(ruler_line);
@@ -94,7 +94,7 @@ fn ruler(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Docum
         // raised before the command runs (the automation gate) would otherwise leave a dead button (#12148).
         if why == photocraft_engine::analysis_cmds::STRAIGHTEN_HIDDEN_ERROR {
             let hidden = photocraft_engine::analysis_cmds::STRAIGHTEN_HIDDEN_ERROR;
-            // PLAN: assumed `dialogs::alerts::alert(app: &mut PhotocraftApp, message: &str)`.
+            // PLAN: assumed `dialogs::alerts::alert(app: &mut StillroomApp, message: &str)`.
             crate::dialogs::alerts::alert(app, tl!(hidden));
         }
         report(app, why);
@@ -104,7 +104,7 @@ fn ruler(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Docum
     }
 }
 
-fn count(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
+fn count(app: &mut StillroomApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
     let m = &doc.measurement;
     Text::new(Label::from(crate::i18n::fmt(tl!("Count: {n}"), &[("n", &count_readout(m))]))).show(ui);
     Divider::vertical().show(ui);
@@ -187,7 +187,7 @@ fn count(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Docum
     }
 }
 
-fn note(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
+fn note(app: &mut StillroomApp, ui: &mut egui::Ui, doc: &photocraft_doc::Document) {
     // In `Field`s: a bare control's label only names it, it is not drawn (#16338).
     Field::new(Label::from(tl!("Author"))).show(ui, |ui, _| TextField::new(Label::from(tl!("Author")), Bind::bound(&mut app.ui.analysis.note_author)).show(ui));
     let rgb = app.ui.analysis.note_color;
@@ -211,7 +211,7 @@ fn note(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: &photocraft_doc::Docume
     }
 }
 
-fn sampler(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn sampler(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let n = app.session.active().map_or(0, |d| d.color_samplers.len());
     // One Sample Size setting, shared with the Eyedropper (#11732).
     // PLAN: assumed `SamplerOptions::show(ui)` returns an output with `clear_all: bool`.

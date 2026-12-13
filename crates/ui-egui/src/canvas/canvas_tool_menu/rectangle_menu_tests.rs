@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use super::line_menu_tests::{greyed, menu, shown};
 use super::tests::{any_dialog, app, harness, open_here, pick, right_click, screen_of};
 use super::{available, open_at};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The measured menu over a pixel layer with no path, in the issue's notation.
@@ -43,14 +43,14 @@ pub(super) const EMPTY: [f32; 2] = [10.0, 10.0];
 pub(super) const INSIDE: [f32; 2] = [80.0, 90.0];
 
 /// A 200 × 200 document.
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 /// `app` with `tool` picked in `mode`.
-pub(super) fn with_tool(mut app: Box<PhotocraftApp>, tool: Tool, mode: VectorMode) -> Box<PhotocraftApp> {
+pub(super) fn with_tool(mut app: Box<StillroomApp>, tool: Tool, mode: VectorMode) -> Box<StillroomApp> {
     app.ui.tool = tool;
     app.ui.tool_options.shape_mode = mode;
     app
@@ -62,7 +62,7 @@ fn geometry(tool: Tool) -> Value {
 }
 
 /// A pixel layer filled red above the Background, active, with `tool` in Shape mode and no path.
-pub(super) fn pixel_layer(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn pixel_layer(tool: Tool) -> Box<StillroomApp> {
     let mut app = document();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -71,7 +71,7 @@ pub(super) fn pixel_layer(tool: Tool) -> Box<PhotocraftApp> {
 
 /// `tool`'s shape from (40, 40) to (120, 120) with a 2 px stroke, filled when `filled`, as a drag
 /// in Shape mode makes it: its shape layer is active and selected.
-fn shape_layer_filled(tool: Tool, filled: bool) -> Box<PhotocraftApp> {
+fn shape_layer_filled(tool: Tool, filled: bool) -> Box<StillroomApp> {
     let mut app = with_tool(document(), tool, VectorMode::Shape);
     app.ui.tool_options.shape_fill = filled;
     app.ui.tool_options.stroke_width = 2.0;
@@ -84,13 +84,13 @@ fn shape_layer_filled(tool: Tool, filled: bool) -> Box<PhotocraftApp> {
 }
 
 /// [`shape_layer_filled`], filled.
-pub(super) fn shape_layer(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn shape_layer(tool: Tool) -> Box<StillroomApp> {
     shape_layer_filled(tool, true)
 }
 
 /// [`pixel_layer`], then `tool` drew the same shape in Path mode: the Work Path holds it, and the
 /// pixel layer stays active.
-pub(super) fn work_path(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn work_path(tool: Tool) -> Box<StillroomApp> {
     let mut app = with_tool(pixel_layer(tool), tool, VectorMode::Path);
     let outline = photocraft_engine::vector_cmds::shape_path(&geometry(tool)).unwrap();
     app.run("path.set", json!({"name": "work", "path": photocraft_engine::vector_cmds::path_json(&outline)})).unwrap();
@@ -103,28 +103,28 @@ pub(super) fn work_path(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// Right-click document point `doc`: what `ui.inspect` reports.
-fn inspect_at(h: &mut Harness<'static, Box<PhotocraftApp>>, doc: [f32; 2]) -> Value {
+fn inspect_at(h: &mut Harness<'static, Box<StillroomApp>>, doc: [f32; 2]) -> Value {
     let p = screen_of(h.state(), doc);
     right_click(h, p, Modifiers::NONE);
     crate::control::inspect(h.state(), &h.ctx)
 }
 
 /// Right-click document point `doc` with `tool`: the open menu's entries.
-pub(super) fn entries_at(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
+pub(super) fn entries_at(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
     let inspected = inspect_at(h, doc);
     assert_eq!(inspected["canvasToolMenu"]["tool"], json!(format!("{tool:?}")), "a menu opened at {doc:?}");
     inspected["canvasToolMenu"]["entries"].as_array().cloned().unwrap_or_default()
 }
 
 /// A right-click at document point `doc` opens no menu, neither the tool's nor the layer menu.
-pub(super) fn opens_nothing(h: &mut Harness<'static, Box<PhotocraftApp>>, doc: [f32; 2], case: &str) {
+pub(super) fn opens_nothing(h: &mut Harness<'static, Box<StillroomApp>>, doc: [f32; 2], case: &str) {
     let inspected = inspect_at(h, doc);
     assert_eq!(inspected["canvasToolMenu"], Value::Null, "{case}");
     assert_eq!(inspected["layerMenu"], Value::Null, "{case}");
 }
 
 /// Click the open menu's row `label`, which closes the menu.
-fn pick_row(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str) {
+fn pick_row(h: &mut Harness<'static, Box<StillroomApp>>, label: &str) {
     super::tests::menu_row(h, label).unwrap_or_else(|| panic!("the {label} row")).click();
     h.run_steps(2);
     assert!(h.state().ui.canvas_tool_menu.is_none(), "{label} closes the menu");
@@ -208,10 +208,10 @@ pub(super) fn check_work_path_menu(tool: Tool, at: [f32; 2]) {
 type Outcome = (bool, Vec<String>, bool, usize);
 
 /// A document builder for a tool, and the menu rows to choose on it.
-type Case = (fn(Tool) -> Box<PhotocraftApp>, &'static [&'static str]);
+type Case = (fn(Tool) -> Box<StillroomApp>, &'static [&'static str]);
 
 /// Choose `command` from `menu_tool`'s menu on the document `make(tool)` builds.
-fn outcome(make: fn(Tool) -> Box<PhotocraftApp>, menu_tool: Tool, tool: Tool, command: &str) -> Outcome {
+fn outcome(make: fn(Tool) -> Box<StillroomApp>, menu_tool: Tool, tool: Tool, command: &str) -> Outcome {
     let mut app = make(tool);
     app.ui.tool = menu_tool;
     assert!(open_here(&mut app, menu_tool, [2.0, 2.0]), "{menu_tool:?}");

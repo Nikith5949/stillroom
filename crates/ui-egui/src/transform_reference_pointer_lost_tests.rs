@@ -5,11 +5,11 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn cursor_at(h: &mut AppHarness, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
     hover(h, at[0], at[1], mods);

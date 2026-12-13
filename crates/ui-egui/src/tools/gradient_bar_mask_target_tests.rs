@@ -6,12 +6,12 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::BlendMode;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = false;
@@ -19,19 +19,19 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1800.0, 300.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::options_bar(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
     h
 }
 
-fn masked_pixels() -> Box<PhotocraftApp> {
+fn masked_pixels() -> Box<StillroomApp> {
     let mut app = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -39,11 +39,11 @@ fn masked_pixels() -> Box<PhotocraftApp> {
     app
 }
 
-fn has_opacity(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn has_opacity(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_role(Role::SpinButton).any(|node| node.accesskit_node().label().as_deref().is_some_and(|label| label.trim_end_matches(':') == "Opacity"))
 }
 
-fn has_normal_mode(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn has_normal_mode(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_role(Role::ComboBox).any(|node| node.value().as_deref() == Some("Normal"))
 }
 
@@ -129,7 +129,7 @@ fn the_mask_drag_uses_the_mode_and_opacity_chosen_on_the_bar() {
     assert_ne!(actual, command_samples("difference", 100));
 }
 
-fn mask_samples(app: &PhotocraftApp) -> Vec<f32> {
+fn mask_samples(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     let mask = st.doc.layer(st.active_layer.unwrap()).unwrap().mask.as_ref().unwrap();
     [20, 60, 100, 140, 180].into_iter().map(|x| mask.surface.pixel(x, 60)[0]).collect()

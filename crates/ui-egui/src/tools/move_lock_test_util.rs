@@ -4,12 +4,12 @@
 use photocraft_doc::{LayerId, Locks};
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A new document made by `file.new` with `args`, the Move tool picked with Auto-Select and snapping off.
-pub(super) fn move_app(args: Value) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn move_app(args: Value) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", args).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
@@ -18,7 +18,7 @@ pub(super) fn move_app(args: Value) -> Box<PhotocraftApp> {
     app
 }
 
-pub(super) fn set_locks(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut Locks)) {
+pub(super) fn set_locks(app: &mut StillroomApp, id: LayerId, f: impl Fn(&mut Locks)) {
     app.session
         .edit("lock", |doc, _| {
             f(&mut doc.layer_mut(id).unwrap().locks);
@@ -28,7 +28,7 @@ pub(super) fn set_locks(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut Lo
 }
 
 /// The messages of the alerts left open, which are then closed.
-pub(super) fn alerts(app: &mut PhotocraftApp) -> Vec<String> {
+pub(super) fn alerts(app: &mut StillroomApp) -> Vec<String> {
     use craft::ui::dialog::StackDialog;
     let ctx = app.ctx().clone();
     let dialogs = &mut app.framework.dialogs;

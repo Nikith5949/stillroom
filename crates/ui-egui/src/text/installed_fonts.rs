@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 
 use photocraft_engine::TypeLayerRef;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The context the catalog's worker wakes; set by the first frame once [`start`] ran.
 static WAKE: OnceLock<egui::Context> = OnceLock::new();
@@ -41,7 +41,7 @@ pub(crate) fn on_input(raw_input: &egui::RawInput) {
 /// Registers fonts the installed catalog gained since the last frame and re-renders the type layers that
 /// use their families (a missing font that now resolves, a style just installed). Also retries
 /// the layers of a document that was busy.
-pub(crate) fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut StillroomApp, ctx: &egui::Context) {
     if STARTED.get().is_none() {
         return;
     }
@@ -50,7 +50,7 @@ pub(crate) fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// [`tick`]'s work once the catalog runs.
-fn follow_catalog(app: &mut PhotocraftApp) {
+fn follow_catalog(app: &mut StillroomApp) {
     let mut layers = std::mem::take(&mut *PENDING.lock().unwrap_or_else(PoisonError::into_inner));
     let generation = photocraft_text::fonts::installed_catalog().generation();
     if generation != CHECKED.load(Ordering::Relaxed)

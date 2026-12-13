@@ -1,7 +1,7 @@
 //! Placement markers for the active layer's type path: the app side of the framework's
 //! `PathTextMarkers` (the track the markers sit on, the glyph body, the proposed range shown live, and
 //! the one command that commits a placement).
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use std::{
     collections::VecDeque,
     sync::{Arc, Weak},
@@ -17,7 +17,7 @@ use photocraft_geom::{Point, Rect};
 use photocraft_text::warp::PathGeometry;
 
 /// Returns the active text layer when a path selection tool is active and targeted at the type path.
-pub(crate) fn active_text(app: &PhotocraftApp) -> Option<&TextLayer> {
+pub(crate) fn active_text(app: &StillroomApp) -> Option<&TextLayer> {
     if !matches!(app.ui.tool, Tool::PathSelection | Tool::DirectSelection)
         || app.ui.transform.is_some()
         || app.ui.vector_mask_target
@@ -133,7 +133,7 @@ impl Eq for GeometryCache {}
 
 /// The text's path geometry as its `flip` reads it, and the same path read the other way, from the
 /// single-entry cache.
-fn cached_geometries(app: &PhotocraftApp, text: &TextLayer) -> Option<(Arc<PathGeometry>, Arc<PathGeometry>)> {
+fn cached_geometries(app: &StillroomApp, text: &TextLayer) -> Option<(Arc<PathGeometry>, Arc<PathGeometry>)> {
     let TextShape::Path { path, flip, .. } = &text.shape else { return None };
     let st = app.session.active()?;
     let layer = st.active_layer?;
@@ -163,7 +163,7 @@ fn cached_geometries(app: &PhotocraftApp, text: &TextLayer) -> Option<(Arc<PathG
 }
 
 /// Retrieves or creates cached path geometry for the text's own direction.
-pub(crate) fn active_path_geometry(app: &PhotocraftApp, text: &TextLayer) -> Option<Arc<PathGeometry>> {
+pub(crate) fn active_path_geometry(app: &StillroomApp, text: &TextLayer) -> Option<Arc<PathGeometry>> {
     cached_geometries(app, text).map(|(geometry, _)| geometry)
 }
 
@@ -179,7 +179,7 @@ struct Track {
 impl Track {
     /// The track of `text`'s path; `None` for a text that is not on a path, a degenerate path or a
     /// singular text transform.
-    fn new(app: &PhotocraftApp, text: &TextLayer) -> Option<Self> {
+    fn new(app: &StillroomApp, text: &TextLayer) -> Option<Self> {
         let TextShape::Path { path, flip, .. } = &text.shape else { return None };
         let (own, other) = cached_geometries(app, text)?;
         Some(Track { geometry: if *flip { other } else { own }, transform: text.transform, inverse: text.transform.inverse()?, closed: path.closed })
@@ -215,7 +215,7 @@ impl PathTrack for Track {
 }
 
 /// Checks whether text glyphs exceed the current path range, caching by document snapshot, revision, and placement.
-fn overflows(app: &PhotocraftApp, ctx: &egui::Context, text: &TextLayer) -> bool {
+fn overflows(app: &StillroomApp, ctx: &egui::Context, text: &TextLayer) -> bool {
     let Some(st) = app.session.active() else { return false };
     let TextShape::Path { start, end, flip, .. } = &text.shape else { return false };
     let key = (st.revision, start.to_bits(), end.map(f32::to_bits), *flip);
@@ -235,7 +235,7 @@ fn overflows(app: &PhotocraftApp, ctx: &egui::Context, text: &TextLayer) -> bool
 }
 
 /// Whether the layer takes no placement: a lock on its position or on everything.
-fn locked(app: &PhotocraftApp, layer: LayerId) -> bool {
+fn locked(app: &StillroomApp, layer: LayerId) -> bool {
     app.session.active().is_some_and(|st| {
         let locks = st.doc.effective_locks(layer);
         locks.all || locks.position
@@ -245,7 +245,7 @@ fn locked(app: &PhotocraftApp, layer: LayerId) -> bool {
 /// The layer's glyph body: one quad per glyph shown on the path, in document units. These are the
 /// quads the type tool highlights for a selection of the whole text, so glyphs past the path's end
 /// are not part of the body.
-fn body_quads(app: &mut PhotocraftApp, layer: LayerId) -> Vec<[Pt; 4]> {
+fn body_quads(app: &mut StillroomApp, layer: LayerId) -> Vec<[Pt; 4]> {
     let mut host = crate::type_tool::LayerHost::new(app, layer);
     let chars = host.text().chars().count();
     host.selection_quads(0..chars)
@@ -265,7 +265,7 @@ struct Markers {
 impl Markers {
     /// The markers' inputs for the active layer, or `None` when no markers show: no path text under a
     /// path tool, Target Path hidden, or a path with no usable range.
-    fn of(app: &mut PhotocraftApp, ctx: &egui::Context) -> Option<Self> {
+    fn of(app: &mut StillroomApp, ctx: &egui::Context) -> Option<Self> {
         if !app.ui.view.shows(app.ui.view.show.target_path) {
             return None;
         }
@@ -295,7 +295,7 @@ impl Markers {
 ///
 /// The control's updates become this pass's proposal and its commit places the text; a second pass of
 /// a frame applies only its own output, and the control proposes the same range again.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let Some(markers) = Markers::of(app, ui.ctx()) else {
         propose(app, None);
         return;
@@ -334,7 +334,7 @@ pub(crate) struct Preview {
 }
 
 /// Writes this pass's proposed placement of the active layer (`None`: no proposal).
-pub(crate) fn propose(app: &mut PhotocraftApp, range: Option<PathRange>) {
+pub(crate) fn propose(app: &mut StillroomApp, range: Option<PathRange>) {
     let Some(range) = range else {
         app.type_path_preview = None;
         return;
@@ -360,7 +360,7 @@ pub(crate) fn propose(app: &mut PhotocraftApp, range: Option<PathRange>) {
 }
 
 /// The proposal, while it still belongs to the active document snapshot, layer and revision.
-fn valid_proposal(app: &PhotocraftApp) -> Option<&Preview> {
+fn valid_proposal(app: &StillroomApp) -> Option<&Preview> {
     let p = app.type_path_preview.as_ref()?;
     let st = app.session.active()?;
     let valid = active_text(app).is_some()
@@ -374,7 +374,7 @@ fn valid_proposal(app: &PhotocraftApp) -> Option<&Preview> {
 /// Commits the placement of `layer`'s text as one History step. Nothing happens for a range the layer
 /// already has (a click that moved nothing), for a locked or hidden layer, or when the layer is not the
 /// path text the markers show.
-pub(crate) fn place(app: &mut PhotocraftApp, layer: LayerId, range: PathRange) {
+pub(crate) fn place(app: &mut StillroomApp, layer: LayerId, range: PathRange) {
     if app.session.active().and_then(|st| st.active_layer) != Some(layer) || locked(app, layer) {
         return;
     }
@@ -406,7 +406,7 @@ pub(crate) struct Damage {
 }
 
 /// Calculates canvas invalidation damage bounding the union of preview text regions across display revisions.
-pub(crate) fn damage(app: &PhotocraftApp, doc: photocraft_doc::DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: photocraft_doc::DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
     let p = app.type_path_damage.as_ref().filter(|p| p.document == doc && p.revision == revision)?;
     let area = |key| if key == 0 { Some(p.original_area) } else { p.areas.iter().find(|(k, _)| *k == key).map(|(_, r)| *r) };
     Some(area(before)?.union(&area(after)?))
@@ -414,7 +414,7 @@ pub(crate) fn damage(app: &PhotocraftApp, doc: photocraft_doc::DocId, revision: 
 
 /// Returns a transient document snapshot with live placement preview modifications and tracks damage bounding boxes.
 /// `None` without a proposal of this pass for document `idx`, or for one that equals the layer's placement.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let p = valid_proposal(app)?;
     let st = app.session.documents().get(idx)?;
     if st.doc.id != p.document {
@@ -464,8 +464,8 @@ mod tests {
     use serde_json::json;
 
     /// Sets up a test harness with a document, path, and attached type layer for placement tests.
-    fn app(tool: Tool) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app(tool: Tool) -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.sync_views();
         app.ui.tool = tool;
@@ -479,7 +479,7 @@ mod tests {
     }
 
     /// The active layer.
-    fn layer(app: &PhotocraftApp) -> LayerId {
+    fn layer(app: &StillroomApp) -> LayerId {
         app.session.active().unwrap().active_layer.unwrap()
     }
 
@@ -489,18 +489,18 @@ mod tests {
     }
 
     /// Returns the text shape of the active text layer in test assertions.
-    fn shape(app: &PhotocraftApp) -> TextShape {
+    fn shape(app: &StillroomApp) -> TextShape {
         active_text(app).unwrap().shape.clone()
     }
 
     /// Returns the (start, end, flip) placement parameters of the active path text layer.
-    fn placement(app: &PhotocraftApp) -> (f32, Option<f32>, bool) {
+    fn placement(app: &StillroomApp) -> (f32, Option<f32>, bool) {
         let TextShape::Path { start, end, flip, .. } = shape(app) else { panic!("expected path") };
         (start, end, flip)
     }
 
     /// Returns the count of committed history entries in the active session.
-    fn steps(app: &PhotocraftApp) -> usize {
+    fn steps(app: &StillroomApp) -> usize {
         app.session.active().unwrap().history.entries().len()
     }
 
@@ -582,7 +582,7 @@ mod tests {
     }
 
     /// The shape of the layer `id` read from the document, for a layer `active_text` does not show.
-    fn doc_shape(app: &PhotocraftApp, id: LayerId) -> TextShape {
+    fn doc_shape(app: &StillroomApp, id: LayerId) -> TextShape {
         let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(id).unwrap().content else { panic!("expected text") };
         text.shape.clone()
     }
@@ -857,7 +857,7 @@ mod tests {
     /// Proves non-integer path lengths whose `f32` conversion rounds upward keep both markers on the track, flipped too.
     #[test]
     fn type_path_placement_noninteger_line_rounding_upward_keeps_markers_visible() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.sync_views();
         app.ui.tool = Tool::PathSelection;
@@ -873,7 +873,7 @@ mod tests {
         assert!(f64::from(length_f32) > geom.length(), "scale 7 * sqrt2 must round up in f32");
 
         // Both marks of the layer's range sit on the track, as the control reads them (a flipped range on the reversed path).
-        let on_track = |app: &PhotocraftApp| {
+        let on_track = |app: &StillroomApp| {
             let text = active_text(app).unwrap();
             let track = Track::new(app, text).unwrap();
             let [start, end] = effective_range(text, &track.geometry).unwrap();

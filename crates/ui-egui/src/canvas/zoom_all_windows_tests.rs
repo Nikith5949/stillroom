@@ -10,16 +10,16 @@ use serde_json::json;
 
 use crate::canvas::document_display::CanvasHost;
 use crate::state::{Tool, ToolOptions};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type Window = Harness<'static, Box<PhotocraftApp>>;
+type Window = Harness<'static, Box<StillroomApp>>;
 
 /// The measured case: two tiled documents, a 3000 × 2000 one at 33.33 % and the active 2000 × 1500
 /// one at 50 %, the Zoom tool selected.
 fn window() -> Window {
     let mut window = Harness::builder().with_size(vec2(1400.0, 900.0)).with_pixels_per_point(1.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         app.background_jobs = false;
         for (name, width, height) in [("other", 3000, 2000), ("clicked", 2000, 1500)] {
             app.run("file.new", json!({"width": width, "height": height, "name": name})).unwrap();
@@ -146,9 +146,9 @@ fn a_view_at_its_limit_stays_while_the_others_step() {
 
 /// Two documents (400 × 300, 800 × 600), the first docked and shown, with document 1 active, and the
 /// floating windows `floating` gives: (window id, document, whether the window has a view of its own).
-fn floating_app(floating: &[(u64, usize, bool)]) -> Box<PhotocraftApp> {
+fn floating_app(floating: &[(u64, usize, bool)]) -> Box<StillroomApp> {
     use craft::behavior::dock::DocumentGroup;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     for (w, h) in [(400, 300), (800, 600)] {
         app.run("file.new", json!({"width": w, "height": h})).unwrap();
     }

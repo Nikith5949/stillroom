@@ -5,12 +5,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = tool;
     app.ui.tool_options.feather = 7.0;
@@ -18,7 +18,7 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Clicks a spin button whose name starts with `label` in the options bar, and selects its text.
-fn focus_field(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
+fn focus_field(h: &mut Harness<'_, Box<StillroomApp>>, label: &str) {
     let at = h
         .query_all_by_role(egui::accesskit::Role::SpinButton)
         .find(|n| n.accesskit_node().label().is_some_and(|name| name.starts_with(label)))
@@ -32,14 +32,14 @@ fn focus_field(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
     key(h, Key::A, Modifiers::COMMAND);
 }
 
-fn key(h: &mut Harness<'_, Box<PhotocraftApp>>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, Box<StillroomApp>>, key: Key, modifiers: Modifiers) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
     h.event(Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
     h.run_steps(3);
 }
 
 /// Types `text` one character a frame, each with its key's press and release as a keyboard sends them.
-fn type_text(h: &mut Harness<'_, Box<PhotocraftApp>>, text: &str) {
+fn type_text(h: &mut Harness<'_, Box<StillroomApp>>, text: &str) {
     for c in text.chars() {
         let key = Key::from_name(&c.to_ascii_uppercase().to_string());
         if let Some(key) = key {

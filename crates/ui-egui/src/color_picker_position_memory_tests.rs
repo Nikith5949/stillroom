@@ -8,15 +8,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::color_picker_ui::title_for;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1400.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
         app
     });

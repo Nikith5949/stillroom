@@ -238,8 +238,8 @@ fn write_stream_seeks_back_and_keeps_the_original_on_failure() {
     assert_eq!(std::fs::read(inside.join("notes.txt")).unwrap(), b"keep");
 }
 
-/// #14355: files PhotoCraft can read but never writes (notes, data, rich text, read-only image
-/// formats such as XPM or DICOM) are not "a kind PhotoCraft writes", by name or by their bytes (#9439).
+/// #14355: files Stillroom can read but never writes (notes, data, rich text, read-only image
+/// formats such as XPM or DICOM) are not "a kind Stillroom writes", by name or by their bytes (#9439).
 /// JPEG 2000 has a decoder in the codecs but no export entry, so it is read-only too, also when
 /// its bytes start like a JPEG. A camera raw starts like a TIFF and is refused by its name.
 #[test]

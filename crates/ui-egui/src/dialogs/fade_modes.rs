@@ -5,12 +5,12 @@
 use craft::ui::patterns::form_dialogs::Param;
 use craft::ui::runtime::env::Label;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) const COMMAND: &str = "edit.fade";
 
 /// The Mode row of the Fade dialog, labelled `label`: the blend list with the active document's greyed modes disabled.
-pub(crate) fn param(app: &PhotocraftApp, label: Label) -> Param {
+pub(crate) fn param(app: &StillroomApp, label: Label) -> Param {
     super::blend_options::document_mode_param(app, label, false)
 }
 

@@ -7,14 +7,14 @@ use super::{
 use egui_kittest::Harness;
 use photocraft_doc::Layer;
 
-fn pixel_layer_app() -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn pixel_layer_app() -> Result<Box<StillroomApp>, String> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16}))?;
     app.run("layer.new.layer", json!({}))?;
     Ok(app)
 }
 
-fn layer(app: &PhotocraftApp) -> Option<&Layer> {
+fn layer(app: &StillroomApp) -> Option<&Layer> {
     let state = app.session.active()?;
     state.doc.layer(state.active_layer?)
 }
@@ -76,7 +76,7 @@ fn fill_stroke_and_global_light_undo_and_redo_together() {
 fn cancel_and_escape_leave_history_and_opacity_unchanged() {
     let app = pixel_layer_app().unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         app
     });
     let before = h.state().session.active().unwrap().history.entries().to_vec();

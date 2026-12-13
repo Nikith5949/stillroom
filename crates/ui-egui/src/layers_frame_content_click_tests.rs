@@ -5,10 +5,10 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{click, thumb};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn setup(filled: bool) -> (AppHarness, LayerId, Option<LayerId>, LayerId) {
     let mut session = Session::new();
@@ -29,8 +29,8 @@ fn setup(filled: bool) -> (AppHarness, LayerId, Option<LayerId>, LayerId) {
     assert_eq!(child.is_some(), filled, "the frame fixture's content");
     let top = LayerId(session.execute("layer.new.layer", json!({"name": "Other"})).unwrap()["layer"].as_u64().unwrap());
     let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     let ctx = harness.ctx.clone();
     let (request, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));

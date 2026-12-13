@@ -10,8 +10,8 @@ mod right_click;
 
 mod gradient_fill_layer_shift_right_click;
 
-pub(super) fn harness(prefs: Option<&str>) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn harness(prefs: Option<&str>) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff"})).unwrap();
@@ -22,7 +22,7 @@ pub(super) fn harness(prefs: Option<&str>) -> Harness<'static, Box<PhotocraftApp
     app.ui.tool = Tool::Brush;
     app.sync_views();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 800.0)).with_step_dt(1.0 / 60.0).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -31,18 +31,18 @@ pub(super) fn harness(prefs: Option<&str>) -> Harness<'static, Box<PhotocraftApp
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
-pub(super) fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, pos: Pos2, button: PointerButton, pressed: bool) {
+pub(super) fn press(h: &mut Harness<'static, Box<StillroomApp>>, pos: Pos2, button: PointerButton, pressed: bool) {
     h.event(egui::Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE });
     h.run_steps(2);
 }
 
 /// Drag across the canvas centre with `button`; returns the document points it covered.
-pub(super) fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, button: PointerButton) -> (Pos2, Pos2) {
+pub(super) fn drag(h: &mut Harness<'static, Box<StillroomApp>>, button: PointerButton) -> (Pos2, Pos2) {
     let c = h.state().last_canvas_rect.center();
     let (a, b) = (c - vec2(80.0, 0.0), c + vec2(80.0, 0.0));
     h.event(egui::Event::PointerMoved(a));
@@ -56,7 +56,7 @@ pub(super) fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, button: Pointer
     (a, b)
 }
 
-fn alpha_at(h: &Harness<'static, Box<PhotocraftApp>>, screen: Pos2) -> f32 {
+fn alpha_at(h: &Harness<'static, Box<StillroomApp>>, screen: Pos2) -> f32 {
     let app = h.state();
     let v = app.ui.views[0].clone();
     let r = app.last_canvas_rect;
@@ -66,12 +66,12 @@ fn alpha_at(h: &Harness<'static, Box<PhotocraftApp>>, screen: Pos2) -> f32 {
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn strokes(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<serde_json::Value> {
+fn strokes(h: &Harness<'static, Box<StillroomApp>>) -> Vec<serde_json::Value> {
     h.state().session.journal.iter().filter(|(id, _)| id == "paint.stroke").map(|(_, p)| p.clone()).collect()
 }
 
 /// Where the Shift+right-click mode menu is open, if it is.
-fn mode_menu_at(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Pos2> {
+fn mode_menu_at(h: &Harness<'static, Box<StillroomApp>>) -> Option<Pos2> {
     h.state()
         .ui
         .canvas_tool_menu
@@ -81,11 +81,11 @@ fn mode_menu_at(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Pos2> {
 }
 
 /// Where the Brush Preset picker is open, if it is.
-fn picker_at(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Pos2> {
+fn picker_at(h: &Harness<'static, Box<StillroomApp>>) -> Option<Pos2> {
     crate::brush_picker::opened_at(h.state())
 }
 
-fn mode_right_click(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) {
+fn mode_right_click(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) {
     let p = h.state().last_canvas_rect.center();
     h.event(egui::Event::ModifiersChanged(mods));
     h.event(egui::Event::PointerMoved(p));
@@ -265,7 +265,7 @@ fn right_drag_erases_with_the_erase_preference() {
 
 /// A secondary-button stroke across the canvas centre with the pen reporting 0.4 at the press and
 /// rising to 0.8 at the release.
-fn secondary_pen_stroke(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn secondary_pen_stroke(h: &mut Harness<'static, Box<StillroomApp>>) {
     use crate::stylus::PenSample;
     let pen = |p: f32| Some(PenSample { pressure: p, ..Default::default() });
     let c = h.state().last_canvas_rect.center();
@@ -309,7 +309,7 @@ fn shift_alt_right_through_the_control_channel_respects_the_erase_preference() {
     // As on the canvas, with the right-erase preference the erase stroke wins over the HUD
     // for Brush/Eraser; without it, Shift+Alt+right opens the HUD (#6098).
     let shift_alt = Modifiers::SHIFT | Modifiers::ALT;
-    let gesture = |h: &mut Harness<'static, Box<PhotocraftApp>>| {
+    let gesture = |h: &mut Harness<'static, Box<StillroomApp>>| {
         let c = h.state().last_canvas_rect.center();
         h.event(egui::Event::ModifiersChanged(shift_alt));
         h.event(egui::Event::PointerMoved(c));
@@ -340,9 +340,9 @@ fn shift_alt_right_through_the_control_channel_respects_the_erase_preference() {
 
 #[test]
 fn the_brush_is_a_per_tool_option_that_presets_keep() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
-    let amount = |app: &PhotocraftApp| app.session.tools.brush.smoothing.amount;
+    let amount = |app: &StillroomApp| app.session.tools.brush.smoothing.amount;
     app.ui.tool = Tool::Brush;
     sync_tool_brush(&mut app);
     assert_eq!(amount(&app), 0.1, "Photoshop's default");
@@ -378,7 +378,7 @@ fn the_brush_is_a_per_tool_option_that_presets_keep() {
 /// tip rather than the old tool's (#12631; other tools still take its opacity).
 #[test]
 fn art_history_brush_starts_at_full_opacity() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.ui.tool = Tool::Brush;
     sync_tool_brush(&mut app);
@@ -401,9 +401,9 @@ fn art_history_brush_starts_at_full_opacity() {
 /// dynamics of one tool never leak into another's, and each tool gets its own back.
 #[test]
 fn each_tool_keeps_its_own_brush() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
-    let brush = |app: &PhotocraftApp| (*app.session.tools.brush).clone();
+    let brush = |app: &StillroomApp| (*app.session.tools.brush).clone();
     let size = |b: &BrushSettings| b.size;
     let hardness = |b: &BrushSettings| b.hardness;
     let opacity = |b: &BrushSettings| b.opacity;
@@ -465,7 +465,7 @@ fn each_tool_keeps_its_own_brush() {
 #[test]
 fn eraser_tool_on_the_background_paints_the_background_colour() {
     // #76: the Eraser on the Background (locked transparency) paints the background colour.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 120, "height": 80})).unwrap();
     app.run("tools.setColors", json!({"background": "#ff0000"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 12, "hardness": 1.0}})).unwrap();
@@ -482,7 +482,7 @@ fn eraser_tool_on_the_background_paints_the_background_colour() {
 }
 
 /// Shift+right-click with `tool` and the labels of the menu it opened (empty: none opened).
-fn open_tool_menu(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool) -> Vec<&'static str> {
+fn open_tool_menu(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool) -> Vec<&'static str> {
     h.state_mut().ui.tool = tool;
     h.run_steps(1);
     mode_right_click(h, Modifiers::SHIFT);

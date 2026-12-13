@@ -4,31 +4,31 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, handle};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
     app.sync_views();
 }
 
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
-fn pressure(app: &mut PhotocraftApp) -> (bool, bool) {
+fn pressure(app: &mut StillroomApp) -> (bool, bool) {
     let b = app.run("brush.get", json!({})).unwrap();
     (b["pressureSize"].as_bool().unwrap(), b["pressureOpacity"].as_bool().unwrap())
 }

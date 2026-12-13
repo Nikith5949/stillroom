@@ -5,7 +5,7 @@ use craft::ui::contract::Entry;
 use craft::ui::menu::MenuRow;
 
 use super::shapes::hex;
-use super::{Document, LayerContent, Path, PhotocraftApp, Value, json};
+use super::{Document, LayerContent, Path, StillroomApp, Value, json};
 use crate::direct_select::PathRef;
 use crate::theme::Tokens;
 
@@ -158,7 +158,7 @@ fn is_active_symmetry(st: &photocraft_engine::DocState, key: &PathRef) -> bool {
 
 /// The app's entries at the end of a row's menu, after a separator: Make Symmetry Path (greyed on the
 /// row that is already the active symmetry) and Disable Symmetry Path (greyed while no symmetry is on).
-pub(crate) fn symmetry_entries(app: &PhotocraftApp, key: &PathRef) -> Vec<MenuRow<String>> {
+pub(crate) fn symmetry_entries(app: &StillroomApp, key: &PathRef) -> Vec<MenuRow<String>> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let named = name_of(&st.doc, key).is_some();
     vec![
@@ -169,7 +169,7 @@ pub(crate) fn symmetry_entries(app: &PhotocraftApp, key: &PathRef) -> Vec<MenuRo
 }
 
 /// Runs an engine command; an error goes to the status line.
-fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> Option<Value> {
+fn run(app: &mut StillroomApp, command: &str, params: Value) -> Option<Value> {
     match app.run(command, params) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -182,7 +182,7 @@ fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> Option<Value> {
 
 /// The command that deletes a row. A shape layer's path is the shape: the context menu's Delete Path
 /// deletes the layer (#6552, `shape_deletes_layer`), the footer's Delete runs `path.delete` on it.
-fn delete_command(app: &PhotocraftApp, key: &PathRef, shape_deletes_layer: bool) -> Option<(&'static str, Value)> {
+fn delete_command(app: &StillroomApp, key: &PathRef, shape_deletes_layer: bool) -> Option<(&'static str, Value)> {
     let st = app.session.active()?;
     let entry = keyed_rows(&st.doc, st.active_layer).into_iter().find(|(k, _)| k == key).map(|(_, e)| e)?;
     let layer = match key {
@@ -200,7 +200,7 @@ fn delete_command(app: &PhotocraftApp, key: &PathRef, shape_deletes_layer: bool)
 
 /// The engine command a row command of the panel runs on `path`. Stroke Path is the engine command here; `apply`
 /// asks for its tool first. Rename Path has no command: the panel opens its in-place field itself.
-pub(crate) fn command_params(app: &PhotocraftApp, command: PathsCommands, path: &PathRef) -> Option<(&'static str, Value)> {
+pub(crate) fn command_params(app: &StillroomApp, command: PathsCommands, path: &PathRef) -> Option<(&'static str, Value)> {
     let st = app.session.active()?;
     let name = name_of(&st.doc, path)?;
     match command {
@@ -230,7 +230,7 @@ pub(crate) fn command_params(app: &PhotocraftApp, command: PathsCommands, path: 
 
 /// The one mapping from the panel's events to commands. A row command takes its row from the event, and the selected
 /// row when the event has none.
-pub(crate) fn apply(app: &mut PhotocraftApp, event: PathsEvent<PathRef>) {
+pub(crate) fn apply(app: &mut StillroomApp, event: PathsEvent<PathRef>) {
     let Some(st) = app.session.active() else { return };
     let (doc, active) = (st.doc.clone(), st.active_layer);
     match event {
@@ -336,14 +336,14 @@ pub(crate) fn apply(app: &mut PhotocraftApp, event: PathsEvent<PathRef>) {
 
 /// Deletes `rows`. Every row becomes a command by name (or layer id) before the first runs: a saved path's key is its
 /// position, which the first deletion shifts.
-fn delete_rows(app: &mut PhotocraftApp, rows: &[PathRef]) {
+fn delete_rows(app: &mut StillroomApp, rows: &[PathRef]) {
     let commands: Vec<_> = rows.iter().filter_map(|k| delete_command(app, k, false)).collect();
     for (cmd, params) in commands {
         run(app, cmd, params);
     }
 }
 
-pub fn paths_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn paths_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let Some(st) = app.session.active() else {
         let t = Tokens::get(ui.ctx());
         ui.label(egui::RichText::new(tl!("No document")).color(t.text_faint));
@@ -367,7 +367,7 @@ pub fn paths_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         .collect();
     let size = kurbo::Size::new(doc.size.width.max(1) as f64, doc.size.height.max(1) as f64);
 
-    let menu_app: &PhotocraftApp = app;
+    let menu_app: &StillroomApp = app;
     let events =
         PathsPanel::new(&rows, size).can_fill(can_fill).work_name(free_path_name(&doc)).row_menu(|key| symmetry_entries(menu_app, key)).show(ui).events;
     for event in events {

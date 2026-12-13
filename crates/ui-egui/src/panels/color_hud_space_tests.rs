@@ -7,18 +7,18 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::active_view;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const HUD_CHORD: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NONE };
 
 /// A document larger than the window at 100%, so the view has room to pan.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 3000, "height": 2400})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff"})).unwrap();
     app.ui.tool = Tool::Brush;

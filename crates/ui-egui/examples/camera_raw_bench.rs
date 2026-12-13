@@ -1,13 +1,13 @@
 //! Real Camera Raw proxy-update timing on a 36 MP document (CPU preparation, not GPU presentation).
 use photocraft_engine::color_cmds::ColorExt;
-use photocraft_ui_egui::{PhotocraftApp, camera_raw_ui};
+use photocraft_ui_egui::{StillroomApp, camera_raw_ui};
 use serde_json::{Value, json};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let quick = args.iter().any(|a| a == "--quick");
     let (width, height, reps) = if quick { (6000, 4000, 12) } else { (7360, 4912, 40) };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     let _ = ctx.run_ui(Default::default(), |_| {});
     // A full-resolution synthetic image with dense hue/saturation coverage and exact clipped

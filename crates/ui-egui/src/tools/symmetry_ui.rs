@@ -1,6 +1,6 @@
 //! Painting symmetry on the framework: the menu, the Radial and Mandala Segment Count dialogs, the guides, the
 //! transform session and its tool.
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use craft::behavior::kurbo::{Point, Size};
 use craft::draw::ui::symmetry::{
     Symmetry, SymmetryChoice, SymmetryCommand, SymmetryEvent, SymmetryHandles, SymmetryMenu, SymmetryMode as FwMode, SymmetryOverlay, SymmetryPathRow,
@@ -88,12 +88,12 @@ fn params(p: PresetSymmetry) -> serde_json::Value {
     v
 }
 
-fn preset(app: &PhotocraftApp) -> Option<PresetSymmetry> {
+fn preset(app: &StillroomApp) -> Option<PresetSymmetry> {
     app.session.active()?.symmetry.as_ref()?.preset()
 }
 
 /// Whether Transform Symmetry can open: a painting tool with a symmetry (straight or a path) and nothing else editing.
-pub fn can_transform(app: &PhotocraftApp) -> bool {
+pub fn can_transform(app: &StillroomApp) -> bool {
     matches!(app.ui.tool, Tool::Brush | Tool::Pencil | Tool::Eraser)
         && !crate::canvas::tools::in_gesture(app)
         && app.session.active().is_some_and(|st| st.symmetry.is_some())
@@ -121,7 +121,7 @@ fn warns_unsupported(tool: Tool) -> bool {
 /// reference's first stroke shows no paint). Later presses, or a box ticked before, paint without symmetry and say
 /// nothing. An Alt press that loads the Mixer Brush is not a stroke. Reset All Warning Dialogs after a ticked box brings
 /// it back in the same session.
-pub(crate) fn unsupported_tool_alert(app: &mut PhotocraftApp, tool: Tool, mods: craft::keymap::Mods) -> bool {
+pub(crate) fn unsupported_tool_alert(app: &mut StillroomApp, tool: Tool, mods: craft::keymap::Mods) -> bool {
     if !warns_unsupported(tool)
         || crate::canvas::cursor_policy::alt_loads_mixer(tool, mods)
         || (app.ui.symmetry_unsupported_warned && !crate::dialogs::alerts::restored(app, UNSUPPORTED_TOOL_PREF))
@@ -135,7 +135,7 @@ pub(crate) fn unsupported_tool_alert(app: &mut PhotocraftApp, tool: Tool, mods: 
 
 /// Opens Transform Symmetry: the Free Transform box over the active document's symmetry, with the
 /// transform options bar; OK commits it as one Transform Path state (#17381).
-pub fn begin(app: &mut PhotocraftApp) -> Result<(), String> {
+pub fn begin(app: &mut StillroomApp) -> Result<(), String> {
     if !can_transform(app) {
         return Err("no painting symmetry available to transform".into());
     }
@@ -143,12 +143,12 @@ pub fn begin(app: &mut PhotocraftApp) -> Result<(), String> {
 }
 
 /// Whether the open Free Transform box is Transform Symmetry's.
-pub fn in_box(app: &PhotocraftApp) -> bool {
+pub fn in_box(app: &StillroomApp) -> bool {
     app.ui.transform.as_ref().and_then(|t| t.path.as_ref()).is_some_and(|p| p.get("symmetry").is_some())
 }
 
 /// Opens the centre and rotation handles on the active document's straight symmetry, without the box.
-pub fn begin_handles(app: &mut PhotocraftApp) -> Result<(), String> {
+pub fn begin_handles(app: &mut StillroomApp) -> Result<(), String> {
     if !can_transform(app) || preset(app).is_none() {
         return Err("no preset symmetry available to transform".into());
     }
@@ -161,13 +161,13 @@ pub fn begin_handles(app: &mut PhotocraftApp) -> Result<(), String> {
 
 /// Whether the document or its symmetry changed under the open handles (an Image Size, a stroke,
 /// an Undo): their centre and turn were taken before it and would put an old symmetry back.
-fn outdated(app: &PhotocraftApp, t: &Transform) -> bool {
+fn outdated(app: &StillroomApp, t: &Transform) -> bool {
     preset(app) != from_framework(t.session.original()) || app.session.active().is_none_or(|s| !Arc::ptr_eq(&s.doc, &t.source))
 }
 
 /// Stores the previewed symmetry as one command and closes the session. Handles the document or its
 /// symmetry changed under close without storing anything.
-pub fn commit(app: &mut PhotocraftApp) {
+pub fn commit(app: &mut StillroomApp) {
     if let Some(t) = app.ui.symmetry_transform.take()
         && !outdated(app, &t)
         && let Some(p) = from_framework(t.session.preview())
@@ -177,12 +177,12 @@ pub fn commit(app: &mut PhotocraftApp) {
 }
 
 /// Drops the session; the stored symmetry stays as it was.
-pub fn cancel(app: &mut PhotocraftApp) {
+pub fn cancel(app: &mut StillroomApp) {
     app.ui.symmetry_transform = None;
 }
 
 /// Whether Transform Symmetry is open (the options bar shows its commit and cancel buttons).
-pub fn is_open(app: &PhotocraftApp) -> bool {
+pub fn is_open(app: &StillroomApp) -> bool {
     app.ui.symmetry_transform.is_some()
 }
 
@@ -193,7 +193,7 @@ pub fn bar_members(ui: &mut egui::Ui) {
     Divider::vertical().show(ui);
 }
 
-fn valid(app: &PhotocraftApp, t: &Transform) -> bool {
+fn valid(app: &StillroomApp, t: &Transform) -> bool {
     app.session.active_index() == Some(t.document)
         && app.ui.tool == t.tool
         && can_transform(app)
@@ -216,7 +216,7 @@ pub(crate) struct MenuInput {
 }
 
 /// The symmetry menu's input as the app holds it now.
-pub(crate) fn menu_input(app: &PhotocraftApp, ui: &egui::Ui) -> MenuInput {
+pub(crate) fn menu_input(app: &StillroomApp, ui: &egui::Ui) -> MenuInput {
     let words = Env::of(ui).words::<SymmetryWords>();
     let current = match app.session.active().and_then(|s| s.symmetry.as_ref()) {
         None => SymmetryChoice::Off,
@@ -254,12 +254,12 @@ pub(crate) fn menu_input(app: &PhotocraftApp, ui: &egui::Ui) -> MenuInput {
 
 /// The path targeted in the Paths panel, keyed as `paint.symmetryFromPath` names it ("work", "layer" or a saved
 /// path's name): what Selected Path makes the symmetry.
-fn targeted_path(app: &PhotocraftApp) -> Option<&str> {
+fn targeted_path(app: &StillroomApp) -> Option<&str> {
     app.ui.selected_path.as_deref()
 }
 
 /// Whether the canvas leaves the active document's symmetry axis out (Hide Symmetry).
-fn axis_hidden(app: &PhotocraftApp) -> bool {
+fn axis_hidden(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.symmetry_hidden)
 }
 
@@ -282,7 +282,7 @@ pub(crate) fn show_menu(input: &MenuInput, ui: &mut egui::Ui) -> Option<Symmetry
 }
 
 /// Runs what the menu picked. The one place a symmetry command is mapped to the app's commands.
-pub(crate) fn pick(app: &mut PhotocraftApp, ctx: &egui::Context, command: SymmetryCommand) {
+pub(crate) fn pick(app: &mut StillroomApp, ctx: &egui::Context, command: SymmetryCommand) {
     // A box still over the symmetry being replaced frames what is no longer there.
     if in_box(app) && command != SymmetryCommand::Transform {
         crate::transform_tool::cancel(app);
@@ -316,7 +316,7 @@ pub(crate) fn pick(app: &mut PhotocraftApp, ctx: &egui::Context, command: Symmet
 
 /// Places a chosen type (`paint.setSymmetry` params without `history`) as a New Symmetry Path state and opens it in
 /// the transform box.
-fn place(app: &mut PhotocraftApp, mut params: serde_json::Value) -> Result<serde_json::Value, String> {
+fn place(app: &mut StillroomApp, mut params: serde_json::Value) -> Result<serde_json::Value, String> {
     params["history"] = json!(true);
     app.run("paint.setSymmetry", params).and_then(|v| {
         if can_transform(app) {
@@ -343,7 +343,7 @@ pub(crate) fn owns_segments(key: &str) -> bool {
 /// the reference application does: the count is not remembered. A typed count past the range becomes the closest end
 /// with the range alert. OK sets the symmetry with that count; Cancel and Escape change nothing. `None` for a straight
 /// mode, which has no count.
-pub(crate) fn open_segments(app: &mut PhotocraftApp, mode: SymmetryMode) -> Option<DialogId> {
+pub(crate) fn open_segments(app: &mut StillroomApp, mode: SymmetryMode) -> Option<DialogId> {
     let range = mode.axes_range()?;
     let (key, title) = match mode {
         SymmetryMode::Radial => (RADIAL_DIALOG, tl!("Radial Symmetry")),
@@ -358,7 +358,7 @@ pub(crate) fn open_segments(app: &mut PhotocraftApp, mode: SymmetryMode) -> Opti
 
 /// OK in a Segment Count dialog: places the dialog's mode with the count, as a chosen straight type is placed; an
 /// engine refusal goes to the status line.
-pub(crate) fn run_segments(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run_segments(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let mode = crate::dialogs::params::captured(app, &result.key).get("mode").cloned().unwrap_or(serde_json::Value::Null);
     let count = result.fields.int(SEGMENTS);
     let outcome = place(app, json!({"mode": mode, "axes": count}));
@@ -367,7 +367,7 @@ pub(crate) fn run_segments(app: &mut PhotocraftApp, _ctx: &egui::Context, result
 
 /// The guides and, in a session, the handles, inside the canvas body at `at`. A session whose window lost focus is
 /// dropped; a second pass in the frame repeats that and applies only its own input.
-pub fn canvas_controls(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rect) {
+pub fn canvas_controls(ui: &mut egui::Ui, app: &mut StillroomApp, at: egui::Rect) {
     if !ui.ctx().input(|i| i.focused) {
         cancel(app);
     }
@@ -403,7 +403,7 @@ pub fn canvas_controls(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rec
 /// The symmetry whose guides the canvas shows outside a Transform Symmetry session: the active document's preset while
 /// a painting tool is picked and no Transform Symmetry box frames it, unless Hide Symmetry hid them (strokes still
 /// mirror).
-pub(crate) fn shown_guides(app: &PhotocraftApp) -> Option<Symmetry> {
+pub(crate) fn shown_guides(app: &StillroomApp) -> Option<Symmetry> {
     if !matches!(app.ui.tool, Tool::Brush | Tool::Pencil | Tool::Eraser) || in_box(app) || axis_hidden(app) {
         return None;
     }
@@ -413,12 +413,12 @@ pub(crate) fn shown_guides(app: &PhotocraftApp) -> Option<Symmetry> {
 /// The canvas tool over a session taken out of the app for the pass, while it belongs to the active document. The
 /// canvas runs it ahead of the painting tool, so a press away from the handles never paints. The tool borrows the
 /// session only, so the pass can take the app.
-pub fn session_tool<'a>(app: &PhotocraftApp, t: &'a Transform) -> Option<SymmetryTool<'a>> {
+pub fn session_tool<'a>(app: &StillroomApp, t: &'a Transform) -> Option<SymmetryTool<'a>> {
     (app.session.active_index() == Some(t.document)).then(|| SymmetryTool::new(&t.session, valid(app, t)))
 }
 
 /// Applies what the session's tool reported: `Apply` stores the symmetry, `Discard` drops the session.
-pub fn finish_tool(app: &mut PhotocraftApp, events: Vec<SymmetryEvent>) {
+pub fn finish_tool(app: &mut StillroomApp, events: Vec<SymmetryEvent>) {
     for event in events {
         match event {
             SymmetryEvent::Apply(_) => commit(app),

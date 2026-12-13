@@ -12,7 +12,7 @@ use serde_json::json;
 
 use super::tests::{app_with_layer, cancel, edit, first_of, layer_effects, ok};
 use super::{EffectKind, PatternPresets, open, pattern_presets, pattern_rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The six patterns the tests use, by shown name. Built-in patterns only serve as the pixel source: each is taken
 /// under a name and an id of its own, so nothing here depends on what the shipped library happens to hold.
@@ -30,7 +30,7 @@ fn renamed(builtins: &mut Vec<photocraft_doc::Pattern>, name: &str) -> photocraf
 /// An app with a Pattern Overlay layer and a library of our own: "Basics" holds the first three patterns, "Cloth" the
 /// next two, and `Unfiled` belongs to no folder. The overlay command copies the pattern it uses into the document, so
 /// `Unfiled` is a pattern of the document and of the library at once.
-fn app_with_patterns() -> Box<PhotocraftApp> {
+fn app_with_patterns() -> Box<StillroomApp> {
     let mut app = app_with_layer(16);
     let mut builtins = photocraft_engine::pattern_cmds::builtin();
     let tiles: Vec<photocraft_doc::Pattern> = TILES.into_iter().map(|name| renamed(&mut builtins, name)).collect();
@@ -48,7 +48,7 @@ fn app_with_patterns() -> Box<PhotocraftApp> {
 }
 
 /// The rows the Pattern field's picker is handed for `app`.
-fn rows(app: &PhotocraftApp) -> Vec<PresetRow<String>> {
+fn rows(app: &StillroomApp) -> Vec<PresetRow<String>> {
     let ctx = egui::Context::default();
     let presets: PatternPresets = pattern_presets(app, &ctx);
     pattern_rows(&presets, &Env::of_root(&ctx))
@@ -71,7 +71,7 @@ fn loose(rows: &[PresetRow<String>]) -> Vec<String> {
 }
 
 /// The id of the pattern the document's Pattern Overlay uses: the one the field holds when it opens.
-fn shown_pattern(app: &PhotocraftApp) -> String {
+fn shown_pattern(app: &StillroomApp) -> String {
     app.session.active().expect("a document").doc.patterns[0].id.clone()
 }
 

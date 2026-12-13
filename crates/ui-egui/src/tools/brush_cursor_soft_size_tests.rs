@@ -7,7 +7,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -18,7 +18,7 @@ const TOLERANCE: f32 = 2.0;
 
 /// The radius of the round tip's ring over the canvas, in screen points, with `painting` as the Painting Cursors
 /// preference.
-fn ring(h: &mut Harness<'static, Box<PhotocraftApp>>, painting: &str, size: f32, hardness: f32) -> f32 {
+fn ring(h: &mut Harness<'static, Box<StillroomApp>>, painting: &str, size: f32, hardness: f32) -> f32 {
     h.state_mut().run("prefs.set", json!({"path": "cursors.painting", "value": painting})).unwrap();
     let brush = &mut h.state_mut().session.tools.brush;
     brush.size = size;

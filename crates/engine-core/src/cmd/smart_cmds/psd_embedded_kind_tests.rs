@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::Session;
 
-/// A document whose one smart object embeds a 2×2 PhotoCraft document, saved as PSD and opened.
+/// A document whose one smart object embeds a 2×2 Stillroom document, saved as PSD and opened.
 fn reopened_psd() -> Document {
     let mut contents = Document::new("contents", Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
     let mut pixels = Surface::new(contents.pixel_format());

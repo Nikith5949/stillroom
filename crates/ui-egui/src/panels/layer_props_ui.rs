@@ -17,7 +17,7 @@ use photocraft_doc::{Layer, LayerContent, LayerId};
 use photocraft_engine::prefs::Unit;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::prefs::unit_kind;
 
 /// The panel width, in points, from which Quick Actions take two columns.
@@ -79,7 +79,7 @@ fn frame(layer: &Layer, px: photocraft_geom::Rect) -> [f64; 4] {
 
 /// The Units & Rulers unit, the document's resolution and the points per inch: what a length shown in
 /// the rulers' unit needs.
-fn ruler_unit(app: &PhotocraftApp) -> (Unit, f64, f64) {
+fn ruler_unit(app: &StillroomApp) -> (Unit, f64, f64) {
     let ur = &app.session.prefs().units_and_rulers;
     let dpi = app.session.active().map_or(72.0, |s| f64::from(s.doc.resolution_dpi));
     (ur.rulers, dpi, ur.point_size.per_inch())
@@ -97,7 +97,7 @@ fn box_size(row: &TransformRow) -> (f64, f64) {
 }
 
 /// Runs a command; a refusal goes to the status line.
-fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn run(app: &mut StillroomApp, id: &str, params: Value) {
     if let Err(e) = app.run(id, params) {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -105,7 +105,7 @@ fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
 }
 
 /// The layer's Transform box as it is now, read again after an edit of the same pass.
-fn current_frame(app: &mut PhotocraftApp, id: LayerId) -> Option<[f64; 4]> {
+fn current_frame(app: &mut StillroomApp, id: LayerId) -> Option<[f64; 4]> {
     let doc = app.session.active()?.doc.clone();
     let layer = doc.layer(id)?;
     let surface = layer.surface()?;
@@ -115,7 +115,7 @@ fn current_frame(app: &mut PhotocraftApp, id: LayerId) -> Option<[f64; 4]> {
 /// Applies the edits the Transform fields committed in this pass: a W or H change past `tol` is one
 /// `edit.transform`, an X or Y change one `layer.translate`. A commit that left the box where it was
 /// (a click with no change, a value the field rounds back to the shown one) changes nothing.
-fn apply_transform(app: &mut PhotocraftApp, layer: &Layer, linked: bool, tol: (f32, f32), events: &EditEvents<TransformRow>) {
+fn apply_transform(app: &mut StillroomApp, layer: &Layer, linked: bool, tol: (f32, f32), events: &EditEvents<TransformRow>) {
     for event in events.iter() {
         let (EditEvent::Commit { before: Mixed::Same(before), after, .. } | EditEvent::Set { before: Mixed::Same(before), after, .. }) = event else {
             continue;
@@ -156,7 +156,7 @@ fn apply_transform(app: &mut PhotocraftApp, layer: &Layer, linked: bool, tol: (f
 /// The section is a memoized view keyed by everything it shows: the layer, its box, the unit, the document's size
 /// and resolution, the link and the language. A command that changes none of them (a layer's opacity, its blend
 /// mode) replays it while the rest of the panel runs. It applies its edits in its run, so a replay applies none.
-fn transform_section(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, bb: [f64; 4]) {
+fn transform_section(app: &mut StillroomApp, ui: &mut egui::Ui, layer: &Layer, bb: [f64; 4]) {
     let (unit, dpi, ppi) = ruler_unit(app);
     let (dw, dh) = app.session.active().map_or((1.0, 1.0), |s| (f64::from(s.doc.size.width), f64::from(s.doc.size.height)));
     let step = |extent: f64| (unit.to_px(0.05, dpi, extent, ppi) - unit.to_px(0.0, dpi, extent, ppi)).abs();
@@ -173,7 +173,7 @@ fn transform_section(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, 
 struct TransformBody<'a> {
     key: u128,
     #[memo_props(covered_by = "key", reason = "the key holds the layer, its box, the unit, the document and the link")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut StillroomApp,
     #[memo_props(covered_by = "key", reason = "the key holds the layer's id and the tolerance its kind sets")]
     layer: &'a Layer,
     #[memo_props(covered_by = "key", reason = "the key holds the box")]
@@ -216,7 +216,7 @@ fn transform_body(body: &mut TransformBody<'_>, ui: &mut egui::Ui) {
 /// sections (Character/Paragraph/Type Options for type, Appearance/Shape for shapes), then Quick
 /// Actions, all with the same collapsible headers (#155). `components`: the Transform of selected path components is
 /// already shown, in place of the layer's.
-pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, components: bool) {
+pub fn properties(app: &mut StillroomApp, ui: &mut egui::Ui, layer: &Layer, components: bool) {
     if !components && let Some(s) = layer.surface() {
         let bb = frame(layer, app.layer_frame_bounds(layer, s));
         transform_section(app, ui, layer, bb);
@@ -242,7 +242,7 @@ pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, com
 
 /// The Transform section of the path components Path Selection has selected, when there are any: for a layer's path
 /// and for its targeted vector mask, whose Properties show the mask's own sections below it (#13296).
-pub(crate) fn components_transform(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> bool {
+pub(crate) fn components_transform(app: &mut StillroomApp, ui: &mut egui::Ui) -> bool {
     let Some(bb) = component_box(app) else { return false };
     components_transform_section(app, ui, bb);
     true
@@ -251,7 +251,7 @@ pub(crate) fn components_transform(app: &mut PhotocraftApp, ui: &mut egui::Ui) -
 /// The box of the path components Path Selection has selected, which the Transform section shows and edits instead of
 /// the layer's (#13296); `None` with none selected, with another tool, or for a live shape's components, which keep
 /// the shape's own Properties.
-fn component_box(app: &PhotocraftApp) -> Option<[f64; 4]> {
+fn component_box(app: &StillroomApp) -> Option<[f64; 4]> {
     if app.ui.tool != crate::state::Tool::PathSelection {
         return None;
     }
@@ -269,7 +269,7 @@ fn component_box(app: &PhotocraftApp) -> Option<[f64; 4]> {
 
 /// The Transform section over the selected path components' box `bb`: X, Y, W and H as for a layer (the box's top-left
 /// is the reference point, W and H scale from it), each edit one `path.transform` of only those components (#13296).
-fn components_transform_section(app: &mut PhotocraftApp, ui: &mut egui::Ui, bb: [f64; 4]) {
+fn components_transform_section(app: &mut StillroomApp, ui: &mut egui::Ui, bb: [f64; 4]) {
     let (unit, dpi, ppi) = ruler_unit(app);
     let (dw, dh) = app.session.active().map_or((1.0, 1.0), |s| (f64::from(s.doc.size.width), f64::from(s.doc.size.height)));
     let (x_text, y_text) = (ruler_text(unit, dpi, ppi, dw), ruler_text(unit, dpi, ppi, dh));
@@ -333,7 +333,7 @@ fn components_transform_section(app: &mut PhotocraftApp, ui: &mut egui::Ui, bb: 
 
 /// The Align and Distribute section: the framework's align bar. The align commands are app commands
 /// that `crate::align_bar` states and runs, so the section only shows the bar.
-fn align_and_distribute(app: &PhotocraftApp, ui: &mut egui::Ui) {
+fn align_and_distribute(app: &StillroomApp, ui: &mut egui::Ui) {
     Section::new(tl!("Align and Distribute")).show(ui, |ui, _| {
         crate::align_bar::bar(app, ui);
     });
@@ -341,7 +341,7 @@ fn align_and_distribute(app: &PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Layer menu's operations for several selected layers, with the same command state and dispatch.
 /// Activations go through the frame's command queue; merging shapes never removes a layer during this panel pass.
-pub(super) fn combine_shapes(app: &PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn combine_shapes(app: &StillroomApp, ui: &mut egui::Ui) {
     Section::new(tl!("Combine Shapes")).show(ui, |ui, _| {
         ui.horizontal_wrapped(|ui| {
             for (command, icon, label) in [
@@ -362,7 +362,7 @@ pub(super) fn combine_shapes(app: &PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Several layers selected with the Background active: Photoshop's Properties keeps Align and
 /// Distribute for the selection there, above the Document properties (#4608).
-pub fn selection_align(app: &PhotocraftApp, ui: &mut egui::Ui) {
+pub fn selection_align(app: &StillroomApp, ui: &mut egui::Ui) {
     align_and_distribute(app, ui);
 }
 
@@ -392,13 +392,13 @@ pub fn quick_actions(content: &LayerContent) -> &'static [(&'static str, &'stati
 
 /// The Quick Actions shown right now: the kind's list, limited to commands that exist and are
 /// enabled (Convert to Paragraph Text only for point type, and vice versa).
-pub fn visible_quick_actions(app: &PhotocraftApp, content: &LayerContent) -> Vec<(&'static str, &'static str)> {
+pub fn visible_quick_actions(app: &StillroomApp, content: &LayerContent) -> Vec<(&'static str, &'static str)> {
     quick_actions(content).iter().copied().filter(|(_, id)| crate::menus::is_live(id) && crate::menus::is_enabled(app, id)).collect()
 }
 
 /// The Quick Actions section: one command button per shown action, two columns when the panel is
 /// wide enough. A click fires the command, which the menus run (the ones with dialogs open them).
-fn quick_actions_section(app: &PhotocraftApp, ui: &mut egui::Ui, content: &LayerContent) {
+fn quick_actions_section(app: &StillroomApp, ui: &mut egui::Ui, content: &LayerContent) {
     let actions = visible_quick_actions(app, content);
     if actions.is_empty() {
         return;
@@ -431,7 +431,7 @@ mod tests {
         (s, vec![("pixel", pixel), ("shape", shape), ("type", ty)])
     }
 
-    fn layer_of(app: &PhotocraftApp, id: u64) -> Layer {
+    fn layer_of(app: &StillroomApp, id: u64) -> Layer {
         app.session.active().unwrap().doc.layer(LayerId(id)).unwrap().clone()
     }
 
@@ -440,7 +440,7 @@ mod tests {
     #[test]
     fn every_quick_action_is_a_live_command_and_only_enabled_ones_show() {
         let (s, layers) = kinds();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         let ids = |layer: &Layer| quick_actions(&layer.content).iter().map(|(_, id)| *id).collect::<Vec<_>>();
         for (kind, id) in &layers {
             let layer = layer_of(&app, *id);

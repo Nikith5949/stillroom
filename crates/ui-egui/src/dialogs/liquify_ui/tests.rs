@@ -6,36 +6,36 @@ use craft::ui::runtime::memory::{saved_value, set_saved_value};
 const KEY: &str = "filter.liquify";
 
 /// The hosted Liquify workspace's value.
-fn ws(app: &mut PhotocraftApp) -> &mut LiquifyWorkspace {
+fn ws(app: &mut StillroomApp) -> &mut LiquifyWorkspace {
     app.framework.dialogs.get_mut::<Hosted>().expect("the Liquify workspace is open").workspace_mut()
 }
 
 /// The app's side of the open Liquify workspace.
-fn la(app: &PhotocraftApp) -> &LiquifyApp {
+fn la(app: &StillroomApp) -> &LiquifyApp {
     app.liquify.as_ref().expect("the Liquify app state exists")
 }
 
 /// The app's field, proxy and pictures (`take` writes them under the same lock).
-fn eng(app: &PhotocraftApp) -> MutexGuard<'_, Engine> {
+fn eng(app: &StillroomApp) -> MutexGuard<'_, Engine> {
     lock(&la(app).engine)
 }
 
-fn is_open(app: &PhotocraftApp) -> bool {
+fn is_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.is_open::<Hosted>()
 }
 
 /// Runs one frame: the workspace's pass reports the events it queued, and the app applies them to its field.
-fn settle(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+fn settle(app: &mut StillroomApp, _ctx: &egui::Context) {
     crate::canvas::testing::frame(app);
 }
 
 /// The open workspace's facts (`describe`).
-fn facts(app: &PhotocraftApp) -> Value {
+fn facts(app: &StillroomApp) -> Value {
     describe(app).expect("the Liquify workspace is open")
 }
 
 /// A control request to the Liquify workspace, then the events it produced.
-fn ctl(app: &mut PhotocraftApp, v: Value) -> Result<Value, String> {
+fn ctl(app: &mut StillroomApp, v: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let r = workspace_ui(app, &ctx, KEY, &v);
     settle(app, &ctx);
@@ -43,7 +43,7 @@ fn ctl(app: &mut PhotocraftApp, v: Value) -> Result<Value, String> {
 }
 
 /// Opens the workspace and runs its first frame: the pass reads the remembered settings and asks for the backdrop.
-fn open_ws(app: &mut PhotocraftApp) -> Result<(), String> {
+fn open_ws(app: &mut StillroomApp) -> Result<(), String> {
     let ctx = app.ctx().clone();
     open(app, &ctx)?;
     crate::canvas::testing::frame(app);
@@ -63,39 +63,39 @@ fn engine_of(stroke: &StepStroke) -> LiquifyStroke {
 }
 
 /// Records `stroke` in the workspace and lets the app apply it.
-fn perform(app: &mut PhotocraftApp, stroke: StepStroke) {
+fn perform(app: &mut StillroomApp, stroke: StepStroke) {
     let ctx = app.ctx().clone();
     ws(app).perform(LiquifyStep::Stroke(stroke));
     settle(app, &ctx);
 }
 
-fn undo(app: &mut PhotocraftApp) {
+fn undo(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     ws(app).undo();
     settle(app, &ctx);
 }
 
-fn redo(app: &mut PhotocraftApp) {
+fn redo(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     ws(app).redo();
     settle(app, &ctx);
 }
 
-fn strokes(app: &PhotocraftApp) -> u64 {
+fn strokes(app: &StillroomApp) -> u64 {
     facts(app)["strokes"].as_u64().unwrap()
 }
 
-fn redo_len(app: &PhotocraftApp) -> u64 {
+fn redo_len(app: &StillroomApp) -> u64 {
     facts(app)["redo"].as_u64().unwrap()
 }
 
 /// A three-point stroke through the middle of the test layer, for the tests that need a visible warp.
-fn sweep(app: &mut PhotocraftApp, y: f64) {
+fn sweep(app: &mut StillroomApp, y: f64) {
     perform(app, stroke_with(StepTool::ForwardWarp, 50.0, &[[40.0, y], [60.0, y + 2.0], [80.0, y]]));
 }
 
-fn app_with_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with_layer() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 120, "height": 80, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -166,7 +166,7 @@ fn native_component_liquify_preserves_proxy_detail_and_captured_commit_targets()
 fn a_zoomed_read_covers_only_the_asked_region_and_a_stroke_reports_its_damage() {
     let mut app = app_with_layer();
     open_ws(&mut app).unwrap();
-    let read = |app: &PhotocraftApp| {
+    let read = |app: &StillroomApp| {
         let mut image = ColorImage::filled([30, 20], Color32::TRANSPARENT);
         eng(app).read(pixel_rect(Rect::new(45, 30, 75, 50)), 1, &mut image);
         image.pixels
@@ -217,7 +217,7 @@ fn backdrop_use_and_mode() {
 fn backdrop_keeps_document_detail() {
     // A document of one-pixel white and black columns, wider than the preview proxy and of odd width.
     let (w, h) = (PROXY_SIDE as i32 * 2 + 101, 16);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": w, "height": h, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -397,7 +397,7 @@ fn freeze_lasso_records_a_stroke_and_clears_redo() {
 
 /// A smart object with a Liquify smart filter (one stroke, mesh size 3) and a Gaussian Blur
 /// above it.
-fn smart_liquify_app() -> (Box<PhotocraftApp>, LayerId) {
+fn smart_liquify_app() -> (Box<StillroomApp>, LayerId) {
     let mut app = app_with_layer();
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     let stroke = json!({"tool": "forwardWarp", "size": 40, "points": [[40.0, 40.0, 1.0], [48.0, 41.0, 1.0], [56.0, 40.0, 1.0]]});
@@ -407,14 +407,14 @@ fn smart_liquify_app() -> (Box<PhotocraftApp>, LayerId) {
     (app, layer)
 }
 
-fn smart(app: &PhotocraftApp, layer: LayerId) -> photocraft_doc::SmartObject {
+fn smart(app: &StillroomApp, layer: LayerId) -> photocraft_doc::SmartObject {
     match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
         photocraft_doc::LayerContent::Smart(sm) => sm.clone(),
         _ => panic!("not a smart object"),
     }
 }
 
-fn drag(app: &mut PhotocraftApp, from: f64, to: f64) {
+fn drag(app: &mut StillroomApp, from: f64, to: f64) {
     perform(app, stroke_with(StepTool::ForwardWarp, 40.0, &[[from, 40.0], [to, 40.0]]));
 }
 
@@ -524,7 +524,7 @@ fn liquify_that_cannot_be_applied_reports_the_error() {
 }
 
 /// Opens the workspace `key` with `open`, checks it is the one on the host, and cancels it.
-fn opens_and_cancels(app: &mut PhotocraftApp, key: &str, what: &str, open: impl FnOnce(&mut PhotocraftApp) -> Result<(), String>) {
+fn opens_and_cancels(app: &mut StillroomApp, key: &str, what: &str, open: impl FnOnce(&mut StillroomApp) -> Result<(), String>) {
     open(app).unwrap_or_else(|e| panic!("{what}: {e}"));
     assert_eq!(crate::distort_ui::modal_workspace(app), Some(key), "{what}");
     let ctx = app.ctx().clone();
@@ -538,7 +538,7 @@ fn opens_and_cancels(app: &mut PhotocraftApp, key: &str, what: &str, open: impl 
 #[test]
 fn workspaces_open_on_the_layer_with_a_mask_channel_or_quick_mask_targeted() {
     let setup = |case: &str| {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -556,7 +556,7 @@ fn workspaces_open_on_the_layer_with_a_mask_channel_or_quick_mask_targeted() {
         app.sync_views();
         app
     };
-    let surfaces = |app: &PhotocraftApp| {
+    let surfaces = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         let l = st.doc.layer(st.active_layer.unwrap()).unwrap();
         (
@@ -590,7 +590,7 @@ fn workspaces_open_on_the_layer_with_a_mask_channel_or_quick_mask_targeted() {
 /// OK adds a smart filter, as the filter mask doesn't take it.
 #[test]
 fn workspaces_open_on_a_smart_object_with_its_filter_mask_targeted() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -644,12 +644,12 @@ fn preview_off_shows_the_original_and_p_toggles_it() {
 }
 
 /// A forward-warp stroke across the test layer, at row `y`.
-fn warp_stroke(app: &mut PhotocraftApp, y: f64) {
+fn warp_stroke(app: &mut StillroomApp, y: f64) {
     perform(app, stroke_with(StepTool::ForwardWarp, 40.0, &[[35.0, y], [60.0, y]]));
 }
 
 /// The active layer's pixels over the whole document.
-fn layer_pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn layer_pixels(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().read_region(Rect::new(0, 0, 120, 80))
 }
@@ -764,7 +764,7 @@ fn enter_with_a_background_apply_waits_for_the_job() {
 
 /// Runs frames until the background jobs have ended, polling them before each frame as the app's frame does (the
 /// test frame does not). No deadline of its own: the test runner's timeout catches a job that never ends.
-fn finish_jobs(app: &mut PhotocraftApp) {
+fn finish_jobs(app: &mut StillroomApp) {
     let ctx = crate::canvas::testing::ctx(app);
     while app.session.has_jobs() {
         crate::jobs_ui::tick(app, &ctx);
@@ -790,7 +790,7 @@ fn assert_masked_to_left_half(d: &Engine, original: &[[u8; 4]]) {
 }
 
 /// The picture's region x 30..90, y 20..60 as the display reads it, one texel per document pixel.
-fn read_view(app: &PhotocraftApp) -> Vec<Color32> {
+fn read_view(app: &StillroomApp) -> Vec<Color32> {
     let mut image = ColorImage::filled([60, 40], Color32::TRANSPARENT);
     eng(app).read(pixel_rect(Rect::new(30, 20, 90, 60)), 1, &mut image);
     image.pixels

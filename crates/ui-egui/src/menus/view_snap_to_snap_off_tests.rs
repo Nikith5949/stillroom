@@ -2,36 +2,36 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 const TARGETS: [&str; 5] = ["guides", "grid", "layers", "slices", "documentBounds"];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32})).unwrap();
     app.sync_views();
     app
 }
 
-fn targets(app: &PhotocraftApp) -> [bool; 5] {
+fn targets(app: &StillroomApp) -> [bool; 5] {
     let flags = app.ui.view.snap_to;
     [flags.guides, flags.grid, flags.layers, flags.slices, flags.document_bounds]
 }
 
-fn menu(app: &mut PhotocraftApp, id: &str, params: Value) -> Value {
+fn menu(app: &mut StillroomApp, id: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap()
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, id: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, id: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _rx) = ControlRequest::new(method, json!({"command": id, "params": params}));
     let Reply::Done(answer) = crate::control::handle(app, &ctx, &request) else { panic!("Snap To commands reply immediately") };
     answer
 }
 
-fn turn_off(app: &mut PhotocraftApp) {
+fn turn_off(app: &mut StillroomApp) {
     if app.ui.extras.snap {
         assert_eq!(menu(app, "view.snap", json!({})), false);
     }

@@ -15,15 +15,15 @@ use crate::canvas::testing;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::direct_select::PathRef;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
 /// A drag of a shape tool from `from` to `to`, through the tool's own event path, without modifiers.
-fn shape_drag(app: &mut PhotocraftApp, tool: Tool, from: [f64; 2], to: [f64; 2]) {
+fn shape_drag(app: &mut StillroomApp, tool: Tool, from: [f64; 2], to: [f64; 2]) {
     app.ui.tool = tool;
     let none = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, none);
@@ -54,32 +54,32 @@ fn line_drag_with_a_path_operation_records_one_line_tool_step() {
 }
 
 /// A plain click at each point, with the current tool.
-fn clicks(app: &mut PhotocraftApp, points: &[[f64; 2]]) {
+fn clicks(app: &mut StillroomApp, points: &[[f64; 2]]) {
     for at in points {
         testing::click(app, *at, Modifiers::NONE);
     }
 }
 
 /// The paths the canvas draws for the active document.
-fn overlay(app: &PhotocraftApp) -> Vec<(PathRef, EditPath, AnchorsShown)> {
+fn overlay(app: &StillroomApp) -> Vec<(PathRef, EditPath, AnchorsShown)> {
     overlay_paths(app, app.session.active().unwrap().doc.id)
 }
 
 /// How the first overlay entry `which` accepts is drawn; `None` when the overlay holds none.
-fn anchors_of(app: &PhotocraftApp, which: impl Fn(PathRef) -> bool) -> Option<AnchorsShown> {
+fn anchors_of(app: &StillroomApp, which: impl Fn(PathRef) -> bool) -> Option<AnchorsShown> {
     overlay(app).into_iter().find(|(r, ..)| which(*r)).map(|(.., a)| a)
 }
 
-fn work_anchors(app: &PhotocraftApp) -> Option<AnchorsShown> {
+fn work_anchors(app: &StillroomApp) -> Option<AnchorsShown> {
     anchors_of(app, |r| r == PathRef::Work)
 }
 
-fn saved_anchors(app: &PhotocraftApp) -> Option<AnchorsShown> {
+fn saved_anchors(app: &StillroomApp) -> Option<AnchorsShown> {
     anchors_of(app, |r| matches!(r, PathRef::Saved(_)))
 }
 
 /// Whether the draft changes what the overlay holds for document `index`.
-fn draft_drawn(app: &mut PhotocraftApp, index: usize) -> bool {
+fn draft_drawn(app: &mut StillroomApp, index: usize) -> bool {
     let doc = app.session.documents()[index].doc.id;
     let with = overlay_paths(app, doc);
     let pen = app.ui.pen.take();
@@ -228,7 +228,7 @@ fn double_clicking_a_path_name_renames_it_in_place() {
     ]}]});
     app.run("path.set", json!({"name": "First", "path": path})).unwrap();
     app.run("path.set", json!({"name": "work", "path": path})).unwrap();
-    let names = |app: &PhotocraftApp| app.session.active().unwrap().doc.paths.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    let names = |app: &StillroomApp| app.session.active().unwrap().doc.paths.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
     apply(&mut app, PathsEvent::rename(PathRef::Saved(0), "Outline"));
     assert_eq!(names(&app), ["Outline"]);
     assert!(app.session.active().unwrap().doc.work_path.is_some(), "renaming a saved path leaves the work path alone");
@@ -320,7 +320,7 @@ fn show_target_path_and_extras_hide_the_path_outlines() {
     app.run("path.set", json!({"path": path})).unwrap();
     assert!(app.session.active().unwrap().doc.work_path.is_some());
     shape_drag(&mut app, Tool::Rectangle, [100.0, 100.0], [160.0, 150.0]);
-    let toggle = |app: &mut PhotocraftApp, id: &str| crate::menus::invoke(app, &ctx, id, Value::Null).unwrap();
+    let toggle = |app: &mut StillroomApp, id: &str| crate::menus::invoke(app, &ctx, id, Value::Null).unwrap();
     for tool in [Tool::Pen, Tool::PathSelection, Tool::DirectSelection, Tool::Rectangle] {
         app.ui.tool = tool;
         assert!(app.ui.view.show.target_path && app.ui.view.extras);
@@ -522,7 +522,7 @@ fn path_mode_custom_shapes_keep_their_area() {
 }
 
 /// Coverage of the work path at pixel `(x, y)`.
-fn work_covered(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn work_covered(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let path = app.session.active().unwrap().doc.work_path.clone().expect("a work path");
     photocraft_vector::fill_rasterizer(&path, photocraft_vector::DEFAULT_TOLERANCE).render(photocraft_geom::Rect::from_xywh(x, y, 1, 1))[0]
 }
@@ -600,7 +600,7 @@ fn align_edges_snaps_a_fractional_weight_to_the_nearest_pixel() {
 /// pixels, even a short one (rounding each end on its own turned 10.1,10.49 → 11.3,11.69 into a 1 × 2 step).
 #[test]
 fn a_short_shift_drag_line_keeps_its_45_degrees() {
-    let line = |app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], shift: bool| {
+    let line = |app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], shift: bool| {
         app.ui.tool = Tool::Line;
         let geometry = ShapeGeometry::Line { from: (from[0], from[1]).into(), to: (to[0], to[1]).into(), weight: 1.0 };
         finish_drag(app, ShapeKind::Line, &geometry, Mods { shift, ..Mods::default() });
@@ -633,7 +633,7 @@ fn shape_preview_is_the_committed_path() {
     app.ui.tool_options.corner_radius = 8.0;
     let none = Modifiers::NONE;
     // The geometry the tool reports while the drag runs, as the canvas previews it.
-    let running = |app: &PhotocraftApp| host::shape_preview(app).map(|(kind, geometry)| (kind, geometry.clone()));
+    let running = |app: &StillroomApp| host::shape_preview(app).map(|(kind, geometry)| (kind, geometry.clone()));
     for (row, tool) in [Tool::Rectangle, Tool::EllipseShape, Tool::Triangle, Tool::Polygon, Tool::Line].into_iter().enumerate() {
         app.ui.tool = tool;
         // Each shape is drawn on its own row: the scale box of the shape before it, still selected, takes a press on its handles.
@@ -680,8 +680,8 @@ fn pen_builds_and_closes_a_work_path() {
 #[test]
 fn an_unclosed_path_stays_with_its_document() {
     // Both pens claim the document at their first anchor.
-    let open_path = |app: &mut PhotocraftApp| clicks(app, &[[20.0, 20.0], [120.0, 60.0]]);
-    let work = |app: &PhotocraftApp, i: usize| app.session.documents()[i].doc.work_path.clone();
+    let open_path = |app: &mut StillroomApp| clicks(app, &[[20.0, 20.0], [120.0, 60.0]]);
+    let work = |app: &StillroomApp, i: usize| app.session.documents()[i].doc.work_path.clone();
     // File › New commits the path to its original document.
     for tool in [Tool::Pen, Tool::CurvaturePen] {
         let mut app = app();
@@ -890,7 +890,7 @@ fn stale_pen_commits_to_its_owner_across_document_changes() {
             let source = app.session.documents().iter().find(|d| d.doc.id == owner).unwrap();
             let path = source.doc.work_path.as_ref().expect("the owner keeps the unfinished path");
             assert_eq!(path, &expected, "{tool:?} {action}");
-            let others = |app: &PhotocraftApp| -> Vec<usize> {
+            let others = |app: &StillroomApp| -> Vec<usize> {
                 app.session
                     .documents()
                     .iter()
@@ -930,11 +930,11 @@ fn stale_pen_commits_to_its_owner_across_document_changes() {
 fn a_new_pen_path_joins_the_selected_path() {
     let mut app = app();
     app.ui.tool = Tool::Pen;
-    let draw = |app: &mut PhotocraftApp, x: f64| {
+    let draw = |app: &mut StillroomApp, x: f64| {
         clicks(app, &[[x, 20.0], [x + 40.0, 20.0], [x + 40.0, 60.0]]);
         clicks(app, &[[x + 0.5, 20.5]]); // close
     };
-    let work = |app: &PhotocraftApp| app.session.active().unwrap().doc.work_path.clone().unwrap();
+    let work = |app: &StillroomApp| app.session.active().unwrap().doc.work_path.clone().unwrap();
     draw(&mut app, 20.0);
     assert_eq!(app.ui.selected_path.as_deref(), Some("work"));
     draw(&mut app, 120.0);
@@ -1009,7 +1009,7 @@ fn pen_point_undo_preserves_earlier_knots_and_document_history() {
 #[test]
 fn new_fill_layer_takes_the_selected_path_as_its_vector_mask() {
     let mut app = app();
-    let layer = |app: &PhotocraftApp, r: Result<Value, String>| {
+    let layer = |app: &StillroomApp, r: Result<Value, String>| {
         let id = photocraft_doc::LayerId(r.unwrap()["layer"].as_u64().unwrap());
         app.session.active().unwrap().doc.layer(id).unwrap().clone()
     };
@@ -1062,7 +1062,7 @@ fn live_rectangle_corner_radius_edit_preserves_other_corners_and_history() {
     let mut app = app();
     let created = app.run("shape.create", json!({"kind": "roundedRect", "rect": [10, 10, 150, 100], "radii": [5, 10, 15, 20]})).unwrap();
     let id = created["layer"].as_u64().unwrap();
-    let get_radii = |app: &PhotocraftApp| {
+    let get_radii = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         let shape = st.doc.layer(photocraft_doc::LayerId(id)).unwrap();
         match &shape.content {
@@ -1101,25 +1101,25 @@ fn live_rectangle_corner_radius_edit_preserves_other_corners_and_history() {
 }
 
 /// The options bar of `tool` edits the selected shape's fill and stroke, one history step per edit.
-fn shape_bar_harness(tool: Tool) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn shape_bar_harness(tool: Tool) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut app = app();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
     shape_drag(&mut app, Tool::Rectangle, [20.0, 20.0], [120.0, 100.0]);
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1100.0, 48.0)).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 ui.horizontal_centered(|ui| options_bar(app, ui, tool));
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
 
 /// The fill and stroke of the active shape layer.
-fn active_shape_paint(app: &PhotocraftApp) -> (Option<photocraft_doc::Fill>, Option<photocraft_doc::vector::ShapeStroke>) {
+fn active_shape_paint(app: &StillroomApp) -> (Option<photocraft_doc::Fill>, Option<photocraft_doc::vector::ShapeStroke>) {
     let st = app.session.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
         LayerContent::Shape(sh) => (sh.fill.clone(), sh.stroke.clone()),
@@ -1128,7 +1128,7 @@ fn active_shape_paint(app: &PhotocraftApp) -> (Option<photocraft_doc::Fill>, Opt
 }
 
 /// Clicks the options bar's Fill check box.
-fn click_bar_fill(h: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>) {
+fn click_bar_fill(h: &mut egui_kittest::Harness<'_, Box<StillroomApp>>) {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
     h.get_by_role_and_label(Role::CheckBox, "Fill").click();
@@ -1136,13 +1136,13 @@ fn click_bar_fill(h: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>) {
 }
 
 /// Whether the options bar shows its Fill check box.
-fn bar_shows_fill(h: &egui_kittest::Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn bar_shows_fill(h: &egui_kittest::Harness<'_, Box<StillroomApp>>) -> bool {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
     h.query_by_role_and_label(Role::CheckBox, "Fill").is_some()
 }
 
-fn type_stroke_width(h: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>) {
+fn type_stroke_width(h: &mut egui_kittest::Harness<'_, Box<StillroomApp>>) {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
     h.get_all_by_role(Role::SpinButton).next().expect("the stroke width").click();

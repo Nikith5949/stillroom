@@ -14,7 +14,7 @@ const WARP_BLOCK: [&str; 5] = [
 ];
 
 /// Is the Warp row of the open box's right-click menu enabled?
-fn warp_row(app: &PhotocraftApp) -> bool {
+fn warp_row(app: &StillroomApp) -> bool {
     let words = TransformMenuWords::english();
     open(app).session.menu(&words).iter().find(|e| matches!(e.value(), Some(TransformChoice::Warp))).map(|e| e.is_enabled()).expect("the menu has a Warp row")
 }

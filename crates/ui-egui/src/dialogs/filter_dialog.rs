@@ -24,7 +24,7 @@ use photocraft_doc::Document;
 use photocraft_engine::color_cmds::ColorSettings;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 mod artboard_from_layers_preset;
 mod color_settings_presets;
@@ -231,7 +231,7 @@ pub(crate) fn previews(command: &str) -> bool {
 
 /// Whether the open Convert to Profile dialog currently asks to preview the active document.
 /// Read the live checkbox, since a worker result may arrive late or remain while OK commits.
-pub(crate) fn convert_profile_previewing(app: &PhotocraftApp) -> bool {
+pub(crate) fn convert_profile_previewing(app: &StillroomApp) -> bool {
     app.framework.dialogs.get::<HostedParamDialog>().is_some_and(|dialog| dialog.key() == Some("edit.convertToProfile") && dialog.is_previewing())
 }
 
@@ -329,7 +329,7 @@ pub(crate) fn add_hidden_values(params: &mut Value, hidden: &Map<String, Value>)
 
 /// The rows of `command`'s dialog for the parameter notation `spec`: the framework's parse of it,
 /// then the app's rows (documents, angle dials, units, the rows only the open document can fill).
-pub(crate) fn params(app: &mut PhotocraftApp, command: &str, spec: &str) -> Vec<Param> {
+pub(crate) fn params(app: &mut StillroomApp, command: &str, spec: &str) -> Vec<Param> {
     let documents = document_keys(spec);
     let names: Vec<String> = app.session.documents().iter().map(|d| d.doc.name.clone()).collect();
     let allowed = (command == "edit.assignProfile").then(|| {
@@ -499,7 +499,7 @@ pub(crate) fn params(app: &mut PhotocraftApp, command: &str, spec: &str) -> Vec<
 
 /// The read-only shape swatch beside Name, shared by the Edit menu and Pen path dialog. Not a full-width row: one of
 /// those fills its whole line, so Name would wrap under it.
-pub(crate) fn custom_shape_preview_row(app: &PhotocraftApp, spec: Option<&str>) -> Param {
+pub(crate) fn custom_shape_preview_row(app: &StillroomApp, spec: Option<&str>) -> Param {
     use craft::ui::contract::Show as _;
     use craft::ui::display::{Picture, PictureSize};
     use craft::ui::list::ThumbSize;
@@ -565,7 +565,7 @@ fn scale_effects_row(p: Param) -> Param {
 /// The values `command`'s dialog opens with before the remembered ones: the open document's, the
 /// session's and the captured editing target. Each is the dialog's own opening state, so the Alt
 /// reset restores them too (through [`reset_values`]).
-pub(crate) fn fields(app: &PhotocraftApp, command: &str, params: &[Param]) -> DialogFields {
+pub(crate) fn fields(app: &StillroomApp, command: &str, params: &[Param]) -> DialogFields {
     let mut fields = DialogFields::new();
     overlay(params, &command_defaults(app, command, params), &mut fields);
     if command == CONVERT_PROFILE
@@ -596,7 +596,7 @@ pub(crate) fn fields(app: &PhotocraftApp, command: &str, params: &[Param]) -> Di
 }
 
 /// Command-specific open defaults (ruler straighten, warp from layer, …), as JSON by parameter key.
-fn command_defaults(app: &PhotocraftApp, command: &str, params: &[Param]) -> Map<String, Value> {
+fn command_defaults(app: &StillroomApp, command: &str, params: &[Param]) -> Map<String, Value> {
     let mut map = Map::new();
     if command == "image.rotation.arbitrary" {
         straighten_defaults(app, &mut map);
@@ -638,7 +638,7 @@ fn command_defaults(app: &PhotocraftApp, command: &str, params: &[Param]) -> Map
 }
 
 /// Only the measured source modes get new UI defaults/greying. A group is not a flat layer.
-fn convert_profile_option_state(app: &PhotocraftApp) -> Option<(bool, bool)> {
+fn convert_profile_option_state(app: &StillroomApp) -> Option<(bool, bool)> {
     use photocraft_color::{ColorMode, SampleType};
     let doc = &app.session.active()?.doc;
     if !matches!(doc.mode, ColorMode::Rgb | ColorMode::Cmyk | ColorMode::Lab | ColorMode::Indexed) {
@@ -652,7 +652,7 @@ fn convert_profile_option_state(app: &PhotocraftApp) -> Option<(bool, bool)> {
 /// The editing target the dialog captures when it opens, as the command's `target` parameter: the
 /// targeted filter mask or layer mask, else the selected colour channels. A spec dialog (a plug-in,
 /// a frame) takes a colour target only for several channels.
-fn captured_target(app: &PhotocraftApp, command: &str, spec_dialog: bool) -> Option<Value> {
+fn captured_target(app: &StillroomApp, command: &str, spec_dialog: bool) -> Option<Value> {
     let follows = photocraft_engine::channel_cmds::follows_target(command);
     if app.filter_mask_targeted() && photocraft_engine::channel_cmds::follows_filter_mask(command) && (follows || spec_dialog) {
         Some(json!("filterMask"))
@@ -731,7 +731,7 @@ fn dialog_title(command: &str, label: &str) -> Label {
 /// The build closure of a command dialog over its values, over the active document's canvas: its droppers, the Blur
 /// Gallery's pins and the preview pane's locator take presses there.
 fn builder(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     command: &str,
     title: Label,
     params: Vec<Param>,
@@ -763,7 +763,7 @@ fn builder(
             .previews(preview)
             // Alt keeps Rotate Canvas's and Auto-Align's Cancel a Cancel, as in the reference application (#14462, #14196).
             .alt_resets(key != super::rotate_canvas_ui::COMMAND && key != super::auto_align_ui::COMMAND)
-            .alert_title(tl!("PhotoCraft"));
+            .alert_title(tl!("Stillroom"));
         if key == "edit.definePattern" {
             dialog = dialog.shaped(|dialog| dialog.button_place(craft::ui::dialog::ButtonPlace::Side));
         }
@@ -809,7 +809,7 @@ pub(crate) fn imported_profile_field(cmd: &str, space: &str, class: &str) -> Opt
 }
 
 /// Load… on Color Settings or Proof Setup: import the picked `.icc` / `.icm` and select it.
-pub(crate) fn profile_load(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn profile_load(app: &mut StillroomApp, _ctx: &egui::Context, id: DialogId, action: &str) {
     if action != "load" {
         return;
     }
@@ -841,7 +841,7 @@ pub(crate) fn profile_load(app: &mut PhotocraftApp, _ctx: &egui::Context, id: Di
 }
 
 /// Apply the dialog selection after the profile has already been copied into the Profiles folder.
-fn finish_profile_load(app: &mut PhotocraftApp, id: DialogId, cmd: &str, imported: &Value) {
+fn finish_profile_load(app: &mut StillroomApp, id: DialogId, cmd: &str, imported: &Value) {
     let path = imported.get("path").and_then(Value::as_str).unwrap_or("");
     let space = imported.get("colorSpace").and_then(Value::as_str).unwrap_or("");
     let class = imported.get("class").and_then(Value::as_str).unwrap_or("");
@@ -867,7 +867,7 @@ fn finish_profile_load(app: &mut PhotocraftApp, id: DialogId, cmd: &str, importe
 /// Whether the imported `path` can be the working RGB space for the rendering intent the Color Settings dialog `id`
 /// holds: an RGB space must work as a source and as a destination, which class and colour space alone don't show.
 /// Otherwise Load… keeps the previous selection, and OK would not refuse the settings.
-fn usable_working_rgb(app: &PhotocraftApp, id: DialogId, path: &str) -> bool {
+fn usable_working_rgb(app: &StillroomApp, id: DialogId, path: &str) -> bool {
     let fields = app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).unwrap_or(Value::Null);
     let mut settings = ColorSettings { working_rgb: path.to_owned(), ..ColorSettings::default() };
     if let Some(intent) = fields.get("intent").and_then(Value::as_str) {
@@ -891,7 +891,7 @@ fn color_settings_greying(params: &[Param], fields: &DialogFields) -> Vec<Param>
 
 /// Opens `command`'s schema dialog using the current settings and editing target. The dialog's key
 /// is the command; Match Color captures its destination document and layer.
-pub fn open(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp, command: &str) -> Result<DialogId, String> {
     // Render's drawings on a locked layer: an alert explains the lock instead of opening the dialog. The error
     // stays English for automation; the status bar translates it (`translated_refusal`).
     if let Some(message) = crate::enable_rules::locked_dialog_refusal(app, command) {
@@ -904,11 +904,11 @@ pub fn open(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> 
 /// [`open`] with the Preview box whether or not `command`'s dialog has one. Rotate Canvas has none (#14462), but the
 /// canvas still places a preview that changes the document's size (#1436); its tests reach that path through here.
 #[doc(hidden)]
-pub fn open_previewing(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> {
+pub fn open_previewing(app: &mut StillroomApp, command: &str) -> Result<DialogId, String> {
     open_as(app, command, true)
 }
 
-fn open_as(app: &mut PhotocraftApp, command: &str, preview: bool) -> Result<DialogId, String> {
+fn open_as(app: &mut StillroomApp, command: &str, preview: bool) -> Result<DialogId, String> {
     let spec = photocraft_engine::commands::find(command).ok_or_else(|| format!("{command} has no dialog"))?;
     let params = params(app, command, spec.params);
     let fields = fields(app, command, &params);
@@ -945,7 +945,7 @@ fn open_as(app: &mut PhotocraftApp, command: &str, preview: bool) -> Result<Dial
 
 /// A filter dialog for `command` whose parameters follow `spec` (registry notation) instead of the
 /// command's own; `fixed` params (e.g. a plug-in id) are passed through. It remembers nothing.
-pub fn open_with_spec(app: &mut PhotocraftApp, command: &str, label: &str, spec: &str, fixed: Map<String, Value>) -> DialogId {
+pub fn open_with_spec(app: &mut StillroomApp, command: &str, label: &str, spec: &str, fixed: Map<String, Value>) -> DialogId {
     let params = params(app, command, spec);
     let mut fields = DialogFields::new();
     overlay(&params, &fixed, &mut fields);
@@ -963,7 +963,7 @@ pub fn open_with_spec(app: &mut PhotocraftApp, command: &str, label: &str, spec:
 /// Opens `command`'s dialog to edit a smart filter: the schema defaults overlaid by the `recorded`
 /// parameters (a key the filter never recorded keeps its default), with the smart-filter `target`
 /// `{layer, index, guard}` as the dialog's captured value. It remembers nothing.
-pub fn open_smart_edit(app: &mut PhotocraftApp, command: &str, recorded: &Map<String, Value>, target: Value) -> Result<DialogId, String> {
+pub fn open_smart_edit(app: &mut StillroomApp, command: &str, recorded: &Map<String, Value>, target: Value) -> Result<DialogId, String> {
     let spec = photocraft_engine::commands::find(command).ok_or_else(|| format!("{command} has no dialog"))?;
     let params = params(app, command, spec.params);
     let base = fields(app, command, &params);
@@ -1097,7 +1097,7 @@ fn fields_map(fields: &DialogFields) -> Map<String, Value> {
 
 /// Match Color preview and OK may only edit the document and layer that opened the dialog:
 /// `destination` is what the dialog captured, `fields` the plain map of its values.
-pub(crate) fn validate_match_color_destination(app: &PhotocraftApp, command: &str, destination: &Value, fields: &Map<String, Value>) -> Result<(), String> {
+pub(crate) fn validate_match_color_destination(app: &StillroomApp, command: &str, destination: &Value, fields: &Map<String, Value>) -> Result<(), String> {
     if command != MATCH_COLOR {
         return Ok(());
     }
@@ -1119,7 +1119,7 @@ pub(crate) fn validate_match_color_destination(app: &PhotocraftApp, command: &st
 /// if another document became active since (the control channel can switch it under the dialog), that index would pick
 /// a channel of the other document, so preview and OK refuse it. The other sources do not name a channel.
 /// `depth_map` is the `depthMap` param as [`command_params`] makes it.
-pub(crate) fn validate_lens_blur_document(app: &PhotocraftApp, command: &str, captured: &Value, depth_map: Option<&str>) -> Result<(), String> {
+pub(crate) fn validate_lens_blur_document(app: &StillroomApp, command: &str, captured: &Value, depth_map: Option<&str>) -> Result<(), String> {
     if command != rows::LENS_BLUR || depth_map != Some("channel") {
         return Ok(());
     }
@@ -1131,7 +1131,7 @@ pub(crate) fn validate_lens_blur_document(app: &PhotocraftApp, command: &str, ca
 }
 
 /// The held-OK check: Match Color's destination and Lens Blur's depth channel document captured at open still hold.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     let destination = crate::dialogs::params::captured(app, &result.key);
     let fields = fields_map(&result.fields);
     crate::dialogs::define_name::check(app, &result.key, &fields)?;
@@ -1143,7 +1143,7 @@ pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(),
 
 /// The chosen source must be an open document, and an explicit source layer must be in it: a closed or invalid source
 /// or a missing layer refuses OK instead of falling back to another document or to Merged.
-fn validate_match_color_source_layer(app: &PhotocraftApp, command: &str, fields: &Map<String, Value>) -> Result<(), String> {
+fn validate_match_color_source_layer(app: &StillroomApp, command: &str, fields: &Map<String, Value>) -> Result<(), String> {
     if command != MATCH_COLOR {
         return Ok(());
     }
@@ -1160,7 +1160,7 @@ fn validate_match_color_source_layer(app: &PhotocraftApp, command: &str, fields:
 }
 
 /// A filter dialog was cancelled: its preview goes, and the playing action it paused ends.
-pub(crate) fn cancel(app: &mut PhotocraftApp, _ctx: &egui::Context, dialog: DialogId) {
+pub(crate) fn cancel(app: &mut StillroomApp, _ctx: &egui::Context, dialog: DialogId) {
     app.filter_preview = None;
     if let Some(token) = crate::actions::token_of(app, dialog) {
         crate::actions::stopped(app, token);
@@ -1175,7 +1175,7 @@ fn source_index(fields: &Map<String, Value>) -> Option<usize> {
 
 /// Runs [`refresh_match_color_sources`] on the open Match Color dialog and writes back what it changed: the source
 /// index after a document closed, a source layer that was deleted, and the identities it compares the next frame with.
-pub(crate) fn reconcile_match_color(app: &mut PhotocraftApp) {
+pub(crate) fn reconcile_match_color(app: &mut StillroomApp) {
     let id = dialog_id(MATCH_COLOR);
     let Some(dialog) = app.framework.dialogs.get_by_id::<HostedParamDialog>(id) else { return };
     let mut fields = fields_map(dialog.fields());
@@ -1250,7 +1250,7 @@ pub(crate) fn refresh_match_color_sources(session: &photocraft_engine::Session, 
 /// Assign Profile offers only the profiles the document's colour mode can take (#4951): the
 /// command refuses one of another colour space. `__profiles` lists them for the `profile` menu,
 /// and a remembered choice that doesn't fit this document falls back to the working space.
-fn assign_profile_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+fn assign_profile_defaults(app: &StillroomApp, fields: &mut Map<String, Value>) {
     let Some(st) = app.session.active() else { return };
     let Some(spec) = photocraft_engine::commands::find("edit.assignProfile") else { return };
     let space = photocraft_engine::color_cmds::mode_space(st.doc.mode);
@@ -1275,7 +1275,7 @@ fn assign_profile_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>)
 }
 
 /// Arbitrary rotation starts at the angle that straightens the ruler line, when there is one.
-fn straighten_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+fn straighten_defaults(app: &StillroomApp, fields: &mut Map<String, Value>) {
     let Some(r) = app.session.active().and_then(|d| d.doc.measurement.ruler) else { return };
     let rot = photocraft_engine::analysis_cmds::straighten_angle(&r);
     // A ruler read from a damaged file could hold non-finite ends: keep the 0° default then.
@@ -1291,7 +1291,7 @@ fn straighten_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
 
 /// Warp Text edits the type layers it opened on (the selected ones, or the one being edited) and
 /// starts from the warp the shown layer has, or None, never from remembered values (#218).
-fn warp_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+fn warp_defaults(app: &StillroomApp, fields: &mut Map<String, Value>) {
     if let Some(Value::Object(targets)) = crate::type_tool::formatting_params(app) {
         fields.extend(targets);
     }
@@ -1312,7 +1312,7 @@ fn warp_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
 }
 
 /// Global Light reflects the active document's current shared lighting, or the new-document default when none is open.
-fn global_light_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+fn global_light_defaults(app: &StillroomApp, fields: &mut Map<String, Value>) {
     let light = match app.session.active() {
         Some(st) => st.doc.global_light,
         None => {
@@ -1326,7 +1326,7 @@ fn global_light_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
 }
 
 /// Proof Setup reflects the active document's current proofing condition, never remembered values.
-fn proof_setup_defaults(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+fn proof_setup_defaults(app: &StillroomApp, fields: &mut Map<String, Value>) {
     let Some(st) = app.session.active() else { return };
     let pv = app.session.color().proof(st.doc.id);
     fields.insert("profile".into(), json!(pv.setup.name));
@@ -1364,7 +1364,7 @@ pub fn params_of(f: &Map<String, Value>) -> Value {
 
 /// The EXR Parts form displays a filename without an editable value. Both authorization and
 /// execution use the full path captured when the user chose the file.
-pub(crate) fn with_exr_parts_source(app: &PhotocraftApp, command: &str, mut params: Value) -> Value {
+pub(crate) fn with_exr_parts_source(app: &StillroomApp, command: &str, mut params: Value) -> Value {
     if command == "file.openExrParts"
         && let Some(path) = crate::dialogs::params::captured(app, command).get("path").and_then(Value::as_str)
     {
@@ -1375,7 +1375,7 @@ pub(crate) fn with_exr_parts_source(app: &PhotocraftApp, command: &str, mut para
 
 /// Runs the confirmed dialog of `command`: the command with the dialog's parameters, then settles
 /// the filter preview and the playing action, and remembers the values on success.
-pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command: &str, result: ParamResult) -> Result<Value, String> {
+pub(crate) fn run_command(app: &mut StillroomApp, ctx: &egui::Context, command: &str, result: ParamResult) -> Result<Value, String> {
     let dialog = result.id;
     if crate::actions::record_again::owns_dialog(app, dialog) {
         let key = &result.key;
@@ -1432,7 +1432,7 @@ pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command:
 
 /// The `ParamFamily::run` of the generic filter family: runs the confirmed dialog under its own key
 /// and reports a failure through the notices.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let command = result.key.clone();
     if let Err(error) = run_command(app, ctx, &command, result)
         && !auto_align_no_match(app, &command, &error)
@@ -1447,7 +1447,7 @@ pub(crate) const AUTO_ALIGN_NO_MATCH: &str = "autoAlignNoMatch";
 /// Auto-Align Layers from the menu finding nothing to align (#14200): the message in an information alert with OK and
 /// "Don't show again" (off), instead of a notice. Once the box was ticked, the message shows in the status bar only.
 /// Engine, CLI and MCP callers still get the error. Returns whether the failure was this one.
-fn auto_align_no_match(app: &mut PhotocraftApp, command: &str, error: &str) -> bool {
+fn auto_align_no_match(app: &mut StillroomApp, command: &str, error: &str) -> bool {
     use photocraft_engine::photo_cmds::NO_DETAIL;
     if command != "edit.autoAlignLayers" || !error.ends_with(NO_DETAIL) {
         return false;
@@ -1460,7 +1460,7 @@ fn auto_align_no_match(app: &mut PhotocraftApp, command: &str, error: &str) -> b
 }
 
 /// Lets the playing action drop the step of a dialog that did not run.
-pub(super) fn abandon(app: &mut PhotocraftApp, token: Option<u64>) {
+pub(super) fn abandon(app: &mut StillroomApp, token: Option<u64>) {
     if let Some(token) = token {
         crate::actions::abandoned(app, token);
     }
@@ -1469,7 +1469,7 @@ pub(super) fn abandon(app: &mut PhotocraftApp, token: Option<u64>) {
 /// The tail of [`run_command`], shared with the Displace map answer: the smart-filter edit, the
 /// command, its preview and the action's next step.
 pub(super) fn finish(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     command: &str,
     params: Value,
@@ -1569,7 +1569,7 @@ pub(super) fn finish(
 
 /// A disabled form sends false, but #14260's committed-command memory must retain the held choice.
 /// Restore before the frame can flush preferences; scripts/actions without this form keep their own policy.
-fn restore_convert_flatten_memory(app: &mut PhotocraftApp, before: Option<Value>) {
+fn restore_convert_flatten_memory(app: &mut StillroomApp, before: Option<Value>) {
     let Some(memory) = app.session.prefs().dialogs.get(CONVERT_PROFILE).and_then(Value::as_object) else { return };
     if memory.get("flatten") == before.as_ref() {
         return;
@@ -1592,7 +1592,7 @@ fn restore_convert_flatten_memory(app: &mut PhotocraftApp, before: Option<Value>
 /// in their result's `errors`; the status bar and a notice say which files failed and why, so a run
 /// that fails on every file isn't silent (#10682). Each file is named by its whole path: files of
 /// the same name in different subfolders are told apart.
-fn report_file_errors(app: &mut PhotocraftApp, command: &str, r: &Value) {
+fn report_file_errors(app: &mut StillroomApp, command: &str, r: &Value) {
     let Some(errors) = r.get("errors").and_then(Value::as_array).filter(|e| !e.is_empty()) else { return };
     let lines: Vec<String> = errors
         .iter()
@@ -1617,7 +1617,7 @@ fn report_file_errors(app: &mut PhotocraftApp, command: &str, r: &Value) {
 }
 
 /// Filter › Distort › Displace confirmed with no map: no open document picked and no path typed
-/// (#5806). Photoshop asks for the displacement map file after OK; so does PhotoCraft.
+/// (#5806). Photoshop asks for the displacement map file after OK; so does Stillroom.
 pub(crate) fn needs_displace_map(command: &str, params: &Value) -> bool {
     command == "filter.distort.displace"
         && params.get("mapPath").and_then(Value::as_str).is_none_or(|p| p.trim().is_empty())
@@ -1629,7 +1629,7 @@ pub(crate) fn needs_displace_map(command: &str, params: &Value) -> bool {
 /// browser the picker gives contents, not a path the filter can read: the map has to be opened
 /// as a document and picked as Map Document there. It displaces the document that asked, even
 /// when another one was activated while the picker was open.
-pub(crate) fn ask_displace_map(app: &mut PhotocraftApp, command: String, result: ParamResult) -> Result<Value, String> {
+pub(crate) fn ask_displace_map(app: &mut StillroomApp, command: String, result: ParamResult) -> Result<Value, String> {
     let doc = app.active_doc_id()?;
     let token = crate::actions::token_of(app, result.id);
     let captured = crate::dialogs::params::captured(app, &command);
@@ -1934,13 +1934,13 @@ mod multi_channel_dialog_tests {
     use super::*;
 
     /// The command parameters of the open dialog `id`.
-    fn dialog_params(app: &PhotocraftApp, id: DialogId, command: &str) -> Value {
+    fn dialog_params(app: &StillroomApp, id: DialogId, command: &str) -> Value {
         command_params(command, app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("the hosted dialog").fields())
     }
 
     #[test]
     fn filter_mask_dialog_keeps_its_target_when_color_channels_change() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width":32,"height":24,"mode":"lab","depth":16})).unwrap();
         app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
@@ -1969,7 +1969,7 @@ mod multi_channel_dialog_tests {
         for mode in ["rgb", "cmyk", "lab"] {
             for depth in [8, 16, 32] {
                 for command in ["image.adjustments.levels", "image.adjustments.curves", "filter.blur.gaussianBlur"] {
-                    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+                    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
                     let ctx = app.ctx().clone();
                     app.run("file.new", json!({"width":32,"height":24,"mode":mode,"depth":depth})).unwrap();
                     app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -2026,7 +2026,7 @@ mod multi_channel_dialog_tests {
             })
             .unwrap();
         session.execute("channel.target", json!({"colors":[0,2]})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = StillroomApp::new(session, Default::default());
         let command = "filter.blur.gaussianBlur";
         let id = open(&mut app, command).unwrap();
         let params = dialog_params(&app, id, command);

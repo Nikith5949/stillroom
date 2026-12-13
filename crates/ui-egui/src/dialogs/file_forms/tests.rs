@@ -7,13 +7,13 @@ use serde_json::{Value, json};
 
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 120, "height": 80, "name": "web"})).unwrap();
     app
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, field: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, field: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, id, field, value).unwrap_or_else(|e| panic!("{field}: {e}"));
 }
 
@@ -85,7 +85,7 @@ fn create_droplet_uses_the_action_selected_in_the_form() {
 }
 
 /// An app with one saved action, selected in the Actions panel: what Create Droplet asks for.
-fn droplet_app() -> Box<PhotocraftApp> {
+fn droplet_app() -> Box<StillroomApp> {
     let mut app = app();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -116,7 +116,7 @@ fn create_droplet_ok_stores_the_destination_in_the_droplet() {
     let mut app = droplet_app();
     let ctx = app.ctx().clone();
     let dir = tempfile::tempdir().unwrap();
-    let saved_at = |app: &mut PhotocraftApp, name: &str, setup: &dyn Fn(&mut PhotocraftApp, &egui::Context, DialogId)| -> Value {
+    let saved_at = |app: &mut StillroomApp, name: &str, setup: &dyn Fn(&mut StillroomApp, &egui::Context, DialogId)| -> Value {
         let path = dir.path().join(name).to_string_lossy().into_owned();
         let id = open_create_droplet(app).unwrap();
         set(app, &ctx, id, "path", json!(path));
@@ -153,18 +153,18 @@ fn create_droplet_greys_choose_and_override_until_folder_is_picked() {
         .with_size(egui::vec2(1000.0, 800.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open_create_droplet(h.state_mut()).unwrap();
     h.run_steps(4);
     let greyed =
-        |h: &Harness<'_, Box<PhotocraftApp>>, label: &str| h.get_by_role_and_label(egui::accesskit::Role::CheckBox, label).accesskit_node().is_disabled();
+        |h: &Harness<'_, Box<StillroomApp>>, label: &str| h.get_by_role_and_label(egui::accesskit::Role::CheckBox, label).accesskit_node().is_disabled();
     // The Path row's Browse (#13710) comes first and is always live; the Output row's follows it.
     let browses =
-        |h: &Harness<'_, Box<PhotocraftApp>>| h.query_all_by_label("Browse…").skip(1).map(|node| node.accesskit_node().is_disabled()).collect::<Vec<bool>>();
+        |h: &Harness<'_, Box<StillroomApp>>| h.query_all_by_label("Browse…").skip(1).map(|node| node.accesskit_node().is_disabled()).collect::<Vec<bool>>();
     assert!(greyed(&h, "Override Action \"Save As\" Commands"), "the box is greyed with Destination None");
     assert_eq!(browses(&h), vec![true], "the Output row's Choose... is greyed with Destination None");
-    let pick = |h: &mut Harness<'_, Box<PhotocraftApp>>, caption: &str| {
+    let pick = |h: &mut Harness<'_, Box<StillroomApp>>, caption: &str| {
         h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Destination").click();
         h.run_steps(2);
         h.get_by_label(caption).click();

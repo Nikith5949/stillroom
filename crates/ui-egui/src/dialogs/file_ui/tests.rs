@@ -6,8 +6,8 @@ use photocraft_engine::print_cmds::PrintExt;
 use super::*;
 use std::sync::Arc;
 
-pub(super) fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.printer_source_mut() =
         Some(Arc::new(|| vec![craft::print::Printer { name: "Test printer".into(), default: true, two_sided: None, description: String::new() }]));
     app.run("file.new", json!({"width": 120, "height": 80, "name": "web"})).unwrap();
@@ -15,30 +15,30 @@ pub(super) fn app() -> Box<PhotocraftApp> {
 }
 
 /// Runs one pass of the dialogs, so each applies the answers and input it holds.
-pub(super) fn pass(app: &mut PhotocraftApp) {
+pub(super) fn pass(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     ctx.run_ui(Default::default(), |ui| crate::dialogs::run(app, ui)).textures_delta.clear();
 }
 
 /// Sets a Save for Web field as `ui.dialog.set` does.
-pub(super) fn set_option(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) {
+pub(super) fn set_option(app: &mut StillroomApp, id: DialogId, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap();
 }
 
-fn web_dialog(app: &mut PhotocraftApp, id: DialogId) -> &mut HostedSaveForWeb {
+fn web_dialog(app: &mut StillroomApp, id: DialogId) -> &mut HostedSaveForWeb {
     app.framework.dialogs.get_mut_by_id::<HostedSaveForWeb>(id).expect("Save for Web is open")
 }
 
 /// Answers the Save… request with `path`, as the save picker does.
-fn answer_path(app: &mut PhotocraftApp, id: DialogId, path: &str) {
+fn answer_path(app: &mut StillroomApp, id: DialogId, path: &str) {
     web_dialog(app, id).answer_path(SAVE_PATH_KEY, std::path::PathBuf::from(path));
     pass(app);
 }
 
 /// OK on Save for Web, then the app's takers run the export. The answered Save… finishes the dialog in its pass;
 /// a dialog still open takes OK, which needs the path.
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     if app.framework.dialogs.get_by_id::<HostedSaveForWeb>(id).is_some() {
         crate::dialogs::confirm(app, &ctx, id).expect("OK needs the path answered");
@@ -54,7 +54,7 @@ fn field(f: &DialogFields, key: &str) -> Value {
     f.get(key).map_or(Value::Null, |v| serde_json::to_value(v).unwrap())
 }
 
-fn print_fields(app: &mut PhotocraftApp, id: DialogId) -> &mut DialogFields {
+fn print_fields(app: &mut StillroomApp, id: DialogId) -> &mut DialogFields {
     app.framework.dialogs.get_mut_by_id::<HostedPrint>(id).expect("Print is open").fields_mut()
 }
 
@@ -64,7 +64,7 @@ fn listed_printer(name: &str) -> craft::print::Printer {
 }
 
 /// The printer the open Print dialog has chosen.
-fn chosen_printer(app: &PhotocraftApp, id: DialogId) -> Value {
+fn chosen_printer(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.get_by_id::<HostedPrint>(id).and_then(|dialog| dialog.json_fields()).map_or(Value::Null, |f| f["printer"].clone())
 }
 
@@ -147,7 +147,7 @@ fn an_empty_fresh_printer_list_drops_the_saved_driver_settings() {
 }
 
 /// Whether the open Print dialog's Print would start a job.
-fn print_ready(app: &mut PhotocraftApp, id: DialogId) -> bool {
+fn print_ready(app: &mut StillroomApp, id: DialogId) -> bool {
     let ctx = app.ctx().clone();
     app.framework.dialogs.get_mut_by_id::<HostedPrint>(id).expect("Print is open").confirm(&ctx).is_some()
 }
@@ -476,12 +476,12 @@ fn save_for_web_downloads_images_and_html_through_the_platform_writer() {
 }
 
 /// Presses Save… in the dialog's own UI and hands the app back.
-fn press_save(app: Box<PhotocraftApp>) -> Box<PhotocraftApp> {
+fn press_save(app: Box<StillroomApp>) -> Box<StillroomApp> {
     use egui_kittest::kittest::Queryable;
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::vec2(1600.0, 1100.0))
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(5);
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Save…").click();
     h.run_steps(3);

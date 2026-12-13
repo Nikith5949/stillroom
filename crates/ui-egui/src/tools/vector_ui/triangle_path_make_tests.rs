@@ -6,12 +6,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 use craft::draw::ui::VectorMode;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const MAKE: [&str; 3] = ["Selection…", "Mask", "Shape"];
 

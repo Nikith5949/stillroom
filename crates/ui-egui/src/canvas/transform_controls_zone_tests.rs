@@ -6,8 +6,8 @@ use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
 use egui::Modifiers;
 use serde_json::json;
 
-fn app(size: [i32; 2], zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(size: [i32; 2], zoom: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "transparent"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [100, 100, size[0], size[1]], "fill": "#ff0000"})).unwrap();
     app.ui.tool = Tool::Move;
@@ -24,12 +24,12 @@ fn app(size: [i32; 2], zoom: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> Cursor {
+fn hover(app: &mut StillroomApp, at: [f64; 2]) -> Cursor {
     testing::move_to(app, at, Modifiers::NONE);
     craft::ui::runtime::cursor::current(app.ctx()).expect("the canvas supplies a pointer cursor")
 }
 
-fn drag(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn drag(app: &mut StillroomApp, at: [f64; 2]) {
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: at[0] + 9.0, y: at[1] + 13.0, pressure: 1.0 }, Modifiers::NONE);

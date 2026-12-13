@@ -15,14 +15,14 @@ use serde_json::json;
 
 use super::Kind;
 use super::tests::{app_with, past, prompt};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::retouch_ui;
 use crate::state::Tool;
 use photocraft_doc::LayerId;
 
 /// A drag across the middle of the canvas, as a Remove stroke.
-fn drag(app: &mut PhotocraftApp, y: f64) {
+fn drag(app: &mut StillroomApp, y: f64) {
     tool_event(app, ToolEvent::Down { x: 30.0, y, pressure: 1.0 }, Modifiers::NONE);
     for i in 1..=12 {
         tool_event(app, ToolEvent::Move { x: 30.0 + f64::from(i) * 5.0, y, pressure: 1.0 }, Modifiers::NONE);
@@ -30,20 +30,20 @@ fn drag(app: &mut PhotocraftApp, y: f64) {
     tool_event(app, ToolEvent::Up { x: 90.0, y }, Modifiers::NONE);
 }
 
-fn layers(app: &PhotocraftApp) -> Vec<LayerId> {
+fn layers(app: &StillroomApp) -> Vec<LayerId> {
     app.session.active().unwrap().doc.walk().into_iter().map(|(_, _, l)| l.id).collect()
 }
 
-fn name(app: &PhotocraftApp, id: LayerId) -> String {
+fn name(app: &StillroomApp, id: LayerId) -> String {
     app.session.active().unwrap().doc.layer(id).unwrap().name.clone()
 }
 
-fn kind(app: &PhotocraftApp, id: LayerId) -> &'static str {
+fn kind(app: &StillroomApp, id: LayerId) -> &'static str {
     app.session.active().unwrap().doc.layer(id).unwrap().content.kind_name()
 }
 
 /// The Smart Object's own pixels: its rendered cache.
-fn cache(app: &PhotocraftApp, id: LayerId) -> photocraft_raster::Surface {
+fn cache(app: &StillroomApp, id: LayerId) -> photocraft_raster::Surface {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().expect("the smart object holds rendered pixels").clone()
 }
 
@@ -103,15 +103,15 @@ fn a_press_on_a_hidden_smart_object_is_refused_before_any_question() {
 /// The whole app, so the shell's passes run: the outbox goes to the window's toast queue and a
 /// background job lands in `jobs_ui`. `background` is whether job-capable commands run on a worker
 /// thread, as they do on the desktop.
-fn app_harness(background: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness(background: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 120, "height": 80})).unwrap();
         s.execute("layer.new.layer", json!({})).unwrap();
         s.execute("edit.fill", json!({"color": "#00ff00"})).unwrap();
         s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.background_jobs = background;
         app
     });
@@ -120,14 +120,14 @@ fn app_harness(background: bool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// One Remove stroke across the smart object, through the tool's own finish.
-fn stroke(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn stroke(h: &mut Harness<'static, Box<StillroomApp>>) {
     retouch_ui::finish_stroke(h.state_mut(), Tool::Remove, &[[30.0, 40.0, 1.0], [90.0, 40.0, 1.0]], Mods::default(), false);
 }
 
 /// Until the removal has landed: with background jobs on, the test waits for the job's worker
 /// (`Session::wait_job`, which applies its edit), and the next frames' `jobs_ui::tick` takes the
 /// job's end, which posts the card.
-fn wait_until_landed(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn wait_until_landed(h: &mut Harness<'static, Box<StillroomApp>>) {
     for job in h.state().session.jobs() {
         let _ = h.state_mut().session.wait_job(job.id);
     }
@@ -135,23 +135,23 @@ fn wait_until_landed(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// The notice still waiting in the app's outbox, before a pass hands it to the window.
-fn posted<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> Vec<&'a crate::notices::Notice> {
+fn posted<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> Vec<&'a crate::notices::Notice> {
     h.state().ui.notices.iter().filter(|notice| notice.title == retouch_ui::EDITS_NOTICE).collect()
 }
 
 /// The titles up: what the app has posted and the window's toast cards.
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn shown(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     crate::notices::shown(h.state(), &h.ctx).into_iter().map(|(title, _, _)| title).collect()
 }
 
 /// How many cards carry the notice's text.
-fn cards(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn cards(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     shown(h).iter().filter(|title| *title == retouch_ui::EDITS_NOTICE).count()
 }
 
 /// The card's Don't show again button: the framework sets its words in the viewport's language, with
 /// a typesetter's apostrophe, so the label is compared with that folded back.
-fn dismiss_button<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> egui_kittest::Node<'a> {
+fn dismiss_button<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> egui_kittest::Node<'a> {
     let want = "Don't show again";
     let find = |role: Role| h.query_all_by_role(role).find(|n| n.accesskit_node().label().is_some_and(|l| l.replace('\u{2019}', "'") == want));
     find(Role::Button).or_else(|| find(Role::Link)).unwrap_or_else(|| panic!("the notice card offers {want}"))
@@ -159,14 +159,14 @@ fn dismiss_button<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> egui_kitte
 
 /// A document whose active layer is a filled pixel layer, for what a plain Create new layer removal
 /// does and does not say.
-fn pixel_harness(background: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn pixel_harness(background: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 120, "height": 80})).unwrap();
         s.execute("layer.new.layer", json!({})).unwrap();
         s.execute("edit.fill", json!({"color": "#00ff00"})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.background_jobs = background;
         app
     });

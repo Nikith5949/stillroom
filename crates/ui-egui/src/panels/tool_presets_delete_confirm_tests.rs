@@ -6,20 +6,20 @@ use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const PRESET: &str = "Test crop preset";
 const EMPTY: &str = "No tool presets are defined for the current tool.";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn add_preset(app: &mut PhotocraftApp) {
+fn add_preset(app: &mut StillroomApp) {
     app.run("tool.presets.new", json!({"name": PRESET, "tool": "crop", "options": {"toolOptions": {"crop_ratio": "1:1"}}})).unwrap();
 }
 
 fn panel() -> H {
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
         app.ui.tool = Tool::Crop;
         // Keep other tools' defaults while making this the only preset for Crop.
@@ -53,7 +53,7 @@ fn check_confirmation(h: &mut H) {
     h.get_by_role_and_label(Role::Button, "Cancel");
 }
 
-fn assert_preset_exists(app: &mut PhotocraftApp, expected: bool) {
+fn assert_preset_exists(app: &mut StillroomApp, expected: bool) {
     let result = app.run("tool.presets.list", json!({"tool": "crop"})).unwrap();
     let presets = result["presets"].as_array().unwrap();
     assert_eq!(presets.iter().any(|preset| preset["name"] == PRESET), expected);
@@ -98,7 +98,7 @@ fn row_menu_delete_waits_for_ok_and_restores_the_filtered_empty_state() {
 
 #[test]
 fn the_control_channel_deletes_directly_without_opening_a_dialog() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     add_preset(&mut app);
     let (request, _reply) = ControlRequest::new("engine.execute", json!({"command": "tool.presets.edit", "params": {"action": "delete", "preset": PRESET}}));
     let ctx = app.ctx().clone();

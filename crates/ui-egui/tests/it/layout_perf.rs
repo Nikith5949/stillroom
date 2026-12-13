@@ -14,17 +14,17 @@ use photocraft_engine::color_cmds::ColorExt;
 use photocraft_engine::layer_multi_cmds::{layer_bounds, move_targets, moved};
 use photocraft_geom::Rect;
 use photocraft_ui_egui::state::Tool;
-use photocraft_ui_egui::{PhotocraftApp, Services};
+use photocraft_ui_egui::{StillroomApp, Services};
 use serde_json::json;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The app (CPU canvas) with the small layout document open.
 fn app() -> (H, layout_doc::Handles) {
     let (doc, handles) = layout_doc::build(layout_doc::Spec::small());
     let h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_pixels_per_point(1.0).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         app.session.open_document(doc, None);
         app.sync_views();
         app

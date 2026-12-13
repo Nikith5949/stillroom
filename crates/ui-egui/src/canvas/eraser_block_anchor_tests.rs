@@ -8,13 +8,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// An opaque 240 × 240 layer with the Eraser in Block mode.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 240, "height": 240, "background": "transparent"})).unwrap();
     app.run("edit.fill", json!({"color": "#0000ff"})).unwrap();
     app.ui.tool = Tool::Eraser;
@@ -24,7 +24,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The first and last erased column and row, after checking that every pixel is erased or untouched.
-fn erased_span(app: &PhotocraftApp) -> ([i32; 2], [i32; 2]) {
+fn erased_span(app: &StillroomApp) -> ([i32; 2], [i32; 2]) {
     let st = app.session.active().unwrap();
     let s = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().clone();
     let (mut xs, mut ys) = ([i32::MAX, i32::MIN], [i32::MAX, i32::MIN]);

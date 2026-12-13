@@ -7,7 +7,7 @@ use egui::{Modifiers, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::hover;
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ const ON_LAYER: f32 = 150.0;
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 
 /// The canvas at 100 % on a 400 × 300 `depth`-bit document with the Background Eraser active.
-fn harness(depth: u32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(depth: u32) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -34,19 +34,19 @@ fn harness(depth: u32) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// A pixel layer filled red, so the tool has pixels to erase.
-fn pixel_layer(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn pixel_layer(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().run("layer.new.layer", json!({})).unwrap();
     h.state_mut().run("edit.fill", json!({"color": "#ff0000"})).unwrap();
 }
 
 /// A layer mask revealing everything, on the active layer.
-fn layer_mask(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn layer_mask(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().run("select.all", json!({})).unwrap();
     // The selection becomes the mask.
     h.state_mut().run("layer.layerMask.revealSelection", json!({})).unwrap();
 }
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>) -> Option<Cursor> {
     hover(h, IN_IMAGE, ON_LAYER, Modifiers::NONE);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone())
 }

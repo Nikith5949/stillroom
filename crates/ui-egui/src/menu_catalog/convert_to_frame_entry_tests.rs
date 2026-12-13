@@ -7,7 +7,7 @@ use egui_kittest::kittest::Queryable;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn new_menu(bar: &MenuBar) -> &[Node] {
     let layer = bar.menus.iter().find(|menu| menu.title == "Layer").unwrap();
@@ -23,7 +23,7 @@ fn new_menu(bar: &MenuBar) -> &[Node] {
 
 #[test]
 fn the_live_new_menu_keeps_the_frame_entries_before_the_copy_separator() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     let bar = crate::menus::fresh_bar(&app);
     assert!(
         new_menu(&bar)
@@ -61,8 +61,8 @@ fn choosing_convert_in_the_new_menu_opens_the_existing_layer_dialog_without_edit
     let ctx = egui::Context::default();
     let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut app = PhotocraftApp::with_context(ctx, Session::new(), Default::default());
+    StillroomApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut app = StillroomApp::with_context(ctx, Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [200,60,80,60], "fill": "#e07020"})).unwrap();
     let st = app.session.active().unwrap();

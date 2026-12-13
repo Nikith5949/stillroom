@@ -17,7 +17,7 @@ use photocraft_doc::DocId;
 use super::canvas_view;
 use super::document_display::CanvasHost;
 use super::tabs::DocTab;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::View;
 
 /// The smallest size that leaves room for the document window's controls.
@@ -90,7 +90,7 @@ struct ReturnWindowFacts {
 
 /// Finalize the bounded return after window bodies and minimized-document selection have run.
 fn finish_screen_mode_return(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     returning: Option<ScreenModeReturn>,
     return_key: egui::Id,
@@ -225,7 +225,7 @@ fn refit_key(window: u64) -> egui::Id {
 
 /// Notes, while a full-screen mode hides the floating windows, each one whose zoom moved since it last drew
 /// ([`zoomed_while_hidden`]): back in Standard Screen Mode the active one fits its zoom (#18198).
-fn note_hidden_zooms(app: &PhotocraftApp, ctx: &egui::Context) {
+fn note_hidden_zooms(app: &StillroomApp, ctx: &egui::Context) {
     for (group, _) in &app.ui.document_windows.floating {
         let Some(document) = group.shown.or_else(|| group.documents.first().copied()) else { continue };
         let Some(doc) = crate::canvas::tabs::document_index(app, document) else { continue };
@@ -367,7 +367,7 @@ pub(crate) fn invert_resize_for_ctrl_alt_zoom(input: &egui::InputState) -> bool 
 }
 
 /// Closes the floating window `id`: its own view goes, and its documents return to the docked tabs.
-fn close_window(app: &mut PhotocraftApp, id: u64) {
+fn close_window(app: &mut StillroomApp, id: u64) {
     app.ui.window_views.remove(&id);
     app.ui.document_windows.close_window(id);
     let key = egui::Id::unique(("floating document viewport", id));
@@ -378,7 +378,7 @@ fn close_window(app: &mut PhotocraftApp, id: u64) {
 /// group (the first one, or a new one), and a closed document leaves every group, the windows it empties going with
 /// it. The framework keeps groups of document ids and has no add of its own, so a new document floats in a
 /// throwaway window and closing that window docks it.
-pub(crate) fn sync_documents(app: &mut PhotocraftApp, ids: &[DocId]) {
+pub(crate) fn sync_documents(app: &mut StillroomApp, ids: &[DocId]) {
     let windows = &mut app.ui.document_windows;
     for group in windows.docked.iter_mut().chain(windows.floating.iter_mut().map(|(group, _)| group)) {
         group.documents.retain(|id| ids.contains(id));
@@ -400,7 +400,7 @@ pub(crate) fn sync_documents(app: &mut PhotocraftApp, ids: &[DocId]) {
 /// Screen Mode With Menu Bar and Full Screen Mode while every open document floats (#16846). The windows are not
 /// shown then, and they keep their places and sizes, so Standard Screen Mode floats them again where they were. A mix
 /// of docked and floating documents keeps the windows.
-pub(crate) fn full_screen_shows_active(app: &PhotocraftApp) -> bool {
+pub(crate) fn full_screen_shows_active(app: &StillroomApp) -> bool {
     app.ui.view.screen_mode != ScreenMode::Standard
         && !app.ui.document_windows.floating.is_empty()
         && app.session.active().is_some()
@@ -411,7 +411,7 @@ pub(crate) fn full_screen_shows_active(app: &PhotocraftApp) -> bool {
 /// document that was active before them, as tabs, the active one in front: as a tab next to the active document,
 /// wherever its window is (#19797). When `previous` is docked, or floats only in a New Window for Document, they stay
 /// in the docked tabs where [`sync_documents`] put them. A new document a command already floated keeps its window.
-pub(crate) fn join_active_window(app: &mut PhotocraftApp, previous: DocId, new: &[DocId]) {
+pub(crate) fn join_active_window(app: &mut StillroomApp, previous: DocId, new: &[DocId]) {
     let windows = &app.ui.document_windows;
     if windows.docked.iter().any(|group| group.documents.contains(&previous)) {
         return;
@@ -438,7 +438,7 @@ pub(crate) fn join_active_window(app: &mut PhotocraftApp, previous: DocId, new: 
 }
 
 /// Records the last active document while its windows are hidden, and reads the pending Standard-mode return.
-fn screen_mode_return(app: &PhotocraftApp, ctx: &egui::Context, hidden: bool) -> Option<ScreenModeReturn> {
+fn screen_mode_return(app: &StillroomApp, ctx: &egui::Context, hidden: bool) -> Option<ScreenModeReturn> {
     let return_key = egui::Id::unique("screen mode floating document return");
     if hidden {
         // The measurement covers two ordinary floating windows. Keep other layouts and minimized windows on
@@ -485,7 +485,7 @@ fn screen_mode_return(app: &PhotocraftApp, ctx: &egui::Context, hidden: bool) ->
 /// The floating document windows, each in its own OS window (or on the fallback layer where there is
 /// none). `ui` is the frame's root `Ui`: `DocumentWindow` is a container shown in a parent. None shows while the
 /// document area shows the active document full screen ([`full_screen_shows_active`]).
-pub fn extra_windows(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn extra_windows(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let hidden = full_screen_shows_active(app);
     let mut returning = screen_mode_return(app, ui.ctx(), hidden);
     if hidden {
@@ -809,7 +809,7 @@ fn the_user_brought_it_forward(ctx: &egui::Context, window: u64, container: egui
 
 /// The tab row of floating window `id` and its selected tab: one tab per document when the window holds more than
 /// one, `None` otherwise.
-fn window_tabs(app: &PhotocraftApp, id: u64) -> Option<(Vec<DocumentTab<DocTab>>, DocTab)> {
+fn window_tabs(app: &StillroomApp, id: u64) -> Option<(Vec<DocumentTab<DocTab>>, DocTab)> {
     let (group, _) = app.ui.document_windows.floating.iter().find(|(g, _)| g.id == id)?;
     if group.documents.len() < 2 {
         return None;
@@ -835,7 +835,7 @@ fn window_tabs(app: &PhotocraftApp, id: u64) -> Option<(Vec<DocumentTab<DocTab>>
 /// the app sees neither the press nor the release: the window moving from one pass to the next starts it, the
 /// physical primary button going up (`Services::primary_down`) ends it, and the OS pointer (`Services::cursor_pos`)
 /// says where (#16415).
-fn os_move_dropped(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, container: egui::Id, bar: Option<Rect>, target: Option<Rect>) -> bool {
+fn os_move_dropped(app: &mut StillroomApp, ctx: &egui::Context, window: u64, container: egui::Id, bar: Option<Rect>, target: Option<Rect>) -> bool {
     let host = WindowHost::of(ctx);
     let Some(facts) = host.viewport_of(container).and_then(|viewport| host.facts(viewport)) else { return false };
     let (last_key, moving_key) = (egui::Id::unique(("floating document place", window)), egui::Id::unique(("floating document moving", window)));
@@ -865,7 +865,7 @@ fn os_move_dropped(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, co
 }
 
 /// Whether this pass ends a move of the floating window `window` by its title bar (`bar`, in the window's points) with
-/// the pointer over `target`, the main window's tab strip in its points (`PhotocraftApp::dock_drop_rect`): the press on
+/// the pointer over `target`, the main window's tab strip in its points (`StillroomApp::dock_drop_rect`): the press on
 /// the bar notes where the window was, and the release, which the runtime adds once the OS move ends, docks when the
 /// window moved and the pointer is over the strip (#16415). A click on the bar, which moves nothing, docks nothing.
 fn dropped_on_main(ui: &egui::Ui, window: u64, bar: Rect, target: Option<Rect>) -> bool {
@@ -893,7 +893,7 @@ fn dropped_on_main(ui: &egui::Ui, window: u64, bar: Rect, target: Option<Rect>) 
 /// where its OS window is. The placed rect is the caller's: the framework puts the window back there on every pass, so
 /// without this a move by the title bar or by the OS snapped back at the next pass (#16415). A minimized or maximized
 /// window keeps the normal rect.
-fn follow_os_window(app: &mut PhotocraftApp, ctx: &egui::Context, window: u64, container: egui::Id) {
+fn follow_os_window(app: &mut StillroomApp, ctx: &egui::Context, window: u64, container: egui::Id) {
     let host = WindowHost::of(ctx);
     let viewport = host.viewport_of(container);
     if let Some(vp) = viewport {
@@ -954,7 +954,7 @@ fn follow_minimized(ctx: &egui::Context, window: u64, container: egui::Id) -> bo
 /// (floating windows never focused behind those that were, the main window last): a floating window that is not
 /// minimized shows its document, and the main window, while not minimized, its docked document. `None` when no other
 /// document is visible.
-fn frontmost_visible(app: &PhotocraftApp, ctx: &egui::Context, minimized: u64) -> Option<usize> {
+fn frontmost_visible(app: &StillroomApp, ctx: &egui::Context, minimized: u64) -> Option<usize> {
     let floating: Vec<u64> = app.ui.document_windows.floating.iter().map(|(group, _)| group.id).collect();
     let stacking = ctx.data_mut(|d| {
         let stacking = d.get_temp_mut_or_default::<Vec<Option<u64>>>(stacking_key());
@@ -979,7 +979,7 @@ fn frontmost_visible(app: &PhotocraftApp, ctx: &egui::Context, minimized: u64) -
 }
 
 /// Keeps the stored placement rectangle in sync for floating windows not backed by an OS viewport.
-fn sync_inline_floating_rect(app: &mut PhotocraftApp, ctx: &egui::Context, id: u64, container: egui::Id, rect: Rect) {
+fn sync_inline_floating_rect(app: &mut StillroomApp, ctx: &egui::Context, id: u64, container: egui::Id, rect: Rect) {
     if let Some((_, r)) = app.ui.document_windows.floating.iter_mut().find(|(g, _)| g.id == id)
         && WindowHost::of(ctx).viewport_of(container).is_none()
         && rect.is_finite()
@@ -1000,7 +1000,7 @@ fn note_floating_focus(ctx: &egui::Context, id: u64, focus_gained: bool) {
 /// index `idx` in `app.ui.document_windows.floating`, and `None` for the main window (`ROOT`).
 /// Never-focused floating windows follow focused ones in reverse creation order, with `None` last
 /// if the main window has not been recorded in the stacking order.
-pub(crate) fn windows_front_to_back(app: &PhotocraftApp, ctx: &egui::Context) -> Vec<Option<usize>> {
+pub(crate) fn windows_front_to_back(app: &StillroomApp, ctx: &egui::Context) -> Vec<Option<usize>> {
     let floating = &app.ui.document_windows.floating;
     let stacking = ctx.data(|d| d.get_temp::<Vec<Option<u64>>>(stacking_key())).unwrap_or_default();
     let mut order = Vec::with_capacity(floating.len() + 1);
@@ -1100,7 +1100,7 @@ fn primary_press_in_canvas(ui: &egui::Ui, rect: Rect) -> bool {
 /// While a framework modal is open in the main viewport, the framework drops presses, keys, wheel
 /// and text in this viewport (`drop_under_modal`) and keeps moves and releases, so the canvas is as
 /// inert as the main one's; no layer of its own is needed here.
-pub(super) fn document_window_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, window: u64, doc: usize, view: View, focused: bool) -> (View, Rect, bool) {
+pub(super) fn document_window_canvas(app: &mut StillroomApp, ui: &mut egui::Ui, window: u64, doc: usize, view: View, focused: bool) -> (View, Rect, bool) {
     let mut out = (view.clone(), Rect::NOTHING, false);
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(crate::theme::Tokens::get(ui.ctx()).canvas)).show(ui, |ui| {
         let rect = ui.available_rect_before_wrap();

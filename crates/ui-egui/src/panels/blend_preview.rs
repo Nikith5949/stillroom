@@ -11,7 +11,7 @@ use photocraft_color::BlendMode;
 use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_geom::Rect;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Preview keys (`canvas::display_doc`) are `BASE` plus a hash of the revision and the mode.
 const BASE: u64 = 1 << 37;
@@ -34,14 +34,14 @@ pub(crate) struct BlendPreview {
 
 /// Whether the Layers panel's blend-mode list can currently be showing. Hiding everything, the chrome or the
 /// panels keeps its state set while an edge reveal (Auto-Show Hidden Panels) shows the dock again.
-pub(crate) fn layers_shown(app: &PhotocraftApp) -> bool {
+pub(crate) fn layers_shown(app: &StillroomApp) -> bool {
     let chrome = craft::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT);
     let hidden = chrome.hidden || chrome.chrome_hidden || chrome.panels_hidden;
     (!hidden || chrome.revealed.is_some()) && crate::panel_docking::is_front(app, "layers") && !crate::crop_ui::pending(app)
 }
 
 /// Ends any active preview while keeping its bounds so the canvas restores just that area.
-pub(crate) fn clear(app: &mut PhotocraftApp) {
+pub(crate) fn clear(app: &mut StillroomApp) {
     if let Some(p) = app.blend_preview.as_mut()
         && p.mode.is_some()
     {
@@ -55,7 +55,7 @@ pub(crate) fn clear(app: &mut PhotocraftApp) {
 /// closed with or without a pick. The list reports a mode once, when its proposal changes, and the
 /// panel is a memoized view that runs only when something it shows changes (#16118): the preview
 /// lasts until the list reports again, the document changes, or the Layers panel stops showing.
-pub(crate) fn hover(app: &mut PhotocraftApp, layers: &[LayerId], mode: Option<BlendMode>) {
+pub(crate) fn hover(app: &mut StillroomApp, layers: &[LayerId], mode: Option<BlendMode>) {
     let Some(st) = app.session.active() else { return };
     let (doc, revision) = (st.doc.id, st.revision);
     if let Some(p) = app.blend_preview.as_mut().filter(|p| p.doc == doc && p.revision == revision && p.layers == layers) {
@@ -91,7 +91,7 @@ pub(crate) fn hover(app: &mut PhotocraftApp, layers: &[LayerId], mode: Option<Bl
 /// What the canvas shows of the preview, for its version (`region_versions::canvas`): the
 /// preview's key while a mode shows, so the document area runs again for each proposed mode and
 /// when the preview ends even when no input reaches the canvas.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<u64> {
     let p = app.blend_preview.as_ref()?;
     let mode = p.mode.filter(|_| layers_shown(app))?;
     let st = app.session.documents().iter().find(|st| st.doc.id == p.doc && st.revision == p.revision)?;
@@ -99,7 +99,7 @@ pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The document to show while a blend mode is hovered in document `idx` (`canvas::display_doc`).
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     // A list whose panel no longer shows can't close with a report: clear it so reopening the panel
     // (or opening another overlay) never flashes the stale mode.
     if !layers_shown(app) {
@@ -135,14 +135,14 @@ pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Do
 /// What changed between preview (or document) key `seen` and `now` of document `doc` at
 /// `revision`: the hovered layers' area. `None` when either key is another kind of preview, or
 /// the layer can change anything (the canvas then recomposites everything).
-pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
     let p = app.blend_preview.as_ref().filter(|p| p.doc == doc && p.revision == revision)?;
     let ours = |k: u64| k == 0 || is_preview_key(k);
     (seen != now && ours(seen) && ours(now) && (is_preview_key(seen) || is_preview_key(now))).then_some(p.area)?
 }
 
 /// Limit an active preview to the view. Returning to the document restores the whole region.
-pub(crate) fn clip_damage(app: &mut PhotocraftApp, doc: DocId, revision: u64, key: u64, region: Rect, visible: Rect) -> Rect {
+pub(crate) fn clip_damage(app: &mut StillroomApp, doc: DocId, revision: u64, key: u64, region: Rect, visible: Rect) -> Rect {
     let Some(p) = app.blend_preview.as_mut().filter(|p| p.doc == doc && p.revision == revision) else { return region };
     if p.shown.as_ref().is_none_or(|(shown, _)| *shown != key) {
         p.covered = None;
@@ -154,7 +154,7 @@ pub(crate) fn clip_damage(app: &mut PhotocraftApp, doc: DocId, revision: u64, ke
 }
 
 /// A pan or zoom can expose pixels not yet rendered for the current preview key.
-pub(crate) fn uncovered(app: &mut PhotocraftApp, doc: DocId, revision: u64, key: u64, visible: Rect) -> Option<Rect> {
+pub(crate) fn uncovered(app: &mut StillroomApp, doc: DocId, revision: u64, key: u64, visible: Rect) -> Option<Rect> {
     let p = app.blend_preview.as_mut().filter(|p| p.doc == doc && p.revision == revision)?;
     let (covered_key, region, covered) = p.covered.as_mut()?;
     if *covered_key != key {

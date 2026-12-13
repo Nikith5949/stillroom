@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::direct_select::PathRef;
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use craft::draw::ui::BezierHit;
 
 pub(crate) mod pen_dialogs;
@@ -537,7 +537,7 @@ fn crop_id(choice: CropPresetChoice) -> String {
 /// order, and its Clear; the overlay and when it shows; then Cancel and Crop, the bar's ⊘ and ✓.
 /// Built from the bar's own entries and words, so the two cannot disagree. The labels are shown
 /// as given. Empty for any other menu.
-pub fn crop_rows(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Vec<Row<String>> {
+pub fn crop_rows(app: &StillroomApp, menu: &CanvasToolMenu) -> Vec<Row<String>> {
     use craft::behavior::geometry::{CropGuide, GuideShow};
     let Some(users) = crop_presets(menu) else { return Vec::new() };
     let env = Env::of_root(app.ctx());
@@ -567,13 +567,13 @@ pub fn crop_rows(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Vec<Row<String>>
 }
 
 /// Is `command` one of the crop menu's rows?
-fn is_crop(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bool {
+fn is_crop(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> bool {
     crop_rows(app, menu).iter().flatten().any(|(_, id)| id == command)
 }
 
 /// The crop menu's checkmarks, as the options bar shows them: the dropdown's entry (a saved
 /// preset the fields hold, else the mode or ratio), the overlay and when it shows.
-fn crop_checked(app: &PhotocraftApp, command: &str) -> bool {
+fn crop_checked(app: &StillroomApp, command: &str) -> bool {
     let crop = &app.ui.tool_options.crop;
     if command.starts_with(CROP_RATIO) || command.starts_with(CROP_PRESET) {
         return command == crop_id(crop.choice(&crate::crop_presets::user_presets(app)));
@@ -597,7 +597,7 @@ fn from_serde_id<T: serde::de::DeserializeOwned>(id: &str) -> Option<T> {
     serde_json::from_value(Value::String(id.to_owned())).ok()
 }
 
-fn crop_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bool {
+fn crop_enabled(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> bool {
     match command {
         CROP_NEW => {
             let env = Env::of_root(app.ctx());
@@ -609,7 +609,7 @@ fn crop_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bo
 }
 
 /// A crop row: each runs what its options-bar twin runs.
-fn choose_crop(app: &mut PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
+fn choose_crop(app: &mut StillroomApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
     use craft::behavior::geometry::{CropGuide, GuideShow};
     let users = crop_presets(menu).map_or(0, <[String]>::len);
     match command {
@@ -663,7 +663,7 @@ impl CanvasColorCommands {
 }
 
 /// Runs a fired [`CanvasColorCommands`]; whether `command` is one.
-pub(crate) fn run_canvas_color(app: &mut PhotocraftApp, _ctx: &Context, command: &CommandRef) -> bool {
+pub(crate) fn run_canvas_color(app: &mut StillroomApp, _ctx: &Context, command: &CommandRef) -> bool {
     let Some(step) = CanvasColorCommands::from_ref(command) else { return false };
     if let Err(e) = cycle_canvas_color(app, step == CanvasColorCommands::Previous) {
         app.ui.status = e;
@@ -673,7 +673,7 @@ pub(crate) fn run_canvas_color(app: &mut PhotocraftApp, _ctx: &Context, command:
 
 /// The next pasteboard colour, round and round (`backward`: the previous). Saved like a choice in the pasteboard menu
 /// (`interface.canvasColor`).
-pub fn cycle_canvas_color(app: &mut PhotocraftApp, backward: bool) -> Result<(), String> {
+pub fn cycle_canvas_color(app: &mut StillroomApp, backward: bool) -> Result<(), String> {
     let n = CANVAS_COLORS.len();
     let at = CANVAS_COLORS.iter().position(|c| *c == app.session.prefs().interface.canvas_color).unwrap_or(0);
     let next = if backward { (at + n - 1) % n } else { (at + 1) % n };
@@ -730,7 +730,7 @@ macro_rules! selection_menu {
 }
 
 /// Photoshop's selection-tool context menu with an active selection, in its order. Its Generative
-/// Fill row has no PhotoCraft command and is left out. Rows stay visible and normally follow
+/// Fill row has no Stillroom command and is left out. Rows stay visible and normally follow
 /// their menu-bar twins, with additional mode restrictions for the marquee and lasso menus.
 pub const SELECTION_MENU: &[Row] = selection_menu![
     Some(("Distort", "edit.transform.distort")),
@@ -942,13 +942,13 @@ pub const PEN_MENU: &[Row] = &[
 ];
 
 /// Several layers are selected in the front document (#12358).
-fn several_layers_selected(app: &PhotocraftApp) -> bool {
+fn several_layers_selected(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.selected_layers().len() > 1)
 }
 
 /// Several layers are selected in the front document, every one a pixel layer: the case #12358
 /// measured on the Count tool's layer menu.
-fn several_pixel_layers_selected(app: &PhotocraftApp) -> bool {
+fn several_pixel_layers_selected(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| {
         let selected = st.selected_layers();
         selected.len() > 1 && selected.iter().all(|id| st.doc.layer(*id).is_some_and(|l| matches!(l.content, LayerContent::Raster(_))))
@@ -956,7 +956,7 @@ fn several_pixel_layers_selected(app: &PhotocraftApp) -> bool {
 }
 
 /// Is a path with at least two points being drawn with the Pen?
-pub(crate) fn pen_pending(app: &PhotocraftApp) -> bool {
+pub(crate) fn pen_pending(app: &StillroomApp) -> bool {
     app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2)
 }
 
@@ -1033,7 +1033,7 @@ fn shape_menu_in_path_mode(tool: Tool) -> bool {
 /// The Polygon's Path mode menu (#13323), measured over a Work Path of two polygons: the fill and
 /// stroke rows read Fill Subpath… / Stroke Subpath… and, with Define Custom Shape…, are greyed.
 /// These commands take no subpath yet, so greyed they can't act on the whole path instead.
-fn polygon_path_menu(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
+fn polygon_path_menu(app: &StillroomApp, menu: &CanvasToolMenu) -> bool {
     menu.tool == Tool::Polygon && menu.has_path && app.ui.tool_options.shape_mode == craft::draw::ui::VectorMode::Path
 }
 
@@ -1042,7 +1042,7 @@ fn polygon_path_menu(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
 /// in Path mode over a pixel layer with the Work Path shown. Pixels mode, Path mode elsewhere and
 /// other layer kinds keep opening nothing; so does the Rectangle's right-click on a shape or on a
 /// corner radius widget, which #13341 left unmeasured.
-fn shape_menu_measured(app: &PhotocraftApp, tool: Tool, doc: [f64; 2]) -> bool {
+fn shape_menu_measured(app: &StillroomApp, tool: Tool, doc: [f64; 2]) -> bool {
     use craft::draw::ui::VectorMode;
     let Some(st) = app.session.active() else { return false };
     let Some(layer) = st.active_layer.and_then(|id| st.doc.layer(id)) else { return false };
@@ -1059,7 +1059,7 @@ fn shape_menu_measured(app: &PhotocraftApp, tool: Tool, doc: [f64; 2]) -> bool {
 /// The Rectangle's right-click there wasn't measured (#13341), so it opens nothing, as before. The
 /// widgets sit inside the corners of the selected live shapes (`shape_controls::corner_targets`), so
 /// a point inside one of those outlines counts as on a widget.
-fn rectangle_keeps_right_click(app: &PhotocraftApp, doc: [f64; 2]) -> bool {
+fn rectangle_keeps_right_click(app: &StillroomApp, doc: [f64; 2]) -> bool {
     if !doc.iter().all(|v| v.is_finite()) {
         return false;
     }
@@ -1086,7 +1086,7 @@ fn inside_corners(corners: &[craft::draw::ui::corner::CornerPoint], p: [f64; 2])
 /// menus, keep the table's label. The Add Anchor Point menu names the selected anchors (#12710).
 /// The layer rows that act on every selected layer (Duplicate, Delete, Rasterize) read in the
 /// plural with several layers selected, as in the Layers panel menu (#12358).
-pub(crate) fn row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
+pub(crate) fn row_label(app: &StillroomApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
     // Only these rows count the selected layers (the menu asks for every row each frame).
     if crate::layer_menu_ui::layer_count_label(command, false).is_some() {
         let multi = several_layers_selected(app);
@@ -1129,7 +1129,7 @@ pub(crate) fn row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &'sta
 /// components of the targeted path selected the Fill and Stroke rows read **Fill Subpath…** / **Stroke Subpath…**,
 /// and act on those components only. Several selected components read **Fill Subpaths…** / **Stroke Subpaths…**, the
 /// Add Anchor Point menu's wording (#12710; not measured for Path Selection).
-fn path_selection_row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
+fn path_selection_row_label(app: &StillroomApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
     match command {
         "path.transform" if !menu.has_path => "Free Transform",
         "path.fill" | "path.stroke" => {
@@ -1148,7 +1148,7 @@ fn path_selection_row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &
 /// The components Path Selection has selected on the path the menu was opened for, as the subpath ranges of each;
 /// `None` for another tool, with nothing selected, or with the selection on another path (the menu's rows then act on
 /// the whole path).
-fn selected_components(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Option<Vec<std::ops::Range<usize>>> {
+fn selected_components(app: &StillroomApp, menu: &CanvasToolMenu) -> Option<Vec<std::ops::Range<usize>>> {
     if menu.tool != Tool::PathSelection || pen_pending(app) {
         return None;
     }
@@ -1166,7 +1166,7 @@ fn selected_components(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Option<Vec
 }
 
 /// The subpath indices Fill Subpath… and Stroke Subpath… act on: every subpath of the selected components.
-fn selected_subpaths(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Option<Vec<usize>> {
+fn selected_subpaths(app: &StillroomApp, menu: &CanvasToolMenu) -> Option<Vec<usize>> {
     selected_components(app, menu).map(|components| components.into_iter().flatten().collect())
 }
 
@@ -1176,7 +1176,7 @@ fn selected_subpaths(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Option<Vec<u
 /// With no path targeted the transform row reads **Free Transform**. Only the labels follow the
 /// selection: `path.fill`, `path.stroke` and `path.transform` take no subpath or anchor selection
 /// yet, so the rows still act on the whole path.
-fn add_anchor_row_label(app: &PhotocraftApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
+fn add_anchor_row_label(app: &StillroomApp, menu: &CanvasToolMenu, label: &'static str, command: &str) -> &'static str {
     if !menu.has_path {
         return if command == "path.transform" { "Free Transform" } else { label };
     }
@@ -1230,13 +1230,13 @@ pub const SAMPLER_MENU: &[Row] = &[
 
 /// Is the document `menu` was opened on still the active one (#12359)? A menu built without a
 /// document checks nothing.
-pub(crate) fn opened_here(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
+pub(crate) fn opened_here(app: &StillroomApp, menu: &CanvasToolMenu) -> bool {
     menu.doc.is_none_or(|doc| app.session.active().is_some_and(|st| st.doc.id == doc))
 }
 
 /// Is the target `menu` was opened on still there (#13057): its type layer still the active
 /// layer, its crop frame not replaced by another? A menu without a target checks nothing.
-pub(crate) fn target_current(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
+pub(crate) fn target_current(app: &StillroomApp, menu: &CanvasToolMenu) -> bool {
     match menu.target {
         None => true,
         Some(MenuTarget::Layer(id)) => app.session.active().is_some_and(|st| {
@@ -1248,13 +1248,13 @@ pub(crate) fn target_current(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool
 }
 
 /// The crop frame the crop menu is bound to: the current frame's rect and angle.
-fn crop_target(app: &PhotocraftApp) -> Option<MenuTarget> {
+fn crop_target(app: &StillroomApp) -> Option<MenuTarget> {
     crate::crop_ui::frame(app).map(|f| MenuTarget::CropFrame([f.rect.x0, f.rect.y0, f.rect.x1, f.rect.y1, f.angle]))
 }
 
 /// Does the Color Sampler menu's index still name the sampler it opened on, in the same document?
 /// `true` off a sampler, where there is nothing to go stale.
-fn sampler_current(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
+fn sampler_current(app: &StillroomApp, menu: &CanvasToolMenu) -> bool {
     let Some(i) = menu.sampler else { return true };
     let now = app.session.active_index().zip(app.session.active().and_then(|d| d.color_samplers.get(i).copied()));
     now.is_some() && now == menu.sampler_at
@@ -1279,12 +1279,12 @@ pub fn inside_selection(menu: &CanvasToolMenu) -> bool {
 
 /// Content-Aware Move's canvas context menu requires an open document and leaves Bitmap, Duotone
 /// and Multichannel documents on their existing no-menu path (#12194).
-fn cam_allowed(app: &PhotocraftApp) -> bool {
+fn cam_allowed(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|s| !matches!(s.doc.mode, ColorMode::Bitmap | ColorMode::Duotone | ColorMode::Multichannel))
 }
 
 /// Is document point `d` on the image and inside the active selection?
-fn selected_at(app: &PhotocraftApp, d: [f64; 2]) -> bool {
+fn selected_at(app: &StillroomApp, d: [f64; 2]) -> bool {
     d.iter().all(|v| v.is_finite())
         && d[0] >= 0.0
         && d[1] >= 0.0
@@ -1298,7 +1298,7 @@ fn selected_at(app: &PhotocraftApp, d: [f64; 2]) -> bool {
 /// Does a Red Eye right-click at `doc` open a menu (#12577)? Only where the reference application
 /// was measured: an RGB document whose one layer is a pixel layer, with no selection or the pointer
 /// inside it. Elsewhere it keeps opening nothing.
-fn red_eye_measured(app: &PhotocraftApp, doc: Option<[f64; 2]>) -> bool {
+fn red_eye_measured(app: &StillroomApp, doc: Option<[f64; 2]>) -> bool {
     app.session.active().is_some_and(|s| {
         s.doc.mode == ColorMode::Rgb
             && matches!(s.doc.layers.as_slice(), [l] if matches!(l.content, LayerContent::Raster(_)) && l.frame.is_none())
@@ -1350,7 +1350,7 @@ pub fn applies(tool: Tool) -> bool {
 /// A Magnetic Lasso border is being drawn on the document in front: a right-click opens no menu
 /// over it, and the border stays live, as in Photoshop (#11689). A border left on another
 /// document doesn't count, and neither does an ⌥-drag's freehand segment (not measured).
-pub fn magnetic_drawing(app: &PhotocraftApp) -> bool {
+pub fn magnetic_drawing(app: &StillroomApp) -> bool {
     app.canvas_tools.selection.outline_open()
 }
 
@@ -1370,7 +1370,7 @@ fn point_menu(tool: Tool) -> bool {
 /// The path part under screen point `at` for a Freeform Pen right-click (#12837). That tool draws no path overlay, so
 /// its right-click brings no part along: the part is looked up as the overlay's press would take it, so the menu gets
 /// the same point entry as the anchor tools'.
-fn freeform_pen_hit(app: &PhotocraftApp, tool: Tool, at: Pos2) -> Option<(PathRef, BezierHit)> {
+fn freeform_pen_hit(app: &StillroomApp, tool: Tool, at: Pos2) -> Option<(PathRef, BezierHit)> {
     use craft::draw::ui::{BezierOverlay, BezierTool, HandlesShown};
     if tool != Tool::FreeformPen {
         return None;
@@ -1386,7 +1386,7 @@ fn freeform_pen_hit(app: &PhotocraftApp, tool: Tool, at: Pos2) -> Option<(PathRe
 /// The Add Anchor Point tool's right-click on anchor `knot` of `target` selects it, as measured
 /// (#12710); an anchor already among the selected ones keeps the selection. The caller passes only
 /// an anchor that got a point entry, so the Pen draft and paths the anchor tools ignore never get here.
-fn select_right_clicked_anchor(app: &mut PhotocraftApp, target: PathRef, knot: [usize; 2]) {
+fn select_right_clicked_anchor(app: &mut StillroomApp, target: PathRef, knot: [usize; 2]) {
     let owner = crate::direct_select::Owner::current(app);
     let ds = &app.ui.direct_selection;
     if ds.target != Some(target) || !crate::direct_select::still_valid(app, ds) {
@@ -1403,7 +1403,7 @@ fn select_right_clicked_anchor(app: &mut PhotocraftApp, target: PathRef, knot: [
 /// The entry for the anchor or segment `hit` on path `target`, as the anchor tools hit it: Delete
 /// Anchor Point on an anchor, Add Anchor Point on a segment, at the clicked point. `None` for a
 /// handle, or the Pen draft, which the engine doesn't edit.
-fn point_at(app: &PhotocraftApp, target: PathRef, hit: BezierHit) -> Option<(String, Value, (u64, u64))> {
+fn point_at(app: &StillroomApp, target: PathRef, hit: BezierHit) -> Option<(String, Value, (u64, u64))> {
     let (command, mut params) = match hit {
         BezierHit::Anchor { knot, .. } => (POINT_DELETE, json!({"subpath": knot.subpath, "knot": knot.knot})),
         BezierHit::Segment { segment, t, .. } => (POINT_ADD, json!({"subpath": segment.subpath, "knot": segment.knot, "t": t})),
@@ -1428,7 +1428,7 @@ fn point_at(app: &PhotocraftApp, target: PathRef, hit: BezierHit) -> Option<(Str
 /// The gate reads no modifiers: `capture` never receives the click's, and with ⌥ held the overlay
 /// is Convert, which senses the closed path's anchors and straight segments as well, so the row
 /// appears there too - observed and pinned, not measured.
-fn pen_point_allowed(app: &PhotocraftApp, target: PathRef, hit: &BezierHit) -> bool {
+fn pen_point_allowed(app: &StillroomApp, target: PathRef, hit: &BezierHit) -> bool {
     if app.ui.pen.is_some() || app.ui.tool_options.vector_mode != craft::draw::ui::VectorMode::Path {
         return false;
     }
@@ -1456,7 +1456,7 @@ fn is_point(menu: &CanvasToolMenu, command: &str) -> bool {
 /// Is the open menu's point entry still about the path as it is? The document and its revision are
 /// the ones the entry was read from; an edit meanwhile (say a control-channel `path.addAnchor`)
 /// shifts the knot indexes, so a stale entry runs nothing.
-fn point_current(app: &PhotocraftApp, menu: &CanvasToolMenu) -> bool {
+fn point_current(app: &StillroomApp, menu: &CanvasToolMenu) -> bool {
     menu.point.as_ref().is_some_and(|(.., stamp)| app.session.active().map(|st| (st.doc.id.0, st.revision)) == Some(*stamp))
 }
 
@@ -1523,7 +1523,7 @@ pub fn rows(menu: &CanvasToolMenu) -> &'static [Row] {
 }
 
 /// Is `command` one of the open menu's rows, and enabled?
-pub fn available(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bool {
+pub fn available(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> bool {
     // A row never acts on another document than the menu's (#12359), nor on another target (#13057).
     if !opened_here(app, menu) || !target_current(app, menu) {
         return false;
@@ -1535,7 +1535,7 @@ pub fn available(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> b
 
 /// Is `command` checked in the open menu: the crop bar's choice, a locked guide, the pasteboard
 /// colour, the type styles or the Eyedropper's Sample Size?
-pub(crate) fn mode_checked(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bool {
+pub(crate) fn mode_checked(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> bool {
     match &menu.kind {
         MenuKind::Crop { .. } => crop_checked(app, command),
         MenuKind::Guide => command == "view.lockGuides" && app.ui.extras.lock_guides,
@@ -1549,13 +1549,13 @@ pub(crate) fn mode_checked(app: &PhotocraftApp, menu: &CanvasToolMenu, command: 
 }
 
 /// Indexed Color's live Type Edit menu shows its anti-alias rows without an available choice.
-fn indexed_antialias_row(app: &PhotocraftApp, command: &str) -> bool {
+fn indexed_antialias_row(app: &StillroomApp, command: &str) -> bool {
     command.starts_with("type.antiAlias.") && app.session.active().is_some_and(|st| st.doc.mode == ColorMode::Indexed)
 }
 
 /// The type edit menu's checkmarks: the faux styles at the selection, the layer's orientation and
 /// anti-aliasing.
-fn type_checked(app: &PhotocraftApp, command: &str) -> bool {
+fn type_checked(app: &StillroomApp, command: &str) -> bool {
     use photocraft_doc::text::Orientation;
     let Some(t) = crate::type_tool::target_text(app) else { return false };
     match command {
@@ -1567,14 +1567,14 @@ fn type_checked(app: &PhotocraftApp, command: &str) -> bool {
 }
 
 /// Is the Type tool editing text, so that a right-click opens the type edit menu?
-pub fn editing_text(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn editing_text(app: &StillroomApp, tool: Tool) -> bool {
     tool.is_type() && app.ui.text_edit.is_some()
 }
 
 /// The committed type layer under document point `doc` when a right-click there with a Type tool
 /// opens the type layer menu (#7324). The Type Mask tools are left out: to them existing type is
 /// just pixels.
-pub fn type_layer_at(app: &mut PhotocraftApp, tool: Tool, doc: [f64; 2]) -> Option<photocraft_doc::LayerId> {
+pub fn type_layer_at(app: &mut StillroomApp, tool: Tool, doc: [f64; 2]) -> Option<photocraft_doc::LayerId> {
     if !tool.is_type() || tool.is_type_mask() || app.ui.text_edit.is_some() || !doc.iter().all(|v| v.is_finite()) {
         return None;
     }
@@ -1585,7 +1585,7 @@ pub fn type_layer_at(app: &mut PhotocraftApp, tool: Tool, doc: [f64; 2]) -> Opti
 /// Type, Convert to Shape…) act on and the checks show. Inside a multiselection the selection stays,
 /// so the formatting rows still act on every selected type layer, as the Type menu's do; outside it
 /// the type replaces the selection, as a click with the Type tool does.
-fn target_type_layer(app: &mut PhotocraftApp, id: photocraft_doc::LayerId) -> bool {
+fn target_type_layer(app: &mut StillroomApp, id: photocraft_doc::LayerId) -> bool {
     let Some(st) = app.session.active() else { return false };
     let selected = st.selected_layers();
     if st.active_layer == Some(id) {
@@ -1602,7 +1602,7 @@ fn target_type_layer(app: &mut PhotocraftApp, id: photocraft_doc::LayerId) -> bo
 /// layers, so they are offered exactly when that command takes them (#12043 review): at least
 /// one selected type layer, and none of them under Lock All - `check_text_unlocked`'s one
 /// rejection. A position lock styles fine, as the command does.
-fn faux_rows_enabled(app: &PhotocraftApp) -> bool {
+fn faux_rows_enabled(app: &StillroomApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let targets: Vec<photocraft_doc::LayerId> =
         st.selected_layers().iter().copied().filter(|id| st.doc.layer(*id).is_some_and(|l| matches!(l.content, LayerContent::Text(_)))).collect();
@@ -1611,7 +1611,7 @@ fn faux_rows_enabled(app: &PhotocraftApp) -> bool {
 
 /// The text shape of the menu's target layer, which is active after [`target_type_layer`]:
 /// point or paragraph text get their single Convert row, anything else the pair (#12043).
-fn active_type_shape(app: &PhotocraftApp) -> TypeShape {
+fn active_type_shape(app: &StillroomApp) -> TypeShape {
     let Some(st) = app.session.active() else { return TypeShape::Other };
     match st.active_layer.and_then(|id| st.doc.layer(id)) {
         Some(l) => match &l.content {
@@ -1628,7 +1628,7 @@ fn active_type_shape(app: &PhotocraftApp) -> TypeShape {
 
 /// The text shape of the layer being edited: point or paragraph text get their single Convert
 /// row in the type edit menu, anything else the pair (#19575).
-fn edited_type_shape(app: &PhotocraftApp) -> Option<TypeShape> {
+fn edited_type_shape(app: &StillroomApp) -> Option<TypeShape> {
     let layer = photocraft_doc::LayerId(app.ui.text_edit.as_ref()?.layer);
     match &app.session.active()?.doc.layer(layer)?.content {
         LayerContent::Text(t) => Some(match t.shape {
@@ -1641,7 +1641,7 @@ fn edited_type_shape(app: &PhotocraftApp) -> Option<TypeShape> {
 }
 
 /// The misspelled word of the edited text under document point `doc`, with its suggestions.
-fn spelling_at(app: &mut PhotocraftApp, doc: [f64; 2]) -> Option<Spelling> {
+fn spelling_at(app: &mut StillroomApp, doc: [f64; 2]) -> Option<Spelling> {
     let layer = app.ui.text_edit.as_ref()?.layer;
     if !doc.iter().all(|v| v.is_finite()) {
         return None;
@@ -1691,7 +1691,7 @@ fn pasteboard_choice(command: &str) -> Option<CanvasColor> {
 
 /// The engine command (and params) a pasteboard row runs, for the automation policy: every row
 /// changes a preference.
-pub fn engine_call(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> (String, Value) {
+pub fn engine_call(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> (String, Value) {
     if matches!(menu.kind, MenuKind::Crop { .. }) && command == CROP_COMMIT {
         return ("image.crop".into(), json!({}));
     }
@@ -1731,7 +1731,7 @@ fn spelling_call(menu: &CanvasToolMenu, command: &str) -> (String, Value) {
 
 /// Does a right-click with `tool` at document point `doc` open the pasteboard menu?
 /// Outside the image, some tools give the pasteboard menu priority over their canvas menu or picker.
-pub fn pasteboard_at(app: &PhotocraftApp, tool: Tool, doc: [f64; 2]) -> bool {
+pub fn pasteboard_at(app: &StillroomApp, tool: Tool, doc: [f64; 2]) -> bool {
     let Some(st) = app.session.active() else { return false };
     let (w, h) = (f64::from(st.doc.size.width), f64::from(st.doc.size.height));
     let outside = doc.iter().all(|v| v.is_finite()) && (doc[0] < 0.0 || doc[1] < 0.0 || doc[0] >= w || doc[1] >= h);
@@ -1743,13 +1743,13 @@ pub fn pasteboard_at(app: &PhotocraftApp, tool: Tool, doc: [f64; 2]) -> bool {
 }
 
 /// A guide row: every row is a View › Guides command, the two Selected Guides ones included.
-fn choose_guide(app: &mut PhotocraftApp, ctx: &Context, command: &str) -> Result<(), String> {
+fn choose_guide(app: &mut StillroomApp, ctx: &Context, command: &str) -> Result<(), String> {
     crate::menus::invoke(app, ctx, command, json!({})).map(|_| ())
 }
 
 /// A pasteboard row: set the colour, open the Color Picker on the custom one, or run the Window
 /// item that hides or shows the contextual task bar.
-fn choose_pasteboard(app: &mut PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
+fn choose_pasteboard(app: &mut StillroomApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
     if command == PASTEBOARD_TASK_BAR {
         let ctx = app.ctx().clone();
         return crate::menus::invoke(app, &ctx, command, json!({})).map(|_| ());
@@ -1763,7 +1763,7 @@ fn choose_pasteboard(app: &mut PhotocraftApp, menu: &CanvasToolMenu, command: &s
     app.run(&command, params).map(|_| ())
 }
 
-pub fn entry_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> bool {
+pub fn entry_enabled(app: &StillroomApp, menu: &CanvasToolMenu, command: &str) -> bool {
     // Rows of a menu opened on another document (#12359) or whose target changed (#13057) list
     // greyed until it closes.
     if !opened_here(app, menu) || !target_current(app, menu) {
@@ -1924,11 +1924,11 @@ pub fn entry_enabled(app: &PhotocraftApp, menu: &CanvasToolMenu, command: &str) 
 /// A right-click with `tool` and `mods` at screen point `at`, over document point `doc`: asks the
 /// canvas's router (`paint_mouse::context_popup`) what opens, then opens it. `false` when nothing
 /// opens.
-pub fn open_at(app: &mut PhotocraftApp, tool: Tool, mods: Mods, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) -> bool {
+pub fn open_at(app: &mut StillroomApp, tool: Tool, mods: Mods, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) -> bool {
     open_at_from(app, tool, mods, at, doc, point, ContextSource::Pointer)
 }
 
-fn open_at_from(app: &mut PhotocraftApp, tool: Tool, mods: Mods, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>, source: ContextSource) -> bool {
+fn open_at_from(app: &mut StillroomApp, tool: Tool, mods: Mods, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>, source: ContextSource) -> bool {
     use crate::paint_mouse::ContextPopup;
     match crate::paint_mouse::context_popup(app, tool, mods, doc, source) {
         Some(ContextPopup::Menu(kind)) => {
@@ -1954,7 +1954,7 @@ fn open_at_from(app: &mut PhotocraftApp, tool: Tool, mods: Mods, at: Pos2, doc: 
 /// under the point, the sampler, the eyedropper's colour, the point entry. `false` (and nothing
 /// open) when the menu has nothing to show: a non-finite point, a crop that isn't pending, no layers,
 /// a tool without the menu, Content-Aware Move outside RGB, Gray and Lab, or an unmeasured Red Eye.
-pub fn open(app: &mut PhotocraftApp, tool: Tool, kind: MenuKind, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) -> bool {
+pub fn open(app: &mut StillroomApp, tool: Tool, kind: MenuKind, at: Pos2, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) -> bool {
     if !at.x.is_finite() || !at.y.is_finite() || !doc.iter().all(|v| v.is_finite()) {
         return false;
     }
@@ -2077,7 +2077,7 @@ pub fn open(app: &mut PhotocraftApp, tool: Tool, kind: MenuKind, at: Pos2, doc: 
 /// What a tool or type menu captures at the right-click: the selection, the path, the point
 /// entry (`point`, the anchor or segment the caller hit), the Content-Aware Move selection and the
 /// Color Sampler's sampler.
-fn capture(app: &mut PhotocraftApp, menu: &mut CanvasToolMenu, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) {
+fn capture(app: &mut StillroomApp, menu: &mut CanvasToolMenu, doc: [f64; 2], point: Option<(PathRef, BezierHit)>) {
     menu.has_selection = app.session.active().is_some_and(|s| s.doc.selection.is_some());
     menu.path_name = crate::vector_ui::active_path_name(app);
     menu.has_path = menu.path_name.is_some() || pen_pending(app);
@@ -2107,12 +2107,12 @@ fn capture(app: &mut PhotocraftApp, menu: &mut CanvasToolMenu, doc: [f64; 2], po
 
 /// A view menu row: the View menu's item, which asks the canvas for its own command when the row is one (zoom, fit,
 /// 100%: the command its chord fires, zooming about the centre).
-fn choose_view(app: &mut PhotocraftApp, ctx: &Context, command: &str) -> Result<(), String> {
+fn choose_view(app: &mut StillroomApp, ctx: &Context, command: &str) -> Result<(), String> {
     crate::menus::invoke(app, ctx, command, json!({})).map(|_| ())
 }
 
 /// Runs a row of the open menu and closes it.
-pub fn choose(app: &mut PhotocraftApp, ctx: &Context, command: &str) {
+pub fn choose(app: &mut StillroomApp, ctx: &Context, command: &str) {
     // The layer and brush-mode menus pick by id; the brush-mode menu reads itself while open.
     match app.ui.canvas_tool_menu.as_ref().map(|m| &m.kind) {
         Some(MenuKind::BrushMode { .. }) => {
@@ -2182,7 +2182,7 @@ fn is_wand_row(command: &str) -> bool {
 /// A Magic Wand row of [`is_wand_row`]: a size sets the Sample Size and a selection-mode row the
 /// mode, both shared with the options bar; Grow / Similar run with the wand's Tolerance and Sample
 /// All Layers.
-fn choose_wand(app: &mut PhotocraftApp, ctx: &Context, command: &str) -> Result<(), String> {
+fn choose_wand(app: &mut StillroomApp, ctx: &Context, command: &str) -> Result<(), String> {
     if let Some(size) = wand_size(command) {
         app.ui.tool_options.magic_wand_sample_size = size;
         return Ok(());
@@ -2205,7 +2205,7 @@ fn choose_wand(app: &mut PhotocraftApp, ctx: &Context, command: &str) -> Result<
 /// An Eyedropper row (#11747): a size sets the Sample Size (shared with the options bar); a Copy
 /// Color row puts the colour read at the right-click on the clipboard, as the Color panel's menu
 /// does. Neither touches the foreground colour or the history.
-fn choose_eyedropper(app: &mut PhotocraftApp, ctx: &Context, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
+fn choose_eyedropper(app: &mut StillroomApp, ctx: &Context, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
     if let Some(size) = eyedropper_size(command).and_then(craft::color_ui::ui::SampleSize::from_pixels) {
         app.ui.tool_options.eyedropper.size = size;
         return Ok(());
@@ -2222,7 +2222,7 @@ fn choose_eyedropper(app: &mut PhotocraftApp, ctx: &Context, menu: &CanvasToolMe
 
 /// A spelling row: replace the word under the pointer (the caret lands after the replacement), or
 /// add it to the user dictionary.
-fn choose_spelling(app: &mut PhotocraftApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
+fn choose_spelling(app: &mut StillroomApp, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
     let (id, params) = engine_call(app, menu, command);
     let result = app.run(&id, params)?;
     if let Some(end) = result["end"].as_u64().map(|e| e as usize)
@@ -2234,7 +2234,7 @@ fn choose_spelling(app: &mut PhotocraftApp, menu: &CanvasToolMenu, command: &str
 }
 
 /// A type row. The live edit uses its own history key and accepts clipboard text in the Type editor.
-fn choose_type(app: &mut PhotocraftApp, ctx: &Context, command: &str, editing: bool) -> Result<(), String> {
+fn choose_type(app: &mut StillroomApp, ctx: &Context, command: &str, editing: bool) -> Result<(), String> {
     let format_edit = editing && (matches!(command, FAUX_BOLD | FAUX_ITALIC) || command.starts_with("type.antiAlias."));
     if (format_edit || (editing && command == "edit.paste")) && crate::type_tool::active_edit(app).is_none() {
         return Err(tl!("No active type edit").into());
@@ -2271,7 +2271,7 @@ fn choose_type(app: &mut PhotocraftApp, ctx: &Context, command: &str, editing: b
 }
 
 /// Deletes the running edit's selected characters, one `type.edit` in the edit's history state.
-fn clear_selected_text(app: &mut PhotocraftApp) -> Result<(), String> {
+fn clear_selected_text(app: &mut StillroomApp) -> Result<(), String> {
     let [start, end] = crate::type_tool::selected_range(app).ok_or_else(|| tl!("No characters are selected").to_string())?;
     let layer = photocraft_doc::LayerId(app.ui.text_edit.as_ref().ok_or_else(|| tl!("No text is being edited").to_string())?.layer);
     use craft::text::ui::editor::{EditKind, TextEditorHost};
@@ -2284,7 +2284,7 @@ fn listed(menu: &CanvasToolMenu, command: &str) -> bool {
     rows(menu).iter().flatten().any(|(_, id)| *id == command)
 }
 
-fn choose_pen(app: &mut PhotocraftApp, ctx: &Context, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
+fn choose_pen(app: &mut StillroomApp, ctx: &Context, menu: &CanvasToolMenu, command: &str) -> Result<(), String> {
     if command == "select.isolateLayers" {
         crate::menus::invoke(app, ctx, command, json!({}))?;
         return Ok(());
@@ -2328,7 +2328,7 @@ fn choose_pen(app: &mut PhotocraftApp, ctx: &Context, menu: &CanvasToolMenu, com
 /// crop is no longer pending, the sampler it names moved, or another document became active (the
 /// menu belongs to the one it was opened on, #12359). A type layer menu follows its layer's
 /// text shape, which a Convert or its Undo changes while the menu is open (#12043 review).
-pub fn close_stale(app: &mut PhotocraftApp) {
+pub fn close_stale(app: &mut StillroomApp) {
     let Some(menu) = app.ui.canvas_tool_menu.as_ref() else { return };
     let stale = app.ui.tool != menu.under.unwrap_or(menu.tool)
         || !opened_here(app, menu)
@@ -2356,7 +2356,7 @@ pub fn close_stale(app: &mut PhotocraftApp) {
 /// The rows of `menu` for the framework menu, each row's id the command [`choose`] takes: the
 /// spelling suggestions, the crop rows, the point entry, then the table's rows. The layer menu is
 /// `layer_pick_ui::entries`, the brush-mode menu `brush_mode_menu::entries`.
-pub fn entries(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Vec<Entry<String>> {
+pub fn entries(app: &StillroomApp, menu: &CanvasToolMenu) -> Vec<Entry<String>> {
     // These two list their own rows, past `entry_enabled`: grey them on another document too (#12359).
     let here = opened_here(app, menu);
     let own = match &menu.kind {
@@ -2430,7 +2430,7 @@ pub fn entries(app: &PhotocraftApp, menu: &CanvasToolMenu) -> Vec<Entry<String>>
 }
 
 /// Takes an ordinary Eyedropper right-click in an inactive tile without changing the active document.
-fn eyedropper_inactive_tile(app: &mut PhotocraftApp, canvas: &CanvasOutput, request: ContextRequest) -> bool {
+fn eyedropper_inactive_tile(app: &mut StillroomApp, canvas: &CanvasOutput, request: ContextRequest) -> bool {
     if request.source != ContextSource::Pointer
         || request.mods != Mods::NONE
         || !matches!(canvas.press.phase, PressPhase::Release { start, click: true, .. } if start.button == PointerButton::Secondary)
@@ -2465,7 +2465,7 @@ fn eyedropper_inactive_tile(app: &mut PhotocraftApp, canvas: &CanvasOutput, requ
 /// `guides.context` and `overlay_context` are this pass's, so a second pass in a frame opens nothing twice.
 pub(crate) fn run(
     ui: &mut egui::Ui,
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     canvas: &CanvasOutput,
     host: &ToolHostResponse,
     guides: Option<&GuidesOutput>,

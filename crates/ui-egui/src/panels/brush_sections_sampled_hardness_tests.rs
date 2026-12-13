@@ -14,17 +14,17 @@ use photocraft_engine::paint::GrayTile;
 const TIP_SHAPE: usize = 0;
 
 struct State {
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
     brush: BrushSettings,
 }
 
 fn harness(brush: BrushSettings) -> Harness<'static, State> {
     let mut ready = false;
-    let state = State { app: PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()), brush };
+    let state = State { app: StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()), brush };
     let mut h = Harness::builder().with_context(state.app.ctx().clone()).with_size(vec2(340.0, 1400.0)).build_ui_state(
         move |ui, state: &mut State| {
             if !ready {
-                PhotocraftApp::setup_context(ui.ctx(), AppTheme::pro_medium());
+                StillroomApp::setup_context(ui.ctx(), AppTheme::pro_medium());
                 ready = true;
                 return;
             }

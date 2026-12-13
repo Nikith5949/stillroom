@@ -7,15 +7,15 @@ use egui::{Color32, Modifiers, PointerButton, Pos2, Shape, Vec2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use super::{PhotocraftApp, Tool};
+use super::{StillroomApp, Tool};
 use crate::app::framework::BuildApp as _;
 
 const COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
 /// The issue's test document: A, C and B (selected, top) on a white 1000 × 800 Background, the Move tool, Smart Guides
 /// on in the colour `COLOR`, shown at `zoom` around the canvas's centre.
-fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(zoom: f32) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800, "background": "white"})).unwrap();
     for (name, x, y, width, height) in [("A", 100, 50, 200, 100), ("C", 120, 250, 100, 60), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -28,7 +28,7 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.view.extras = true;
     app.ui.view.show.smart_guides = true;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -44,7 +44,7 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The screen point of document point (x, y), which the canvas shows.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Pos2 {
+fn screen(h: &Harness<'static, Box<StillroomApp>>, x: f64, y: f64) -> Pos2 {
     let view = crate::canvas::testing::view(h.state()).unwrap();
     let at = view.to_screen(Point::new(x, y));
     assert!(view.rect.expand(1.0).contains(at), "({x}, {y}) shows: {view:?}");
@@ -60,7 +60,7 @@ fn collect(shape: &Shape, segments: &mut Vec<[Pos2; 2]>) {
     }
 }
 
-fn segments(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[Pos2; 2]> {
+fn segments(h: &Harness<'static, Box<StillroomApp>>) -> Vec<[Pos2; 2]> {
     let mut segments = Vec::new();
     for shape in &h.output().shapes {
         collect(&shape.shape, &mut segments);
@@ -69,12 +69,12 @@ fn segments(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[Pos2; 2]> {
 }
 
 /// Slanted strokes are arrowheads; rules, caps and outlines run level or upright.
-fn legs(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[Pos2; 2]> {
+fn legs(h: &Harness<'static, Box<StillroomApp>>) -> Vec<[Pos2; 2]> {
     segments(h).into_iter().filter(|[a, b]| (*b - *a).abs().min_elem() > 0.5).collect()
 }
 
 /// A horizontal measure spans the two endpoints and has a short vertical cap at each.
-fn assert_horizontal_measure(h: &Harness<'static, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
+fn assert_horizontal_measure(h: &Harness<'static, Box<StillroomApp>>, from: Pos2, to: Pos2) {
     let rules = segments(h);
     let near = |a: f32, b: f32| (a - b).abs() <= 1.0;
     let line = rules.iter().find(|[a, b]| near(a.y, from.y) && near(b.y, from.y) && near(a.x.min(b.x), from.x) && near(a.x.max(b.x), to.x));
@@ -93,7 +93,7 @@ fn assert_horizontal_measure(h: &Harness<'static, Box<PhotocraftApp>>, from: Pos
 }
 
 /// Rests the pointer on document point (x, y) with ⌘ held and no button down; the arrowhead legs painted then.
-fn command_hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Vec<[Pos2; 2]> {
+fn command_hover(h: &mut Harness<'static, Box<StillroomApp>>, x: f64, y: f64) -> Vec<[Pos2; 2]> {
     let at = screen(h, x, y);
     h.event(egui::Event::ModifiersChanged(Modifiers::COMMAND));
     h.event(egui::Event::PointerMoved(at));

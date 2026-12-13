@@ -7,16 +7,16 @@ use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 
 use super::testing::{ToolEvent, frame, key, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, crop_ui};
+use crate::{StillroomApp, crop_ui};
 
 const NONE: Modifiers = Modifiers::NONE;
 
 /// A 200 x 100 document with the Crop tool picked on the Triangle overlay, counter at 0.
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     let doc = Document::with_background("crop", Size::new(200, 100), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let mut s = photocraft_engine::Session::new();
     s.add_document(doc, None);
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.sync_views();
     app.ui.tool = Tool::Crop;
     app.ui.extras.snap = false;
@@ -29,7 +29,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Pulls the default frame's bottom right handle in, so the crop keys belong to the crop.
-fn pend_a_frame(app: &mut PhotocraftApp) {
+fn pend_a_frame(app: &mut StillroomApp) {
     // The handles take presses from the pass that drew them, with the pointer over the handle first.
     frame(app);
     tool_event(app, ToolEvent::Move { x: 200.0, y: 100.0, pressure: 1.0 }, NONE);
@@ -40,7 +40,7 @@ fn pend_a_frame(app: &mut PhotocraftApp) {
     assert!(crop_ui::pending(app), "the handle drag leaves a pending frame");
 }
 
-fn counter(app: &PhotocraftApp) -> u8 {
+fn counter(app: &StillroomApp) -> u8 {
     app.ui.tool_options.crop.guide_orientation
 }
 
@@ -96,7 +96,7 @@ fn escape_a_tool_switch_and_a_restart_keep_the_counter_and_symmetric_overlays_ig
     app.ui.tool_options.crop.guide = CropGuide::Triangle;
     let ctx = app.ctx().clone();
     crate::tool_memory::persist(&mut app, &ctx);
-    let mut restored = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut restored = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let saved = app.session.prefs().tool_options.clone();
     restored.session.prefs.edit(|p| p.tool_options = saved);
     crate::tool_memory::restore(&mut restored);

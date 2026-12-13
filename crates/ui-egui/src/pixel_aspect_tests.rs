@@ -5,12 +5,12 @@ use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::active_view;
 use crate::state::Tool;
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#000000"})).unwrap();
     app.ui.tool = Tool::Pencil;
@@ -18,7 +18,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     app.run("tools.setBrush", json!({"brush": {"size": 1, "smoothing": {"amount": 0.0}}})).unwrap();
     app.sync_views();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 800.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -27,18 +27,18 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
-fn menu(h: &mut Harness<'static, Box<PhotocraftApp>>, id: &str, params: serde_json::Value) {
+fn menu(h: &mut Harness<'static, Box<StillroomApp>>, id: &str, params: serde_json::Value) {
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, id, params).unwrap();
     h.run_steps(3);
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, pos: Pos2) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, pos: Pos2) {
     h.event(egui::Event::PointerMoved(pos));
     h.run_steps(1);
     for pressed in [true, false] {
@@ -47,7 +47,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, pos: Pos2) {
     }
 }
 
-fn alpha(h: &Harness<'static, Box<PhotocraftApp>>, x: i32, y: i32) -> f32 {
+fn alpha(h: &Harness<'static, Box<StillroomApp>>, x: i32, y: i32) -> f32 {
     let st = h.state().session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }

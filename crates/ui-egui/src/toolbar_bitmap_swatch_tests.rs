@@ -4,10 +4,10 @@
 use serde_json::json;
 
 use super::chip_colors;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app_in(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_in(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "mode": mode})).unwrap();
     app.session.tools.foreground = [1.0, 0.0, 0.0, 1.0];
     app.session.tools.background = [0.0, 0.0, 1.0, 1.0];
@@ -40,7 +40,7 @@ fn other_modes_draw_the_stored_colours() {
         let app = app_in(mode);
         assert_eq!(chip_colors(&app), [[1.0, 0.0, 0.0, 1.0], [0.0, 0.0, 1.0, 1.0]], "{mode}");
     }
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.tools.foreground = [1.0, 0.0, 0.0, 1.0];
     assert_eq!(chip_colors(&app)[0], [1.0, 0.0, 0.0, 1.0], "no document");
 }

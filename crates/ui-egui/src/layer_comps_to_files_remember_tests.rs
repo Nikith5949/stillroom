@@ -1,7 +1,7 @@
 //! #13954: Layer Comps to Files reopens with the destination, file type, Selected Layer Comps Only and options of its
 //! last successful run. Cancel, Escape and a refused run keep what was there; the prefix follows the document; a folder
 //! that is gone is ignored; Artboards to Files isn't seeded from these values.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::{DialogId, HostedAlert};
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
@@ -10,8 +10,8 @@ const COMMAND: &str = "file.export.layerCompsToFiles";
 /// The rows a run is remembered by (the prefix isn't one of them).
 const KEPT: [&str; 5] = ["dir", "index", "selectedOnly", "format", "quality"];
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layerComp.new", json!({"name": "Comp A"})).unwrap();
     app.sync_views();
@@ -19,43 +19,43 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn open(app: &mut PhotocraftApp, ctx: &egui::Context, command: &str) -> DialogId {
+fn open(app: &mut StillroomApp, ctx: &egui::Context, command: &str) -> DialogId {
     let reply = crate::menus::invoke(app, ctx, command, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap()
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, dialog, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
-fn press_ok(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId) {
+fn press_ok(app: &mut StillroomApp, ctx: &egui::Context, dialog: DialogId) {
     let _ = crate::dialogs::confirm(app, ctx, dialog);
     crate::dialogs::params::take(app, ctx);
     // The refusal or success alert.
     let _ = app.framework.dialogs.take::<HostedAlert>();
 }
 
-fn is_open(app: &PhotocraftApp, dialog: DialogId) -> bool {
+fn is_open(app: &StillroomApp, dialog: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog).is_some()
 }
 
-fn field(app: &PhotocraftApp, dialog: DialogId, key: &str) -> Value {
+fn field(app: &StillroomApp, dialog: DialogId, key: &str) -> Value {
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog).map(|d| serde_json::to_value(d.fields()).unwrap());
     fields.and_then(|f| f.get(key).cloned()).unwrap_or(Value::Null)
 }
 
-fn kept(app: &PhotocraftApp, dialog: DialogId) -> Vec<(&'static str, Value)> {
+fn kept(app: &StillroomApp, dialog: DialogId) -> Vec<(&'static str, Value)> {
     KEPT.iter().map(|key| (*key, field(app, dialog, key))).collect()
 }
 
-fn doc_stem(app: &PhotocraftApp) -> String {
+fn doc_stem(app: &StillroomApp) -> String {
     let name = app.session.active().unwrap().doc.name.clone();
     name.rsplit_once('.').map_or(name.clone(), |(stem, _)| stem.to_owned())
 }
 
 /// Runs into `dir` with every kept row changed from its default, the prefix typed over. Returns the kept values.
-fn first_run(app: &mut PhotocraftApp, ctx: &egui::Context, dir: &std::path::Path) -> Vec<(&'static str, Value)> {
+fn first_run(app: &mut StillroomApp, ctx: &egui::Context, dir: &std::path::Path) -> Vec<(&'static str, Value)> {
     let dialog = open(app, ctx, COMMAND);
     set(app, ctx, dialog, "dir", json!(dir));
     set(app, ctx, dialog, "prefix", json!("typed"));
@@ -184,8 +184,8 @@ fn custom_stays_off_after_it_is_cleared_on_a_reopened_dialog() {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.state_mut().session.edit_prefs(|prefs| {
         prefs.dialogs.insert(COMMAND.into(), json!({"quality": 7}));
     });
@@ -225,8 +225,8 @@ fn reset_restores_the_default_destination_when_the_remembered_folder_is_gone() {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     let dialog = open(h.state_mut(), &ctx, COMMAND);
     h.run_steps(4);
     assert_eq!(field(h.state(), dialog, "dir"), default, "opens with the default destination");

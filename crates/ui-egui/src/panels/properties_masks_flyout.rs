@@ -8,19 +8,19 @@ use craft::ui::menu::PanelRow;
 use craft::ui::runtime::commands::{CommandRef, CommandState};
 use photocraft_doc::LayerId;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::{SourceStates, derived_states};
 use crate::panels::{layers_events, layers_tree};
 
 const MASK_LOADS: [&str; 3] = ["add", "subtract", "intersect"];
 
-fn mask_layer(app: &PhotocraftApp) -> Option<LayerId> {
+fn mask_layer(app: &StillroomApp) -> Option<LayerId> {
     let state = app.session.active()?;
     let layer = state.doc.layer(state.active_layer?)?;
     crate::mask_props_ui::targeted(app, layer).then_some(layer.id)
 }
 
-pub(crate) fn panel_rows(app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(app: &StillroomApp) -> Vec<PanelRow> {
     if mask_layer(app).is_none() {
         return Vec::new();
     }
@@ -33,7 +33,7 @@ fn load_command(operation: &str) -> CommandRef {
     CommandRef::new(format!("{}{operation}", layers_tree::LOAD_MASK))
 }
 
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> Arc<SourceStates> {
     let targeted = mask_layer(app).is_some();
     let facts = (targeted, crate::i18n::current().code());
     derived_states(app, name, &facts, || {
@@ -48,7 +48,7 @@ pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<Sour
     })
 }
 
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     if command.id != layers_tree::MASK_OPTIONS && !command.id.strip_prefix(layers_tree::LOAD_MASK).is_some_and(|operation| MASK_LOADS.contains(&operation)) {
         return false;
     }

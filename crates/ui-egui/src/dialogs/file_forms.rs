@@ -9,7 +9,7 @@ use craft::ui::runtime::env::Label;
 use craft::ui::runtime::requests::{PathFilter, PathKind, PathRequest};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 use crate::menus::view_cmds::dialogs::label_of;
 
@@ -25,13 +25,13 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// The folder of the active document, else the working directory.
-pub(crate) fn default_dir(app: &PhotocraftApp) -> String {
+pub(crate) fn default_dir(app: &StillroomApp) -> String {
     app.session.active().and_then(|d| d.path.as_deref()).and_then(|p| p.rfind(['/', '\\']).map(|i| p[..i].to_string())).unwrap_or_else(|| ".".into())
 }
 
 /// A packaged macOS app does not start in a useful writable working directory. A saved
 /// document keeps its own folder; otherwise prefer the user's Documents folder.
-pub(crate) fn droplet_default_dir(app: &PhotocraftApp) -> String {
+pub(crate) fn droplet_default_dir(app: &StillroomApp) -> String {
     let dir = default_dir(app);
     if dir != "." {
         return dir;
@@ -46,7 +46,7 @@ pub(crate) fn droplet_default_dir(app: &PhotocraftApp) -> String {
 }
 
 /// The active document's name without its extension.
-pub(crate) fn doc_stem(app: &PhotocraftApp) -> String {
+pub(crate) fn doc_stem(app: &StillroomApp) -> String {
     app.session.active().map(|d| d.doc.name.rsplit_once('.').map_or(d.doc.name.clone(), |(a, _)| a.to_string())).unwrap_or_else(|| tl!("Untitled").into())
 }
 
@@ -60,7 +60,7 @@ fn names(names: &[String]) -> Vec<(String, Label)> {
     names.iter().map(|name| (name.clone(), Label::from(name.clone()))).collect()
 }
 
-fn open_form(app: &mut PhotocraftApp, key: &'static str, title: &str, rows: Vec<Param>) -> DialogId {
+fn open_form(app: &mut StillroomApp, key: &'static str, title: &str, rows: Vec<Param>) -> DialogId {
     let title = Label::from(title.to_string());
     // Contact Sheet II's Load…, Save… and Reset… (#13698).
     let extra = if key == CONTACT_SHEET { crate::dialogs::contact_sheet_ui::footer_buttons() } else { Vec::new() };
@@ -76,14 +76,14 @@ fn open_form(app: &mut PhotocraftApp, key: &'static str, title: &str, rows: Vec<
 }
 
 /// File › Automate › Contact Sheet II.
-pub(crate) fn open_contact_sheet(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_contact_sheet(app: &mut StillroomApp) -> DialogId {
     crate::dialogs::contact_sheet_ui::opened(app.ctx());
     let rows = crate::dialogs::contact_sheet_ui::rows(app);
     open_form(app, CONTACT_SHEET, tl!("Contact Sheet II"), rows)
 }
 
 /// File › Automate › Create Droplet, on the Actions panel's selected action. Refused without one.
-pub(crate) fn open_create_droplet(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub(crate) fn open_create_droplet(app: &mut StillroomApp) -> Result<DialogId, String> {
     let dir = droplet_default_dir(app);
     let Some(action) = crate::actions::selected_action(app) else {
         return Err("record an action in the Actions panel first".into());
@@ -151,7 +151,7 @@ pub(crate) fn with_pick_defaults(key: Option<&str>, mut request: PathRequest) ->
 }
 
 /// File › Scripts › Script Events Manager.
-pub(crate) fn open_script_events(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_script_events(app: &mut StillroomApp) -> DialogId {
     let enabled = app.session.prefs().script_events.enabled;
     let events: Vec<&str> = photocraft_engine::automate_cmds::EVENTS.iter().map(|e| e.0).collect();
     let rows = vec![
@@ -164,19 +164,19 @@ pub(crate) fn open_script_events(app: &mut PhotocraftApp) -> DialogId {
 }
 
 /// File › Package.
-pub(crate) fn open_package(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_package(app: &mut StillroomApp) -> DialogId {
     let rows = vec![Param::new("dir", tl!("Dir"), ParamKind::text(default_dir(app))).browse(PathKind::Folder)];
     open_form(app, PACKAGE, tl!("Package"), rows)
 }
 
 /// File › Export › Paths to Illustrator.
-pub(crate) fn open_paths_to_file(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_paths_to_file(app: &mut StillroomApp) -> DialogId {
     let rows = paths_to_file_rows(app);
     open_form(app, PATHS_TO_FILE, tl!("Export Paths to File"), rows)
 }
 
 /// The Paths to Illustrator form's rows: only the Paths choice; OK then asks where to save the `.ai` file (#13778).
-pub(crate) fn paths_to_file_rows(app: &PhotocraftApp) -> Vec<Param> {
+pub(crate) fn paths_to_file_rows(app: &StillroomApp) -> Vec<Param> {
     let (entries, groups) = paths_export_entries(app);
     let fallback = if entries.len() > 1 { "all" } else { "documentBounds" };
     // Opens on the Paths panel's selected row, as the reference application does (#13777): its layer row is the
@@ -205,7 +205,7 @@ pub(crate) fn paths_to_file_rows(app: &PhotocraftApp) -> Vec<Param> {
 /// All Paths, a separator, then the paths as the Paths panel lists them: the saved paths, the Work Path and the active
 /// layer's path (#13774). A document without paths offers Document Bounds alone. Returns the `(value, label)` entries
 /// and the values a separator goes above.
-pub(crate) fn paths_export_entries(app: &PhotocraftApp) -> (Vec<(String, String)>, Vec<String>) {
+pub(crate) fn paths_export_entries(app: &StillroomApp) -> (Vec<(String, String)>, Vec<String>) {
     let mut entries = vec![("documentBounds".to_string(), tl!("Document Bounds").to_string())];
     let Some(d) = app.session.active() else { return (entries, Vec::new()) };
     let layer = photocraft_engine::print_cmds::active_layer_path(&d.doc, d.active_layer).map(|(n, _)| n);
@@ -241,7 +241,7 @@ fn saved_path_value(name: &str) -> String {
 
 /// The `ParamFamily::run` of these forms: Paths to Illustrator's OK asks for the file first (#13778); the others run
 /// their command through the generic filter family.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     if result.key != PATHS_TO_FILE {
         crate::dialogs::filter_dialog::run(app, ctx, result);
     } else if let Err(error) = export_paths(app, &result) {
@@ -253,7 +253,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamRes
 /// replaced (`My Doc.v2.psd` → `My Doc.v2.ai`). The file service adds a missing `.ai` and asks before replacing a file;
 /// the dialog starts where the last export went, and Cancel writes nothing. The web downloads the file under the
 /// chosen name. A playing action's step goes on once the file is written and ends when it is not.
-fn export_paths(app: &mut PhotocraftApp, result: &ParamResult) -> Result<Value, String> {
+fn export_paths(app: &mut StillroomApp, result: &ParamResult) -> Result<Value, String> {
     let params = paths_export_params(result.fields.text("paths").unwrap_or("all"));
     let suggested = format!("{}.ai", doc_stem(app));
     // The file dialog answers on a later frame, when another document may be active: the export is of the document

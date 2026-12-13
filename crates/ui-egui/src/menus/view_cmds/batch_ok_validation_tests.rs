@@ -11,7 +11,7 @@ use photocraft_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
 use super::{NO_DESTINATION_FOLDER, NO_SOURCE_FOLDER};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
 const BATCH: &str = "file.automate.batch";
@@ -19,8 +19,8 @@ const BATCH: &str = "file.automate.batch";
 /// The Batch dialog, opened from its menu over a 2 × 1 document with the action Invert selected
 /// in the Actions panel, after the frame that loads its defaults; `input` and `output` set to the
 /// given paths.
-fn batch(input: &str, output: &str) -> (Box<PhotocraftApp>, egui::Context, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn batch(input: &str, output: &str) -> (Box<StillroomApp>, egui::Context, DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 2, "height": 1})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -40,17 +40,17 @@ fn batch(input: &str, output: &str) -> (Box<PhotocraftApp>, egui::Context, Dialo
 }
 
 /// Sets the dialog's field `key` as automation does.
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
 /// The values the open dialog `id` lists; `None` once it closed.
-fn fields(app: &PhotocraftApp, id: DialogId) -> Option<Value> {
+fn fields(app: &StillroomApp, id: DialogId) -> Option<Value> {
     app.framework.dialogs.open_dialogs().into_iter().find(|open| open.id == id).and_then(|open| open.fields)
 }
 
 /// The messages of the alerts the host has open (`HostedAlert`'s key is "alert").
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     let open = app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert"));
     open.filter_map(|d| Some(d.fields.as_ref()?["message"].as_str()?.to_string())).collect()
 }

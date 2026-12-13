@@ -42,7 +42,7 @@ use photocraft_doc::LayerId;
 use photocraft_geom::Rect;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::camera_raw_gpu::CameraRawGpu;
 use crate::dialogs::camera_raw_detail_ui::DetailPreview;
 use crate::dialogs::camera_raw_scope_ui as scope_ui;
@@ -69,7 +69,7 @@ pub use save_images::on_save_event;
 
 /// The end of one of RAW Develop's jobs (an open-time re-develop or its final step, a Save Images): handled. `false`
 /// for any other job.
-pub fn on_job_event(app: &mut PhotocraftApp, e: &photocraft_engine::jobs::JobEvent) -> bool {
+pub fn on_job_event(app: &mut StillroomApp, e: &photocraft_engine::jobs::JobEvent) -> bool {
     on_redevelop_event(app, e) || on_save_event(app, e)
 }
 pub use sidecar::sidecar_path;
@@ -187,7 +187,7 @@ pub(crate) struct SourceInit {
 #[cfg(test)]
 type BeforePreviewPublish = Arc<dyn Fn(u64, &CameraRaw) + Send + Sync>;
 
-/// PhotoCraft's develop for the RAW Develop workspace: the proxy, the selection coverage, the GPU handle and the
+/// Stillroom's develop for the RAW Develop workspace: the proxy, the selection coverage, the GPU handle and the
 /// result slot the develop jobs fill. Nothing in it is kept across passes beyond those results.
 pub(crate) struct PcRawSource {
     /// Proxy pixels (straight RGBA) and size.
@@ -603,17 +603,17 @@ pub(crate) struct RawSession {
 }
 
 /// The hosted workspace, while it is open.
-pub(crate) fn hosted(app: &PhotocraftApp) -> Option<&Hosted> {
+pub(crate) fn hosted(app: &StillroomApp) -> Option<&Hosted> {
     app.framework.dialogs.get::<Hosted>()
 }
 
 /// The hosted workspace, for the app's answers to its events.
-pub(crate) fn hosted_mut(app: &mut PhotocraftApp) -> Option<&mut Hosted> {
+pub(crate) fn hosted_mut(app: &mut StillroomApp) -> Option<&mut Hosted> {
     app.framework.dialogs.get_mut::<Hosted>()
 }
 
 /// The settings the workspace holds now: the one copy while it is open.
-pub(crate) fn settings(app: &PhotocraftApp) -> Option<&CameraRaw> {
+pub(crate) fn settings(app: &StillroomApp) -> Option<&CameraRaw> {
     hosted(app).map(|h| h.workspace().session())
 }
 
@@ -662,7 +662,7 @@ pub(crate) fn image(px: &[[f32; 4]], w: usize, h: usize, display: &photocraft_en
 
 /// The reply that describes RAW Develop: its settings and what the develop and the scope hold. `null` while it is
 /// closed.
-pub(crate) fn describe(app: &PhotocraftApp) -> Value {
+pub(crate) fn describe(app: &StillroomApp) -> Value {
     let (Some(session), Some(hosted)) = (app.raw.as_ref(), hosted(app)) else { return Value::Null };
     let source = &session.source;
     let developed = source.developed();
@@ -721,14 +721,14 @@ pub(crate) fn describe(app: &PhotocraftApp) -> Value {
 /// Each call acts on what the workspace reported since the last call, whatever number of passes the frame ran: the host keeps
 /// every pass's events and a held OK is taken once. A finish or cancel leaves its reply for the menu request that
 /// caused it (`app.raw_reply`).
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     if let Some(reply) = take_with(app, ctx) {
         app.raw_reply = Some(reply);
     }
 }
 
 /// [`take`], with the reply of a finish that landed in this call: the command's result, an error, or `{"cancelled": true}`.
-pub(crate) fn take_with(app: &mut PhotocraftApp, ctx: &egui::Context) -> Option<Result<Value, String>> {
+pub(crate) fn take_with(app: &mut StillroomApp, ctx: &egui::Context) -> Option<Result<Value, String>> {
     // A raw queued by an open (`queue_open_dialog`) shows its dialog on the next pass; the shelf keeps it as the
     // filmstrip's tile while it is shown.
     if app.raw.is_none()
@@ -793,7 +793,7 @@ pub(crate) fn take_with(app: &mut PhotocraftApp, ctx: &egui::Context) -> Option<
 }
 
 /// Closes RAW Develop without acting on it: a request that opened it and was then refused.
-pub(crate) fn dismiss(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn dismiss(app: &mut StillroomApp, ctx: &egui::Context) {
     app.framework.dialogs.cancel_by_id(ctx, dialog_id(RawDevelopWorkspace::KEY));
     let _ = app.framework.dialogs.take::<Hosted>();
     app.raw = None;
@@ -801,7 +801,7 @@ pub(crate) fn dismiss(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// OK of the workspace: the command (or the open) its target asks for. A failure leaves the session as it is, so the
 /// workspace stays open with its settings.
-fn finish(app: &mut PhotocraftApp, result: &RawDevelopResult) -> Result<Value, String> {
+fn finish(app: &mut StillroomApp, result: &RawDevelopResult) -> Result<Value, String> {
     if app.raw.as_ref().is_some_and(|session| session.target == Target::OpenRaw) {
         filmstrip::sync_marks(app);
     }

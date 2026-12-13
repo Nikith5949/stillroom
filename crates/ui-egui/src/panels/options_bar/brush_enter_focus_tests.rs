@@ -9,16 +9,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{key, move_to, press, release};
 use crate::state::Tool;
 
 /// The desktop shell (options bar included) on an 800 x 600 white document with the Brush picked
 /// at 100 % opacity.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
         app.ui.tool = Tool::Brush;
         crate::paint_mouse::sync_tool_brush(&mut app);
@@ -30,14 +30,14 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// A key pressed and released as the platform sends it (the physical key too), then the frames that run it.
-fn press_key(h: &mut Harness<'static, Box<PhotocraftApp>>, key: Key) {
+fn press_key(h: &mut Harness<'static, Box<StillroomApp>>, key: Key) {
     h.event(Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.event(Event::Key { key, physical_key: Some(key), pressed: false, repeat: false, modifiers: Modifiers::NONE });
     h.run_steps(3);
 }
 
 /// The accessible label of the control that has the keyboard, without a trailing colon.
-fn focused(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<String> {
+fn focused(h: &Harness<'static, Box<StillroomApp>>) -> Option<String> {
     h.root()
         .children_recursive()
         .find(|n| n.accesskit_node().is_focused())
@@ -45,11 +45,11 @@ fn focused(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<String> {
         .map(|label| label.trim_end_matches(':').to_owned())
 }
 
-fn opacity(h: &Harness<'static, Box<PhotocraftApp>>) -> f32 {
+fn opacity(h: &Harness<'static, Box<StillroomApp>>) -> f32 {
     h.state().session.tools.brush.opacity
 }
 
-fn steps(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn steps(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
@@ -104,7 +104,7 @@ fn tab_from_opacity_reaches_flow() {
 
 #[test]
 fn enter_during_a_stroke_is_ignored() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::paint_mouse::sync_tool_brush(&mut app);

@@ -3,7 +3,7 @@
 //! Same contract as the other acceptance files: only MCP tools (`doc_*`, `command_run`), checked
 //! through `doc_inspect`, `document.pixel` and exported/saved files.
 
-use photocraft_automation::{AuthorizedWorkspace, PhotocraftMcp};
+use photocraft_automation::{AuthorizedWorkspace, StillroomMcp};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
@@ -24,7 +24,7 @@ async fn connect(root: &std::path::Path) -> (Conn, Server) {
     let (s, c) = tokio::io::duplex(1 << 20);
     let workspace = AuthorizedWorkspace::new(Some(root), Some(root)).expect("test workspace");
     let server = tokio::spawn(async move {
-        if let Ok(running) = PhotocraftMcp::headless_with_workspace(workspace).serve(s).await {
+        if let Ok(running) = StillroomMcp::headless_with_workspace(workspace).serve(s).await {
             let _ = running.waiting().await;
         }
     });

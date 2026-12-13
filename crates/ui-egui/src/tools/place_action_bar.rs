@@ -25,7 +25,7 @@ use craft::ui::menu::{Menu, PanelRow};
 use craft::ui::primitives::IconSpec;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 // ── guards ──────────────────────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ pub fn is_image_layer(st: &photocraft_engine::DocState, layer_id: photocraft_doc
 /// All conditions for the bar to show: the toggle is on, no dialog, no transform box open,
 /// no modal tool (Crop or Type) task bar active, exactly one active image layer is selected,
 /// and it is not a group.
-fn wanted(app: &PhotocraftApp) -> bool {
+fn wanted(app: &StillroomApp) -> bool {
     if !app.ui.panels.context_task_bar {
         return false;
     }
@@ -76,13 +76,13 @@ fn wanted(app: &PhotocraftApp) -> bool {
 
 /// Whether the bar can show now — called from `ui.inspect` so a bar hidden by `ui.set` before
 /// the next draw no longer reports last frame's rect.
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &StillroomApp) -> bool {
     wanted(app)
 }
 
 /// Whether Remove background can run: not in Indexed Color, nor on a layer the command refuses (a smart
 /// object, a locked layer).
-fn can_remove_background(app: &PhotocraftApp) -> bool {
+fn can_remove_background(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.mode != photocraft_doc::ColorMode::Indexed) && crate::menus::is_enabled(app, "layer.removeBackground")
 }
 
@@ -103,7 +103,7 @@ fn bounds(doc: &photocraft_doc::Document, l: &photocraft_doc::Layer) -> photocra
 
 /// Draws the image Quick Actions contextual task bar below the canvas bottom edge.
 /// Called from the active-document canvas overlay (`canvas::document_display`).
-pub fn draw(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
+pub fn draw(app: &mut StillroomApp, ui: &mut egui::Ui, area: egui::Rect) {
     if !wanted(app) {
         return;
     }
@@ -150,11 +150,11 @@ pub fn draw(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
 /// 5. The ••• menu (More Properties, separator, Hide/Reset/Pin)
 ///
 /// For an empty pixel layer, "Add from device" shows as a text button.
-fn contents(app: &mut PhotocraftApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, ctx: &egui::Context) {
+fn contents(app: &mut StillroomApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, ctx: &egui::Context) {
     let target_layer = app.session.active().and_then(|s| s.active_layer);
     let layer_param = if let Some(id) = target_layer { json!({"layer": id.0}) } else { json!({}) };
 
-    let set_active = |app: &mut PhotocraftApp| {
+    let set_active = |app: &mut StillroomApp| {
         if let Some(id) = target_layer {
             app.session.set_active_layer(Some(id));
         }
@@ -230,14 +230,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn app_with_doc() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_doc() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 400, "height": 200})).unwrap();
         app.sync_views();
         app
     }
 
-    fn app_with_image() -> Box<PhotocraftApp> {
+    fn app_with_image() -> Box<StillroomApp> {
         let mut app = app_with_doc();
         app.session.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
         app.sync_views();

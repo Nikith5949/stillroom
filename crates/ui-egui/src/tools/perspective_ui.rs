@@ -20,7 +20,7 @@ use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_geom::Rect;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn point(v: [f64; 2]) -> Point {
     Point::new(v[0], v[1])
@@ -83,7 +83,7 @@ fn doc_rect(b: Rect) -> DocRect {
 }
 
 /// Starts Perspective Warp on the active layer.
-pub fn begin(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &str) -> Result<(), String> {
+pub fn begin(app: &mut StillroomApp, _ctx: &egui::Context, command: &str) -> Result<(), String> {
     if let Some(why) = app.session.disabled_reason(command) {
         return Err(why);
     }
@@ -120,14 +120,14 @@ pub fn begin(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &str) -> Re
 
 /// Commits the session: one `edit.perspectiveWarp` step. No planes, or planes that all map onto themselves, run no
 /// command.
-pub fn commit(app: &mut PhotocraftApp) {
+pub fn commit(app: &mut StillroomApp) {
     let Some(s) = app.distort.perspective.take() else { return };
     let Some(planes) = s.warp.result() else { return };
     let _ = app.run(&s.command, json!({"planes": to_algo(planes), "layer": s.layer.0}));
 }
 
 /// Control channel: `edit.perspectiveWarp {"ui": {...}}` while the mode is active.
-pub fn control(app: &mut PhotocraftApp, ui: &Value) -> Result<Value, String> {
+pub fn control(app: &mut StillroomApp, ui: &Value) -> Result<Value, String> {
     if ui.get("commit").and_then(Value::as_bool) == Some(true) {
         commit(app);
         return Ok(json!({"committed": true}));
@@ -155,7 +155,7 @@ pub fn control(app: &mut PhotocraftApp, ui: &Value) -> Result<Value, String> {
 /// The warped pixels and the planes, in the canvas body at `at`. Each pass applies only the edits its own pointer and
 /// key input produced, so a second pass in one frame applies nothing the first did; Enter commits and Escape with no
 /// drag cancels.
-pub fn canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
+pub fn canvas(app: &mut StillroomApp, ui: &mut egui::Ui, at: egui::Rect) {
     let Some(size) = app.session.active().map(|st| [st.doc.size.width, st.doc.size.height]) else { return };
     let Some(s) = app.distort.perspective.as_ref() else { return };
     // Layout leaves the picture where it is; Warp pushes it through the engine's map of the planes.
@@ -188,13 +188,13 @@ pub fn canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
 
 /// What the options bar shows of the open session: the mode and the plane count. A plane drawn on the canvas changes
 /// them without a command, so the options bar's content version holds them.
-pub(crate) fn bar_key(app: &PhotocraftApp) -> Option<(PlaneMode, usize)> {
+pub(crate) fn bar_key(app: &StillroomApp) -> Option<(PlaneMode, usize)> {
     app.distort.perspective.as_ref().map(|s| (s.warp.mode(), s.warp.planes().len()))
 }
 
 /// The options bar: the Layout and Warp tabs, the plane count and Remove Planes or the straighten buttons, commit and
 /// cancel.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn options_bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let Some(s) = app.distort.perspective.as_mut() else { return };
     let output = PerspectiveBar::new(&s.warp).show(ui);
     for edit in output.edits {
@@ -211,8 +211,8 @@ pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 mod tests {
     use super::*;
 
-    fn perspective_app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    fn perspective_app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.session.execute("file.new", json!({"width": 200, "height": 120, "depth": 8})).unwrap();
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
@@ -227,7 +227,7 @@ mod tests {
         app
     }
 
-    fn past_len(app: &PhotocraftApp) -> usize {
+    fn past_len(app: &StillroomApp) -> usize {
         app.session.active().unwrap().history.past_len()
     }
 

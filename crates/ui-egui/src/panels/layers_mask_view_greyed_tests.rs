@@ -8,14 +8,14 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
 /// A document with a Background and a pixel layer that has a layer mask, that layer active, the
 /// Move tool active, in the real window.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.run("layer.new.layer", json!({"name": "Green"})).unwrap();
         app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -30,7 +30,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 const FIELDS: [(Role, &str); 3] = [(Role::ComboBox, "Blend Mode"), (Role::SpinButton, "Opacity"), (Role::SpinButton, "Fill")];
 
 /// Whether each field is disabled, as assistive technology reads it.
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<(&'static str, bool)> {
+fn disabled(h: &Harness<'_, Box<StillroomApp>>) -> Vec<(&'static str, bool)> {
     FIELDS
         .iter()
         .map(|(role, name)| {
@@ -40,13 +40,13 @@ fn disabled(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<(&'static str, bool)> {
         .collect()
 }
 
-fn assert_all(h: &Harness<'_, Box<PhotocraftApp>>, want: bool, when: &str) {
+fn assert_all(h: &Harness<'_, Box<StillroomApp>>, want: bool, when: &str) {
     for (name, is_disabled) in disabled(h) {
         assert_eq!(is_disabled, want, "{name} {when}");
     }
 }
 
-fn view(h: &mut Harness<'_, Box<PhotocraftApp>>, mode: &str) {
+fn view(h: &mut Harness<'_, Box<StillroomApp>>, mode: &str) {
     h.state_mut().run("view.layerMask", json!({"mode": mode})).unwrap();
     h.run_steps(3);
 }
@@ -92,14 +92,14 @@ fn leaving_the_black_and_white_view_makes_the_fields_live_again() {
 }
 
 /// The layer's opacity and the history's length, the two things an edit of the Opacity field changes.
-fn opacity_and_steps(h: &Harness<'_, Box<PhotocraftApp>>) -> (f32, usize) {
+fn opacity_and_steps(h: &Harness<'_, Box<StillroomApp>>) -> (f32, usize) {
     let st = h.state().session.active().unwrap();
     let opacity = st.doc.layer(st.active_layer.unwrap()).unwrap().opacity;
     (opacity, st.history.past_len())
 }
 
 /// Focus the Layers panel's Opacity field and press the Down arrow (a step of the field's own).
-fn step_opacity_up(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn step_opacity_up(h: &mut Harness<'_, Box<StillroomApp>>) {
     h.get_by_role_and_label(Role::SpinButton, "Opacity").click();
     h.run_steps(2);
     h.key_press(egui::Key::ArrowDown);
@@ -148,12 +148,12 @@ fn a_group_mask_in_the_black_and_white_view_leaves_the_fields_live() {
 }
 
 /// The active layer, the pixel layer with the mask.
-fn masked_layer(h: &Harness<'_, Box<PhotocraftApp>>) -> u64 {
+fn masked_layer(h: &Harness<'_, Box<StillroomApp>>) -> u64 {
     h.state().session.active().unwrap().active_layer.unwrap().0
 }
 
 /// Enable or disable the active layer's mask.
-fn set_mask_enabled(h: &mut Harness<'_, Box<PhotocraftApp>>, enabled: bool) {
+fn set_mask_enabled(h: &mut Harness<'_, Box<StillroomApp>>, enabled: bool) {
     let layer = masked_layer(h);
     h.state_mut().run("layer.layerMask.enabled", json!({"layer": layer, "enabled": enabled})).unwrap();
     h.run_steps(3);

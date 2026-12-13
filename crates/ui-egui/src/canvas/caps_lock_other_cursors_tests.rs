@@ -7,14 +7,14 @@ use craft::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
 /// A point away from the harness's guide at x = 200.
 const AT: [f32; 2] = [100.0, 150.0];
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, caps: bool) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, caps: bool) -> Option<Cursor> {
     WindowHost::of(&h.ctx).set_caps_lock(Some(caps));
     hover(h, AT[0], AT[1], Modifiers::NONE);
     craft::ui::runtime::cursor::current(&h.ctx)

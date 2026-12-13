@@ -13,7 +13,7 @@ use photocraft_color::BlendMode;
 use photocraft_engine::fill_cmds::REMEMBERED_COLOR;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::blend_options::{blending_params, blending_rows, forced_preserve_transparency, opening_fields, remember_blending};
 use crate::dialogs::params::{captured, open_param};
 
@@ -41,14 +41,14 @@ const DEFAULT_CONTENTS: &str = "foreground";
 const NO_SELECTION_CONTENTS: &str = "foreground";
 
 /// Whether the active document has a selection, which Content-Aware fills from around.
-fn has_selection(app: &PhotocraftApp) -> bool {
+fn has_selection(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.selection.is_some())
 }
 
 /// The Contents the dialog opens on when nothing is remembered, which Alt+Reset also restores: without a selection
 /// Foreground Color, whatever the default is (#17461). A remembered Content-Aware is dropped there too, as the entry is
 /// greyed; neither is saved, so the next open with a selection shows the remembered or default Contents again.
-fn opening_contents(app: &PhotocraftApp) -> &'static str {
+fn opening_contents(app: &StillroomApp) -> &'static str {
     if has_selection(app) { DEFAULT_CONTENTS } else { NO_SELECTION_CONTENTS }
 }
 
@@ -79,13 +79,13 @@ const QUICK_MASK_GREYED_MODES: [BlendMode; 6] =
     [BlendMode::DarkerColor, BlendMode::LighterColor, BlendMode::Hue, BlendMode::Saturation, BlendMode::Color, BlendMode::Luminosity];
 
 /// The target Fill edits: a layer mask or channel the panels target, else the paint target.
-fn fill_target(app: &PhotocraftApp) -> Value {
+fn fill_target(app: &StillroomApp) -> Value {
     let target = app.with_mask_target(COMMAND, json!({}));
     target.get("target").cloned().unwrap_or_else(|| crate::canvas::paint_target(app))
 }
 
 /// Whether Fill opens on the Quick Mask channel.
-fn quick_mask(app: &PhotocraftApp) -> bool {
+fn quick_mask(app: &StillroomApp) -> bool {
     fill_target(app).as_str() == Some("quickMask")
 }
 
@@ -95,7 +95,7 @@ fn quick_mask_greyed_keys() -> impl Iterator<Item = String> {
 }
 
 /// The dialog's rows, with the Preserve Transparency the target forces.
-fn rows(app: &PhotocraftApp, first_pattern: Option<String>, preserve: Option<bool>) -> Vec<Param> {
+fn rows(app: &StillroomApp, first_pattern: Option<String>, preserve: Option<bool>) -> Vec<Param> {
     let quick_mask = quick_mask(app);
     let contents = CONTENTS.iter().map(|(k, l)| (k.to_string(), Label::from(tl!(l)))).collect();
     // Three groups, as in the reference: the colours, then Content-Aware, Pattern and History, then Black, 50% Gray and
@@ -164,7 +164,7 @@ fn defaults(foreground: [f32; 3], first_pattern: Option<String>, inks: Option<[f
 }
 
 /// Open Fill with the current editing target captured, so live UI changes cannot redirect confirmation.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut StillroomApp) -> DialogId {
     let target = fill_target(app);
     // Alpha and Quick Mask belong to the document, independently of its active layer.
     let layer_bound = target.as_str() != Some("quickMask") && target.get("channel").is_none();
@@ -218,7 +218,7 @@ pub fn open(app: &mut PhotocraftApp) -> DialogId {
 /// The colour of the last successful Color fill, from the dialog or a script ([`REMEMBERED_COLOR`]): Color starts on it,
 /// with its inks when the fill gave some (#17471). The dialog opens with its remembered values over `fields`, so the
 /// colour goes into them; Contents and the other choices stay as remembered.
-fn remembered_color(app: &PhotocraftApp, fields: &mut DialogFields) {
+fn remembered_color(app: &StillroomApp, fields: &mut DialogFields) {
     let Some(entry) = app.session.prefs().dialogs.get(REMEMBERED_COLOR) else { return };
     let Some(color) = entry.get("color").and_then(Value::as_str).and_then(crate::color_picker_ui::parse_hex) else { return };
     // The opener's key, which replaces REMEMBER: the one the dialog reads and OK writes.
@@ -275,7 +275,7 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// OK is held until the document and layer are the ones the dialog opened on.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     let captured = &captured(app, &result.key);
     let st = app.session.active().ok_or_else(|| Label::from(tl!("The document is closed")))?;
     if captured.get("document").and_then(Value::as_u64) != Some(st.doc.id.0) || captured.get("layer").is_some_and(|layer| layer != &json!(st.active_layer)) {
@@ -285,7 +285,7 @@ pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(),
 }
 
 /// Fill with the confirmed choices; they are remembered only when the fill succeeded.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let captured = captured(app, &result.key);
     // The Mode entries the dialog greyed on the Quick Mask channel: the channel's and the document's.
     let greyed: Vec<String> = if captured.get("target").and_then(Value::as_str) == Some("quickMask") {
@@ -319,7 +319,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamRes
 
 /// Reports a failed `edit.fill` from the Fill dialog or its script dialog: a pattern Indexed Color can't take is an
 /// alert with OK, as in the reference (#17476); anything else goes to the status notice.
-pub(crate) fn report_error(app: &mut PhotocraftApp, e: String) {
+pub(crate) fn report_error(app: &mut StillroomApp, e: String) {
     if e == photocraft_engine::fill_cmds::PATTERN_MODE_REFUSAL {
         let _ = crate::dialogs::alerts::alert(app, tl!(photocraft_engine::fill_cmds::PATTERN_MODE_REFUSAL));
     } else {

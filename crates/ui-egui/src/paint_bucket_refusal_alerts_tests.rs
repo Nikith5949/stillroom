@@ -14,26 +14,26 @@ use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 
 /// A Paint Bucket click on the painted layer.
-fn click(app: &mut PhotocraftApp) {
+fn click(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 30.0, y: 30.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 30.0, y: 30.0 }, Modifiers::NONE);
 }
 
 /// The active layer's pixel at the click point; a group has no surface, hence `None`.
-fn pixel(app: &PhotocraftApp) -> Option<[f32; 4]> {
+fn pixel(app: &StillroomApp) -> Option<[f32; 4]> {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap())?.surface().map(|s| s.rgba(30, 30))
 }
 
 /// A named layer's pixel at the click point - the byte check when the active layer is a group.
-fn child_rgba(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> [f32; 4] {
+fn child_rgba(app: &StillroomApp, id: photocraft_doc::LayerId) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(id).and_then(|l| l.surface()).map(|s| s.rgba(30, 30)).unwrap_or([0.0; 4])
 }
 
 /// The click opens one alert with `want` and changes nothing: the same pixels, no History step, the
 /// same active layer. OK closes the alert.
-fn refused(app: &mut PhotocraftApp, want: &str) {
+fn refused(app: &mut StillroomApp, want: &str) {
     let before = (steps(app), pixel(app), active(app));
     click(app);
     assert_eq!(alerts(app), [want], "the alert, once");

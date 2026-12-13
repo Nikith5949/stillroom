@@ -25,7 +25,7 @@ use craft::behavior::CanvasView;
 
 use super::display::{LiveProposal, display_doc_live};
 use super::{canvas_display, damage_since, effect_reach, texture_key, visible_doc_rect};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Document pixels per page side at the page's reduction.
 pub(crate) const PAGE_SIDE: u32 = 512;
@@ -197,7 +197,7 @@ pub(crate) struct Stats {
     pub last_error: Option<String>,
 }
 
-/// One document's viewport pages ([`PhotocraftApp::streams`]).
+/// One document's viewport pages ([`StillroomApp::streams`]).
 pub(crate) struct Stream {
     pages: HashMap<PageId, Page>,
     /// Epochs of pages not (or no longer) on the GPU, so their results can still be checked.
@@ -617,7 +617,7 @@ fn render(
 
 /// Draw document `idx` from viewport pages when its texture set doesn't fit the GPU canvas
 /// budget: true when the view should paint [`stream_key`] with the GPU canvas.
-pub(super) fn show(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize, view: &CanvasView, zoom: f32, live: LiveProposal<'_>) -> bool {
+pub(super) fn show(app: &mut StillroomApp, ctx: &egui::Context, idx: usize, view: &CanvasView, zoom: f32, live: LiveProposal<'_>) -> bool {
     let Some(gpu) = app.gpu.clone() else { return false };
     if app.ui.view.pattern_preview || gpu.fault().is_some() {
         return false;

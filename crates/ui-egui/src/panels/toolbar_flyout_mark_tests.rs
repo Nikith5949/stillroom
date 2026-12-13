@@ -9,10 +9,10 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 /// The whole app with a small document open and the Rectangle tool picked.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 1100.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64})).expect("new document");
         app.ui.tool = crate::state::Tool::Rectangle;
         app
@@ -22,7 +22,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Right-clicks the shape tools' slot, which opens its flyout.
-fn open_shape_flyout(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn open_shape_flyout(h: &mut Harness<'static, Box<StillroomApp>>) {
     // The slot's button, not its corner mark (a node of a few points) nor the options bar's tool button at the top.
     let slot = h.query_all_by_label("Rectangle Tool").rfind(|node| node.rect().width() >= 16.0);
     let at = slot.expect("the shape tools' slot is drawn").rect().center();

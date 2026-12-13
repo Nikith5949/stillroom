@@ -7,19 +7,19 @@ use photocraft_doc::{Group, Layer, LayerContent, LayerId};
 use serde_json::json;
 
 use super::{LINKED_MESSAGE, MESSAGE};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A document with a Background and two linked layers above it, the Move tool picked: the upper layer, which is
 /// the selection, and its linked partner.
-fn linked_pair() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn linked_pair() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
     app.ui.tool_options.move_auto_select = false;
     app.ui.extras.snap = false;
-    let new_layer = |app: &mut PhotocraftApp| {
+    let new_layer = |app: &mut StillroomApp| {
         app.run("layer.new.layer", json!({})).unwrap();
         app.session.active().unwrap().active_layer.unwrap()
     };
@@ -36,7 +36,7 @@ fn linked_pair() -> (Box<PhotocraftApp>, LayerId, LayerId) {
 }
 
 /// Lock all on `id`, or with `position_only` just Lock position.
-fn lock(app: &mut PhotocraftApp, id: LayerId, position_only: bool) {
+fn lock(app: &mut StillroomApp, id: LayerId, position_only: bool) {
     app.session
         .edit("lock", |doc, _| {
             let locks = &mut doc.layer_mut(id).unwrap().locks;
@@ -47,7 +47,7 @@ fn lock(app: &mut PhotocraftApp, id: LayerId, position_only: bool) {
 }
 
 /// A Move-tool drag across the canvas: the messages of the alerts it leaves open, which are then closed.
-fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
+fn drag_alerts(app: &mut StillroomApp) -> Vec<String> {
     use craft::ui::dialog::StackDialog;
 
     use crate::canvas::{ToolEvent, tool_event};
@@ -65,7 +65,7 @@ fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
     messages
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

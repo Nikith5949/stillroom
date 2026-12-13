@@ -1,14 +1,14 @@
 //! #13953: Layer Comps to Files refuses an empty or missing destination with an alert and stays open, and says when a run
 //! finished.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::{DialogId, HostedAlert, StackDialog};
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
 
 const COMMAND: &str = "file.export.layerCompsToFiles";
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layerComp.new", json!({"name": "Comp A"})).unwrap();
     app.sync_views();
@@ -16,31 +16,31 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> DialogId {
+fn open(app: &mut StillroomApp, ctx: &egui::Context) -> DialogId {
     let reply = crate::menus::invoke(app, ctx, COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap()
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, dialog, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
 /// Presses OK and lets the host judge it.
-fn press_ok(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId) {
+fn press_ok(app: &mut StillroomApp, ctx: &egui::Context, dialog: DialogId) {
     let _ = crate::dialogs::confirm(app, ctx, dialog);
     crate::dialogs::params::take(app, ctx);
 }
 
-fn is_open(app: &PhotocraftApp, dialog: DialogId) -> bool {
+fn is_open(app: &StillroomApp, dialog: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog).is_some()
 }
 
-fn field(app: &PhotocraftApp, dialog: DialogId, key: &str) -> Option<Value> {
+fn field(app: &StillroomApp, dialog: DialogId, key: &str) -> Option<Value> {
     serde_json::to_value(app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog)?.fields()).ok()?.get(key).cloned()
 }
 
-fn alert_text(app: &PhotocraftApp) -> String {
+fn alert_text(app: &StillroomApp) -> String {
     app.framework.dialogs.get::<HostedAlert>().and_then(|a| a.json_fields()).map(|f| f.to_string()).unwrap_or_default()
 }
 

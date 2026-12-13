@@ -7,11 +7,11 @@ use serde_json::json;
 /// The rating and label of the sidecar bytes `bytes`.
 fn marks_of(bytes: &[u8]) -> photocraft_io::camera_raw_xmp::Marks {
     let mut settings = CameraRaw::default();
-    photocraft_io::camera_raw_xmp::load(&mut settings, bytes).expect("a sidecar PhotoCraft reads").marks
+    photocraft_io::camera_raw_xmp::load(&mut settings, bytes).expect("a sidecar Stillroom reads").marks
 }
 
 /// The trash calls the app made, and the app with a trash that records them.
-fn recording_trash(app: &mut PhotocraftApp) -> Arc<std::sync::Mutex<Vec<String>>> {
+fn recording_trash(app: &mut StillroomApp) -> Arc<std::sync::Mutex<Vec<String>>> {
     let moved: Arc<std::sync::Mutex<Vec<String>>> = Default::default();
     let sink = moved.clone();
     app.services.trash = Some(Box::new(move |path: &str| {

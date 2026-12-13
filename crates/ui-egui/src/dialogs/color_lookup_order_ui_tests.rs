@@ -5,7 +5,7 @@ use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::filter_dialog::open;
 
 const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
@@ -13,40 +13,40 @@ const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
 /// `swap2.cube`: out = (b, g, r), red index fastest.
 const SWAP2: &str = "LUT_3D_SIZE 2\n0 0 0\n0 0 1\n0 1 0\n0 1 1\n1 0 0\n1 0 1\n1 1 0\n1 1 1\n";
 
-fn app_with_doc() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_doc() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4, "height": 4, "background": "#c83232"})).unwrap();
     app
 }
 
-fn fields_of(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn fields_of(app: &StillroomApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone()
 }
 
-fn try_set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn try_set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value)
 }
 
-fn passes(app: &mut PhotocraftApp, n: usize) {
+fn passes(app: &mut StillroomApp, n: usize) {
     let ctx = app.ctx().clone();
     for _ in 0..n {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     let _ = crate::dialogs::confirm(app, &ctx, id);
     passes(app, 3);
     assert!(app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_none(), "OK closes the dialog");
 }
 
-fn shown(app: &PhotocraftApp, id: DialogId) -> bool {
+fn shown(app: &StillroomApp, id: DialogId) -> bool {
     fields_of(app, id).bool("lutCube") == Some(true)
 }
 
-fn pixel(app: &PhotocraftApp) -> [u8; 3] {
+fn pixel(app: &StillroomApp) -> [u8; 3] {
     let px = app.session.active().unwrap().doc.layers[0].surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, 1, 1));
     [0, 1, 2].map(|c| (px[c] * 255.0).round() as u8)
 }
@@ -168,7 +168,7 @@ fn a_loaded_3dl_or_look_ignores_orders_left_from_a_cube() {
 }
 
 /// What Load 3D LUT… does to the open dialog once the picker has read `lut`.
-fn load(app: &mut PhotocraftApp, id: DialogId, lut: &craft::cms::lutfile::LutFile) {
+fn load(app: &mut StillroomApp, id: DialogId, lut: &craft::cms::lutfile::LutFile) {
     let before = fields_of(app, id);
     let mut after = before.clone();
     crate::dialogs::filter_dialog::rows::take_loaded_lut(&mut after, lut);

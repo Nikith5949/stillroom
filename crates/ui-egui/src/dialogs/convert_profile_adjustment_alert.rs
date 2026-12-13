@@ -12,7 +12,7 @@ use std::sync::{
 };
 
 use super::{alerts, filter_dialog};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) struct ConvertProfileAdjustments {
     doc: DocId,
@@ -53,7 +53,7 @@ fn closes_id() -> egui::Id {
 }
 
 /// A cancelled host prompt ends its exact playback and only its original preview opening.
-pub(crate) fn take_host_closes(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take_host_closes(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(queue) = ctx.data_mut(|data| data.get_temp::<HostCloses>(closes_id())) else {
         return;
     };
@@ -64,7 +64,7 @@ pub(crate) fn take_host_closes(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Every exit releases only the preview opening and playback captured by this question.
-fn cleanup(app: &mut PhotocraftApp, closed: ClosedPrompt) {
+fn cleanup(app: &mut StillroomApp, closed: ClosedPrompt) {
     if app.filter_preview.as_ref().is_some_and(|preview| closed.preview == Some((preview.key.doc, preview.key.dialog, preview.key.open))) {
         app.filter_preview = None;
     }
@@ -75,12 +75,12 @@ fn cleanup(app: &mut PhotocraftApp, closed: ClosedPrompt) {
     }
 }
 
-fn superseded(app: &PhotocraftApp, closed: ClosedPrompt) -> bool {
+fn superseded(app: &StillroomApp, closed: ClosedPrompt) -> bool {
     app.filter_preview.as_ref().is_some_and(|preview| closed.preview != Some((preview.key.doc, preview.key.dialog, preview.key.open)))
         || crate::actions::token_of(app, closed.dialog) != closed.token
 }
 
-pub(super) fn open(app: &mut PhotocraftApp, result: ParamResult, params: Value, captured: Value, token: Option<u64>) -> Result<Value, String> {
+pub(super) fn open(app: &mut StillroomApp, result: ParamResult, params: Value, captured: Value, token: Option<u64>) -> Result<Value, String> {
     let doc = app.active_doc_id()?;
     let queue = app.ctx().data_mut(|data| data.get_temp_mut_or_default::<HostCloses>(closes_id()).clone());
     let armed = Arc::new(AtomicBool::new(false));
@@ -91,7 +91,7 @@ pub(super) fn open(app: &mut PhotocraftApp, result: ParamResult, params: Value, 
         .map(|preview| (preview.key.doc, preview.key.dialog, preview.key.open));
     let host_close = HostClose { armed: armed.clone(), queue, cleanup: ClosedPrompt { dialog: result.id, token, preview } };
     let prompt = StandardPrompt::custom(tl!("Changing modes will discard an adjustment layer; change mode anyway?").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .icon(IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
@@ -103,7 +103,7 @@ pub(super) fn open(app: &mut PhotocraftApp, result: ParamResult, params: Value, 
     Ok(json!({"pending": true}))
 }
 
-pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(mut pending) = answer.take_tag::<ConvertProfileAdjustments>() else {
         return false;
     };

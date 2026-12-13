@@ -12,11 +12,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use photocraft_doc::{Document, Layer, LayerContent, LayerId, TextLayer};
 use photocraft_geom::Rect;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 struct Layers {
     photo: LayerId,
@@ -43,12 +43,12 @@ fn blue_png() -> String {
 /// `Title` ("Old"), with a visibility, a text and a pixel variable. Sets in document order:
 /// Zed (Badge hidden, "Alpha", Photo blue), Data Set 2 (Badge shown, "Beta", no image) and
 /// Data Set 3 (Badge hidden, "Gamma", an image file that doesn't exist).
-fn app() -> (Box<PhotocraftApp>, Layers) {
+fn app() -> (Box<StillroomApp>, Layers) {
     app_with(photocraft_ui_egui::Services::default())
 }
 
-fn app_with(services: photocraft_ui_egui::Services) -> (Box<PhotocraftApp>, Layers) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+fn app_with(services: photocraft_ui_egui::Services) -> (Box<StillroomApp>, Layers) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
     let (photo, badge, title) = app
         .session
@@ -102,9 +102,9 @@ fn app_with(services: photocraft_ui_egui::Services) -> (Box<PhotocraftApp>, Laye
     (app, Layers { photo, badge, title })
 }
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             photocraft_ui_egui::dialogs::run(app, ui);
         },
         app,

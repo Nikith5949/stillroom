@@ -8,16 +8,16 @@ use egui_kittest::kittest::Queryable;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "layer.frame.convert";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn dialog(text: bool) -> (H, DialogId, LayerId) {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         if text {
@@ -39,11 +39,11 @@ fn dialog(text: bool) -> (H, DialogId, LayerId) {
     (h, id, layer)
 }
 
-fn frame(app: &PhotocraftApp, id: LayerId) -> &photocraft_doc::Layer {
+fn frame(app: &StillroomApp, id: LayerId) -> &photocraft_doc::Layer {
     app.session.active().unwrap().doc.layer(id).unwrap()
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -142,8 +142,8 @@ fn frame_from_layers_menu_and_named_row_requests_open_before_a_single_confirmed_
     let ctx = egui::Context::default();
     let chrome = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame: chrome, overridden: None, desktop }, None);
-    let mut app = PhotocraftApp::with_context(ctx, photocraft_engine::Session::new(), Default::default());
+    StillroomApp::setup_window(&ctx, Default::default(), Decision { frame: chrome, overridden: None, desktop }, None);
+    let mut app = StillroomApp::with_context(ctx, photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width":600,"height":400})).unwrap();
     app.run("shape.create", json!({"kind":"rect","rect":[200,60,80,60],"fill":"#e07020"})).unwrap();
     app.run("layer.setProps", json!({"name":"Rect"})).unwrap();

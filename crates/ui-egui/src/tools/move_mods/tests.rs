@@ -1,8 +1,8 @@
 use super::*;
 use crate::canvas::ToolEvent;
 
-fn app_with_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_layer() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -20,11 +20,11 @@ fn app_with_layer() -> Box<PhotocraftApp> {
     app
 }
 
-fn bounds(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> photocraft_geom::Rect {
+fn bounds(app: &StillroomApp, id: photocraft_doc::LayerId) -> photocraft_geom::Rect {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds()
 }
 
-fn drag(app: &mut PhotocraftApp, pts: &[[f64; 2]], mods: egui::Modifiers) {
+fn drag(app: &mut StillroomApp, pts: &[[f64; 2]], mods: egui::Modifiers) {
     crate::canvas::tool_event(app, ToolEvent::Down { x: pts[0][0], y: pts[0][1], pressure: 1.0 }, mods);
     for p in &pts[1..pts.len() - 1] {
         crate::canvas::tool_event(app, ToolEvent::Move { x: p[0], y: p[1], pressure: 1.0 }, mods);
@@ -120,17 +120,17 @@ fn nudge_moves_layers_and_duplicates_first() {
 }
 
 /// One arrow press through `arrow_key`, as the dispatcher hands it over.
-fn press(app: &mut PhotocraftApp, key: egui::Key, mods: egui::Modifiers) -> bool {
+fn press(app: &mut StillroomApp, key: egui::Key, mods: egui::Modifiers) -> bool {
     press_at(app, key, mods, 0.0)
 }
 
 /// [`press`] at time `time` (seconds).
-fn press_at(app: &mut PhotocraftApp, key: egui::Key, mods: egui::Modifiers, time: f64) -> bool {
+fn press_at(app: &mut StillroomApp, key: egui::Key, mods: egui::Modifiers, time: f64) -> bool {
     press_with(app, key, mods, time, false)
 }
 
 /// [`press_at`] with a selection outline open or not.
-fn press_with(app: &mut PhotocraftApp, key: egui::Key, mods: egui::Modifiers, time: f64, outline_open: bool) -> bool {
+fn press_with(app: &mut StillroomApp, key: egui::Key, mods: egui::Modifiers, time: f64, outline_open: bool) -> bool {
     let direction = match key {
         egui::Key::ArrowLeft => egui::vec2(-1.0, 0.0),
         egui::Key::ArrowRight => egui::vec2(1.0, 0.0),
@@ -257,7 +257,7 @@ fn cmd_arrows_move_the_selected_pixels_with_a_selection_tool() {
     app.ui.tool = Tool::RectMarquee;
     app.session.execute("select.rect", json!({"x": 8, "y": 8, "width": 8, "height": 8})).unwrap();
     assert!(press(&mut app, egui::Key::ArrowRight, CTRL));
-    let offset = |app: &PhotocraftApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
+    let offset = |app: &StillroomApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
     assert_eq!(offset(&app), Some((1, 0)), "the selected pixels float, 1 px to the right");
     assert!(press(&mut app, egui::Key::ArrowDown, CTRL | egui::Modifiers::SHIFT));
     assert_eq!(offset(&app), Some((1, 10)), "⌘⇧: 10 px");
@@ -278,7 +278,7 @@ fn arrow_keys_nudge_the_selection_with_a_selection_tool() {
     app.ui.tool = Tool::Lasso;
     assert!(!press(&mut app, egui::Key::ArrowRight, egui::Modifiers::NONE), "no selection: not used");
     app.session.execute("select.rect", json!({"x": 4, "y": 4, "width": 10, "height": 10})).unwrap();
-    let sel = |app: &PhotocraftApp| app.session.active().unwrap().doc.selection.as_ref().unwrap().content_bounds();
+    let sel = |app: &StillroomApp| app.session.active().unwrap().doc.selection.as_ref().unwrap().content_bounds();
     let h0 = app.session.active().unwrap().history.past_len();
     assert!(press(&mut app, egui::Key::ArrowRight, egui::Modifiers::NONE));
     assert!(press(&mut app, egui::Key::ArrowDown, egui::Modifiers::SHIFT));
@@ -289,11 +289,11 @@ fn arrow_keys_nudge_the_selection_with_a_selection_tool() {
     app.ui.tool = Tool::PolygonLasso;
     assert!(!press_with(&mut app, egui::Key::ArrowRight, egui::Modifiers::NONE, 0.0, true));
 }
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn left_edge(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> i32 {
+fn left_edge(app: &StillroomApp, id: photocraft_doc::LayerId) -> i32 {
     bounds(app, id).x0
 }
 
@@ -388,7 +388,7 @@ fn every_press_is_a_step_with_bundling_off() {
 fn other_changes_end_the_run() {
     let mut app = app_with_layer();
     let a = app.session.active().unwrap().active_layer.unwrap();
-    let tap = |app: &mut PhotocraftApp| assert!(press(app, egui::Key::ArrowRight, egui::Modifiers::NONE));
+    let tap = |app: &mut StillroomApp| assert!(press(app, egui::Key::ArrowRight, egui::Modifiers::NONE));
     let h0 = history(&app);
     tap(&mut app);
     tap(&mut app);
@@ -449,7 +449,7 @@ fn selection_outline_nudges_bundle_into_one_step() {
     let mut app = app_with_layer();
     app.ui.tool = Tool::Lasso;
     app.session.execute("select.rect", json!({"x": 4, "y": 4, "width": 10, "height": 10})).unwrap();
-    let sel = |app: &PhotocraftApp| app.session.active().unwrap().doc.selection.as_ref().unwrap().content_bounds();
+    let sel = |app: &StillroomApp| app.session.active().unwrap().doc.selection.as_ref().unwrap().content_bounds();
     let h0 = history(&app);
     for i in 0..5 {
         assert!(press_at(&mut app, egui::Key::ArrowRight, egui::Modifiers::NONE, 2.0 + 0.1 * f64::from(i)));

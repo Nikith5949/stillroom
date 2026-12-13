@@ -4,44 +4,44 @@ use craft::ui::dialog::DialogId;
 use photocraft_engine::paint::TipShape;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const COMMAND: &str = "edit.defineBrushPreset";
 
-fn app_with_tip() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_tip() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     app.run("select.rect", json!({"x": 4, "y": 5, "width": 8, "height": 7})).unwrap();
     app.run("edit.fill", json!({"color": "#000000"})).unwrap();
     app
 }
 
-fn select(app: &mut PhotocraftApp, tool: Tool) {
+fn select(app: &mut StillroomApp, tool: Tool) {
     crate::tool_memory::select(app, tool);
     super::sync_tool_brush(app);
 }
 
-fn frame(app: &mut PhotocraftApp, input: egui::RawInput) {
+fn frame(app: &mut StillroomApp, input: egui::RawInput) {
     let ctx = app.ctx().clone();
     crate::testing::run_ui(&ctx, input, |ui| crate::dialogs::run(app, ui));
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let dialog = crate::filter_dialog::open(app, COMMAND).expect("Brush Name opens");
     frame(app, Default::default());
     frame(app, Default::default());
     dialog
 }
 
-fn confirm(app: &mut PhotocraftApp, dialog: DialogId) {
+fn confirm(app: &mut StillroomApp, dialog: DialogId) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, dialog, "name", json!("Sampled tip")).expect("brush name is editable");
     crate::dialogs::confirm(app, &ctx, dialog).expect("OK defines a brush");
     frame(app, Default::default());
 }
 
-fn assert_sampled(app: &PhotocraftApp) {
+fn assert_sampled(app: &StillroomApp) {
     assert!(matches!(&*app.session.tools.brush.tip, TipShape::Sampled(_)), "the current brush takes the sampled tip");
     let name = app.session.tools.current_preset.as_deref().expect("the new preset is current");
     assert!(app.session.tools.presets.iter().any(|preset| preset.name == name && preset.brush.tip == app.session.tools.brush.tip));

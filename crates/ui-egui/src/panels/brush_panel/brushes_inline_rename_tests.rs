@@ -14,12 +14,12 @@ fn kit(name: &str, group: &str) -> paint::BrushPreset {
 }
 
 /// The Brushes panel in the list view over Inks: Alpha, Beta.
-fn panel() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.tools.presets = std::sync::Arc::new(vec![kit("Alpha", "Inks"), kit("Beta", "Inks")]);
     app.ui.brushes_panel.view = PresetView::List;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -27,14 +27,14 @@ fn panel() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The middle of `name` as painted in the row whose accessible name is `label`: only the name's own text renames, the
 /// blank space after a short name applies the row.
-fn name_of(h: &Harness<'_, Box<PhotocraftApp>>, label: &str, name: &str) -> Pos2 {
+fn name_of(h: &Harness<'_, Box<StillroomApp>>, label: &str, name: &str) -> Pos2 {
     fn find(shape: &egui::Shape, name: &str, row: egui::Rect) -> Option<egui::Rect> {
         match shape {
             egui::Shape::Text(text) if text.galley.text() == name && row.contains(text.visual_bounding_rect().center()) => Some(text.visual_bounding_rect()),
@@ -48,7 +48,7 @@ fn name_of(h: &Harness<'_, Box<PhotocraftApp>>, label: &str, name: &str) -> Pos2
 }
 
 /// Two quick clicks at `at`.
-fn double_click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
+fn double_click(h: &mut Harness<'_, Box<StillroomApp>>, at: Pos2) {
     h.hover_at(at);
     h.run_steps(1);
     for _ in 0..2 {
@@ -61,7 +61,7 @@ fn double_click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
 }
 
 /// Types `text` over the selected name and ends the edit with `end`.
-fn type_and(h: &mut Harness<'_, Box<PhotocraftApp>>, text: &str, end: Key) {
+fn type_and(h: &mut Harness<'_, Box<StillroomApp>>, text: &str, end: Key) {
     if !text.is_empty() {
         h.event(egui::Event::Text(text.into()));
     } else {
@@ -72,11 +72,11 @@ fn type_and(h: &mut Harness<'_, Box<PhotocraftApp>>, text: &str, end: Key) {
     h.run_steps(4);
 }
 
-fn names(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<(String, String)> {
+fn names(h: &Harness<'_, Box<StillroomApp>>) -> Vec<(String, String)> {
     h.state().session.tools.presets.iter().map(|p| (p.group.clone(), p.name.clone())).collect()
 }
 
-fn renames(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn renames(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.journal.iter().filter(|(id, _)| id == "brush.presets.rename" || id == "brush.presets.renameGroup").count()
 }
 

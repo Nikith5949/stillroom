@@ -6,8 +6,8 @@ use egui::Modifiers;
 
 /// The issue's document: 600 × 400, white Background, Red (100 × 80 at 50,50), Blue (120 × 60 at
 /// 300,200) and an empty layer on top; Red put in a frame by drawing 60..140 × 60..120 over it.
-fn app() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     for (name, x, y, w, h, color) in [("Blue", 300, 200, 120, 60, "#0000ff"), ("Red", 50, 50, 100, 80, "#ff0000")] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -26,7 +26,7 @@ fn app() -> (Box<PhotocraftApp>, LayerId) {
     (app, frame)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
@@ -36,24 +36,24 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
 }
 
-fn frame_id(app: &PhotocraftApp) -> LayerId {
+fn frame_id(app: &StillroomApp) -> LayerId {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().find(|(_, _, l)| l.frame.is_some()).map(|(_, _, l)| l.id).expect("a frame")
 }
 
-fn frame_box(app: &PhotocraftApp, frame: LayerId) -> [i32; 4] {
+fn frame_box(app: &StillroomApp, frame: LayerId) -> [i32; 4] {
     let b = app.session.active().unwrap().doc.layer(frame).unwrap().frame.as_ref().unwrap().bounds();
     [b.x0, b.y0, b.x1, b.y1]
 }
 
-fn content(app: &PhotocraftApp, frame: LayerId) -> (LayerId, [i32; 4]) {
+fn content(app: &StillroomApp, frame: LayerId) -> (LayerId, [i32; 4]) {
     let st = app.session.active().unwrap();
     let child = st.doc.layer(frame).unwrap().children().unwrap()[0].clone();
     let b = photocraft_engine::transform_cmds::transform_frame(&st.doc, &child);
     (child.id, [b.x0, b.y0, b.x1, b.y1])
 }
 
-fn entries(app: &PhotocraftApp) -> Vec<String> {
+fn entries(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
@@ -122,7 +122,7 @@ fn a_border_drag_still_moves_the_frame_and_an_empty_frame_still_moves() {
 }
 
 /// The issue's document viewed at 100 %.
-fn at_100() -> (Box<PhotocraftApp>, LayerId) {
+fn at_100() -> (Box<StillroomApp>, LayerId) {
     let (mut app, frame) = app();
     let v = &mut app.ui.views[0];
     v.zoom = 1.0;

@@ -11,7 +11,7 @@ fn names(doc: &Document, preview: &str) -> Vec<String> {
 
 #[test]
 fn the_preview_with_two_selected_layers_takes_the_slot_of_the_committed_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.run("layer.new.layer", json!({"name": "Lower"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Upper"})).unwrap();

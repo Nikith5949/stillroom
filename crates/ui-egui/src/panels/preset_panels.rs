@@ -12,7 +12,7 @@ use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) mod clone_offsets;
 pub(crate) mod clone_source;
@@ -119,12 +119,12 @@ impl PresetUi {
 const TOOL_PRESETS_SECTION: &str = "photocraft.tool-presets";
 
 /// Tool Presets starts filtered unless the user has explicitly changed it.
-pub(super) fn current_tool_only(app: &PhotocraftApp) -> bool {
+pub(super) fn current_tool_only(app: &StillroomApp) -> bool {
     app.session.prefs().sections.get(TOOL_PRESETS_SECTION).and_then(|section| section.get("currentToolOnly")).and_then(Value::as_bool).unwrap_or(true)
 }
 
 /// Save a changed filter and invalidate the dock body that reads it.
-pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
+pub(super) fn remember_current_tool_only(app: &mut StillroomApp, on: bool) {
     if current_tool_only(app) != on {
         app.session.prefs.edit(|prefs| {
             prefs.sections.insert(TOOL_PRESETS_SECTION.into(), serde_json::json!({"currentToolOnly": on}));
@@ -133,7 +133,7 @@ pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
 }
 
 /// Runs the engine command `id`; a failure goes to the status line.
-pub(crate) fn run(app: &mut PhotocraftApp, id: &str, p: Value) -> Option<Value> {
+pub(crate) fn run(app: &mut StillroomApp, id: &str, p: Value) -> Option<Value> {
     match app.run(id, p) {
         Ok(v) => Some(v),
         Err(e) => {

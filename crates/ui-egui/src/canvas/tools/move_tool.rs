@@ -8,7 +8,7 @@
 //! method of [`MoveRun`] never reads `app.canvas_tools.mover` through the app.
 
 use super::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::snap_ui;
 use crate::state::Tool;
@@ -171,7 +171,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut MoveTool, host: 
 type CanvasKey = (photocraft_doc::DocId, Option<u64>);
 
 /// The document and window of canvas `host`.
-fn canvas_of(app: &PhotocraftApp, host: CanvasHost) -> Option<CanvasKey> {
+fn canvas_of(app: &StillroomApp, host: CanvasHost) -> Option<CanvasKey> {
     app.session.documents().get(host.idx).map(|st| (st.doc.id, host.window))
 }
 
@@ -179,7 +179,7 @@ fn canvas_of(app: &PhotocraftApp, host: CanvasHost) -> Option<CanvasKey> {
 /// ↩ drops pixels left floating by a move.
 const DROP_KEYS: &[Chord] = &[Chord::plain(Key::Enter)];
 
-fn floating(app: &PhotocraftApp) -> bool {
+fn floating(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| photocraft_engine::float_cmds::floating(st).is_some())
 }
 
@@ -195,7 +195,7 @@ pub(crate) struct MoveRun<'a> {
 }
 
 /// Auto-Select's pick moved the active layer: the Layers panel's reveal honours it (`layer_reveal`).
-fn note_move_pick(app: &mut PhotocraftApp, active_before: Option<photocraft_doc::LayerId>) {
+fn note_move_pick(app: &mut StillroomApp, active_before: Option<photocraft_doc::LayerId>) {
     let active_after = app.session.active().and_then(|st| st.active_layer);
     if active_after != active_before {
         app.move_pick = active_after.map(|id| (id, app.session.active_layer_changes()));
@@ -208,7 +208,7 @@ fn covers(sel: &photocraft_raster::Surface, p: [f64; 2]) -> bool {
     v[0] > 0.0
 }
 
-fn inside_selection(app: &PhotocraftApp, p: [f64; 2]) -> bool {
+fn inside_selection(app: &StillroomApp, p: [f64; 2]) -> bool {
     app.session.active().and_then(|st| st.doc.selection.as_ref()).is_some_and(|sel| covers(sel, p))
 }
 
@@ -216,7 +216,7 @@ fn rect4(r: photocraft_geom::Rect) -> [f64; 4] {
     [f64::from(r.x0), f64::from(r.y0), f64::from(r.x1), f64::from(r.y1)]
 }
 
-fn inside_document(app: &PhotocraftApp, [x, y]: [f64; 2]) -> bool {
+fn inside_document(app: &StillroomApp, [x, y]: [f64; 2]) -> bool {
     app.session.active().is_some_and(|state| {
         let size = state.doc.size;
         (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)
@@ -226,7 +226,7 @@ fn inside_document(app: &PhotocraftApp, [x, y]: [f64; 2]) -> bool {
 /// The box of what a drag moves, where it is at the press: the selected pixels' outline (the float's
 /// piece once cut), else the union of the frames of what moves: a group carries its layers and linked layers go
 /// along.
-fn moving_box(app: &PhotocraftApp, pixels: bool) -> Option<[f64; 4]> {
+fn moving_box(app: &StillroomApp, pixels: bool) -> Option<[f64; 4]> {
     let st = app.session.active()?;
     if pixels {
         let sel = st.doc.selection.as_ref()?;
@@ -242,7 +242,7 @@ fn moving_box(app: &PhotocraftApp, pixels: bool) -> Option<[f64; 4]> {
         .reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])])
 }
 
-fn moving_type_guides(app: &PhotocraftApp) -> Option<PointTypeGuides> {
+fn moving_type_guides(app: &StillroomApp) -> Option<PointTypeGuides> {
     let st = app.session.active()?;
     let movers = photocraft_engine::layer_multi_cmds::move_targets(&st.doc, st.selected_layers());
     let [id] = movers.as_slice() else { return None };
@@ -250,7 +250,7 @@ fn moving_type_guides(app: &PhotocraftApp) -> Option<PointTypeGuides> {
 }
 
 /// The press: Auto-Select's pick, the refusals, then the kind of drag it starts.
-fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainStyle) -> (ToolAction, Option<Run>) {
+fn press_at(app: &mut StillroomApp, p: [f64; 2], mods: Mods, style: ConstrainStyle) -> (ToolAction, Option<Run>) {
     // The Cmd stand-in for a painting tool, or the Move tool itself.
     let standing_in = app.ui.tool != Tool::Move;
     // A selection tool's ⌘ press that moves the layer is refused on a locked layer before any pick or marquee
@@ -259,7 +259,7 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
     if standing_in && super::family(app.ui.tool) == super::Family::Selection && crate::move_lock::blocked(app, true) {
         return (ToolAction::Claimed, Some(Run::plain(Kind::Refused, p)));
     }
-    let marquee = |app: &mut PhotocraftApp, add: bool, auto: bool, clear: bool| {
+    let marquee = |app: &mut StillroomApp, add: bool, auto: bool, clear: bool| {
         // PLAN: assumed `move_box::begin(app, p, add, move_auto_select, clear_on_empty)` as today.
         crate::move_box::begin(app, p, add, auto, clear);
         (ToolAction::Claimed, Some(Run::plain(Kind::Marquee, p)))
@@ -387,7 +387,7 @@ const EXACT: f64 = 1e-6;
 /// offset the drag commits) that line up exactly with another layer's, as in the reference application: nothing
 /// pulls, the line only marks the coincidence (#16857). Snap on draws its lines through `snap_rect`; Smart Guides off
 /// or the suspend key held draws none.
-fn exact_lines(app: &PhotocraftApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect, mods: Mods, moving_pixels: bool) {
+fn exact_lines(app: &StillroomApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect, mods: Mods, moving_pixels: bool) {
     let Some(idx) = app.session.active_index() else { return };
     let options = crate::canvas::snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
     if options.on || !options.smart_guides || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
@@ -402,7 +402,7 @@ fn exact_lines(app: &PhotocraftApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect
 /// layers beside it in a row or a column, as the reference application marks them: an arrow across each gap with its
 /// length in the ruler unit beside it (#16854, #19830). The suspend key held marks none; Snap off is not measured and marks
 /// none either.
-fn equal_gaps(app: &PhotocraftApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measure> {
+fn equal_gaps(app: &StillroomApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measure> {
     let Some(idx) = app.session.active_index() else { return Vec::new() };
     let options = crate::canvas::snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
     if !options.on || !options.smart_guides || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
@@ -422,7 +422,7 @@ fn equal_gaps(app: &PhotocraftApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measur
 /// The lines a locked drag keeps on the canvas while its alert is open (#19855): those the box at the offset it reached
 /// lines up with exactly, under the drag's Snap, Smart Guides and suspend-key rules. With Snap on the drag's start box
 /// `start` is a target, as in the canvas snap the drag used; with Snap off the targets are [`exact_lines`]'.
-fn held_lines(app: &PhotocraftApp, moved: kurbo::Rect, start: [f64; 4], mods: Mods) -> Vec<SnapLine> {
+fn held_lines(app: &StillroomApp, moved: kurbo::Rect, start: [f64; 4], mods: Mods) -> Vec<SnapLine> {
     let Some(idx) = app.session.active_index() else { return Vec::new() };
     let options = snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
     if !(options.on || options.smart_guides) || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
@@ -435,7 +435,7 @@ fn held_lines(app: &PhotocraftApp, moved: kurbo::Rect, start: [f64; 4], mods: Mo
 /// Each axis takes its nearest alignment from the glyph edges, the old layer center, or the baseline origin.
 /// The same target set, view-scaled reach and suspend key as the ordinary Move drag apply.
 fn snap_moving_type(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     cx: &mut ToolContext<'_>,
     guides: &PointTypeGuides,
     box_rect: Option<[f64; 4]>,
@@ -524,7 +524,7 @@ fn snap_moving_type(
 }
 
 /// Use the host's exact snap reach and modifiers with targets rebuilt after a deferred press.
-fn snap_after_pick(app: &PhotocraftApp, cx: &mut ToolContext<'_>, snap: &Snap, moved: kurbo::Rect, moving_pixels: bool) -> kurbo::Vec2 {
+fn snap_after_pick(app: &StillroomApp, cx: &mut ToolContext<'_>, snap: &Snap, moved: kurbo::Rect, moving_pixels: bool) -> kurbo::Vec2 {
     let (Some(idx), Some(reach)) = (app.session.active_index(), snap.reach(cx.mods, false)) else { return kurbo::Vec2::ZERO };
     let targets = crate::canvas::snap_ui::move_snap_targets(app, idx, snap.options(), moving_pixels);
     let (offset, lines) = targets.snap_rect_of(moved, reach, SnapKinds::ALL);
@@ -536,7 +536,7 @@ fn snap_after_pick(app: &PhotocraftApp, cx: &mut ToolContext<'_>, snap: &Snap, m
 /// (`readout`), the readout; the release applies its last sample without one.
 /// A pass applies only its own pointer sample, so a second pass of a frame moves the offset to
 /// the sample it is given and never re-applies an earlier one.
-fn follow(run: &mut Run, app: &mut PhotocraftApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>, readout: bool, pre_pick_snap: Option<&Snap>) {
+fn follow(run: &mut Run, app: &mut StillroomApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>, readout: bool, pre_pick_snap: Option<&Snap>) {
     let Some(space) = cx.space() else { return };
     let Some(gesture) = run.gesture.as_mut() else { return };
     let zoom = space.view.zoom;

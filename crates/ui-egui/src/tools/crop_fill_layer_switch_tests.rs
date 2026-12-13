@@ -6,11 +6,11 @@ use craft::draw::ui::crop::CropFill;
 use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// 200 × 100: Background, "A" and "B" (pixel layers) and "Smart" (a smart object, active); the Crop tool current.
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     let mut app = lone_background();
     for name in ["A", "B", "Smart"] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -21,32 +21,32 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A document of one Background layer, the Crop tool current.
-fn lone_background() -> Box<PhotocraftApp> {
+fn lone_background() -> Box<StillroomApp> {
     let doc = Document::with_background("crop", Size::new(200, 100), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let mut s = photocraft_engine::Session::new();
     s.add_document(doc, None);
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.ui.tool = Tool::Crop;
     app
 }
 
-fn id(app: &PhotocraftApp, name: &str) -> u64 {
+fn id(app: &StillroomApp, name: &str) -> u64 {
     let st = app.session.active().unwrap();
     st.doc.layers.iter().find(|l| l.name == name).map(|l| l.id.0).unwrap_or_else(|| panic!("no layer {name}"))
 }
 
 /// Makes `name` the active (and only selected) layer through `layer.select`.
-fn select(app: &mut PhotocraftApp, name: &str) {
+fn select(app: &mut StillroomApp, name: &str) {
     let layer = id(app, name);
     app.run("layer.select", json!({"layer": layer})).unwrap();
 }
 
-fn fill(app: &PhotocraftApp) -> CropFill {
+fn fill(app: &StillroomApp) -> CropFill {
     app.ui.tool_options.crop.fill
 }
 
 /// Content-Aware Fill chosen on pixel layer "A".
-fn content_aware_on_a() -> Box<PhotocraftApp> {
+fn content_aware_on_a() -> Box<StillroomApp> {
     let mut app = app();
     select(&mut app, "A");
     app.ui.tool_options.crop.fill = CropFill::ContentAware;

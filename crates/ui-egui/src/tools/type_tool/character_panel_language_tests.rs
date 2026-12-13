@@ -9,13 +9,13 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::LayerId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 
 const SELECT: &str = "Language";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -23,13 +23,13 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A type layer with `language` (none when `None`).
-fn type_layer(app: &mut PhotocraftApp, y: u32, language: Option<&str>) -> LayerId {
+fn type_layer(app: &mut StillroomApp, y: u32, language: Option<&str>) -> LayerId {
     let made = app.run("type.create", json!({"text": "Hello", "font": "Inter", "size": 24, "x": 40, "y": y, "language": language})).unwrap();
     LayerId(made["layer"].as_u64().unwrap())
 }
 
 /// Two type layers with the given languages, both selected.
-fn two_layers(first: Option<&str>, second: Option<&str>) -> (Box<PhotocraftApp>, [LayerId; 2]) {
+fn two_layers(first: Option<&str>, second: Option<&str>) -> (Box<StillroomApp>, [LayerId; 2]) {
     let mut app = app();
     let ids = [type_layer(&mut app, 80, first), type_layer(&mut app, 200, second)];
     app.run("layer.select", json!({"layer": ids[0].0, "mode": "replace"})).unwrap();
@@ -37,11 +37,11 @@ fn two_layers(first: Option<&str>, second: Option<&str>) -> (Box<PhotocraftApp>,
     (app, ids)
 }
 
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     // Wait for the font scan: while it runs the panels repaint every 100 ms and `Harness::run` gives up.
     let _ = photocraft_text::shared();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(760.0, 1400.0)).with_max_steps(16).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             ui.set_width(340.0);
             super::character_panel(app, ui, false);
         },
@@ -51,20 +51,20 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn languages(app: &PhotocraftApp, id: LayerId) -> Vec<Option<String>> {
+fn languages(app: &StillroomApp, id: LayerId) -> Vec<Option<String>> {
     let text = super::super::text_layer(&app.session.active().unwrap().doc, id).unwrap();
     text.char_runs().into_iter().map(|r| r.style.language).collect()
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>) -> String {
+fn shown(h: &Harness<'static, Box<StillroomApp>>) -> String {
     h.get_by_role_and_label(Role::ComboBox, SELECT).value().unwrap_or_default()
 }
 
-fn pick(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
+fn pick(h: &mut Harness<'static, Box<StillroomApp>>, name: &str) {
     h.get_by_role_and_label(Role::ComboBox, SELECT).click();
     h.run();
     h.get_by_role_and_label(Role::ListBoxOption, name).click();

@@ -15,7 +15,7 @@ use photocraft_doc::{DocId, Document, Fill, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use crate::color_picker_ui::{PickTarget, hex, inks_model, inks_of, rgb_hex, same_inks};
-use crate::{PhotocraftApp, color_picker_ui};
+use crate::{StillroomApp, color_picker_ui};
 
 const COMMAND: &str = "shape.edit";
 
@@ -90,7 +90,7 @@ fn clamp_alpha(alpha: f32) -> f32 {
 }
 
 /// Opens the picker for the active layer when it is a shape filled with a solid colour.
-pub(crate) fn open(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn open(app: &mut StillroomApp) -> Option<DialogId> {
     let st = app.session.active()?;
     let layer = st.active_layer?;
     let color = solid_fill(&st.doc, layer)?;
@@ -105,7 +105,7 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> Option<DialogId> {
 /// selected shape), and of the next shape's colours too when `tool` (the options bar). It opens
 /// on the paint's solid colour, else on `fallback`, whose alpha a pick keeps. OK makes the paint
 /// that colour, also from No Color or a gradient.
-pub(crate) fn open_paint(app: &mut PhotocraftApp, which: Paint, layer: Option<LayerId>, tool: bool, fallback: [f32; 4]) -> Option<DialogId> {
+pub(crate) fn open_paint(app: &mut StillroomApp, which: Paint, layer: Option<LayerId>, tool: bool, fallback: [f32; 4]) -> Option<DialogId> {
     if layer.is_none() && !tool {
         return None;
     }
@@ -150,7 +150,7 @@ fn picked(t: &ShapeTarget, p: &PickedColor, mode: ColorMode) -> Color {
 /// The target layer, unless the dialog has none or is stale (another document is active, or the
 /// layer is gone or no longer a shape). `Ok(None)`: only the next shape's colours, which need no
 /// document (`idx` is the active one's).
-fn target(app: &PhotocraftApp, t: &ShapeTarget, idx: Option<usize>) -> Result<Option<LayerId>, String> {
+fn target(app: &StillroomApp, t: &ShapeTarget, idx: Option<usize>) -> Result<Option<LayerId>, String> {
     let Some(layer) = t.layer else {
         return if t.tool { Ok(None) } else { Err("missing shape layer".into()) };
     };
@@ -168,7 +168,7 @@ fn target(app: &PhotocraftApp, t: &ShapeTarget, idx: Option<usize>) -> Result<Op
 
 /// OK: one `shape.edit` with the new paint, then the next shape's colour when the picker came from
 /// the options bar. A refused edit (a locked layer, a job running on the document) changes neither.
-pub(crate) fn confirm(app: &mut PhotocraftApp, t: &ShapeTarget, picker: &PickedColor) -> Result<Value, String> {
+pub(crate) fn confirm(app: &mut StillroomApp, t: &ShapeTarget, picker: &PickedColor) -> Result<Value, String> {
     let layer = target(app, t, app.session.active_index())?;
     let mode = app.session.active().map_or(ColorMode::Rgb, |st| st.doc.mode);
     let color = picked(t, picker, mode);
@@ -195,7 +195,7 @@ pub(crate) fn confirm(app: &mut PhotocraftApp, t: &ShapeTarget, picker: &PickedC
 }
 
 /// Commit one paint edit, preserving an unchanged solid colour at its original precision.
-fn edit_paint(app: &mut PhotocraftApp, t: &ShapeTarget, layer: LayerId, color: Color) -> Result<Value, String> {
+fn edit_paint(app: &mut StillroomApp, t: &ShapeTarget, layer: LayerId, color: Color) -> Result<Value, String> {
     let which = t.which;
     let same = app.session.active().and_then(|st| paint_of(&st.doc, layer, which)).is_some_and(|paint| {
         let Some(Fill::Solid(original)) = paint else { return false };
@@ -230,14 +230,14 @@ fn edit_paint(app: &mut PhotocraftApp, t: &ShapeTarget, layer: LayerId, color: C
 }
 
 /// What the canvas shows of the preview, for its version (`region_versions::canvas`): the open picker's colour.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<color_picker_ui::ShownKey> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<color_picker_ui::ShownKey> {
     let (dialog, _) = color_picker_ui::find(app, |t| matches!(t, PickTarget::Shape(_)))?;
     color_picker_ui::shown_key(app, dialog)
 }
 
 /// The canvas preview while the picker is open: the document with the shape re-rendered in the
 /// picked colour, cached per dialog, revision and colour.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let Some((dialog, PickTarget::Shape(t))) = color_picker_ui::find(app, |t| matches!(t, PickTarget::Shape(_))) else {
         app.shape_fill_preview = None;
         return None;

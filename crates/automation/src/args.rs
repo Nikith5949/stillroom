@@ -1,4 +1,4 @@
-//! The control and automation launch options, as clap types: `photocraft-cli mcp` and `serve`
+//! The control and automation launch options, as clap types: `stillroom-cli mcp` and `serve`
 //! flatten them, and so does the desktop app (#7071), so each flag and its environment variable
 //! are declared once. A flag wins over its variable.
 //!
@@ -31,7 +31,7 @@ pub struct ControlArgs {
 
 /// The folders automation may touch. Without a root, that direction of access is denied. No
 /// variable stands in for them here: one exported for the desktop app must not widen headless
-/// `photocraft-cli` access (#1551); the desktop app adds its own.
+/// `stillroom-cli` access (#1551); the desktop app adds its own.
 #[derive(Args)]
 pub struct AutomationArgs {
     /// Ordered folders automation may read from; repeat for more roots (none without it)
@@ -58,7 +58,7 @@ impl AutomationArgs {
     }
 }
 
-/// A control port, for clap's `value_parser`: `photocraft --control`, `photocraft-cli serve --port`
+/// A control port, for clap's `value_parser`: `photocraft --control`, `stillroom-cli serve --port`
 /// and PHOTOCRAFT_CONTROL_PORT, which may carry spaces.
 pub fn control_port(s: &str) -> Result<u16, NotAPort> {
     s.trim().parse().map_err(|_| NotAPort)

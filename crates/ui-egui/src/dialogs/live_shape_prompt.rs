@@ -9,7 +9,7 @@ use craft::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
 use serde_json::Value;
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::direct_select::{DirectSelection, PathRef};
 use photocraft_doc::{LayerContent, LayerId};
 
@@ -30,7 +30,7 @@ pub(crate) struct LiveShapeAsk {
 }
 
 /// Whether `r` is a live shape layer, such as a rectangle from the Rectangle tool in Shape mode.
-fn is_live(app: &PhotocraftApp, r: PathRef) -> bool {
+fn is_live(app: &StillroomApp, r: PathRef) -> bool {
     let PathRef::Layer(id) = r else { return false };
     app.session.active().and_then(|st| st.doc.layer(LayerId(id))).is_some_and(|layer| matches!(&layer.content, LayerContent::Shape(sh) if sh.live.is_some()))
 }
@@ -38,20 +38,20 @@ fn is_live(app: &PhotocraftApp, r: PathRef) -> bool {
 /// Ask before `path.deleteAnchor` with `params` runs on `r`. True when the question is open (or
 /// already was), so the caller stops; false when the deletion goes ahead: `r` is not a live shape
 /// or "Don't show again" was ticked.
-pub fn ask(app: &mut PhotocraftApp, r: PathRef, params: &Value) -> bool {
+pub fn ask(app: &mut StillroomApp, r: PathRef, params: &Value) -> bool {
     open(app, r, "Delete Anchor Point", "path.deleteAnchor", params)
 }
 
 /// Ask before the Direct Selection edit `command` runs on `r` with `params` (#13216): the same
 /// question, buttons, box and shared preference as the Delete Anchor Point tool's. True when the
 /// question is open, so the caller stops; false when the edit goes ahead.
-pub fn ask_edit(app: &mut PhotocraftApp, r: PathRef, command: &'static str, params: &Value) -> bool {
+pub fn ask_edit(app: &mut StillroomApp, r: PathRef, command: &'static str, params: &Value) -> bool {
     open(app, r, "Direct Selection", command, params)
 }
 
 /// The one question of the family. `params` are what `app.run` gets when Yes answers: for a
 /// Direct Selection edit the target is merged at answer time, as `edits::command` does.
-fn open(app: &mut PhotocraftApp, r: PathRef, title: &str, command: &'static str, params: &Value) -> bool {
+fn open(app: &mut StillroomApp, r: PathRef, title: &str, command: &'static str, params: &Value) -> bool {
     let PathRef::Layer(layer) = r else { return false };
     let Some((document, revision)) = app.session.active().map(|st| (st.doc.id.0, st.revision)) else { return false };
     if !is_live(app, r) || alerts::dismissed(app, PREF) {
@@ -70,7 +70,7 @@ fn open(app: &mut PhotocraftApp, r: PathRef, title: &str, command: &'static str,
 
 /// The `PROMPTS` entry: Yes deletes the anchor in one "Delete Anchor Point" step and keeps a ticked
 /// "Don't show again"; No changes nothing. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ask) = answer.take_tag::<LiveShapeAsk>() else { return false };
     if answer.choice != PromptChoice::Proceed {
         return true;
@@ -83,7 +83,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
     true
 }
 
-fn confirm(app: &mut PhotocraftApp, ask: LiveShapeAsk) -> Result<(), String> {
+fn confirm(app: &mut StillroomApp, ask: LiveShapeAsk) -> Result<(), String> {
     let stale = app.session.active().map(|st| (st.doc.id.0, st.revision)) != Some((ask.document, ask.revision));
     if stale {
         if ask.command == "path.deleteAnchor" {

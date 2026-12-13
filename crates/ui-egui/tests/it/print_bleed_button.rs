@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 
 use super::super::custom_paper_tests::{app_with_document, click, fields, harness, set_fields};
 use super::BleedDialog;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The Print dialog over a document of `width` x `height` pixels, run in a harness.
 fn print_dialog_of(width: u32, height: u32) -> (H, DialogId) {

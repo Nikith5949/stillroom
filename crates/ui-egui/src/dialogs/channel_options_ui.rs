@@ -21,7 +21,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use photocraft_doc::ColorIndicates;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 pub const COMMAND: &str = "channel.options";
@@ -74,7 +74,7 @@ fn open_fields(name: Option<String>, indicates: Option<&str>, color: [f32; 3], p
 
 /// The open values for `channel` (an alpha/spot channel index, `"quickMask"`, or `"mask"` for
 /// Layer Mask Display Options), or `None` when there's no document or no such channel.
-pub fn fields(app: &PhotocraftApp, channel: &Value) -> Option<DialogFields> {
+pub fn fields(app: &StillroomApp, channel: &Value) -> Option<DialogFields> {
     let st = app.session.active()?;
     let doc = &st.doc;
     let kind = |i: ColorIndicates| if i == ColorIndicates::SelectedAreas { "selected" } else { "masked" };
@@ -97,7 +97,7 @@ pub fn fields(app: &PhotocraftApp, channel: &Value) -> Option<DialogFields> {
 
 /// The New Channel values: Channel Options' for a channel still to be made (the next "Alpha N"
 /// name, Masked Areas, red at 50%), or `None` without a document. OK runs `channel.new`.
-pub fn new_channel_fields(app: &PhotocraftApp) -> Option<DialogFields> {
+pub fn new_channel_fields(app: &StillroomApp) -> Option<DialogFields> {
     let doc = &app.session.active()?.doc;
     let name = photocraft_engine::channel_cmds::next_alpha_name(doc, "Alpha");
     Some(open_fields(Some(name), Some("masked"), [1.0, 0.0, 0.0], 50.0, "opacity"))
@@ -105,7 +105,7 @@ pub fn new_channel_fields(app: &PhotocraftApp) -> Option<DialogFields> {
 
 /// The New Spot Channel values: the next "Spot Color N" name, red and 0% solidity (the framework
 /// opens the last remembered ink over them), or `None` without a document.
-pub fn new_spot_fields(app: &PhotocraftApp) -> Option<DialogFields> {
+pub fn new_spot_fields(app: &StillroomApp) -> Option<DialogFields> {
     let doc = &app.session.active()?.doc;
     let name = photocraft_engine::channel_cmds::next_alpha_name(doc, "Spot Color");
     Some(open_fields(Some(name), None, [1.0, 0.0, 0.0], 0.0, "solidity"))
@@ -163,7 +163,7 @@ fn build(key: &'static str, channel: Value) -> impl for<'b> Fn(&'b mut DialogFie
     }
 }
 
-fn open_with(app: &mut PhotocraftApp, key: &'static str, fields: DialogFields, channel: Value) -> DialogId {
+fn open_with(app: &mut StillroomApp, key: &'static str, fields: DialogFields, channel: Value) -> DialogId {
     if kind_of(key, &channel) == Kind::LayerMask {
         let opening = params(&fields, &channel);
         let captured = json!({ "channel": channel, "opening": opening });
@@ -174,13 +174,13 @@ fn open_with(app: &mut PhotocraftApp, key: &'static str, fields: DialogFields, c
 }
 
 /// Opens Channel Options on `channel`, or `None` if it doesn't exist.
-pub fn open(app: &mut PhotocraftApp, channel: &Value) -> Option<DialogId> {
+pub fn open(app: &mut StillroomApp, channel: &Value) -> Option<DialogId> {
     let f = fields(app, channel)?;
     Some(open_with(app, COMMAND, f, channel.clone()))
 }
 
 /// Opens New Channel when the engine can create a channel in the active document.
-pub fn open_new_channel(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open_new_channel(app: &mut StillroomApp) -> Result<DialogId, String> {
     if let Some(why) = app.session.disabled_reason(NEW_CHANNEL) {
         return Err(why);
     }
@@ -189,7 +189,7 @@ pub fn open_new_channel(app: &mut PhotocraftApp) -> Result<DialogId, String> {
 }
 
 /// Opens New Spot Channel, or `None` without a document.
-pub fn open_new_spot(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub fn open_new_spot(app: &mut StillroomApp) -> Option<DialogId> {
     let f = new_spot_fields(app)?;
     Some(open_with(app, NEW_SPOT, f, Value::Null))
 }
@@ -232,7 +232,7 @@ pub fn new_spot_params(f: &DialogFields) -> Value {
 }
 
 /// OK: runs the dialog's command; New Spot Channel remembers its ink once the channel is made.
-pub fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let captured = params::captured(app, &result.key);
     let channel = captured.get("channel").cloned().unwrap_or(Value::Null);
     let outcome = if result.key == NEW_SPOT {

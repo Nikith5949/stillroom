@@ -1,26 +1,26 @@
 use serde_json::{Value, json};
 
 use super::{Row, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::QUICK_MASK;
 
-fn app_with(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "mode": mode})).unwrap();
     app
 }
 
-fn indexed_app() -> Box<PhotocraftApp> {
+fn indexed_app() -> Box<StillroomApp> {
     let mut app = app_with("rgb");
     app.run("image.mode.indexedColor", json!({"palette": "exact", "forced": "none", "dither": "none"})).unwrap();
     app
 }
 
-fn row_names(app: &PhotocraftApp) -> Vec<String> {
+fn row_names(app: &StillroomApp) -> Vec<String> {
     rows(app).into_iter().map(|row| row.name).collect()
 }
 
-fn inspect(app: &mut PhotocraftApp) -> Value {
+fn inspect(app: &mut StillroomApp) -> Value {
     app.run("document.inspect", json!({})).unwrap()
 }
 

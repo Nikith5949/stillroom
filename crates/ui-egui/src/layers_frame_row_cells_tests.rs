@@ -9,16 +9,16 @@ use photocraft_doc::LayerId;
 use serde_json::json;
 
 use super::{PhotoLayers, PhotoThumbs};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// An 800 x 500 document with a frame at 50..250 x 50..150, filled with a red layer when `filled`.
-fn setup(filled: bool) -> (Box<PhotocraftApp>, LayerId) {
+fn setup(filled: bool) -> (Box<StillroomApp>, LayerId) {
     setup_at(filled, 50)
 }
 
 /// The same with the frame's left edge at `x`.
-fn setup_at(filled: bool, x: i64) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn setup_at(filled: bool, x: i64) -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 500})).unwrap();
     let content = filled.then(|| {
         let id = app.run("layer.new.layer", json!({"name": "Red"})).unwrap()["layer"].as_u64().unwrap();
@@ -32,12 +32,12 @@ fn setup_at(filled: bool, x: i64) -> (Box<PhotocraftApp>, LayerId) {
     (app, LayerId(frame))
 }
 
-fn row(app: &PhotocraftApp, layer: LayerId) -> LayerInfo {
+fn row(app: &StillroomApp, layer: LayerId) -> LayerInfo {
     let st = app.session.active().expect("open document");
     PhotoLayers::new(app, st, &Default::default(), false, None).info(&layer)
 }
 
-fn picture(app: &PhotocraftApp, key: &LayerThumb<LayerId>) -> ColorImage {
+fn picture(app: &StillroomApp, key: &LayerThumb<LayerId>) -> ColorImage {
     let st = app.session.active().expect("open document");
     match PhotoThumbs::new(app, &st.doc).render(key, &ThumbRequest::for_cell(64.0, 1.0)) {
         ThumbRender::Ready(image) => image,

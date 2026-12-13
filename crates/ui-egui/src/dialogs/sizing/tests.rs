@@ -5,34 +5,34 @@ use serde_json::{Value, json};
 
 use super::*;
 
-fn app_with(width: u32, height: u32, resolution: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(width: u32, height: u32, resolution: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": width, "height": height, "resolution": resolution})).unwrap();
     app
 }
 
 /// Opens `command` on the host and returns its id.
-fn open_hosted(app: &mut PhotocraftApp, command: &str) -> DialogId {
+fn open_hosted(app: &mut StillroomApp, command: &str) -> DialogId {
     open(app, command).expect("a document is open")
 }
 
 /// Writes a field as `ui.dialog.set` does.
-fn set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap_or_else(|e| panic!("{field}: {e}"));
 }
 
 /// Answers OK, which runs the command through `take`.
-fn confirm_by_id(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm_by_id(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
-fn doc_size(app: &PhotocraftApp) -> photocraft_doc::Size {
+fn doc_size(app: &StillroomApp) -> photocraft_doc::Size {
     app.session.active().unwrap().doc.size
 }
 
 /// The fields of the open Image Size `id`.
-fn image_fields(app: &PhotocraftApp, id: DialogId) -> Value {
+fn image_fields(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.get_by_id::<HostedImageSize>(id).expect("Image Size is open").json_fields().expect("it has fields")
 }
 
@@ -96,7 +96,7 @@ fn ok_resizes_a_document_with_an_imported_resolution_out_of_range() {
 #[test]
 fn indexed_color_resamples_with_nearest_neighbor_only() {
     let method = |m: Resample| serde_json::to_value(m).unwrap();
-    let ctx_of = |app: &PhotocraftApp| app.ctx().clone();
+    let ctx_of = |app: &StillroomApp| app.ctx().clone();
 
     let mut app = app_with(200, 100, 72);
     for (pref, want) in [
@@ -184,16 +184,16 @@ fn image_size_draws_width_and_height_with_values_and_unit() {
     use egui_kittest::kittest::{NodeT, Queryable};
 
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(8).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 1600, "height": 1000, "resolution": 72})).unwrap();
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(4);
     open(h.state_mut(), "image.imageSize").expect("a document is open");
     h.run_steps(6);
 
-    let value_of = |h: &Harness<'_, Box<PhotocraftApp>>, label: &str| -> Vec<String> {
+    let value_of = |h: &Harness<'_, Box<StillroomApp>>, label: &str| -> Vec<String> {
         h.query_all_by_label(label).filter_map(|n| n.accesskit_node().value().map(|v| v.to_string())).collect()
     };
     for (label, want) in [("Width", "1600"), ("Height", "1000"), ("Resolution", "72")] {

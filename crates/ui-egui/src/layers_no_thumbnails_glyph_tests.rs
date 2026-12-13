@@ -9,7 +9,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[test]
 fn no_thumbnails_rows_name_their_kind_in_the_description() {
@@ -19,8 +19,8 @@ fn no_thumbnails_rows_name_their_kind_in_the_description() {
     let video = session.execute("layer.videoLayers.newBlankVideoLayer", json!({})).unwrap()["layer"].as_u64().unwrap();
     session.execute("layer.setProps", json!({"layer": video, "name": "Clip"})).unwrap();
     let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     harness.state_mut().ui.layers_settings.options.thumbnail_size = ThumbSize::None;
     harness.run_steps(8);
@@ -76,12 +76,12 @@ fn a_hidden_groups_glyph_opens_the_thumbnail_menu_at_no_thumbnails() {
     use craft::layers::ui::panel::MenuTarget;
     use craft::layers::ui::tree::{LayerPart, LayerRowKey};
 
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 60, "height": 40})).unwrap();
     app.run("layer.new.group", json!({"name": "G"})).unwrap();
     let group = app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.setProps", json!({"layer": group.0, "visible": false})).unwrap();
-    let offers_sizes = |app: &PhotocraftApp| {
+    let offers_sizes = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
         let mut target = MenuTarget::new(Some(LayerRowKey::Layer(group)));

@@ -13,8 +13,8 @@ use crate::canvas::{ToolEvent, testing};
 /// A 200 x 100 white document at 100 % zoom with `tool` active, a 40 px, 50 % hard, 100 % opaque
 /// brush, and "Vary Round Brush Hardness on HUD" set to `vary`. The window is made a Mac's: off
 /// macOS the host reports Ctrl as the command key, and the Ctrl+Alt chord needs Ctrl its own key.
-fn app(tool: Tool, vary: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool, vary: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 40, "hardness": 0.5, "opacity": 1.0}})).unwrap();
     app.run("prefs.set", json!({"path": "tools.varyRoundBrushHardnessOnHud", "value": vary})).unwrap();
@@ -29,7 +29,7 @@ fn chord() -> egui::Modifiers {
 }
 
 /// The rows the readout asked for at `ev`, as (label, value) pairs.
-fn readout(app: &mut PhotocraftApp, ev: ToolEvent) -> Vec<(String, String)> {
+fn readout(app: &mut StillroomApp, ev: ToolEvent) -> Vec<(String, String)> {
     crate::canvas::tool_event_response(app, ev, chord())
         .readout
         .map(|r| r.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())
@@ -37,7 +37,7 @@ fn readout(app: &mut PhotocraftApp, ev: ToolEvent) -> Vec<(String, String)> {
 }
 
 /// One whole drag from the middle of the canvas, `dy` screen points down (up when negative).
-fn drag_vertically(app: &mut PhotocraftApp, dy: f64) {
+fn drag_vertically(app: &mut StillroomApp, dy: f64) {
     readout(app, ToolEvent::Down { x: 100.0, y: 50.0, pressure: 1.0 });
     readout(app, ToolEvent::Move { x: 100.0, y: 50.0 + dy, pressure: 1.0 });
     readout(app, ToolEvent::Up { x: 100.0, y: 50.0 + dy });

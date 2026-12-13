@@ -152,7 +152,7 @@ fn save_restart_select_create_and_delete_through_the_dialog() {
     // A restart: the preset comes back from the preferences into the next dialog's library.
     let mut restarted = photocraft_engine::Session::new();
     restarted.load_prefs_json(&h.state().session.prefs_to_json()).unwrap();
-    let mut h2 = harness(PhotocraftApp::new(restarted, crate::Services::default()));
+    let mut h2 = harness(StillroomApp::new(restarted, crate::Services::default()));
     let id2 = open(&mut h2);
     let library = h2
         .state()

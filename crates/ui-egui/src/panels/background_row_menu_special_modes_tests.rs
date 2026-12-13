@@ -5,20 +5,20 @@ use craft::ui::contract::Entry;
 use photocraft_doc::{ColorMode, Layer, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const QUICK: &str = "layer.quickExportAsPng";
 const EXPORT: &str = "layer.exportAs";
 const ARTBOARD: &str = "layer.new.artboardFromLayers";
 
-fn app(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "mode": mode, "background": "white"})).unwrap();
     app
 }
 
-fn background(app: &PhotocraftApp) -> LayerId {
+fn background(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().doc.background().expect("a structural Background").id
 }
 
@@ -26,7 +26,7 @@ fn target(id: LayerId) -> MenuTarget<LayerId> {
     MenuTarget::new(Some(LayerRowKey::Layer(id)))
 }
 
-fn menu(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+fn menu(app: &StillroomApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, target)
@@ -36,12 +36,12 @@ fn values(menu: &[Entry<String>]) -> Vec<Option<&str>> {
     menu.iter().map(|entry| entry.value().map(String::as_str)).collect()
 }
 
-fn label_colors(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> bool {
+fn label_colors(app: &StillroomApp, target: &MenuTarget<LayerId>) -> bool {
     let st = app.session.active().unwrap();
     PhotoLayers::new(app, st, &Default::default(), false, None).label_colors_in_menu(target)
 }
 
-fn assert_bitmap_menu(app: &PhotocraftApp) {
+fn assert_bitmap_menu(app: &StillroomApp) {
     let target = target(background(app));
     let entries = menu(app, &target);
     assert_eq!(values(&entries), [Some(QUICK), Some(EXPORT), None, Some(ARTBOARD)]);
@@ -83,7 +83,7 @@ fn bitmap_export_labels_follow_changed_and_removed_shortcuts() {
 }
 
 /// Image › Mode › Multichannel keeps the Background row (#18164).
-fn multichannel_background() -> Box<PhotocraftApp> {
+fn multichannel_background() -> Box<StillroomApp> {
     let mut app = app("cmyk");
     app.run("image.mode.multichannel", json!({})).unwrap();
     assert_eq!(app.session.active().unwrap().doc.mode, ColorMode::Multichannel);

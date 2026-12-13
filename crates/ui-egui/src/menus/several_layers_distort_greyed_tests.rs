@@ -5,7 +5,7 @@
 use photocraft_doc::LayerId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 const THREE: [&str; 3] = ["edit.puppetWarp", "edit.perspectiveWarp", "edit.contentAwareScale"];
@@ -15,7 +15,7 @@ fn layer_of(v: Value) -> LayerId {
 }
 
 /// A 100 × 100 white document with a new pixel layer holding a block of colour, active.
-fn painted_layer(app: &mut PhotocraftApp, name: &str, x: i64, color: &str) -> LayerId {
+fn painted_layer(app: &mut StillroomApp, name: &str, x: i64, color: &str) -> LayerId {
     let layer = layer_of(app.run("layer.new.layer", json!({ "name": name })).unwrap());
     app.run("select.rect", json!({"x": x, "y": 10, "width": 30, "height": 30})).unwrap();
     app.run("edit.fill", json!({"contents": "color", "color": color})).unwrap();
@@ -23,8 +23,8 @@ fn painted_layer(app: &mut PhotocraftApp, name: &str, x: i64, color: &str) -> La
     layer
 }
 
-fn app_with_two_layers() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_two_layers() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.sync_views();
     let a = painted_layer(&mut app, "A", 10, "#ff0000");
@@ -33,7 +33,7 @@ fn app_with_two_layers() -> (Box<PhotocraftApp>, LayerId, LayerId) {
 }
 
 /// The Edit menu row's state as the menu builds it.
-fn in_menu(app: &PhotocraftApp, id: &str) -> bool {
+fn in_menu(app: &StillroomApp, id: &str) -> bool {
     let rows = crate::menus::menu_rows(app);
     let row = crate::menus::items::row(&rows, id).map(|r| (r.path.clone(), r.enabled));
     let (path, enabled) = row.unwrap_or_else(|| panic!("{id} is in the menu"));
@@ -41,7 +41,7 @@ fn in_menu(app: &PhotocraftApp, id: &str) -> bool {
     enabled
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Result<Value, String> {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let (request, _reply) = ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &request) {
@@ -52,17 +52,17 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Result<Value
 }
 
 /// `enabled` of `id` in `ui.menu.list`.
-fn listed(app: &mut PhotocraftApp, id: &str) -> bool {
+fn listed(app: &mut StillroomApp, id: &str) -> bool {
     let list = control(app, "ui.menu.list", json!({})).unwrap();
     let row = list["result"].as_array().unwrap().iter().find(|row| row["id"] == id).cloned();
     row.unwrap_or_else(|| panic!("{id} is listed"))["enabled"].as_bool().unwrap()
 }
 
-fn no_session(app: &PhotocraftApp) -> bool {
+fn no_session(app: &StillroomApp) -> bool {
     app.distort.puppet.is_none() && app.distort.perspective.is_none() && app.ui.transform.is_none()
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 

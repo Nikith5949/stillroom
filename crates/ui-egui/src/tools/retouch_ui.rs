@@ -7,7 +7,7 @@ use craft::keymap::Mods;
 use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The tool a stroke uses with ⌥ held: Dodge and Burn swap, as do Blur and Sharpen.
@@ -37,13 +37,13 @@ pub(crate) fn alt_finger_painting(tool: Tool, alt: bool, p: &mut Value) {
 /// Clone Stamp / Healing Brush params for the options bar and the clone source (without
 /// `points` and `target`): shared by the live preview and the commit. `None` when no source
 /// point is set yet.
-pub(crate) fn clone_params(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn clone_params(app: &StillroomApp) -> Option<Value> {
     clone_params_for(app, app.ui.tool)
 }
 
 // A release can arrive after a tool switch; Aligned and Behind follow the stroke's press tool
 // (#12100, #12602).
-fn clone_params_for(app: &PhotocraftApp, stroke_tool: Tool) -> Option<Value> {
+fn clone_params_for(app: &StillroomApp, stroke_tool: Tool) -> Option<Value> {
     // Refused there (`healing_refused`): no live preview either.
     if healing_in_indexed(app, app.ui.tool) {
         return None;
@@ -76,20 +76,20 @@ fn clone_params_for(app: &PhotocraftApp, stroke_tool: Tool) -> Option<Value> {
 
 /// The Clone Stamp in an Indexed Color document, where the reference greys Sample at Current Layer
 /// and names the Normal Mode "Threshold" (#12613).
-pub(crate) fn clone_stamp_indexed(app: &PhotocraftApp) -> bool {
+pub(crate) fn clone_stamp_indexed(app: &StillroomApp) -> bool {
     app.ui.tool == Tool::CloneStamp && app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
 }
 
 /// History Brush params for the live preview and the commit (without `points` and `target`): the
 /// options bar's Mode and the tool's own brush. For an Eraser with Erase to History they also
 /// carry `eraseToHistory` and the Eraser's Pencil or Block tip.
-pub(crate) fn history_brush_params(app: &PhotocraftApp) -> Value {
+pub(crate) fn history_brush_params(app: &StillroomApp) -> Value {
     history_brush_params_with(app, app.ui.tool_options.erase_to_history)
 }
 
 /// [`history_brush_params`], with Erase to History on whatever the option says: ⌥ reverses the
 /// option for one stroke.
-fn history_brush_params_with(app: &PhotocraftApp, erase_to_history: bool) -> Value {
+fn history_brush_params_with(app: &StillroomApp, erase_to_history: bool) -> Value {
     // The tool's tip goes in the params: the session's brush changes with the tool, if a tool key
     // is pressed mid-stroke.
     let brush = &*app.session.tools.brush;
@@ -129,13 +129,13 @@ fn history_brush_params_with(app: &PhotocraftApp, erase_to_history: bool) -> Val
 }
 
 /// The options a stroke of `tool` keeps from its press (`canvas::Drag::history_params`).
-pub(crate) fn history_params_at_press(app: &PhotocraftApp, tool: Tool, alt: bool) -> Option<Value> {
+pub(crate) fn history_params_at_press(app: &StillroomApp, tool: Tool, alt: bool) -> Option<Value> {
     (tool == Tool::HistoryBrush).then(|| history_brush_params_with(app, alt != app.ui.tool_options.erase_to_history))
 }
 
 /// The command and options-bar params (without `points` and `target`) of a sequential-dab tool:
 /// Blur, Sharpen, Smudge, Dodge, Burn, Sponge. Shared by the live preview and the commit.
-pub(crate) fn dab_params(app: &PhotocraftApp, tool: Tool) -> Option<(&'static str, Value)> {
+pub(crate) fn dab_params(app: &StillroomApp, tool: Tool) -> Option<(&'static str, Value)> {
     let o = &app.ui.tool_options;
     Some(match tool {
         Tool::Blur => ("paint.blur", json!({"strength": o.strength, "sampleAllLayers": o.sample_all.blur, "mode": o.blur_mode.label()})),
@@ -157,7 +157,7 @@ pub(crate) fn dab_params(app: &PhotocraftApp, tool: Tool) -> Option<(&'static st
 /// `paint.colorReplacement` params from the options bar (without `points`): shared by the live
 /// preview and the commit. The replacement `color` is the foreground, recorded so a replayed
 /// stroke paints the same colour; Background Swatch sampling matches the background colour.
-pub(crate) fn color_replacement_params(app: &PhotocraftApp) -> Value {
+pub(crate) fn color_replacement_params(app: &StillroomApp) -> Value {
     let o = &app.ui.tool_options;
     json!({
         "color": app.session.tools.foreground,
@@ -178,7 +178,7 @@ pub(crate) fn color_replacement_params(app: &PhotocraftApp) -> Value {
 /// `paint.patternStamp` params from the options bar and the Patterns panel (without `points` and
 /// `target`): shared by the live preview and the commit. The jitter `seed` comes from the stroke's
 /// first point, so the live stroke (which starts with only that point) and the commit agree.
-pub(crate) fn pattern_stamp_params(app: &PhotocraftApp, points: &[[f64; 3]]) -> Value {
+pub(crate) fn pattern_stamp_params(app: &StillroomApp, points: &[[f64; 3]]) -> Value {
     let o = &app.ui.tool_options;
     let mut p = json!({
         "aligned": o.pattern_stamp_aligned,
@@ -215,7 +215,7 @@ pub(crate) fn stroke_seed(points: &[[f64; 3]]) -> u64 {
 /// the press (#12609) and once while it is up. Returns whether it refused the stroke. After the
 /// desktop took an ⌥-click (`alt_grab`), the alert also says so and how to get ⌥-click back
 /// (#21421): the status bar's line is easy to miss behind the alert.
-pub(crate) fn clone_stamp_without_source(app: &mut PhotocraftApp, tool: Tool) -> bool {
+pub(crate) fn clone_stamp_without_source(app: &mut StillroomApp, tool: Tool) -> bool {
     if tool != Tool::CloneStamp || clone_params(app).is_some() {
         return false;
     }
@@ -232,12 +232,12 @@ pub(crate) fn clone_stamp_without_source(app: &mut PhotocraftApp, tool: Tool) ->
 }
 
 /// Finish a stroke with a retouching tool. Returns false if `tool` isn't one.
-pub fn finish_stroke(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], mods: Mods, line: bool) -> bool {
+pub fn finish_stroke(app: &mut StillroomApp, tool: Tool, points: &[[f64; 3]], mods: Mods, line: bool) -> bool {
     finish_stroke_with(app, tool, points, mods, line, None)
 }
 
 /// [`finish_stroke`], with a History Brush stroke's options as they were at the press.
-pub(crate) fn finish_stroke_with(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], mods: Mods, line: bool, history: Option<Value>) -> bool {
+pub(crate) fn finish_stroke_with(app: &mut StillroomApp, tool: Tool, points: &[[f64; 3]], mods: Mods, line: bool, history: Option<Value>) -> bool {
     let o = app.ui.tool_options.clone();
     let pts = json!(points);
     // Which Remove stroke writes its fill to a new layer above a Smart Object (#12555), settled
@@ -415,7 +415,7 @@ pub(crate) fn finish_stroke_with(app: &mut PhotocraftApp, tool: Tool, points: &[
 /// own brush (Size, Hardness and the options bar's Opacity, #16848). Alt held at the press does the
 /// other of Add and Subtract than the bar shows, as measured. A Bitmap document answers with an
 /// alert and nothing is selected.
-fn selection_brush_stroke(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool, include_endpoint: bool) {
+fn selection_brush_stroke(app: &mut StillroomApp, points: &[[f64; 3]], alt: bool, include_endpoint: bool) {
     use photocraft_engine::selection_brush_cmds::BITMAP_REFUSAL;
     if app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Bitmap) {
         let _ = crate::dialogs::alerts::alert(app, tl!(BITMAP_REFUSAL));
@@ -452,7 +452,7 @@ pub(crate) struct SelectionBrushSettings {
 }
 
 /// The settings of a Selection Brush stroke now; `alt`: Alt held at the press, which flips the mode.
-pub(crate) fn selection_brush_settings(app: &PhotocraftApp, alt: bool) -> SelectionBrushSettings {
+pub(crate) fn selection_brush_settings(app: &StillroomApp, alt: bool) -> SelectionBrushSettings {
     let brush = &app.session.tools.brush;
     SelectionBrushSettings {
         size: brush.size.round().clamp(1.0, 5000.0),
@@ -464,14 +464,14 @@ pub(crate) fn selection_brush_settings(app: &PhotocraftApp, alt: bool) -> Select
 
 /// Whether the Selection Brush's options bar is on Subtract (#16848): chosen, and the document has
 /// a selection. Without one Subtract is greyed and the bar shows Add.
-pub(crate) fn selection_brush_subtracts(app: &PhotocraftApp) -> bool {
+pub(crate) fn selection_brush_subtracts(app: &StillroomApp) -> bool {
     app.ui.tool_options.selection_brush_subtract && crate::tool_feedback::has_selection(app)
 }
 
 /// Puts the Selection Brush's bar back on Add once the selection is gone (Deselect, or a Subtract
 /// stroke that removed everything), as the reference application does: a later selection does not
 /// bring Subtract back.
-pub(crate) fn settle_selection_brush_mode(app: &mut PhotocraftApp) {
+pub(crate) fn settle_selection_brush_mode(app: &mut StillroomApp) {
     if app.ui.tool_options.selection_brush_subtract && !crate::tool_feedback::has_selection(app) {
         app.ui.tool_options.selection_brush_subtract = false;
     }
@@ -485,7 +485,7 @@ fn remove_params(o: &crate::state::ToolOptions, composite: bool, smart_object: b
 
 /// Whether the Remove tool's stroke lands on a Smart Object layer, which keeps its own pixels while
 /// the fill goes to a new layer above it (#12555).
-fn remove_on_smart_object(app: &PhotocraftApp) -> bool {
+fn remove_on_smart_object(app: &StillroomApp) -> bool {
     app.session
         .active()
         .is_some_and(|st| st.active_layer.is_some_and(|id| st.doc.layer(id).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Smart(_)))))
@@ -505,7 +505,7 @@ pub(crate) fn removal_edits_a_smart_object(result: &Value) -> bool {
 }
 
 /// Post [`EDITS_NOTICE`]: it stays until closed, and one card at a time.
-pub(crate) fn notice_edits_layer(app: &mut PhotocraftApp) {
+pub(crate) fn notice_edits_layer(app: &mut StillroomApp) {
     if crate::notices::shown_titled(app, EDITS_NOTICE) {
         return;
     }
@@ -525,13 +525,13 @@ pub(crate) struct RemoveTarget {
     paint: Value,
 }
 
-fn remove_target(app: &PhotocraftApp) -> Option<RemoveTarget> {
+fn remove_target(app: &StillroomApp) -> Option<RemoveTarget> {
     let st = app.session.active()?;
     Some(RemoveTarget { doc: st.doc.id, layer: st.active_layer, channel: st.channel_view.target, paint: crate::canvas::paint_target(app) })
 }
 
 /// [`remove_pending_stroke`] with the stroke adding its footprint: the bar's Add to brushed area.
-pub fn remove_pending_add(app: &mut PhotocraftApp, points: &[[f64; 3]]) {
+pub fn remove_pending_add(app: &mut StillroomApp, points: &[[f64; 3]]) {
     remove_pending_stroke(app, points, false);
 }
 
@@ -542,7 +542,7 @@ pub fn remove_pending_add(app: &mut PhotocraftApp, points: &[[f64; 3]]) {
 /// the stroke waits as a `paint.remove` subtract entry, so ↩ leaves its pixels as they were. Its
 /// own footprint is no part of what the tint shows; with nothing waiting the stroke changes nothing
 /// and adds no History state.
-pub fn remove_pending_stroke(app: &mut PhotocraftApp, points: &[[f64; 3]], subtract: bool) {
+pub fn remove_pending_stroke(app: &mut StillroomApp, points: &[[f64; 3]], subtract: bool) {
     let Some(target) = remove_target(app) else { return };
     let Some(st) = app.session.active() else { return };
     let size = [st.doc.size.width, st.doc.size.height];
@@ -584,7 +584,7 @@ pub fn remove_pending_stroke(app: &mut PhotocraftApp, points: &[[f64; 3]], subtr
 /// Subtract stroke has taken the pixels out of the removal, and an Add drawn after a Subtract would
 /// show as if it removed again (#16613 review). Each waiting stroke brings the brush it was drawn
 /// with, as the removal uses them.
-fn retint_remove_pending(app: &mut PhotocraftApp, size: [u32; 2]) {
+fn retint_remove_pending(app: &mut StillroomApp, size: [u32; 2]) {
     let waiting: Vec<_> = app
         .remove_pending
         .iter()
@@ -615,7 +615,7 @@ fn pending_points(entry: &Value) -> Vec<[f64; 3]> {
 }
 
 /// Apply the waiting strokes as one removal (one job, one undo step). False when none wait.
-pub fn remove_pending_commit(app: &mut PhotocraftApp) -> bool {
+pub fn remove_pending_commit(app: &mut StillroomApp) -> bool {
     // Enter can arrive before the next canvas frame checks pending-stroke lifetime.
     if !remove_pending_live(app) {
         return false;
@@ -646,7 +646,7 @@ pub fn remove_pending_commit(app: &mut PhotocraftApp) -> bool {
 }
 
 /// Drop the waiting strokes. False when none wait.
-pub fn remove_pending_cancel(app: &mut PhotocraftApp) -> bool {
+pub fn remove_pending_cancel(app: &mut StillroomApp) -> bool {
     if app.remove_pending.is_empty() {
         return false;
     }
@@ -661,7 +661,7 @@ pub fn remove_pending_cancel(app: &mut PhotocraftApp) -> bool {
 /// Undo while strokes wait takes back the last one, as the Pen takes back its last point (#12544): the document and
 /// its history stay as they are, and the tint is redrawn from the strokes left. The last one taken back leaves nothing
 /// waiting. False when none wait, so Undo goes on to the document.
-pub fn remove_pending_undo_last(app: &mut PhotocraftApp) -> bool {
+pub fn remove_pending_undo_last(app: &mut StillroomApp) -> bool {
     if !remove_pending_live(app) {
         return false;
     }
@@ -680,7 +680,7 @@ pub fn remove_pending_undo_last(app: &mut PhotocraftApp) -> bool {
 
 /// Whether Remove strokes are still waiting: they are dropped when the tool or the document
 /// changed under them (checked every frame).
-pub fn remove_pending_live(app: &mut PhotocraftApp) -> bool {
+pub fn remove_pending_live(app: &mut StillroomApp) -> bool {
     if app.remove_pending.is_empty() {
         return false;
     }
@@ -693,7 +693,7 @@ pub fn remove_pending_live(app: &mut PhotocraftApp) -> bool {
 
 /// Patch Tool and Content-Aware Move Tool: a drag that starts inside the selection (without ⇧ or
 /// ⌥) drags the selection; any other drag draws a lasso selection.
-pub fn patch_drags_selection(app: &PhotocraftApp, at: [f64; 2], mods: Mods) -> bool {
+pub fn patch_drags_selection(app: &StillroomApp, at: [f64; 2], mods: Mods) -> bool {
     if mods.shift || mods.alt {
         return false;
     }
@@ -735,7 +735,7 @@ pub(crate) fn patch_end(press: &PatchPress, end: [f64; 2], shift: bool) -> [f64;
 /// outline on the canvas (the engine rejects a patch that leaves it); the Content-Aware Move Tool
 /// only needs one pixel of the selection's bounding box there (what goes past the edge is dropped); the
 /// engine also refuses a drop where no selected pixel lands, so the user gets an error and nothing changes.
-pub fn patch_offset(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) -> [i32; 2] {
+pub fn patch_offset(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2]) -> [i32; 2] {
     // The drag in progress names its own tool; the toolbar may have changed since it started.
     let tool = app.canvas_tools.retouch.press().map_or(app.ui.tool, |press| press.tool);
     patch_offset_for(app, tool, start, end)
@@ -743,12 +743,12 @@ pub fn patch_offset(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) -> 
 
 /// The area a Content-Aware Move plans over: the canvas for an inverted selection (its default pixel
 /// selected), else the selection's bounds on the canvas. Mirrors the engine's `patch::selection_area` rule.
-pub(crate) fn cam_area(app: &mut PhotocraftApp, sel: &photocraft_raster::Surface, canvas: photocraft_geom::Rect, key: u64) -> photocraft_geom::Rect {
+pub(crate) fn cam_area(app: &mut StillroomApp, sel: &photocraft_raster::Surface, canvas: photocraft_geom::Rect, key: u64) -> photocraft_geom::Rect {
     if sel.default_pixel().first().is_some_and(|v| *v > 0.0) { canvas } else { app.cached_bounds(key, sel).intersect(&canvas) }
 }
 
 /// [`patch_offset`] for a drag made with `tool` (the finishers know theirs; the recorded press is gone by then).
-fn patch_offset_for(app: &mut PhotocraftApp, tool: Tool, start: [f64; 2], end: [f64; 2]) -> [i32; 2] {
+fn patch_offset_for(app: &mut StillroomApp, tool: Tool, start: [f64; 2], end: [f64; 2]) -> [i32; 2] {
     let (dx, dy) = ((end[0] - start[0]).round(), (end[1] - start[1]).round());
     let (dx, dy) = if dx.is_finite() && dy.is_finite() { (dx.clamp(-1e7, 1e7) as i32, dy.clamp(-1e7, 1e7) as i32) } else { (0, 0) };
     let Some((canvas, sel)) = app.session.active().and_then(|st| Some((st.doc.bounds(), st.doc.selection.clone()?))) else { return [dx, dy] };
@@ -774,13 +774,13 @@ fn patch_offset_for(app: &mut PhotocraftApp, tool: Tool, start: [f64; 2], end: [
 /// Status-bar hint for the Patch and Content-Aware Move tools: the selection is the patch and it
 /// has to be dragged somewhere. Without it a lasso, or a click inside the selection, changes
 /// nothing on the canvas and the tool looks dead (#1715).
-pub fn patch_hint(app: &mut PhotocraftApp) {
+pub fn patch_hint(app: &mut StillroomApp) {
     app.ui.status = tl!("Now drag the selection onto another area").into();
     app.ui.status_error = false;
 }
 
 /// Patch Tool: the patch was dragged from `start` to `end`.
-pub fn finish_patch(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) {
+pub fn finish_patch(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2]) {
     let off = patch_offset_for(app, Tool::Patch, start, end);
     if off == [0, 0] {
         patch_hint(app);
@@ -837,7 +837,7 @@ pub fn finish_patch(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) {
 /// Content-Aware Move Tool: the selection was dragged from `start` to `end`. The engine runs it as
 /// a background job (progress dialog, Esc cancels); the selection follows the content. With
 /// Transform On Drop a transform box comes up on the dropped patch first ([`crate::cam_transform`]).
-pub fn finish_content_aware_move(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) {
+pub fn finish_content_aware_move(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2]) {
     let off = patch_offset_for(app, Tool::ContentAwareMove, start, end);
     if off == [0, 0] {
         patch_hint(app);
@@ -860,7 +860,7 @@ pub(crate) const CAM_NO_PIXELS_PREF: &str = "contentAwareMove.noPixelsSelected";
 /// a straight line) selects nothing and adds no History state, and says so in the alert "No pixels
 /// are selected." with "Don't show again" (#12192). Returns whether this drag was such a one. With
 /// a selection, or a lasso that selects pixels, it is the tool's lasso as before.
-pub fn content_aware_move_no_pixels(app: &mut PhotocraftApp, points: &[[f64; 2]]) -> bool {
+pub fn content_aware_move_no_pixels(app: &mut StillroomApp, points: &[[f64; 2]]) -> bool {
     let Some(canvas) = app.session.active().filter(|s| s.doc.selection.is_none()).map(|s| s.doc.bounds()) else { return false };
     if lasso_selects_pixels(points, canvas, app.ui.tool_options.anti_alias) {
         return false;
@@ -876,7 +876,7 @@ pub(crate) const SPOT_HEALING_ALT_PREF: &str = "spotHealing.altClick";
 /// no History state: it says so in the reference's alert, with Continue, Cancel and "Don't show
 /// again", and the tool stays (#12563). Returns whether `mods` make the press such a one; once the
 /// box was ticked the press still heals nothing, with no alert.
-pub(crate) fn spot_healing_alt_click(app: &mut PhotocraftApp, tool: Tool, mods: Mods) -> bool {
+pub(crate) fn spot_healing_alt_click(app: &mut StillroomApp, tool: Tool, mods: Mods) -> bool {
     if tool != Tool::SpotHealing || !mods.alt {
         return false;
     }
@@ -951,7 +951,7 @@ fn any_at_least(mask: &[f32], least: f32) -> bool {
 }
 
 /// `paint.contentAwareMove`'s params for a drag by `offset`, from the options bar.
-pub fn content_aware_move_params(app: &PhotocraftApp, offset: [i64; 2]) -> Value {
+pub fn content_aware_move_params(app: &StillroomApp, offset: [i64; 2]) -> Value {
     let o = &app.ui.tool_options;
     json!({
         "offset": offset,
@@ -971,7 +971,7 @@ pub fn content_aware_move_params(app: &PhotocraftApp, offset: [i64; 2]) -> Value
 /// nothing opens the reference application's alert with "Don't show again" (#12861). Both
 /// combine as the options bar's New / Add / Subtract / Intersect buttons say, with ⇧ adding, ⌥
 /// subtracting and ⇧⌥ intersecting (#12853).
-pub fn finish_object_selection(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2], mods: Mods) {
+pub fn finish_object_selection(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2], mods: Mods) {
     // Indexed Color and Bitmap: the reference application's alert with OK (#12867), and nothing runs.
     if let Some(why) = app.session.active().and_then(|st| photocraft_engine::smartselect_cmds::object_mode_refusal(st.doc.mode)) {
         crate::object_finder::clear(app);
@@ -1020,10 +1020,10 @@ pub fn finish_object_selection(app: &mut PhotocraftApp, start: [f64; 2], end: [f
 const OBJECT_NOT_FOUND_PREF: &str = "objectSelection.notFound";
 
 /// Reports a smart-selection command result in the status bar. Engine errors are already
-/// reported by [`PhotocraftApp::run`], but an empty result (`changed: false`) is a silent
+/// reported by [`StillroomApp::run`], but an empty result (`changed: false`) is a silent
 /// success that looks like a dead button (Select Subject finding nothing on a busy photo).
 /// `empty_msg` says what to try next.
-pub fn report_smart_result(app: &mut PhotocraftApp, res: Result<Value, String>, empty_msg: &str) {
+pub fn report_smart_result(app: &mut StillroomApp, res: Result<Value, String>, empty_msg: &str) {
     if matches!(res, Ok(ref v) if v.get("changed").and_then(Value::as_bool) == Some(false)) {
         app.ui.status = empty_msg.into();
         app.ui.status_error = false;
@@ -1032,7 +1032,7 @@ pub fn report_smart_result(app: &mut PhotocraftApp, res: Result<Value, String>, 
 
 /// The Healing Brush in an Indexed Color document: the reference's alert with OK at the ⌥-click
 /// and at a stroke, and nothing changes (#12112). The engine refuses the stroke with the same words.
-fn healing_refused(app: &mut PhotocraftApp, tool: Tool) -> bool {
+fn healing_refused(app: &mut StillroomApp, tool: Tool) -> bool {
     if !healing_in_indexed(app, tool) {
         return false;
     }
@@ -1043,13 +1043,13 @@ fn healing_refused(app: &mut PhotocraftApp, tool: Tool) -> bool {
     true
 }
 
-fn healing_in_indexed(app: &PhotocraftApp, tool: Tool) -> bool {
+fn healing_in_indexed(app: &StillroomApp, tool: Tool) -> bool {
     tool == Tool::Healing && app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
 }
 
 /// ⌥-click with Clone Stamp / Healing Brush sets the source. A refused `cloneSource.set` keeps the
 /// source it had and says why in the status bar, not that the source was set.
-pub fn set_source(app: &mut PhotocraftApp, x: f64, y: f64) {
+pub fn set_source(app: &mut StillroomApp, x: f64, y: f64) {
     if healing_refused(app, app.ui.tool) {
         return;
     }
@@ -1070,7 +1070,7 @@ pub fn set_source(app: &mut PhotocraftApp, x: f64, y: f64) {
 /// is painted, as in Photoshop: setting the source (⌥-click) leaves nothing on the canvas (#668).
 /// `at` is the last point of the running stroke, `None` while none runs. A source in another open
 /// document has no point on this canvas.
-pub fn source_marker_point(app: &PhotocraftApp, at: Option<[f64; 2]>) -> Option<[f64; 2]> {
+pub fn source_marker_point(app: &StillroomApp, at: Option<[f64; 2]>) -> Option<[f64; 2]> {
     if !matches!(app.ui.tool, Tool::CloneStamp | Tool::Healing) {
         return None;
     }

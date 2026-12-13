@@ -12,13 +12,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A document with a selection and the dialog `open` opens, hosted with its alerts.
-fn dialog(open: fn(&mut PhotocraftApp)) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn dialog(open: fn(&mut StillroomApp)) -> H {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("select.rect", json!({"x": 5, "y": 5, "width": 10, "height": 10})).unwrap();
     crate::theme::install_fonts(app.ctx());
@@ -28,16 +28,16 @@ fn dialog(open: fn(&mut PhotocraftApp)) -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
 
-fn fill(app: &mut PhotocraftApp) {
+fn fill(app: &mut StillroomApp) {
     super::open(app);
 }
 
-fn stroke(app: &mut PhotocraftApp) {
+fn stroke(app: &mut StillroomApp) {
     crate::dialogs::stroke_ui::open(app);
 }
 
@@ -85,7 +85,7 @@ fn titles(h: &H) -> Vec<Option<String>> {
     h.query_all_by_role(Role::Dialog).chain(h.query_all_by_role(Role::AlertDialog)).map(|n| n.accesskit_node().label()).collect()
 }
 
-fn check(open: fn(&mut PhotocraftApp), command: &str, title: &str) {
+fn check(open: fn(&mut StillroomApp), command: &str, title: &str) {
     let mut h = dialog(open);
     // Not `12.3`: the framework reads it with the system's decimal separator, so the result depends on the machine.
     for (typed, kept) in [("0", 1.0), ("150", 100.0), ("50", 50.0)] {
@@ -118,12 +118,12 @@ fn stroke_opacity_takes_1_to_100_with_the_range_alert() {
 }
 
 /// A dialog's opener.
-type Open = fn(&mut PhotocraftApp) -> DialogId;
+type Open = fn(&mut StillroomApp) -> DialogId;
 
 /// The Opacity the dialog `open` (saving under `command`) opens at once `saved` is its remembered Opacity, or with no
 /// remembered Opacity for `None`.
 fn reopened(open: Open, command: &str, saved: Option<f64>) -> Option<f64> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     if let Some(opacity) = saved {
         let mut fields = DialogFields::new();

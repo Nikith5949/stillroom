@@ -10,14 +10,14 @@ use serde_json::json;
 
 use super::super::{apply_window, save_preferences, window_open};
 use super::raw_workflow_presets::{choose, save, shown, untitled};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const PROMPT: &str = "New Workflow Preset";
 
 /// Preferences open on RAW Defaults, on a store in memory.
-fn window(files: &std::sync::Arc<craft::settings::testing::MemoryFiles>, setup: impl FnOnce(&mut PhotocraftApp) + 'static) -> H {
+fn window(files: &std::sync::Arc<craft::settings::testing::MemoryFiles>, setup: impl FnOnce(&mut StillroomApp) + 'static) -> H {
     let h = super::super::tests::prefs_harness(files, "rawDefaults", egui::vec2(1280.0, 800.0), setup);
     assert!(window_open(h.state()), "Preferences did not open");
     h

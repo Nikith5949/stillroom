@@ -2,8 +2,8 @@ use super::*;
 use crate::canvas::ToolEvent;
 use photocraft_engine::presets::PresetsExt;
 
-fn app_with_gradient(style: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_gradient(style: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_style = style.into();
@@ -14,14 +14,14 @@ fn mods() -> egui::Modifiers {
     egui::Modifiers::NONE
 }
 
-fn drag(app: &mut PhotocraftApp, a: [f64; 2], b: [f64; 2]) {
+fn drag(app: &mut StillroomApp, a: [f64; 2], b: [f64; 2]) {
     crate::canvas::tool_event(app, ToolEvent::Down { x: a[0], y: a[1], pressure: 1.0 }, mods());
     crate::canvas::tool_event(app, ToolEvent::Move { x: (a[0] + b[0]) / 2.0, y: (a[1] + b[1]) / 2.0, pressure: 1.0 }, mods());
     crate::canvas::tool_event(app, ToolEvent::Move { x: b[0], y: b[1], pressure: 1.0 }, mods());
     crate::canvas::tool_event(app, ToolEvent::Up { x: b[0], y: b[1] }, mods());
 }
 
-fn get(app: &mut PhotocraftApp) -> Value {
+fn get(app: &mut StillroomApp) -> Value {
     app.run(cmds::GET, json!({})).unwrap()
 }
 
@@ -56,7 +56,7 @@ fn shift_snaps_live_drags_to_45_degrees() {
 fn classic_drag_preserves_preset_transparency_at_all_depths() {
     for depth in [8, 16, 32] {
         for reverse in [false, true] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({"width": 200, "height": 120, "depth": depth, "background": "transparent"})).unwrap();
             app.ui.tool = Tool::Gradient;
             app.ui.tool_options.gradient_classic = true;

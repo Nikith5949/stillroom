@@ -2,8 +2,8 @@ use super::*;
 use egui::Color32;
 use serde_json::json;
 
-fn app_with(width: u32, height: u32, background: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with(width: u32, height: u32, background: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": width, "height": height, "background": background})).unwrap();
     app
 }
@@ -28,7 +28,7 @@ enum Want {
     Redraws(PixelRect),
 }
 
-type Step = fn(&mut PhotocraftApp);
+type Step = fn(&mut StillroomApp);
 
 /// One pass of a source: its revision and size, its damage since the revision asked about, and since a revision it
 /// never handed out.
@@ -45,7 +45,7 @@ fn pass(source: &impl RasterSource, since: Revision) -> Pass {
 
 /// Runs each case on a fresh document from `setup`: a pass, the event, a second pass, and the second pass's damage
 /// since the first.
-fn check_damage(setup: fn() -> Box<PhotocraftApp>, run: fn(&mut PhotocraftApp, &egui::Context, Revision) -> Pass, cases: &[(&str, Step, Want)]) {
+fn check_damage(setup: fn() -> Box<StillroomApp>, run: fn(&mut StillroomApp, &egui::Context, Revision) -> Pass, cases: &[(&str, Step, Want)]) {
     for (event, step, want) in cases {
         let mut app = setup();
         let ctx = app.ctx().clone();
@@ -357,7 +357,7 @@ fn a_size_changing_preview_lies_centred_on_the_document() {
     for _ in 0..2 {
         crate::smart_filter_dialog::tests::pass(&mut app);
     }
-    let bounds = |app: &mut PhotocraftApp| CompositePrep::new(app, &ctx, 0, None, None).unwrap().source(app).bounds();
+    let bounds = |app: &mut StillroomApp| CompositePrep::new(app, &ctx, 0, None, None).unwrap().source(app).bounds();
     let rotated = DRect::new(16, -16, 48, 48);
     assert_eq!(bounds(&mut app), rotated, "centred on the document");
     // Preview off, then Cancel: the document again, unchanged.
@@ -366,7 +366,7 @@ fn a_size_changing_preview_lies_centred_on_the_document() {
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_context(ctx.clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h.get_by_label("Preview").click();
     h.run_steps(2);
@@ -391,7 +391,7 @@ fn channel_views_drop_a_discarded_mixer_stroke() {
 }
 
 fn channel_views_live_stroke_then_escape(tool: crate::state::Tool, kept: bool) {
-    type Target = fn(&mut PhotocraftApp);
+    type Target = fn(&mut StillroomApp);
     let targets: [(&str, Target); 5] = [
         ("quick mask", |app| {
             app.run("select.rect", json!({"x": 0, "y": 0, "width": 120, "height": 60})).unwrap();
@@ -422,11 +422,11 @@ fn channel_views_live_stroke_then_escape(tool: crate::state::Tool, kept: bool) {
         app.ui.tool = tool;
         let ctx = app.ctx().clone();
         let original = app.session.documents()[0].doc.clone();
-        let view = |app: &PhotocraftApp, doc: &Document| {
+        let view = |app: &StillroomApp, doc: &Document| {
             let st = &app.session.documents()[0];
             crate::channel_view::render(doc, &st.channel_view, rect, 1, crate::channel_view::Look::default(), st.active_layer).unwrap()
         };
-        let shown = |app: &mut PhotocraftApp| read(&OverlayPrep::new(app, &ctx, 0, None, None).unwrap().source(app), stroke, 1).pixels;
+        let shown = |app: &mut StillroomApp| read(&OverlayPrep::new(app, &ctx, 0, None, None).unwrap().source(app), stroke, 1).pixels;
         let m = egui::Modifiers::NONE;
         crate::canvas::tool_event(&mut app, crate::canvas::ToolEvent::Down { x: 10.0, y: 30.0, pressure: 1.0 }, m);
         crate::canvas::tool_event(&mut app, crate::canvas::ToolEvent::Move { x: 50.0, y: 30.0, pressure: 1.0 }, m);
@@ -460,7 +460,7 @@ mod gpu_tests {
             Err(error) if std::env::var_os("PHOTOCRAFT_REQUIRE_GPU_TESTS").is_some() => std::panic::resume_unwind(error),
             Err(_) => return,
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.set_wgpu(rs);
         app.run("file.new", json!({"width": 2400, "height": 2200, "background": "#808080"})).unwrap();
         let st = app.session.active().unwrap();

@@ -9,7 +9,7 @@ use egui::vec2;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::menu_catalog::{ARRANGE_ICONS, CATALOG};
 use crate::theme::AppTheme;
 
@@ -41,11 +41,11 @@ const WITHOUT_ICON: [&str; 9] = [
 ];
 
 /// The running app with `documents` documents open.
-fn app(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
+fn app(documents: usize) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_max_steps(64).build_eframe(move |cc| {
         let theme = AppTheme::pro();
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.save_theme(&theme).unwrap();
         for n in 0..documents {
             app.run("file.new", json!({"width": 200, "height": 100, "name": format!("W{n}")})).unwrap();
@@ -57,7 +57,7 @@ fn app(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The icon the running app resolves command `id` with: the one its menu row draws.
-fn icon_of(h: &Harness<'_, Box<PhotocraftApp>>, id: &str) -> Option<String> {
+fn icon_of(h: &Harness<'_, Box<StillroomApp>>, id: &str) -> Option<String> {
     craft::ui::runtime::commands::resolve(&h.ctx, CommandRef::new(id)).icon.as_ref().map(ToString::to_string)
 }
 
@@ -92,7 +92,7 @@ fn every_arrange_entry_is_listed_once() {
     assert_eq!(&catalog[..10], &WITH_ICON.map(|(id, _)| id)[..], "and they are the menu's first ten entries");
 }
 
-/// Every icon is in PhotoCraft's icon set, so the row paints a glyph rather than nothing.
+/// Every icon is in Stillroom's icon set, so the row paints a glyph rather than nothing.
 #[test]
 fn every_layout_icon_is_registered() {
     crate::icons::register();

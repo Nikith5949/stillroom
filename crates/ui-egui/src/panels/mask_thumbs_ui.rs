@@ -5,7 +5,7 @@ use egui::Color32;
 use photocraft_doc::{Document, Layer, VectorMask};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Which of a layer's masks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +68,7 @@ pub fn load_params(l: &Layer, kind: MaskKind, mods: craft::keymap::Mods) -> Valu
 }
 
 /// What double-clicking a mask thumbnail does: pixel mask launches Select and Mask if preference is enabled.
-pub fn double_click_command(app: &PhotocraftApp, kind: MaskKind) -> Option<(&'static str, Value)> {
+pub fn double_click_command(app: &StillroomApp, kind: MaskKind) -> Option<(&'static str, Value)> {
     if kind == MaskKind::Pixel
         && app.session.prefs().tools.double_click_layer_mask_launches_select_and_mask
         && crate::menus::is_enabled(app, "select.selectAndMask")

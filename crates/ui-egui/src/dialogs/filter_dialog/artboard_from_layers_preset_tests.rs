@@ -4,12 +4,12 @@
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const CMD: &str = "layer.new.artboardFromLayers";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();
@@ -18,18 +18,18 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn passes(app: &mut PhotocraftApp) {
+fn passes(app: &mut StillroomApp) {
     for _ in 0..3 {
         crate::dialogs::testing::show(app);
     }
 }
 
-fn set(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId, key: &str, value: serde_json::Value) {
+fn set(app: &mut StillroomApp, id: craft::ui::dialog::DialogId, key: &str, value: serde_json::Value) {
     crate::new_layer_ui::testing::set(app, id, key, value).unwrap();
     passes(app);
 }
 
-fn value(app: &PhotocraftApp, id: craft::ui::dialog::DialogId, key: &str) -> (Option<String>, Option<i64>) {
+fn value(app: &StillroomApp, id: craft::ui::dialog::DialogId, key: &str) -> (Option<String>, Option<i64>) {
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields();
     (fields.text(key).map(str::to_owned), fields.int(key))
 }
@@ -84,7 +84,7 @@ fn without_a_preset_the_command_behaves_as_before() {
 
 #[test]
 fn preset_set_before_first_pass_is_applied_and_reopening_starts_on_custom() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 1000})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 200, "height": 150})).unwrap();

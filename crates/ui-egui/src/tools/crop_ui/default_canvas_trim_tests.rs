@@ -3,13 +3,13 @@ use photocraft_engine::EngineError;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 use super as crop;
 
-fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<StillroomApp>, String> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     if bitmap {
         app.run("file.new", json!({"width": 48, "height": 32, "mode": "grayscale", "background": "white"}))?;
@@ -38,7 +38,7 @@ fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<PhotocraftApp>, String
     Ok(app)
 }
 
-fn pixels_and_history(app: &PhotocraftApp) -> Result<(Rect, usize), String> {
+fn pixels_and_history(app: &StillroomApp) -> Result<(Rect, usize), String> {
     let st = app.session.active().ok_or("missing test document")?;
     let layer = st.active_layer.and_then(|id| st.doc.layer(id)).ok_or("missing test layer")?;
     let surface = layer.surface().ok_or("missing test raster")?;

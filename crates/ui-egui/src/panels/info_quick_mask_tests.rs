@@ -4,26 +4,26 @@
 use serde_json::json;
 
 use super::{FirstColorReadout, first_color_readout, quick_mask_k, readings};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32, "background": "white"})).unwrap();
     app
 }
 
-fn enter_quick_mask(app: &mut PhotocraftApp) {
+fn enter_quick_mask(app: &mut StillroomApp) {
     app.run("select.editInQuickMaskMode", json!({"on": true})).unwrap();
     assert!(app.session.active().unwrap().doc.quick_mask.is_some());
 }
 
-fn leave_quick_mask(app: &mut PhotocraftApp) {
+fn leave_quick_mask(app: &mut StillroomApp) {
     app.run("select.editInQuickMaskMode", json!({"on": false})).unwrap();
     assert!(app.session.active().unwrap().doc.quick_mask.is_none());
 }
 
 /// Paint the Quick Mask so the centre is mid-gray and a corner stays white (empty mask / selected).
-fn paint_quick_mask_center(app: &mut PhotocraftApp, value: f32) {
+fn paint_quick_mask_center(app: &mut StillroomApp, value: f32) {
     app.session
         .edit("paint quick mask", |doc, _| {
             let mask = doc.quick_mask.as_mut().expect("Quick Mask");

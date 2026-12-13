@@ -9,18 +9,18 @@
 //! The document is built through Session commands on a tiny 64x48 canvas, so the canvas costs next
 //! to nothing: `--groups N` top-level collapsed groups, each holding one pixel layer (`--expanded`
 //! opens them all afterwards); `--plain` builds N plain pixel layers instead, a control whose rows
-//! were already culled off-screen. The real `PhotocraftApp` runs in a plain CPU egui_kittest
+//! were already culled off-screen. The real `StillroomApp` runs in a plain CPU egui_kittest
 //! harness (no wgpu), so a frame's time is the UI's own CPU work. After a warm-up, the row is the
 //! median / p90 / max of `--frames` idle frames (`h.step()` each).
 
 use std::time::Instant;
 
 use egui_kittest::kittest::Queryable;
-use photocraft_ui_egui::{PhotocraftApp, Services};
+use photocraft_ui_egui::{StillroomApp, Services};
 use serde_json::{Value, json};
 
 /// The app in an offscreen harness.
-type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type H = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The value after `name` on the command line, if any.
 fn arg(args: &[String], name: &str) -> Option<String> {
@@ -88,8 +88,8 @@ fn main() {
     println!("built {groups} {} in {:.0} ms", if plain { "plain layers" } else { "groups" }, ms(t));
 
     let mut h: H = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::new(session, Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::new(session, Services::default())
     });
     // Warm up. The layer made last is the top one and is active, so the panel is scrolled to the
     // top and most rows are off-screen.

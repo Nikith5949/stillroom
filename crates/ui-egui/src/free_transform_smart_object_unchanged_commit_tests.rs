@@ -6,16 +6,16 @@ use egui::{Key, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{StillroomApp, Services, Tool};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A 400 × 300 document with a 200 × 150 layer at 100, 100 (the maintainer's test layer), as a smart object when
 /// `smart`, under the Move tool.
 fn harness(smart: bool) -> H {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_pixels_per_point(1.0).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({"name": "L"})).unwrap();
         app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();

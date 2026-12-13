@@ -8,10 +8,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const CATEGORIES: [(&str, &str); 12] = [
     ("basic", "Basic"),
@@ -86,7 +86,7 @@ fn extra_camera_exif() -> Vec<u8> {
 }
 
 fn harness(size: egui::Vec2, camera: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48, "name": "first.psd"})).unwrap();
     if camera {
         app.session
@@ -114,7 +114,7 @@ fn harness(size: egui::Vec2, camera: bool) -> H {
         .with_step_dt(1.0 / 30.0)
         .with_max_steps(64)
         .build_app(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

@@ -6,7 +6,7 @@ use craft::behavior::geometry::SnapLine;
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::dialogs::alerts;
 use crate::dialogs::live_shape_prompt::LiveShapeAsk;
@@ -15,8 +15,8 @@ use crate::state::Tool;
 /// The measured test document: 1000 × 800 with pixel layers A (100,100 to 300,260), C (400,100 to 500,200) and B
 /// (600,400 to 750,520), fitted in the window, with Snap, Snap To › Layers and Smart Guides on and Direct Selection
 /// picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, [x, y, width, height]) in [("A", [100, 100, 200, 160]), ("C", [400, 100, 100, 100]), ("B", [600, 400, 150, 120])] {
@@ -33,14 +33,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// [`app`] with the measured shape layer S on top and active: a live ellipse 150,450 to 300,600.
-fn with_live_ellipse() -> (Box<PhotocraftApp>, u64) {
+fn with_live_ellipse() -> (Box<StillroomApp>, u64) {
     let mut app = app();
     let shape = app.run("shape.create", json!({"kind": "ellipse", "rect": [150, 450, 150, 150], "fill": "#000000"})).unwrap()["layer"].as_u64().unwrap();
     (app, shape)
 }
 
 /// [`app`] with a square work path whose left side runs down x = `x` from y 300 to 360.
-fn with_work_path(x: f64) -> Box<PhotocraftApp> {
+fn with_work_path(x: f64) -> Box<StillroomApp> {
     let mut app = app();
     let path = json!({"subpaths": [{"closed": true, "knots": [[x, 300.0], [x + 60.0, 300.0], [x + 60.0, 360.0], [x, 360.0]]}]});
     app.run("path.set", json!({"name": "work", "path": path})).unwrap();
@@ -49,7 +49,7 @@ fn with_work_path(x: f64) -> Box<PhotocraftApp> {
 
 /// A Direct Selection drag from `from` to `to`; the snap lines the tool host reported while it moved. The pointer
 /// passes 30 px below `to` first, so a drag of a few pixels gets past the drag threshold.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     let mut lines = tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1] + 30.0, pressure: 1.0 }, m).snapped;
@@ -59,14 +59,14 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> 
 }
 
 /// Answers the live-shape question the release asked with Yes.
-fn answer_yes(app: &mut PhotocraftApp) {
+fn answer_yes(app: &mut StillroomApp) {
     let id = alerts::prompt_tagged::<LiveShapeAsk>(app).expect("the drag of a live shape's anchor asks first");
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The anchors of `shape`'s path, document points.
-fn shape_anchors(app: &mut PhotocraftApp, shape: u64) -> Vec<[f64; 2]> {
+fn shape_anchors(app: &mut StillroomApp, shape: u64) -> Vec<[f64; 2]> {
     let info = app.run("shape.info", json!({"layer": shape})).unwrap();
     serde_json::from_value::<Vec<serde_json::Value>>(info["path"]["subpaths"][0]["knots"].clone())
         .unwrap()
@@ -76,7 +76,7 @@ fn shape_anchors(app: &mut PhotocraftApp, shape: u64) -> Vec<[f64; 2]> {
 }
 
 /// The work path's anchor `k`.
-fn work_anchor(app: &PhotocraftApp, k: usize) -> [f64; 2] {
+fn work_anchor(app: &StillroomApp, k: usize) -> [f64; 2] {
     let p = app.session.active().unwrap().doc.work_path.as_ref().unwrap().subpaths[0].knots[k].anchor;
     [p.x, p.y]
 }

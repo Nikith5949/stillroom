@@ -18,7 +18,7 @@ use craft::ui::text::{NumberField, NumberValue, RangeAlert};
 use photocraft_engine::presets::PresetsExt;
 use serde_json::Value as Json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::option_cells::{hint, number};
 use crate::state::Tool;
 
@@ -76,7 +76,7 @@ fn first(a: Option<RangeAlert>, b: Option<RangeAlert>) -> Option<RangeAlert> {
 }
 
 /// Remove's options. The apply and cancel pair belongs to the bar's pending strip.
-pub(super) fn remove(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn remove(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     let composite = crate::canvas::paint_target(app).as_str() == Some("pixels");
     // Add to / Subtract from brushed area first, right after the tool preset picker, as the
     // reference's pair of brush icons (#12543). The segment's words are its hover tooltip and its
@@ -103,7 +103,7 @@ struct OverlayGearOpen(bool);
 
 /// The colour the Remove tool's overlay shows now and its Color Picker opens on: the person's choice,
 /// or the theme's own overlay colour while none is set (#12549).
-fn overlay_colour(app: &PhotocraftApp, ui: &egui::Ui) -> [f32; 3] {
+fn overlay_colour(app: &StillroomApp, ui: &egui::Ui) -> [f32; 3] {
     app.ui.tool_options.remove_overlay_color.unwrap_or_else(|| {
         let bad = craft::ui::runtime::env::Env::of(ui).tokens.tokens().color.status.bad.solid;
         craft::theme::Srgba::from(bad).to_rgb_array()
@@ -113,7 +113,7 @@ fn overlay_colour(app: &PhotocraftApp, ui: &egui::Ui) -> [f32; 3] {
 /// The gear button of Remove's options bar and its "Overlay options" popup (#12549): a Color well that
 /// opens the Color Picker and an Opacity field with a slider arrow. Neither value is set until the
 /// person sets one, which keeps the overlay the tool draws today.
-fn overlay_gear(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> Option<RangeAlert> {
+fn overlay_gear(app: &mut StillroomApp, ui: &mut egui::Ui) -> Option<RangeAlert> {
     Row::new()
         .show(ui, |ui, cx| {
             let open = &mut cx.memory.shown::<OverlayGearOpen>(cx.id).0;
@@ -154,13 +154,13 @@ fn overlay_gear(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> Option<RangeAlert
 struct GenerativeOpen(bool);
 
 /// Why Auto and Generative AI on are greyed: no generative fill is wired through craft-ai-integrations yet.
-const NO_GENERATIVE_FILL: &str = "Generative fill is not available in PhotoCraft yet, so the Remove tool fills without generative AI";
+const NO_GENERATIVE_FILL: &str = "Generative fill is not available in Stillroom yet, so the Remove tool fills without generative AI";
 
 /// The Remove tool's Generative AI mode button and its popup (#12558): Mode (Auto, Generative AI on,
 /// Generative AI off) and Generative AI processing (Cloud, Device), the processing greyed while the mode
 /// is Off. The button shows the current mode. Auto and On are greyed with the reason, since no generative
 /// fill is available; Off keeps today's fill.
-fn generative_mode(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+fn generative_mode(ui: &mut egui::Ui, app: &mut StillroomApp) {
     use crate::state::{GenerativeMode, GenerativeProcessing};
     // Copies, written back only on a pick: a borrow of the tracked options every frame moves their revision.
     let mut picked = app.ui.tool_options.remove_generative;
@@ -210,7 +210,7 @@ fn generative_mode(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
 }
 
 /// Patch's options: the lasso's operation, then Normal (Source / Destination) or Content-Aware.
-pub(super) fn patch(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn patch(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     crate::panels::options_bar::selection::operation_segments(app, ui, true);
     Divider::vertical().show(ui);
     let kinds = [Entry::new(false, tl!("Normal")), Entry::new(true, tl!("Content-Aware"))];
@@ -253,7 +253,7 @@ pub(super) fn patch(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeA
 /// selection (the picker's swatch is then empty). Picking sets the shared current pattern
 /// (`pattern.presets.select`, as Pattern Stamp's bar does — app state, no History step); the
 /// button runs `paint.patch` with that pattern on the active layer.
-fn use_pattern(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
+fn use_pattern(ui: &mut egui::Ui, app: &mut StillroomApp) {
     let has_selection = crate::tool_feedback::has_selection(app);
     let current = photocraft_engine::presets::patterns::current(&app.session).or(app.session.patterns.items.first()).map(|p| p.id.clone());
     let pressed = Button::new(tl!("Use Pattern"))
@@ -275,7 +275,7 @@ fn use_pattern(ui: &mut egui::Ui, app: &mut PhotocraftApp) {
 }
 
 /// Content-Aware Move's options; every cell is disabled while the Transform On Drop box is up.
-pub(super) fn content_aware_move(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn content_aware_move(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     let live = crate::cam_transform::active(app);
     crate::panels::options_bar::selection::operation_segments(app, ui, !live);
     Divider::vertical().show(ui);
@@ -295,7 +295,7 @@ pub(super) fn content_aware_move(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> 
 }
 
 /// Spot Healing's options.
-pub(super) fn spot_healing(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn spot_healing(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     let (mut spot_type, sample_all) = bind_tracked!(app.ui.tool_options => spot_type, sample_all.spot_healing);
     Field::new(tl!("Type")).show(ui, |ui, _| {
         radios(
@@ -335,7 +335,7 @@ impl NumberValue for HealingAngle {
 
 /// Healing-only Angle and Pressure for Size, after Sample. The shell switches in the active
 /// tool's brush; the same keyed command path as Brush Settings keeps the other tools independent.
-fn healing_brush_controls(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+fn healing_brush_controls(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     let before = (*app.session.tools.brush).clone();
     let mut brush = before.clone();
     let mut angle = HealingAngle(brush.angle);
@@ -376,7 +376,7 @@ fn healing_brush_controls(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<
 
 /// The options of Clone Stamp and Healing Brush. In an Indexed Color document the Clone Stamp's
 /// Sample greys at Current Layer and keeps the stored choice for other documents (#12613).
-pub(super) fn clone(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn clone(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     let source_unset = app.session.presets().clone.active().source.is_none();
     let clone_stamp = app.ui.tool == Tool::CloneStamp;
     let indexed = crate::retouch_ui::clone_stamp_indexed(app);

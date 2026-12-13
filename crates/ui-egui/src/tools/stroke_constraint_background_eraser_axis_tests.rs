@@ -3,12 +3,12 @@
 use egui::{Modifiers, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
 fn verify_drag(start: [f64; 2], start_modifiers: Modifiers, moves: &[([f64; 2], Modifiers)], erased: [i32; 2], kept: [i32; 2]) -> Result<(), String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"}))?;
     testing::window(&mut app, vec2(1200.0, 900.0));

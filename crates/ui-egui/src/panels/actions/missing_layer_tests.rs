@@ -9,8 +9,8 @@ use craft::ui::dialog::StandardPrompt;
 use photocraft_engine::actions_cmds::ActionStep;
 
 /// A document with layers X, Y and Z: none of the names a recording made over A, B, C refers to.
-fn missing_name_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn missing_name_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 6, "background": "white"})).unwrap();
     for name in ["X", "Y", "Z"] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -19,7 +19,7 @@ fn missing_name_app() -> Box<PhotocraftApp> {
 }
 
 /// `On B`: Prefix, a Select of the absent layer B, Suffix.
-fn named_select_action(app: &mut PhotocraftApp) {
+fn named_select_action(app: &mut StillroomApp) {
     app.session
         .actions_mut()
         .list
@@ -35,7 +35,7 @@ fn named_select_action(app: &mut PhotocraftApp) {
 }
 
 /// How many standard prompts the app holds open.
-fn prompts_open(app: &PhotocraftApp) -> usize {
+fn prompts_open(app: &StillroomApp) -> usize {
     let host = &app.framework.dialogs;
     host.stack().ids().filter(|id| host.get_by_id::<StandardPrompt>(*id).is_some()).count()
 }
@@ -225,7 +225,7 @@ fn a_name_the_document_has_in_another_case_is_not_missing() {
 /// The other direction: the step records the exact-case name of a differently cased document.
 #[test]
 fn an_exact_case_name_on_a_lowercase_layer_is_not_missing() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 6})).unwrap();
     app.run("layer.new.layer", json!({"name": "ink"})).unwrap();
     let action = Action::new("Hide Ink", vec![ActionStep::new("layer.setProps", json!({"visible": false, "layer": "Ink"}))]);
@@ -240,7 +240,7 @@ fn an_exact_case_name_on_a_lowercase_layer_is_not_missing() {
 /// today's plain failure (#10769 review).
 #[test]
 fn a_recorded_visibility_step_naming_the_layer_in_another_case_still_asks() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 6, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "b"})).unwrap();
     let hide = ActionStep::new("layer.setProps", json!({"visible": false, "_actionLayer": {"name": "B", "ordinal": 0}}));
@@ -263,7 +263,7 @@ fn a_recorded_visibility_step_naming_the_layer_in_another_case_still_asks() {
 /// message instead of keeping a plain failure.
 #[test]
 fn a_select_step_naming_the_layer_in_another_case_still_asks() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 6, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "b"})).unwrap();
     let select = ActionStep::new("layer.select", json!({"name": "B"}));
@@ -283,7 +283,7 @@ fn a_select_step_naming_the_layer_in_another_case_still_asks() {
 /// the engine and keeps today's plain report. A pin, green before and after this change.
 #[test]
 fn a_name_the_document_has_at_another_occurrence_keeps_the_plain_report() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 6, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "B"})).unwrap();
     let action = Action::new("Hide second B", vec![ActionStep::new("layer.setProps", json!({"visible": false, "_actionLayer": {"name": "B", "ordinal": 1}}))]);

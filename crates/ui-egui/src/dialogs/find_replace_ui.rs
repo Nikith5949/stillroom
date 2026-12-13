@@ -12,7 +12,7 @@ use photocraft_engine::edit_menu_cmds::{BlockedTextLayer, FIND_REPLACE_MAX_CHARS
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, theme::Tokens};
+use crate::{StillroomApp, theme::Tokens};
 
 pub(crate) const COMMAND: &str = "edit.findAndReplaceText";
 pub(crate) const CONTROL_ID: &str = "findAndReplaceText";
@@ -241,7 +241,7 @@ pub(crate) struct FindReplaceUi {
     sessions: u64,
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut StillroomApp) -> Result<Value, String> {
     sync(app);
     if !app.session.is_enabled(COMMAND) {
         return Err(tl!("Find and Replace Text is not available right now").into());
@@ -280,20 +280,20 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> Result<Value, String> {
     Ok(json!({"dialog": CONTROL_ID}))
 }
 
-fn owns_edit(app: &PhotocraftApp, window: &Open) -> bool {
+fn owns_edit(app: &StillroomApp, window: &Open) -> bool {
     window.canvas_match.as_ref().zip(app.ui.text_edit.as_ref()).is_some_and(|(m, edit)| m.session == edit.session && !m.in_edit)
 }
 
 /// Text-edit mode (#14670): a type layer of the window's document is being edited, and not by the window showing a
 /// match. The search then covers that layer alone, starts at its caret and joins its session. A Type Mask session
 /// is not measured and keeps today's search.
-fn type_edit(app: &PhotocraftApp, window: &Open) -> Option<crate::state::TextEdit> {
+fn type_edit(app: &StillroomApp, window: &Open) -> Option<crate::state::TextEdit> {
     let edit = app.ui.text_edit.as_ref().filter(|edit| !edit.mask && !owns_edit(app, window))?;
     let active = app.session.active().filter(|st| st.doc.id == window.doc)?;
     edit.document.is_none_or(|doc| doc == active.doc.id.0).then(|| edit.clone())
 }
 
-fn has_match(app: &PhotocraftApp, window: &Open) -> bool {
+fn has_match(app: &StillroomApp, window: &Open) -> bool {
     window.canvas_match.as_ref().zip(app.ui.text_edit.as_ref()).is_some_and(|(m, edit)| {
         m.session == edit.session
             && m.anchor == edit.anchor
@@ -302,7 +302,7 @@ fn has_match(app: &PhotocraftApp, window: &Open) -> bool {
     })
 }
 
-pub(crate) fn close(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(crate) fn close(app: &mut StillroomApp) -> Result<Value, String> {
     let window = app.ui.find_replace.open.take().ok_or("Find and Replace Text is closed")?;
     if owns_edit(app, &window) {
         crate::type_tool::end_find_match(app);
@@ -321,24 +321,24 @@ pub(crate) fn close(app: &mut PhotocraftApp) -> Result<Value, String> {
 }
 
 /// The window belongs to the active document and no switch away and back came since it opened.
-fn current(app: &PhotocraftApp, window: &Open) -> bool {
+fn current(app: &StillroomApp, window: &Open) -> bool {
     window.generation == app.session.active_generation() && app.session.active().is_some_and(|st| st.doc.id == window.doc)
 }
 
-fn layer_text(app: &PhotocraftApp, layer: LayerId) -> Option<&str> {
+fn layer_text(app: &StillroomApp, layer: LayerId) -> Option<&str> {
     match &app.session.active()?.doc.layer(layer)?.content {
         LayerContent::Text(text) => Some(&text.text),
         _ => None,
     }
 }
 
-fn sync(app: &mut PhotocraftApp) {
+fn sync(app: &mut StillroomApp) {
     if app.ui.find_replace.open.as_ref().is_some_and(|window| !current(app, window)) {
         let _ = close(app);
     }
 }
 
-fn update_fields(app: &mut PhotocraftApp, fields: Fields) {
+fn update_fields(app: &mut StillroomApp, fields: Fields) {
     if !app.ui.find_replace.fields.same_search(&fields)
         && let Some(mut window) = app.ui.find_replace.open.take()
     {
@@ -360,7 +360,7 @@ fn update_fields(app: &mut PhotocraftApp, fields: Fields) {
     app.ui.find_replace.fields = fields;
 }
 
-fn apply(app: &mut PhotocraftApp, action: Action, mut skips: Skips, from_control: bool) -> Result<Value, String> {
+fn apply(app: &mut StillroomApp, action: Action, mut skips: Skips, from_control: bool) -> Result<Value, String> {
     if action == Action::Done {
         return close(app);
     }
@@ -490,7 +490,7 @@ fn apply(app: &mut PhotocraftApp, action: Action, mut skips: Skips, from_control
 
 /// OK on the end-of-search message: closes the message and the window, which makes the opening layer active
 /// again. A ticked "Don't show again" is stored (#18264).
-fn end_ok(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn end_ok(app: &mut StillroomApp) -> Result<Value, String> {
     sync(app);
     let window = app.ui.find_replace.open.as_mut().ok_or("Find and Replace Text is closed")?;
     let end = window.end.take().ok_or("there is no end-of-search message")?;
@@ -501,11 +501,11 @@ fn end_ok(app: &mut PhotocraftApp) -> Result<Value, String> {
     Ok(json!({"closed": true}))
 }
 
-fn end_open(app: &PhotocraftApp) -> bool {
+fn end_open(app: &StillroomApp) -> bool {
     app.ui.find_replace.open.as_ref().is_some_and(|window| window.end.is_some())
 }
 
-fn answer(app: &mut PhotocraftApp, choice: WarningChoice, from_control: bool) -> Result<Value, String> {
+fn answer(app: &mut StillroomApp, choice: WarningChoice, from_control: bool) -> Result<Value, String> {
     sync(app);
     let window = app.ui.find_replace.open.as_mut().ok_or("Find and Replace Text is closed")?;
     let mut pending = window.pending.take().ok_or("there is no layer warning")?;
@@ -533,7 +533,7 @@ fn answer(app: &mut PhotocraftApp, choice: WarningChoice, from_control: bool) ->
 
 /// Cancel on a layer warning closes the window and takes back every replacement of the session (#18263): its one
 /// history state goes, as if the window had never changed anything. Done and Escape keep the changes.
-fn cancel_session(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn cancel_session(app: &mut StillroomApp) -> Result<Value, String> {
     let window = app.ui.find_replace.open.as_ref().ok_or("Find and Replace Text is closed")?;
     let (doc, key, states) = (window.doc, window.history_key.clone(), window.states);
     if owns_edit(app, window) {
@@ -554,11 +554,11 @@ fn cancel_session(app: &mut PhotocraftApp) -> Result<Value, String> {
     Ok(json!({"cancelled": true, "rolledBack": rolled_back || !replaced}))
 }
 
-pub(crate) fn warning_open(app: &PhotocraftApp) -> bool {
+pub(crate) fn warning_open(app: &StillroomApp) -> bool {
     app.ui.find_replace.open.as_ref().is_some_and(|window| window.pending.is_some())
 }
 
-fn show_match(app: &mut PhotocraftApp, found: &Value) -> Option<CanvasMatch> {
+fn show_match(app: &mut StillroomApp, found: &Value) -> Option<CanvasMatch> {
     let layer = LayerId(found.get("layer")?.as_u64()?);
     let start = usize::try_from(found.get("start")?.as_u64()?).ok()?;
     let end = usize::try_from(found.get("end")?.as_u64()?).ok()?;
@@ -568,7 +568,7 @@ fn show_match(app: &mut PhotocraftApp, found: &Value) -> Option<CanvasMatch> {
 
 /// [`show_match`] in text-edit mode (#14670): the match becomes the selection of the user's own edit, which stays
 /// open. With no match the selection stays where it was, inside the text the replacements left.
-fn show_in_edit(app: &mut PhotocraftApp, edit: &crate::state::TextEdit, reply: &Value) -> Option<CanvasMatch> {
+fn show_in_edit(app: &mut StillroomApp, edit: &crate::state::TextEdit, reply: &Value) -> Option<CanvasMatch> {
     let st = app.session.active()?;
     let LayerContent::Text(text) = &st.doc.layer(LayerId(edit.layer))?.content else { return None };
     let chars = |bytes: &Value| Some(text.text.get(..usize::try_from(bytes.as_u64()?).ok()?)?.chars().count());
@@ -588,11 +588,11 @@ fn show_in_edit(app: &mut PhotocraftApp, edit: &crate::state::TextEdit, reply: &
 
 /// Whether one of the window's text fields has the keyboard focus. The edit commands (Undo, Cut, Paste, ...) are
 /// then that field's: one the field cannot take never reaches the document (#18268).
-pub(crate) fn field_focused(app: &PhotocraftApp) -> bool {
+pub(crate) fn field_focused(app: &StillroomApp) -> bool {
     app.ui.find_replace.open.as_ref().is_some_and(|window| window.field_focused)
 }
 
-pub(crate) fn inspect(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn inspect(app: &StillroomApp) -> Option<Value> {
     // A window the next pass closes (its document is no longer active) is not reported.
     let window = app.ui.find_replace.open.as_ref().filter(|window| current(app, window))?;
     let warning = window
@@ -612,7 +612,7 @@ pub(crate) fn inspect(app: &PhotocraftApp) -> Option<Value> {
     }))
 }
 
-pub(crate) fn set_field(app: &mut PhotocraftApp, key: &str, value: Value) -> Result<Value, String> {
+pub(crate) fn set_field(app: &mut StillroomApp, key: &str, value: Value) -> Result<Value, String> {
     sync(app);
     if key == "dontShowAgain" {
         let value = value.as_bool().ok_or("`dontShowAgain` must be a boolean")?;
@@ -638,7 +638,7 @@ pub(crate) fn set_field(app: &mut PhotocraftApp, key: &str, value: Value) -> Res
     Ok(Value::Null)
 }
 
-pub(crate) fn command(app: &mut PhotocraftApp, action: &str) -> Result<Value, String> {
+pub(crate) fn command(app: &mut StillroomApp, action: &str) -> Result<Value, String> {
     let action = match action {
         "done" => Action::Done,
         "skip" => return answer(app, WarningChoice::Skip, true),
@@ -688,7 +688,7 @@ fn checkbox(ui: &mut egui::Ui, value: &mut bool, label: &str) -> egui::Id {
     response.id
 }
 
-pub(crate) fn escape(app: &mut PhotocraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn escape(app: &mut StillroomApp, ctx: &egui::Context) -> bool {
     if app.ui.find_replace.open.is_some()
         && app.discard.is_none()
         && app.framework.dialogs.stack().top().is_none()
@@ -709,7 +709,7 @@ pub(crate) fn escape(app: &mut PhotocraftApp, ctx: &egui::Context) -> bool {
     false
 }
 
-pub(super) fn show(app: &mut PhotocraftApp, ctx: &egui::Context) -> Option<egui::Rect> {
+pub(super) fn show(app: &mut StillroomApp, ctx: &egui::Context) -> Option<egui::Rect> {
     sync(app);
     let window = app.ui.find_replace.open.as_ref()?;
     let warning_was_open = window.pending.is_some();
@@ -880,7 +880,7 @@ fn wrap_tab(ctx: &egui::Context, window: &mut Open, stops: &[egui::Id], field_fo
     window.tab_end = now_end;
 }
 
-fn show_warning(app: &mut PhotocraftApp, ctx: &egui::Context, accepts_submit: bool) -> Option<egui::Rect> {
+fn show_warning(app: &mut StillroomApp, ctx: &egui::Context, accepts_submit: bool) -> Option<egui::Rect> {
     let pending = app.ui.find_replace.open.as_mut()?.pending.as_mut()?;
     let message = warning_message(&pending.warning);
     let id = egui::Id::unique((CONTROL_ID, "layer-warning"));
@@ -926,7 +926,7 @@ fn show_warning(app: &mut PhotocraftApp, ctx: &egui::Context, accepts_submit: bo
 }
 
 /// The end-of-search message (#14665): an info icon and the text, "Don't show again" at the bottom left, OK.
-fn show_end(app: &mut PhotocraftApp, ctx: &egui::Context, accepts_submit: bool) -> Option<egui::Rect> {
+fn show_end(app: &mut StillroomApp, ctx: &egui::Context, accepts_submit: bool) -> Option<egui::Rect> {
     let end = app.ui.find_replace.open.as_mut()?.end.as_mut()?;
     let id = egui::Id::unique((CONTROL_ID, "end-message"));
     let t = Tokens::get(ctx);

@@ -6,14 +6,14 @@ use craft::behavior::geometry::crop::CropGuide;
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{control, key};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 32 × 32 document with the Crop tool picked (Classic Mode, so the view stays put).
-fn crop_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn crop_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Crop;
@@ -23,7 +23,7 @@ fn crop_app() -> Box<PhotocraftApp> {
 }
 
 /// Draws a crop frame from (4, 4) to (28, 28): a pending crop, which Shift+O needs.
-fn draw_crop(app: &mut PhotocraftApp) {
+fn draw_crop(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 4.0, y: 4.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 16.0, y: 16.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 28.0, y: 28.0, pressure: 1.0 }, Modifiers::NONE);
@@ -72,7 +72,7 @@ fn shift_o_steps_the_spiral_through_eight_orientations_and_the_triangle_counts_o
 #[test]
 fn saved_settings_keep_a_spiral_orientation_past_three() {
     let restored = |guide: &str, orientation: u8| {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.prefs.edit(|p| p.tool_options = json!({"crop": {"guide": guide, "guideOrientation": orientation}}));
         crate::tool_memory::restore(&mut app);
         (app.ui.tool_options.crop.guide, app.ui.tool_options.crop.guide_orientation)

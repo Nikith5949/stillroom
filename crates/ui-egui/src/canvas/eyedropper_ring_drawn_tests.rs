@@ -6,7 +6,7 @@
 use egui::{Color32, Modifiers, Pos2, Rect};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
@@ -21,8 +21,8 @@ pub(super) const BLUE: Color32 = Color32::from_rgb(0, 0, 255);
 
 /// A 400 × 300 document with a red left half and a green right half on two layers (the green one active), a blue
 /// foreground and a white background, with `tool` chosen.
-pub(super) fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 400, "height": 300, "background": "transparent"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 200, 300], "fill": "#ff0000"})).unwrap();
@@ -45,7 +45,7 @@ pub(super) struct Part {
 }
 
 /// The parts of ring size round `at` in the next frame the app paints, with no new pointer input.
-pub(super) fn ring_parts(app: &mut PhotocraftApp, at: Pos2) -> Vec<Part> {
+pub(super) fn ring_parts(app: &mut StillroomApp, at: Pos2) -> Vec<Part> {
     fn flatten<'a>(shape: &'a egui::Shape, out: &mut Vec<&'a egui::Shape>) {
         match shape {
             egui::Shape::Vec(v) => v.iter().for_each(|s| flatten(s, out)),
@@ -89,28 +89,28 @@ pub(super) fn ring_parts(app: &mut PhotocraftApp, at: Pos2) -> Vec<Part> {
 }
 
 /// Whether the next frame paints a ring round `at`.
-pub(super) fn ring_shown(app: &mut PhotocraftApp, at: Pos2) -> bool {
+pub(super) fn ring_shown(app: &mut StillroomApp, at: Pos2) -> bool {
     !ring_parts(app, at).is_empty()
 }
 
 /// Whether the next frame paints a ring round `at` with a band of `color`.
-pub(super) fn ring_with(app: &mut PhotocraftApp, at: Pos2, color: Color32) -> bool {
+pub(super) fn ring_with(app: &mut StillroomApp, at: Pos2, color: Color32) -> bool {
     ring_parts(app, at).iter().any(|part| part.colors.contains(&color))
 }
 
-fn press(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn press(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, mods);
 }
 
-fn drag(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Move { x: at[0], y: at[1], pressure: 1.0 }, mods);
 }
 
-fn release(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn release(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, mods);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

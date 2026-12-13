@@ -8,7 +8,7 @@ use craft::ui::runtime::{cursor, windows::WindowHost};
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, screen};
 use crate::state::Tool;
 
@@ -17,13 +17,13 @@ const START: (f32, f32) = (100.0, 100.0);
 
 const CLOSE: Option<Option<CursorBadge>> = Some(Some(CursorBadge::Close));
 
-fn hover_at(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, m: Modifiers) {
+fn hover_at(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2, m: Modifiers) {
     h.event(egui::Event::ModifiersChanged(m));
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(2);
 }
 
-fn click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
+fn click_at(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2) {
     hover_at(h, p, Modifiers::NONE);
     for pressed in [true, false] {
         h.event(egui::Event::PointerButton { pos: p, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
@@ -34,7 +34,7 @@ fn click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
 }
 
 /// The Polygonal Lasso at `zoom` with Caps Lock as given and, with `outline`, an open triangle begun at `START`.
-fn lasso(zoom: f32, caps_lock: bool, outline: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn lasso(zoom: f32, caps_lock: bool, outline: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::PolygonLasso);
     h.state_mut().ui.views[0].zoom = zoom;
     h.state_mut().ui.views[0].clear_pending();
@@ -52,7 +52,7 @@ fn lasso(zoom: f32, caps_lock: bool, outline: bool) -> Harness<'static, Box<Phot
 
 /// The badge of the polygonal lasso glyph the pointer shows `offset` screen pixels off the first vertex with `m`;
 /// `None` for another cursor.
-fn badge_at(h: &mut Harness<'static, Box<PhotocraftApp>>, offset: (f32, f32), m: Modifiers) -> Option<Option<CursorBadge>> {
+fn badge_at(h: &mut Harness<'static, Box<StillroomApp>>, offset: (f32, f32), m: Modifiers) -> Option<Option<CursorBadge>> {
     let p = screen(h, START.0, START.1) + vec2(offset.0, offset.1);
     hover_at(h, p, m);
     match cursor::current(&h.ctx) {

@@ -11,7 +11,7 @@ use craft::ui::shell::ScreenMode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 mod actual_size;
 mod arrange;
@@ -168,7 +168,7 @@ impl ViewOptions {
 /// Whether the user hid the editor's chrome with Tab while in Standard Screen Mode (#16841): the shell keeps that
 /// state, hides its own bars by it, and hides the panel dock and its toolbar through `ShellCx`. The contextual task
 /// bars, which the canvas body draws, gate on it here.
-pub(crate) fn chrome_hiding(app: &crate::PhotocraftApp) -> bool {
+pub(crate) fn chrome_hiding(app: &crate::StillroomApp) -> bool {
     craft::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT).chrome_hidden
 }
 

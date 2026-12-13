@@ -23,7 +23,7 @@ use craft::ui::runtime::env::{Env, Label, UnitKind};
 use craft::ui::text::NumberField;
 use photocraft_engine::prefs::Unit;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{SelectionOverlayColor, Tool};
 
 /// The ruler units Fixed Size can show, with the framework's kind of each.
@@ -59,7 +59,7 @@ fn selection_mode_of(operation: SelectionOperation) -> u8 {
 
 /// The active tool's New, Add, Subtract and Intersect segments. Content-Aware Move disables these
 /// while its transform box is up. While [`shift_adds`], Add shows as chosen; the stored mode stays.
-pub(crate) fn operation_segments(app: &mut PhotocraftApp, ui: &mut egui::Ui, enabled: bool) {
+pub(crate) fn operation_segments(app: &mut StillroomApp, ui: &mut egui::Ui, enabled: bool) {
     let words = Env::of(ui).words::<SelectionOpWords>();
     let entries = selection_operations(&words);
     let current = if shift_adds(app) { SelectionOperation::Add } else { operation_of(app.ui.selection_mode()) };
@@ -72,7 +72,7 @@ pub(crate) fn operation_segments(app: &mut PhotocraftApp, ui: &mut egui::Ui, ena
 /// Whether ⇧ alone is held with a marquee over the active canvas, no dialog open: a drag started now adds to the
 /// selection, so the segments show Add until the key is released (#18124). ⌥ and ⇧⌥, the lassos and the Magic Wand
 /// keep showing the stored mode.
-pub(crate) fn shift_adds(app: &PhotocraftApp) -> bool {
+pub(crate) fn shift_adds(app: &StillroomApp) -> bool {
     let marquee = matches!(app.ui.tool, Tool::RectMarquee | Tool::EllipseMarquee | Tool::SingleRowMarquee | Tool::SingleColumnMarquee);
     let ctx = app.ctx();
     marquee
@@ -114,7 +114,7 @@ fn check(ui: &mut egui::Ui, caption: Label, value: bool, enabled: bool) -> Optio
 }
 
 /// The Feather field, shared by the marquees and the lassos.
-fn feather(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn feather(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let caption = label("Feather");
     let env = Env::of(ui);
     let (decimal, group) = env.format().separators();
@@ -244,7 +244,7 @@ fn unit_letters(units: &craft::ui::runtime::env::Units) -> String {
 /// Takes the letters typed into the focused Feather field that no unit holds out of this pass's text, as the reference
 /// application does (#18133): the field's draft is abandoned ([`feather`] drops its commit) and each such letter, with
 /// what was typed after it, taps its tool key. True when one was taken.
-fn refuse_tool_letters(app: &mut PhotocraftApp, ui: &mut egui::Ui, unit_letters: &str) -> bool {
+fn refuse_tool_letters(app: &mut StillroomApp, ui: &mut egui::Ui, unit_letters: &str) -> bool {
     let refused = ui.input_mut(|input| {
         let mut letters = Vec::new();
         let mut taken = false;
@@ -330,7 +330,7 @@ fn other_mark_entry(reader: Reader, other: char, start: Option<f64>) -> impl Fn(
 }
 
 /// The Anti-alias checkbox over the shared tool option.
-fn anti_alias(app: &mut PhotocraftApp, ui: &mut egui::Ui, enabled: bool) {
+fn anti_alias(app: &mut StillroomApp, ui: &mut egui::Ui, enabled: bool) {
     if let Some(next) = check(ui, label("Anti-alias"), app.ui.tool_options.anti_alias, enabled) {
         app.ui.tool_options.anti_alias = next;
     }
@@ -340,17 +340,17 @@ fn anti_alias(app: &mut PhotocraftApp, ui: &mut egui::Ui, enabled: bool) {
 const SELECT_AND_MASK: &str = "select.selectAndMask";
 
 /// The Select and Mask… button's state for the frame input: the command's, as the Select menu reads it.
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     vec![(CommandRef::new(SELECT_AND_MASK), CommandState::new().enabled(crate::menus::is_enabled(app, SELECT_AND_MASK)))]
 }
 
 /// [`command_states`], derived from what the rules read.
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     crate::app::framework::derived_states(app, name, &crate::menus::facts::RuleFacts::of(app), || command_states(app))
 }
 
 /// The Select and Mask… button; its enabled state is [`command_states`]'.
-fn select_and_mask(app: &PhotocraftApp, ui: &mut egui::Ui) {
+fn select_and_mask(app: &StillroomApp, ui: &mut egui::Ui) {
     if app.session.prefs().workspace.narrow_options_bar() {
         IconButton::command(IconId::new("layer_mask"), SELECT_AND_MASK).tooltip(label("Select and Mask…")).show(ui);
     } else {
@@ -359,7 +359,7 @@ fn select_and_mask(app: &PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// The Select Subject action shared by the selection tools.
-pub(crate) fn select_subject(app: &mut PhotocraftApp, ui: &mut egui::Ui, empty: &str) {
+pub(crate) fn select_subject(app: &mut StillroomApp, ui: &mut egui::Ui, empty: &str) {
     let compact = app.session.prefs().workspace.narrow_options_bar();
     if crate::option_cells::action(ui, label("Select Subject"), IconId::new("object_select"), true, compact).clicked() {
         let result = app.run("select.subject", serde_json::json!({}));
@@ -368,7 +368,7 @@ pub(crate) fn select_subject(app: &mut PhotocraftApp, ui: &mut egui::Ui, empty: 
 }
 
 /// The marquee's Style, Width, swap and Height cells over the stored tool options.
-fn constraint_of(app: &PhotocraftApp) -> Constraint {
+fn constraint_of(app: &StillroomApp) -> Constraint {
     let o = &app.ui.tool_options;
     let (w, h) = (f64::from(o.marquee_width), f64::from(o.marquee_height));
     match o.marquee_style.as_str() {
@@ -390,7 +390,7 @@ fn unit_name(kind: UnitKind) -> Option<String> {
 }
 
 /// The Fixed Size cells: they keep exact pixels and show Width and Height each in its own stored unit (#18145).
-fn constraint_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, enabled: bool) {
+fn constraint_fields(app: &mut StillroomApp, ui: &mut egui::Ui, enabled: bool) {
     if !enabled {
         use craft::behavior::IconId;
         use craft::ui::bars::BarWords;
@@ -472,7 +472,7 @@ fn unit_text(unit: Unit) -> &'static str {
 }
 
 /// The marquees: operations, Feather, Anti-alias, the constraint cells and Select and Mask.
-fn marquee(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) {
+fn marquee(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) {
     operation_segments(app, ui, true);
     divider(ui);
     feather(app, ui);
@@ -497,7 +497,7 @@ fn hint(ui: &mut egui::Ui, text: String) {
 
 /// The lassos: operations, Feather, Anti-alias, the Magnetic Lasso's settings, Select and Mask and
 /// the hint for what is being drawn.
-fn lasso(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) {
+fn lasso(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) {
     operation_segments(app, ui, true);
     divider(ui);
     feather(app, ui);
@@ -526,7 +526,7 @@ fn lasso(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) {
 }
 
 /// The Magnetic Lasso's Width, Contrast, Frequency and pen-pressure toggle.
-fn magnetic_settings(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn magnetic_settings(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let o = &app.ui.tool_options;
     let (width, contrast, frequency, pressure) =
         (f64::from(o.magnetic.width), f64::from(o.magnetic.contrast), f64::from(o.magnetic.frequency), o.magnetic.pressure_width);
@@ -573,7 +573,7 @@ fn magnetic_settings(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Magic Wand: operations, Sample Size, Tolerance, Anti-alias, Contiguous, Sample All Layers,
 /// Select Subject and Select and Mask.
-fn wand(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn wand(app: &mut StillroomApp, ui: &mut egui::Ui) {
     operation_segments(app, ui, true);
     divider(ui);
     // The wand's own Sample Size (#11777), not the Eyedropper's shared one.
@@ -610,7 +610,7 @@ fn overlay_swatch(color: &SelectionOverlayColor, cx: &ContentPainterCx, rect: eg
 
 /// The gear at the bar's right end and its Overlay Option popup (#16849): one Color dropdown of the
 /// thirteen tint colours, each named and with its swatch. A pick recolours the tint at once.
-fn selection_brush_overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn selection_brush_overlay(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let colors: Vec<Entry<SelectionOverlayColor>> = SelectionOverlayColor::ALL.iter().map(|c| Entry::new(*c, label(c.name()))).collect();
     // A copy, written back only on a pick: a borrow of the tracked options every frame moves their revision.
     let mut picked = app.ui.tool_options.selection_brush_overlay;
@@ -642,7 +642,7 @@ const SELECTION_BRUSH_OPACITY: DocKey = DocKey::new("photocraft.selection-brush-
 /// there is no selection), Opacity 1-100 % with a pop-up slider, then the brush field, whose picker
 /// holds Size and Hardness alone. Opacity, Size and Hardness are the tool's own brush, kept per tool.
 /// Enter on the canvas with no stroke puts the keyboard in Opacity with its value selected (#20341).
-fn selection_brush(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn selection_brush(app: &mut StillroomApp, ui: &mut egui::Ui) {
     crate::retouch_ui::settle_selection_brush_mode(app);
     let selected = crate::tool_feedback::has_selection(app);
     let modes = [Entry::new(false, label("Add")).icon(IconId::new("plus")), Entry::new(true, label("Subtract")).icon(IconId::new("minus")).enabled(selected)];
@@ -672,7 +672,7 @@ fn selection_brush(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// Shows the members of `tool`'s bar; false for a tool without selection members.
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub(super) fn members(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     match tool {
         Tool::RectMarquee | Tool::EllipseMarquee | Tool::SingleRowMarquee | Tool::SingleColumnMarquee => marquee(app, ui, tool),
         Tool::Lasso | Tool::PolygonLasso | Tool::MagneticLasso => lasso(app, ui, tool),

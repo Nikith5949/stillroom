@@ -18,7 +18,7 @@ use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use photocraft_doc::text::{CharStyle, FontFeature};
 
 use super::layout::{doc_point, layout, path_warp};
-use super::{LayerId, PhotocraftApp, text_layer};
+use super::{LayerId, StillroomApp, text_layer};
 
 /// How long the pointer's selection stays before the flyout shows, in seconds: the reference application shows it
 /// after one to three seconds.
@@ -60,7 +60,7 @@ struct Cells {
 
 /// Runs after the text editor each pass: arms the flyout when the editor's drag ended on one selected character, drops
 /// it when the selection moved off that character, and shows it once the wait is over.
-pub(super) fn after_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &craft::behavior::CanvasView, id: LayerId, editor: &egui::Response) {
+pub(super) fn after_editor(app: &mut StillroomApp, ui: &mut egui::Ui, view: &craft::behavior::CanvasView, id: LayerId, editor: &egui::Response) {
     let dragging = editor.dragged_by(egui::PointerButton::Primary);
     let drag_ended = std::mem::replace(&mut app.canvas_tools.type_tool.glyph_flyout.dragging, dragging) && !dragging;
     if !app.session.prefs().type_.enable_glyph_alternates {
@@ -98,7 +98,7 @@ pub(super) fn after_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &cr
 }
 
 /// Character `at` of layer `id`, the style of its run, and its alternates in that style's face.
-fn read_cells(app: &PhotocraftApp, id: LayerId, at: usize) -> Option<Cells> {
+fn read_cells(app: &StillroomApp, id: LayerId, at: usize) -> Option<Cells> {
     let layer = text_layer(&app.session.active()?.doc, id)?;
     let (byte, c) = layer.text.char_indices().nth(at)?;
     let mut start = 0;
@@ -118,7 +118,7 @@ fn read_cells(app: &PhotocraftApp, id: LayerId, at: usize) -> Option<Cells> {
 
 /// The screen point under the middle of character `at`: its line's descent below the baseline, along the path for
 /// type on a path.
-fn below_character(app: &mut PhotocraftApp, view: &craft::behavior::CanvasView, id: LayerId, at: usize) -> Option<egui::Pos2> {
+fn below_character(app: &mut StillroomApp, view: &craft::behavior::CanvasView, id: LayerId, at: usize) -> Option<egui::Pos2> {
     let (l, aff, text) = layout(app, id)?;
     let byte = text.char_indices().nth(at)?.0;
     let cluster = l.clusters.iter().find(|c| c.range.contains(&byte))?;

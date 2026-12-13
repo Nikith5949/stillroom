@@ -3,15 +3,15 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 /// The issue's six, then the other registered panels that were greyed for the same reason.
 const PANELS: [&str; 10] =
     ["gradients", "patterns", "styles", "shapes", "toolPresets", "cloneSource", "glyphs", "characterStyles", "paragraphStyles", "timeline"];
 
-fn app(doc: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(doc: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     if doc {
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.sync_views();
@@ -20,14 +20,14 @@ fn app(doc: bool) -> Box<PhotocraftApp> {
 }
 
 /// The Window menu's items as `ui.menu.list` reports them.
-fn window_items(app: &mut PhotocraftApp) -> Vec<Value> {
+fn window_items(app: &mut StillroomApp) -> Vec<Value> {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.list", json!({}));
     let Reply::Done(listed) = crate::control::handle(app, &ctx, &req) else { panic!("ui.menu.list: expected an immediate reply") };
     listed["result"].as_array().unwrap().iter().filter(|it| it["path"] == json!(["Window"])).cloned().collect()
 }
 
-fn item(app: &mut PhotocraftApp, panel: &str) -> Value {
+fn item(app: &mut StillroomApp, panel: &str) -> Value {
     let id = format!("window.panel.{panel}");
     window_items(app).into_iter().find(|it| it["id"] == id.as_str()).unwrap_or_else(|| panic!("{id} is in the Window menu"))
 }

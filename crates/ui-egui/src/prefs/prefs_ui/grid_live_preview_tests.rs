@@ -18,7 +18,7 @@ fn hex([r, g, b]: [u8; 3]) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-fn shapes<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> impl Iterator<Item = &'a Shape> {
+fn shapes<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> impl Iterator<Item = &'a Shape> {
     fn collect<'a>(shape: &'a Shape, out: &mut Vec<&'a Shape>) {
         match shape {
             Shape::Vec(shapes) => shapes.iter().for_each(|shape| collect(shape, out)),
@@ -31,7 +31,7 @@ fn shapes<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> impl Iterator<Item
     out.into_iter()
 }
 
-fn marks(h: &Harness<'static, Box<PhotocraftApp>>, rgb: [u8; 3]) -> usize {
+fn marks(h: &Harness<'static, Box<StillroomApp>>, rgb: [u8; 3]) -> usize {
     let [r, g, b] = rgb;
     let color = Color32::from_rgb(r, g, b);
     shapes(h)
@@ -45,15 +45,15 @@ fn marks(h: &Harness<'static, Box<PhotocraftApp>>, rgb: [u8; 3]) -> usize {
         .sum()
 }
 
-fn badge(h: &Harness<'static, Box<PhotocraftApp>>, number: &str) -> bool {
+fn badge(h: &Harness<'static, Box<StillroomApp>>, number: &str) -> bool {
     shapes(h).any(|shape| matches!(shape, Shape::Text(text) if text.galley.text() == number))
 }
 
 #[test]
 fn open_preferences_redraws_grid_and_slices_until_cancel_or_ok() {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.session.edit_prefs(|prefs| {
             let overlay = &mut prefs.guides_grid_and_slices;
             overlay.grid_color = hex(GRID);
@@ -88,7 +88,7 @@ fn open_preferences_redraws_grid_and_slices_until_cancel_or_ok() {
 
     open_preferences(h.state_mut(), PAGE);
     h.run_steps(2);
-    let on = |app: &mut PhotocraftApp| {
+    let on = |app: &mut StillroomApp| {
         let prefs = app.framework.dialogs.get_mut::<PrefsDialog>().unwrap();
         let draft = prefs.doc.as_mut().unwrap().draft_mut();
         draft.set("guidesGridAndSlices.gridColor", &hex(DRAFT_GRID));

@@ -10,19 +10,19 @@
 
 use egui::{Modifiers, PointerButton, Pos2, Rect, Vec2, pos2, vec2};
 use egui_kittest::kittest::Queryable;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
 use photocraft_ui_egui::crop_ui::{frame, pending};
 use serde_json::{Value, json};
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The app in English with a 400 × 300 white document at 100 %, the Crop tool picked in Classic
 /// Mode (the frame moves over a fixed image, so the frame's screen place is easy to predict).
 fn harness() -> Harness {
     let mut h = Harness::builder().with_size(vec2(1100.0, 760.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         // English labels, whatever the system language.
         app.session.prefs.edit(|p| p.interface.language = "en".into());
         app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).expect("new");

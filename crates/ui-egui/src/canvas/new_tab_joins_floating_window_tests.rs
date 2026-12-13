@@ -10,12 +10,12 @@ use photocraft_doc::{DocId, Document};
 use photocraft_geom::Size;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// An app with Open Documents as Tabs on (the default) and a document per name in `names`, the last one active, that
 /// opens any file as a small RGB document.
-fn app_with(names: &[&str]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(names: &[&str]) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.services.import = Some(Box::new(|name: &str, _: &[u8], _: &photocraft_io::ImportOptions| {
         Ok((Document::new(name, Size::new(40, 30), ColorMode::Rgb, SampleType::U8), Vec::new()))
     }));
@@ -27,26 +27,26 @@ fn app_with(names: &[&str]) -> Box<PhotocraftApp> {
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap();
 }
 
-fn active(app: &PhotocraftApp) -> DocId {
+fn active(app: &StillroomApp) -> DocId {
     app.session.active().expect("a document is active").doc.id
 }
 
 /// The floating window holding `doc`, when one does.
-fn window_of(app: &PhotocraftApp, doc: DocId) -> Option<u64> {
+fn window_of(app: &StillroomApp, doc: DocId) -> Option<u64> {
     app.ui.document_windows.floating.iter().find(|(group, _)| group.documents.contains(&doc)).map(|(group, _)| group.id)
 }
 
-fn docked(app: &PhotocraftApp) -> Vec<DocId> {
+fn docked(app: &StillroomApp) -> Vec<DocId> {
     app.ui.document_windows.docked.iter().flat_map(|group| group.documents.iter().copied()).collect()
 }
 
 /// A way to open a document.
-type Open = fn(&mut PhotocraftApp);
+type Open = fn(&mut StillroomApp);
 
 /// File > New, File > Open and Image > Duplicate, each with every document floating: the new document becomes the
 /// active tab of the window the active document floats in, and the docked area stays empty.
@@ -102,8 +102,8 @@ fn a_new_document_joins_the_docked_tabs_when_the_active_document_is_docked() {
 #[test]
 fn the_joined_window_shows_a_tab_row_whose_tabs_switch_documents() {
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300, "name": "Before"})).unwrap();
         app.sync_views();
         invoke(&mut app, "window.arrange.floatAllInWindows", json!({}));
@@ -111,7 +111,7 @@ fn the_joined_window_shows_a_tab_row_whose_tabs_switch_documents() {
         app
     });
     h.run_steps(6);
-    let tab = |h: &Harness<'_, Box<PhotocraftApp>>, name: &str| {
+    let tab = |h: &Harness<'_, Box<StillroomApp>>, name: &str| {
         h.query_all_by_role(Role::Tab).filter(|n| n.accesskit_node().label().is_some_and(|label| label.contains(name))).count()
     };
     assert_eq!(h.state().ui.document_windows.floating.len(), 1, "one floating window holds both documents");
@@ -202,7 +202,7 @@ fn docking_a_window_of_tabs_while_one_of_its_tabs_closes_fronts_the_shown_docume
 
     use desktop::{Host, window_rect};
 
-    type App = Box<PhotocraftApp>;
+    type App = Box<StillroomApp>;
     let host = Rc::new(RefCell::new(Host::default()));
     let shared = host.clone();
     egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Host::render(&shared, ctx, viewport));
@@ -211,9 +211,9 @@ fn docking_a_window_of_tabs_while_one_of_its_tabs_closes_fronts_the_shown_docume
         use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
         let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+        StillroomApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         // Closing, Shown and Docked, in that order: Shown and Closing float together as tabs, Shown in front.
         for name in ["Closing", "Shown", "Docked"] {

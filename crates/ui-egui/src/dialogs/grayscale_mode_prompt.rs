@@ -13,14 +13,14 @@ use photocraft_doc::{ColorMode, DocId, Document};
 use serde_json::json;
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The colour question's "Don't show again", under `Preferences::dialogs`.
 pub const PREF: &str = "image.mode.grayscale.discard";
 
 const COMMAND: &str = "image.mode.grayscale";
 
-/// PhotoCraft's own wording of the reference application's questions.
+/// Stillroom's own wording of the reference application's questions.
 const FLATTEN_QUESTION: &str = "Changing the mode can change how the layers look. Flatten the image before changing the mode?";
 const DISCARD_RGB_QUESTION: &str = "Discard the color information? Image > Adjustments > Black & White gives more control over the conversion.";
 const DISCARD_QUESTION: &str = "Discard the color information?";
@@ -51,7 +51,7 @@ fn layered(doc: &Document) -> bool {
 
 /// Opens the first question the menu's Grayscale asks for the active document; `None` when it asks nothing and the
 /// command runs as it is.
-pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<Result<DialogId, String>> {
+pub(crate) fn ask(app: &mut StillroomApp) -> Option<Result<DialogId, String>> {
     let state = app.session.active()?;
     if !discards_colour(&state.doc) {
         return None;
@@ -59,7 +59,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<Result<DialogId, String>> {
     let (document, revision) = (state.doc.id, state.revision);
     if layered(&state.doc) {
         let prompt = StandardPrompt::custom(tl!(FLATTEN_QUESTION))
-            .title(tl!("PhotoCraft"))
+            .title(tl!("Stillroom"))
             .icon(IconId::new("warning"))
             .button(PromptChoice::Proceed, tl!("Flatten"))
             .button(PromptChoice::Cancel, tl!("Cancel"))
@@ -71,7 +71,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<Result<DialogId, String>> {
 }
 
 /// The colour question, or `None` when "Don't show again" was ticked on it.
-fn ask_discard(app: &mut PhotocraftApp, document: DocId, revision: u64, flatten: bool) -> Option<Result<DialogId, String>> {
+fn ask_discard(app: &mut StillroomApp, document: DocId, revision: u64, flatten: bool) -> Option<Result<DialogId, String>> {
     if alerts::dismissed(app, PREF) {
         return None;
     }
@@ -81,7 +81,7 @@ fn ask_discard(app: &mut PhotocraftApp, document: DocId, revision: u64, flatten:
     } else {
         StandardPrompt::custom(tl!(DISCARD_QUESTION)).icon(IconId::new("warning")).button(PromptChoice::Proceed, tl!("OK"))
     };
-    let prompt = prompt.title(tl!("PhotoCraft")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
+    let prompt = prompt.title(tl!("Stillroom")).button(PromptChoice::Cancel, tl!("Cancel")).dont_show_again().tag(GrayscaleAsk {
         document,
         revision,
         step: Step::Discard { flatten },
@@ -91,7 +91,7 @@ fn ask_discard(app: &mut PhotocraftApp, document: DocId, revision: u64, flatten:
 
 /// After the Vibrance question's OK (`flatten` false) or Flatten: the colour question, or the conversion at once when
 /// "Don't show again" was ticked on it.
-pub(crate) fn after_vibrance(app: &mut PhotocraftApp, document: DocId, revision: u64, flatten: bool) {
+pub(crate) fn after_vibrance(app: &mut StillroomApp, document: DocId, revision: u64, flatten: bool) {
     match ask_discard(app, document, revision, flatten) {
         Some(Err(error)) => alerts::report_error(app, error),
         Some(Ok(_)) => {}
@@ -103,17 +103,17 @@ pub(crate) fn after_vibrance(app: &mut PhotocraftApp, document: DocId, revision:
 
 /// The open question and whether it is the flatten one.
 #[cfg(test)]
-pub(crate) fn open_question(app: &PhotocraftApp) -> Option<(DialogId, bool)> {
+pub(crate) fn open_question(app: &StillroomApp) -> Option<(DialogId, bool)> {
     let flatten = matches!(alerts::prompt_tag::<GrayscaleAsk>(app)?.step, Step::Flatten);
     Some((alerts::prompt_tagged::<GrayscaleAsk>(app)?, flatten))
 }
 
-fn open(app: &mut PhotocraftApp, prompt: StandardPrompt) -> Result<DialogId, String> {
+fn open(app: &mut StillroomApp, prompt: StandardPrompt) -> Result<DialogId, String> {
     alerts::open_prompt(app, prompt).map_err(|_| tl!("Close the current confirmation before changing modes.").into())
 }
 
 /// The `PROMPTS` entry. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ask) = answer.take_tag::<GrayscaleAsk>() else { return false };
     // A ticked box is kept only once the conversion ran: a refused answer leaves the question in place.
     let mut remember = false;
@@ -145,7 +145,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Converts the active document, flattened first when `flatten`, as one history step; whether it converted.
-fn run(app: &mut PhotocraftApp, flatten: bool) -> bool {
+fn run(app: &mut StillroomApp, flatten: bool) -> bool {
     crate::type_box_preview::end_drag(app);
     let revealed = crate::layer_reveal::mark(app);
     let history = crate::panels::history::mark(app);

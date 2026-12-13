@@ -8,15 +8,15 @@ use photocraft_doc::vector::Path;
 use photocraft_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
 const NAME: &str = "Path 1";
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = tool;
@@ -28,12 +28,12 @@ fn square(x: f64, y: f64, w: f64) -> serde_json::Value {
 }
 
 /// A saved path, a square from (40, 40) to (120, 120), selected in the Paths panel.
-fn with_saved_path(app: &mut PhotocraftApp) {
+fn with_saved_path(app: &mut StillroomApp) {
     app.run("path.set", json!({"name": NAME, "path": square(40.0, 40.0, 80.0)})).unwrap();
     app.ui.selected_path = Some(NAME.into());
 }
 
-fn saved(app: &PhotocraftApp) -> Path {
+fn saved(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths.iter().find(|p| p.name == NAME).unwrap().path.clone()
 }
 
@@ -41,11 +41,11 @@ fn anchors(p: &Path) -> Vec<Point> {
     p.subpaths.iter().flat_map(|s| s.knots.iter().map(|k| k.anchor)).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);

@@ -1,11 +1,11 @@
 use super::actual_size::{apply, backing_mode_ppi, edid_size, monitor_registry_path, oriented_width, physical_ppi};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 use photocraft_engine::Session;
 use serde_json::json;
 
 #[test]
 fn actual_size_uses_whole_physical_ppi_and_keeps_the_document() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 3000, "height": 2000})).unwrap();
     app.sync_views();
     for (document_ppi, expected) in [(72.0, 95.0 / 72.0), (300.0, 95.0 / 300.0), (150.0, 95.0 / 150.0), (96.0, 95.0 / 96.0), (36.0, 95.0 / 36.0)] {
@@ -30,7 +30,7 @@ fn actual_size_uses_whole_physical_ppi_and_keeps_the_document() {
 
 #[test]
 fn actual_size_fallback_is_reported_by_menu_and_automation() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     let ctx = app.ctx().clone();
     assert!(!crate::menus::is_enabled(&app, "view.actualSize"));
     assert!(crate::menus::invoke(&mut app, &ctx, "view.actualSize", json!({})).is_err());
@@ -63,7 +63,7 @@ fn actual_size_fallback_is_reported_by_menu_and_automation() {
 
 #[test]
 fn actual_size_rejects_bad_parameters_and_unusable_metrics() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     for params in [json!(null), json!([]), json!({"ppi": 95})] {
         assert!(apply(&mut app, Some(95.0), &params).is_err());
@@ -78,7 +78,7 @@ fn actual_size_rejects_bad_parameters_and_unusable_metrics() {
 
 #[test]
 fn actual_size_remains_unsnapped_on_the_canvas_then_uses_the_next_zoom_rung() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 3000, "height": 2000})).unwrap();
     crate::canvas::testing::frame(&mut app);
     app.ui.views[0].center = [1500.0, 1000.0];
@@ -134,7 +134,7 @@ fn actual_size_matches_the_edid_axis_to_all_four_windows_orientations() {
 
 #[test]
 fn actual_size_uses_backing_mode_pixels_and_falls_back_without_a_usable_mode() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 640, "height": 480})).unwrap();
     let physical = backing_mode_ppi(Some(3024), 344.0);
     assert_eq!(physical, Some(223.0), "backing width rather than a 1512-point logical mode");

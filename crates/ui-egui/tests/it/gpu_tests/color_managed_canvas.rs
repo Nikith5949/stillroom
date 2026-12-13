@@ -6,11 +6,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use serde_json::json;
 
 /// Cancels the open dialog `id` names (the `dialog` of a menu invoke reply), as its Cancel button does.
-fn close_dialog(harness: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>, id: serde_json::Value) {
+fn close_dialog(harness: &mut egui_kittest::Harness<'_, Box<StillroomApp>>, id: serde_json::Value) {
     let ctx = harness.ctx.clone();
     let (request, _) = photocraft_ui_egui::control::ControlRequest::new("ui.dialog.cancel", json!({"dialog": id}));
     let photocraft_ui_egui::control::Reply::Done(reply) = photocraft_ui_egui::control::handle(harness.state_mut(), &ctx, &request) else {
@@ -28,8 +28,8 @@ fn render(profile: &str, rgb: [f32; 3], reopen: bool) -> Option<([u8; 3], [u8; 3
     let observer_out = observer.clone();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
         egui_kittest::Harness::builder().with_size(egui::vec2(1000.0, 700.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
             if let Some(rs) = cc.wgpu_render_state.as_ref() {
                 ft.store(photocraft_gpu::Compositor::preferred_acc_format(&rs.adapter) == eframe::wgpu::TextureFormat::Rgba32Float, Ordering::SeqCst);
                 *observer_out.lock().expect("GPU observer lock") = Some(photocraft_ui_egui::gpu_canvas::GpuCanvas::new(rs));
@@ -57,7 +57,7 @@ fn render(profile: &str, rgb: [f32; 3], reopen: bool) -> Option<([u8; 3], [u8; 3
     if reopen {
         app.session.active_mut().expect("active document").revision = 1;
     }
-    let sample = |harness: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>| {
+    let sample = |harness: &mut egui_kittest::Harness<'_, Box<StillroomApp>>| {
         harness.run_steps(6);
         let img = harness.render().expect("render");
         // The document is fitted into the canvas area: its centre lies on the document.

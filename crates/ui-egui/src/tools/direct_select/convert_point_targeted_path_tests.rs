@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 
 use super::PathRef;
 use super::convert_point_history_tests::drag;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::direct_select::edits::delete_anchor_targeted_path_tests::{group_shape, select_layer, select_saved_path, setup, shape_path, steps};
 use crate::state::Tool;
 
 const CORNER: [f64; 2] = [450.0, 100.0];
 const PULLED: [f64; 2] = [490.0, 70.0];
 
-fn active(app: &PhotocraftApp) -> Option<u64> {
+fn active(app: &StillroomApp) -> Option<u64> {
     app.session.active().unwrap().active_layer.map(|l| l.0)
 }
 
@@ -24,14 +24,14 @@ fn near(value: &Value, want: [f64; 2]) -> bool {
 }
 
 /// The shape's knot at `CORNER`.
-fn corner(app: &mut PhotocraftApp, shape: u64) -> Value {
+fn corner(app: &mut StillroomApp, shape: u64) -> Value {
     let path = shape_path(app, shape);
     let knots = path["subpaths"][0]["knots"].as_array().unwrap();
     knots.iter().find(|k| k["anchor"] == json!([450.0, 100.0])).unwrap().clone()
 }
 
 /// The gesture leaves the shape, the active layer and History as they were.
-fn changes_nothing(app: &mut PhotocraftApp, shape: u64, gesture: impl FnOnce(&mut PhotocraftApp)) {
+fn changes_nothing(app: &mut StillroomApp, shape: u64, gesture: impl FnOnce(&mut StillroomApp)) {
     let (before, layer, n) = (shape_path(app, shape), active(app), steps(app));
     gesture(app);
     assert_eq!(shape_path(app, shape), before);

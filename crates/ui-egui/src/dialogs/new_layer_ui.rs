@@ -15,7 +15,7 @@ use photocraft_doc::{BlendMode, Document, LabelColor};
 use photocraft_engine::new_layer::neutral_color;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The command the dialog stands for; it is also the dialog's key.
@@ -55,7 +55,7 @@ pub(crate) fn layer_mode_param(doc: &Document) -> Param {
 }
 
 /// Open the dialog for the active document, with the name the layer would get.
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp) -> Result<DialogId, String> {
     open_with_origin(app, Value::Null)
 }
 
@@ -71,11 +71,11 @@ pub(crate) fn from_footer_request(p: &Value) -> bool {
 
 /// Opens the dialog for the footer's Alt+click `request` (see [`from_footer_request`]); OK runs
 /// the command with its markers.
-pub(crate) fn open_from_footer(app: &mut PhotocraftApp, request: &Value) -> Result<DialogId, String> {
+pub(crate) fn open_from_footer(app: &mut StillroomApp, request: &Value) -> Result<DialogId, String> {
     open_with_origin(app, request.clone())
 }
 
-fn open_with_origin(app: &mut PhotocraftApp, origin: Value) -> Result<DialogId, String> {
+fn open_with_origin(app: &mut StillroomApp, origin: Value) -> Result<DialogId, String> {
     let doc = &app.session.active().ok_or("no document open")?.doc;
     let name = doc.next_layer_suggestion();
     let mode_row = layer_mode_param(doc);
@@ -99,7 +99,7 @@ fn open_with_origin(app: &mut PhotocraftApp, origin: Value) -> Result<DialogId, 
 }
 
 /// OK: makes the layer the values describe.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let mut p = params(&result.fields);
     if let Value::Object(origin) = params::captured(app, COMMAND) {
         for (k, v) in origin {
@@ -163,20 +163,20 @@ pub(crate) mod testing {
     use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
     use serde_json::Value;
 
-    use crate::PhotocraftApp;
+    use crate::StillroomApp;
 
     /// The dialog on top of the stack.
-    pub(crate) fn top(app: &PhotocraftApp) -> DialogId {
+    pub(crate) fn top(app: &StillroomApp) -> DialogId {
         app.framework.dialogs.stack().top().expect("a dialog is open")
     }
 
     /// The values of the open hosted dialog `id`.
-    pub(crate) fn fields(app: &PhotocraftApp, id: DialogId) -> &DialogFields {
+    pub(crate) fn fields(app: &StillroomApp, id: DialogId) -> &DialogFields {
         app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog").fields()
     }
 
     /// Sets `field` as the control surface would.
-    pub(crate) fn set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
+    pub(crate) fn set(app: &mut StillroomApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
         let ctx = app.ctx().clone();
         app.framework.dialogs.set_json_field(&ctx, id, field, value)
     }
@@ -205,13 +205,13 @@ mod tests {
     use super::testing::{fields, set, top};
     use super::*;
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
         app
     }
 
-    fn top_layer(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+    fn top_layer(app: &StillroomApp) -> &photocraft_doc::Layer {
         app.session.active().unwrap().doc.layers.last().unwrap()
     }
 
@@ -252,8 +252,8 @@ mod tests {
             .with_size(egui::vec2(1280.0, 800.0))
             .with_max_steps(64)
             .with_context(ctx)
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, Default::default());
+            .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+        StillroomApp::setup_context(&h.ctx, Default::default());
         h.run_steps(4);
         let mode = h.query_all_by_role(Role::ComboBox).find(|n| n.accesskit_node().label().as_deref() == Some("Mode")).expect("Mode").rect();
         let opacity = h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some("Opacity")).expect("Opacity").rect();

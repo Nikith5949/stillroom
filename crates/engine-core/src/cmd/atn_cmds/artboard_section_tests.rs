@@ -192,7 +192,7 @@ fn imported_artboards_fill_a_gap_in_numbering_and_native_actions_keep_their_name
     assert_eq!(saved(&mut s)[0].descriptor.as_ref().map(Descriptor::to_bytes), Some(d.to_bytes()));
 }
 
-/// A step recorded in PhotoCraft writes the measured keys without the session ids, `Nm  ` only
+/// A step recorded in Stillroom writes the measured keys without the session ids, `Nm  ` only
 /// for a name of its own. Loading retains any recorded name for exact re-export.
 #[test]
 fn native_steps_save_the_measured_keys() {

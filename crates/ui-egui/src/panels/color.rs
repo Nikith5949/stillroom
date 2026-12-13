@@ -7,10 +7,10 @@ use craft::theme::Srgba;
 use craft::ui::contract::{Bind, MemoKey, MemoProps, MemoView, Outbox};
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 
 /// The Color tab: the panel in the view its panel menu picked (#6000).
-pub(crate) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let colors = [srgba(app.session.tools.foreground), srgba(app.session.tools.background)];
     let alpha = alpha_target(app);
     let mut sent = Vec::new();
@@ -81,7 +81,7 @@ fn color_view(props: &mut ColorProps<'_>, ui: &mut egui::Ui) {
 /// One edit of a colour: `tools.setColors` under the gesture's coalesce key, so a drag or a
 /// typed value is one history step; a new foreground recolours what is selected. A colour equal
 /// to the current one runs nothing, so it leaves no empty history step.
-fn set_color(app: &mut PhotocraftApp, target: PanelTarget, event: &EditEvent<PickedColor>) {
+fn set_color(app: &mut StillroomApp, target: PanelTarget, event: &EditEvent<PickedColor>) {
     let Some(picked) = event.landed() else { return };
     let c = picked.color;
     let now = match target {
@@ -109,13 +109,13 @@ fn set_color(app: &mut PhotocraftApp, target: PanelTarget, event: &EditEvent<Pic
 
 /// What the Color tab shows of the app besides the preferences and the colours: whether an alpha channel is targeted
 /// and the panel's settings in that view, which its panel menu and the control channel change without running it.
-pub(crate) fn panel_key(app: &PhotocraftApp) -> u128 {
+pub(crate) fn panel_key(app: &StillroomApp) -> u128 {
     MemoKey::of(&app.ui.color_panel.shown(alpha_target(app)))
 }
 
 /// Whether an alpha channel is the editing target: the panel then shows one K slider (#17645). A spot channel, a
 /// layer mask and Quick Mask were not measured and keep the stored view.
-pub(crate) fn alpha_target(app: &PhotocraftApp) -> bool {
+pub(crate) fn alpha_target(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| {
         matches!(st.channel_view.target, photocraft_engine::channel_cmds::ChannelTarget::Alpha(i)
             if st.doc.channels.get(i).is_some_and(|c| c.spot.is_none()))
@@ -136,7 +136,7 @@ pub(crate) fn srgba(c: [f32; 4]) -> Srgba {
 
 /// Runs a Color panel menu command on the panel state; Copy Color as HTML and Copy Color's Hex
 /// Code return the clipboard text of the edited colour.
-pub(crate) fn run_menu_command(app: &mut PhotocraftApp, command: ColorPanelCommand) -> Option<String> {
+pub(crate) fn run_menu_command(app: &mut StillroomApp, command: ColorPanelCommand) -> Option<String> {
     let tools = &app.session.tools;
     let edited = srgba(if app.ui.color_panel.panel.background { tools.background } else { tools.foreground });
     // Photoshop's layout has no Invert, Complement or Create New Swatch rows, and a mode is set on the state itself:

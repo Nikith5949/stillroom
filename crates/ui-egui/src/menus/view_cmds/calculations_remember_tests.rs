@@ -5,25 +5,25 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const CALC: &str = "image.calculations";
 
 /// A grey document with the alpha channel "Alpha 1".
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     new_doc(&mut app);
     app
 }
 
-fn new_doc(app: &mut PhotocraftApp) {
+fn new_doc(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 40, "height": 30, "background": "#808080"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 20, "height": 15})).unwrap();
     app.run("select.saveSelection", json!({"channel": "new"})).unwrap();
     app.run("select.deselect", json!({})).unwrap();
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, CALC, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -32,23 +32,23 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
     id
 }
 
-fn shown(app: &PhotocraftApp, id: DialogId) -> Value {
+fn shown(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).unwrap()
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, values: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, values: Value) {
     let ctx = app.ctx().clone();
     for (k, v) in values.as_object().unwrap() {
         app.framework.dialogs.set_json_field(&ctx, id, k, v.clone()).unwrap();
     }
 }
 
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::cancel(app, &ctx, id).unwrap();
 }

@@ -7,7 +7,7 @@ use egui::Modifiers;
 use photocraft_doc::{LayerContent, LiveShape};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -24,8 +24,8 @@ const CASES: [([f64; 2], [[f64; 2]; 2]); 5] = [
 const START: [f64; 2] = [400.0, 300.0];
 
 /// A new 800 × 600 document with the Line tool picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Line;
@@ -33,7 +33,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A drag from `from` to `to`, with `at_press` held at the press and `later` from the first move.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], at_press: Modifiers, later: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], at_press: Modifiers, later: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, at_press);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, later);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, later);
@@ -41,7 +41,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], at_press: Modifie
 }
 
 /// The active layer's shape: its live line's ends, and its outline.
-fn line(app: &PhotocraftApp) -> ([f64; 2], [f64; 2], photocraft_doc::vector::Path) {
+fn line(app: &StillroomApp) -> ([f64; 2], [f64; 2], photocraft_doc::vector::Path) {
     let st = app.session.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
         LayerContent::Shape(s) => match &s.live {

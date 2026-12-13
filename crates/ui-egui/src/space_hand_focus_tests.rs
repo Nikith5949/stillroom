@@ -7,7 +7,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use super::*;
 
 /// Clicks the Background's row in the Layers panel, which gives the panel the keyboard.
-fn click_background_row(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn click_background_row(h: &mut Harness<'static, Box<StillroomApp>>) {
     let rows: Vec<(Role, egui::Rect)> = h
         .query_all_by_label("Background")
         .map(|n| {

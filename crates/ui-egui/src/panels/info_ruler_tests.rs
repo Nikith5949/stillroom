@@ -7,12 +7,12 @@ use craft::ui::runtime::env::Label;
 use serde_json::json;
 
 use super::{RulerRows, ruler_rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// An 800 × 600 document at 72 ppi with the Ruler tool active and rulers in pixels.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "resolution": 72})).unwrap();
     app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": "pixels"})).unwrap();
     app.ui.tool = Tool::Ruler;

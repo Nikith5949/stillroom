@@ -5,7 +5,7 @@
 //! `(left, top, right, bottom)` with `right`/`bottom` exclusive, then fully selected pixels and
 //! partly selected pixels:
 //!
-//! | brush | Photoshop | PhotoCraft on `main` | the click trim | margin + one pixel rim |
+//! | brush | Photoshop | Stillroom on `main` | the click trim | margin + one pixel rim |
 //! |---|---|---|---|---|
 //! | 5 | `396, 96, 403, 103` (7 px wide) - 9 full - 13 partial | 10 - 36 - 64 | 6 - 4 - 32 | 7 - 9 - 28 |
 //! | 30 | `383, 83, 416, 116` (33) - 619 - 68 | 38 - 996 - 288 | 30 - 580 - 224 | 33 - 657 - 140 |

@@ -5,11 +5,11 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn run(h: &mut H, id: &str, params: Value) -> Value {
     h.state_mut().run(id, params).unwrap()

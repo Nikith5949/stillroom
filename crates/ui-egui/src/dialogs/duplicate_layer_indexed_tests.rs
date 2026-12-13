@@ -2,7 +2,7 @@
 //! into, as Photoshop leaves out Indexed Color documents (#14612). The rest keep tab order and
 //! their own document on OK.
 use super::destinations;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{set, top};
 use photocraft_color::ColorMode;
 use serde_json::json;
@@ -12,7 +12,7 @@ type Step = (&'static str, serde_json::Value);
 
 /// Poster (RGB, active, with an Ink layer), then one document per `(name, mode, steps)`: a new
 /// 8-bit document of `mode` with the mode commands in `steps` run on it.
-fn app_with(docs: &[(&str, &str, &[Step])]) -> Box<PhotocraftApp> {
+fn app_with(docs: &[(&str, &str, &[Step])]) -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 8, "height": 8, "name": "Poster"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Ink"})).unwrap();
@@ -23,19 +23,19 @@ fn app_with(docs: &[(&str, &str, &[Step])]) -> Box<PhotocraftApp> {
         }
     }
     s.set_active(0);
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 fn indexed() -> Step {
     ("image.mode.indexedColor", json!({"palette": "exact", "forced": "none", "dither": "none", "transparency": false}))
 }
 
-fn keys(app: &PhotocraftApp) -> Vec<String> {
+fn keys(app: &StillroomApp) -> Vec<String> {
     destinations(app).into_iter().map(|(key, _)| key).collect()
 }
 
 /// The keys the documents at these tab indices have: their ids.
-fn ids(app: &PhotocraftApp, tabs: &[usize]) -> Vec<String> {
+fn ids(app: &StillroomApp, tabs: &[usize]) -> Vec<String> {
     tabs.iter().map(|&i| app.session.documents()[i].doc.id.0.to_string()).collect()
 }
 

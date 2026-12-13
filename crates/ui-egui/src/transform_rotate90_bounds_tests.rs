@@ -6,15 +6,15 @@ use egui::Key;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 /// The epic's measured document: 800 x 600 with a red 300 x 200 pixel layer at 100,100.
-fn app_for_transform(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_for_transform(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "depth": depth})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
@@ -28,7 +28,7 @@ fn app_for_transform(depth: u32) -> Box<PhotocraftApp> {
 fn harness(depth: u32) -> AppHarness {
     let app = app_for_transform(depth);
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1200.0, 900.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -52,13 +52,13 @@ fn commit(h: &mut AppHarness) {
 }
 
 /// The active layer's `layer.list` bounds, `[x, y, w, h]`.
-fn bounds(app: &mut PhotocraftApp) -> Value {
+fn bounds(app: &mut StillroomApp) -> Value {
     let list = app.session.execute("layer.list", json!({})).unwrap();
     list["layers"].as_array().unwrap().iter().find(|l| l["active"] == true).unwrap()["bounds"].clone()
 }
 
 /// The active layer's pixels over the whole canvas.
-fn pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn pixels(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().read_region(st.doc.bounds())
 }

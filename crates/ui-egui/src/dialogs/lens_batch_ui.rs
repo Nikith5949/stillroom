@@ -4,7 +4,7 @@
 //!
 //! The rows are the command's params, so OK, `ui.dialog.set` and `ui.dialog.confirm` work as for every form.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::host::{PickRequest, Picked};
 use craft::ui::buttons::Button;
 use craft::ui::contract::{Outcome as _, Show as _, ShowContainer as _, clicked};
@@ -107,7 +107,7 @@ pub(crate) fn opened(ctx: &egui::Context) {
     });
 }
 
-pub(crate) fn choose(app: &mut PhotocraftApp, id: DialogId) {
+pub(crate) fn choose(app: &mut StillroomApp, id: DialogId) {
     let generation = app.ctx().data(|data| data.get_temp::<u64>(generation_id()));
     let request = PickRequest::open("lensProfile").title(tl!("Please select the lens profile (LCP) to apply.")).filter("*.LCP (*.lcp)", &["lcp"]);
     let result = app.ask_file(request, move |app, picked| {

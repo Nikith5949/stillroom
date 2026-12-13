@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 use crate::theme::AppTheme;
@@ -17,8 +17,8 @@ const PRESSURE: &str = "Always use pressure for size";
 const PRESSURE_TIP: &str = "Always use Pressure for Size. When off, Brush Preset controls pressure";
 const ANGLE_ALERT: &str = "An integer between -180 ° and 180 ° is required. Closest value inserted.";
 
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     let mut h = Harness::builder().with_size(vec2(1800.0, 300.0)).build_app(
@@ -28,24 +28,24 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, AppTheme::pro_medium());
+    StillroomApp::setup_context(&h.ctx, AppTheme::pro_medium());
     h.run_steps(4);
     h
 }
 
-fn angle<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> egui_kittest::Node<'a> {
+fn angle<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> egui_kittest::Node<'a> {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().description().as_deref() == Some("Set the brush angle")).expect("Healing Angle")
 }
 
-fn has_control(h: &Harness<'static, Box<PhotocraftApp>>, role: Role, label: &str) -> bool {
+fn has_control(h: &Harness<'static, Box<StillroomApp>>, role: Role, label: &str) -> bool {
     h.query_all_by_role(role).any(|node| node.accesskit_node().label().is_some_and(|name| name.trim_end_matches(':') == label))
 }
 
-fn clone_source_is_on(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn clone_source_is_on(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.get_by_role_and_label(Role::Button, PANEL).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
-fn type_angle(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_angle(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     angle(h).click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -55,7 +55,7 @@ fn type_angle(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
     h.run_steps(2);
 }
 
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_owned)).collect()
 }
 

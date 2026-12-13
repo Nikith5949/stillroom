@@ -10,13 +10,13 @@ use super::*;
 use crate::canvas::testing::{clear_of_dialogs, click, frame};
 
 /// The Lab values `app`'s foreground picker `id` shows, when it shows them as Lab.
-fn lab_shown(app: &PhotocraftApp, id: DialogId) -> Option<[f32; 3]> {
+fn lab_shown(app: &StillroomApp, id: DialogId) -> Option<[f32; 3]> {
     let model = testing::current(app, id).expect("the picker shows a colour").model?;
     (model.model == "lab").then(|| [model.values[0], model.values[1], model.values[2]])
 }
 
 /// An 8-bit Lab document with an opaque patch of ff8000 as Lab stores it (`stored`, 0..1 per channel).
-fn orange_lab_document(app: &mut PhotocraftApp) -> [f32; 3] {
+fn orange_lab_document(app: &mut StillroomApp) -> [f32; 3] {
     let mut doc = Document::new("Lab", Size::new(80, 60), ColorMode::Lab, SampleType::U8);
     let mut layer = Layer::raster("Orange", doc.pixel_format());
     let surface = layer.surface_mut().expect("the raster layer");
@@ -30,7 +30,7 @@ fn orange_lab_document(app: &mut PhotocraftApp) -> [f32; 3] {
 
 #[test]
 fn a_canvas_click_in_a_lab_document_keeps_the_pixels_stored_lab() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let stored = orange_lab_document(&mut app);
     let lab = [stored[0] * 100.0, stored[1] * 255.0 - 128.0, stored[2] * 255.0 - 128.0];
     let id = open(&mut app, "foreground");
@@ -50,7 +50,7 @@ fn a_canvas_click_in_a_lab_document_keeps_the_pixels_stored_lab() {
 
 #[test]
 fn a_lab_value_picked_in_a_lab_document_reopens_as_typed() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     orange_lab_document(&mut app);
     let id = open(&mut app, "foreground");
     let values = ModelValues::new("lab", &[50.0, 45.0, 75.0]);
@@ -64,7 +64,7 @@ fn a_lab_value_picked_in_a_lab_document_reopens_as_typed() {
 
 #[test]
 fn a_hex_colour_in_a_lab_document_keeps_no_lab_values() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     orange_lab_document(&mut app);
     app.run("tools.setColors", json!({"foreground": "#000000", "foregroundLab": [0, 20, -20]})).unwrap();
     let id = open(&mut app, "foreground");
@@ -80,8 +80,8 @@ fn a_hex_colour_in_a_lab_document_keeps_no_lab_values() {
 #[test]
 fn typing_lightness_keeps_the_shown_a_and_b() {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
     });
     h.run_steps(8);
     orange_lab_document(h.state_mut());

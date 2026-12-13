@@ -7,7 +7,7 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -21,8 +21,8 @@ const RELEASE: [f64; 2] = [400.0, 400.0];
 const NEXT: [f64; 2] = [780.0, 420.0];
 
 /// The Curvature Pen in Path mode, the five anchors clicked, and the path still being drawn.
-fn drawing() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn drawing() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
@@ -36,7 +36,7 @@ fn drawing() -> Box<PhotocraftApp> {
 }
 
 /// The same path finished with Esc: no draft, the Work Path holds it.
-fn finished() -> Box<PhotocraftApp> {
+fn finished() -> Box<StillroomApp> {
     let mut app = drawing();
     testing::key(&mut app, egui::Key::Escape, Modifiers::NONE);
     assert!(app.ui.pen.is_none(), "Esc ended the path");
@@ -44,12 +44,12 @@ fn finished() -> Box<PhotocraftApp> {
 }
 
 /// The draft's knots as anchor, in handle and out handle.
-fn draft(app: &PhotocraftApp) -> Vec<[[f64; 2]; 3]> {
+fn draft(app: &StillroomApp) -> Vec<[[f64; 2]; 3]> {
     app.ui.pen.as_ref().expect("the path is still being drawn").triples()
 }
 
 /// The Work Path's knots the same way.
-fn work(app: &PhotocraftApp) -> Vec<[[f64; 2]; 3]> {
+fn work(app: &StillroomApp) -> Vec<[[f64; 2]; 3]> {
     let path = app.session.active().unwrap().doc.work_path.clone().expect("the finished path is the Work Path");
     path.subpaths[0].knots.iter().map(|k| [[k.anchor.x, k.anchor.y], [k.in_ctrl.x, k.in_ctrl.y], [k.out_ctrl.x, k.out_ctrl.y]]).collect()
 }
@@ -65,7 +65,7 @@ fn same(a: [f64; 2], b: [f64; 2]) -> bool {
     (a[0] - b[0]).abs() < 1e-3 && (a[1] - b[1]).abs() < 1e-3
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);
@@ -76,7 +76,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) 
     testing::modifiers(app, Modifiers::NONE);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 

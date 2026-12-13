@@ -12,17 +12,17 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The Play checkboxes, top to bottom.
 const PLAY: [&str; 4] =
     ["Override Action \"Open\" Commands", "Include All Subfolders", "Suppress File Open Options Dialogs", "Suppress Color Profile Warnings"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The app with an action "Invert" in set "Tools" selected, and the Create Droplet dialog open on it.
 fn open_dialog() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let mut action = Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))]);
     action.set = Some("Tools".into());
     app.session.actions_mut().list.push(action).unwrap();
@@ -32,8 +32,8 @@ fn open_dialog() -> (H, DialogId) {
         .with_size(vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     (h, id)
 }

@@ -5,23 +5,23 @@ use craft::ui::contract::ReorderMove;
 use craft::ui::primitives::textures::{ThumbRender, ThumbRequest, ThumbSource};
 use photocraft_engine::actions_cmds::ActionsExt;
 
-fn app_with(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "mode": mode})).unwrap();
     app
 }
 
-fn alpha_names(app: &PhotocraftApp) -> Vec<String> {
+fn alpha_names(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().doc.channels.iter().map(|c| c.name.clone()).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The `Masked` layer with a reveal-all mask and one alpha channel, in a 64×48 document.
-fn masked_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn masked_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -31,17 +31,17 @@ fn masked_app() -> Box<PhotocraftApp> {
 }
 
 /// The command of `command` for the targeted row, through the framework's own command-to-event map.
-fn fire(app: &mut PhotocraftApp, ctx: &egui::Context, command: ChannelsCommands) {
+fn fire(app: &mut StillroomApp, ctx: &egui::Context, command: ChannelsCommands) {
     assert!(run_fired(app, ctx, &CommandRef::from(command)));
 }
 
-fn enabled(app: &PhotocraftApp, command: ChannelsCommands) -> bool {
+fn enabled(app: &StillroomApp, command: ChannelsCommands) -> bool {
     let wanted = CommandRef::from(command);
     command_states(app).into_iter().find(|(r, _)| *r == wanted).is_some_and(|(_, s)| s.is_enabled())
 }
 
 /// The `channel` field of the newest open dialog.
-fn newest_dialog_channel(app: &PhotocraftApp) -> Value {
+fn newest_dialog_channel(app: &StillroomApp) -> Value {
     let open = app.framework.dialogs.open_dialogs().pop().expect("a dialog is open");
     crate::dialogs::params::captured(app, open.key.as_deref().expect("a keyed dialog"))["channel"].clone()
 }
@@ -49,10 +49,10 @@ fn newest_dialog_channel(app: &PhotocraftApp) -> Value {
 /// The thumbnail revision of a colour key follows the pixels and Show Channels in Color, not the selection (#4518).
 #[test]
 fn channel_thumbs_follow_their_inputs() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     let request = ThumbRequest::for_cell(28.0, 1.0);
-    let revision = |app: &PhotocraftApp| {
+    let revision = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         ChannelThumbs::new(app, st).revision(&Row::Color(0), &request)
     };
@@ -103,14 +103,14 @@ fn channel_events_run_their_commands() {
     assert!(!app.ui.mask_target, "the composite targets the pixels again");
 
     // Visibility: the step's value is what the eye becomes. A colour eye off, then on.
-    let color_shown = |app: &PhotocraftApp, k| app.session.active().unwrap().channel_view.color_visible(k);
+    let color_shown = |app: &StillroomApp, k| app.session.active().unwrap().channel_view.color_visible(k);
     assert!(color_shown(&app, 1));
     apply_visibility(&mut app, Row::Color(1), false);
     assert!(!color_shown(&app, 1), "the eye is off");
     apply_visibility(&mut app, Row::Color(1), true);
     assert!(color_shown(&app, 1), "and on again");
     // The mask row's eye: the overlay on, then the mask view off.
-    let mask_view = |app: &PhotocraftApp| photocraft_engine::mask_view_cmds::current(app.session.active().unwrap()).map(|v| v.mode);
+    let mask_view = |app: &StillroomApp| photocraft_engine::mask_view_cmds::current(app.session.active().unwrap()).map(|v| v.mode);
     assert_eq!(mask_view(&app), None);
     apply_visibility(&mut app, Row::LayerMask, true);
     assert_eq!(mask_view(&app), Some(photocraft_engine::mask_view_cmds::MaskViewMode::Overlay));
@@ -180,7 +180,7 @@ fn channel_footer_follows_the_shown_target() {
     app.run("layer.layerMask.revealSelection", json!({})).unwrap();
     app.run("channel.target", json!({"channel": "composite"})).unwrap();
     app.ui.mask_target = true;
-    let sample = |app: &PhotocraftApp, x, y| app.session.active().unwrap().doc.selection.as_ref().unwrap().sample_channel(x, y, 0);
+    let sample = |app: &StillroomApp, x, y| app.session.active().unwrap().doc.selection.as_ref().unwrap().sample_channel(x, y, 0);
     let targeted = rows(&app).into_iter().find(|r| r.targeted).unwrap().key;
     assert_eq!(targeted, Row::LayerMask);
     run_drop(&mut app, targeted, ChannelsFooterButton::LoadSelection);
@@ -286,7 +286,7 @@ fn channel_commands_follow_the_target() {
     assert!(!enabled(&several, Duplicate));
 
     // No document: nothing acts on a row.
-    let none = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let none = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     for command in [Duplicate, Delete, MergeSpot, ChannelOptions] {
         assert!(!enabled(&none, command), "{command:?} waits for a document");
     }
@@ -329,7 +329,7 @@ fn panel_menu_merges_the_targeted_spot_channel() {
     app.run("channel.newSpot", json!({"name": "Ink", "color": "#0000ff", "solidity": 100})).unwrap();
     app.run("select.deselect", json!({})).unwrap();
     app.run("channel.target", json!({"channel": 1})).unwrap();
-    let pixel = |app: &PhotocraftApp, x: usize, y: usize| {
+    let pixel = |app: &StillroomApp, x: usize, y: usize| {
         let doc = &app.session.active().unwrap().doc;
         let comp = photocraft_compose::render(doc, doc.bounds());
         let p = comp.px[y * doc.size.width as usize + x];

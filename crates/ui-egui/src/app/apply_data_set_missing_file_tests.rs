@@ -9,11 +9,11 @@ const MISSING: &str = "Could not apply data set because the replacement file was
 /// An app with a raster layer bound to a `photo` pixel variable and one data set `Two` whose
 /// image is `missing.png` in a new, empty folder. The folder lives as long as the returned guard,
 /// and is removed also when an assertion fails.
-fn app() -> (Box<PhotocraftApp>, tempfile::TempDir, std::path::PathBuf) {
+fn app() -> (Box<StillroomApp>, tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let png = dir.path().join("missing.png");
     assert!(!png.exists());
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.session.execute("file.new", json!({"width": 16, "height": 16, "background": "white"})).unwrap();
     let id = app.session.execute("layer.new.layer", json!({})).unwrap()["layer"].clone();
     app.session.execute("image.variables.define", json!({"defs": [{"name": "photo", "layer": id, "type": "pixelReplacement"}]})).unwrap();
@@ -28,7 +28,7 @@ fn app() -> (Box<PhotocraftApp>, tempfile::TempDir, std::path::PathBuf) {
 }
 
 /// The messages of the open framework alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(String::from)).collect()
 }
 

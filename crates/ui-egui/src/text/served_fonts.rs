@@ -17,7 +17,7 @@ use photocraft_doc::{LayerContent, TextLayer};
 use photocraft_engine::TypeLayerRef;
 pub use photocraft_text::served::{ServedFont, add_families, add_fonts, is_relative_path, parse_manifest, request_for_languages, take_requests};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Layers whose document was busy with a background job when their font arrived.
 static PENDING: Mutex<Vec<TypeLayerRef>> = Mutex::new(Vec::new());
@@ -73,7 +73,7 @@ pub(crate) fn served(ctx: &egui::Context) -> Option<Served> {
 /// from the start. Successful host deliveries also populate `ctx`'s UI fallbacks. The caller
 /// must apply the manifest's integrity check before delivery. Call it every frame: it also retries
 /// the layers of a document that was busy.
-pub fn install(app: &mut PhotocraftApp, ctx: &egui::Context, delivered: Vec<(String, Vec<u8>)>) {
+pub fn install(app: &mut StillroomApp, ctx: &egui::Context, delivered: Vec<(String, Vec<u8>)>) {
     let mut ui_changed = false;
     let mut layers = std::mem::take(&mut *PENDING.lock().unwrap_or_else(PoisonError::into_inner));
     if !delivered.is_empty() {

@@ -14,13 +14,13 @@ use crate::state::{FreeTransform, SessionWarp};
 
 // ---- Helpers ----
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// An app inside a window, run frame by frame as the desktop app is.
-fn harness(app: Box<PhotocraftApp>, size: egui::Vec2) -> Harness {
+fn harness(app: Box<StillroomApp>, size: egui::Vec2) -> Harness {
     // The harness runs on the app's own context, so what the app set up on it (the runtime, the command catalog) is there.
     egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(size).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         app
     })
 }
@@ -31,7 +31,7 @@ fn corners(r: [f64; 4]) -> [[f64; 2]; 4] {
 }
 
 /// The open Free Transform.
-fn open(app: &PhotocraftApp) -> &FreeTransform {
+fn open(app: &StillroomApp) -> &FreeTransform {
     app.ui.transform.as_ref().expect("a Free Transform is open")
 }
 
@@ -47,50 +47,50 @@ fn rect_of(t: &FreeTransform) -> [f64; 4] {
 }
 
 /// Puts the box on `quad`, keeping its reference point, as one `Set` edit of the session.
-fn set_quad(app: &mut PhotocraftApp, quad: [[f64; 2]; 4]) {
+fn set_quad(app: &mut StillroomApp, quad: [[f64; 2]; 4]) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = BoxState::new(quad.map(|[x, y]| Point::new(x, y)), b.pivot));
 }
 
 /// Moves the box and its reference point by (`dx`, `dy`).
-fn move_box(app: &mut PhotocraftApp, dx: f64, dy: f64) {
+fn move_box(app: &mut StillroomApp, dx: f64, dy: f64) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = b.moved(Vec2::new(dx, dy)));
 }
 
 /// Scales the box along its own axes about its reference point.
-fn scale_box(app: &mut PhotocraftApp, kx: f64, ky: f64) {
+fn scale_box(app: &mut StillroomApp, kx: f64, ky: f64) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = b.scaled_about_pivot(kx, ky));
 }
 
 /// Turns the box by `radians` about its reference point.
-fn turn_box(app: &mut PhotocraftApp, radians: f64) {
+fn turn_box(app: &mut StillroomApp, radians: f64) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = b.turned_about_pivot(radians));
 }
 
 /// Puts `warp` on the session, as Warp mode holds it (on type when the layer is type).
-fn set_warp(app: &mut PhotocraftApp, warp: Warp) {
+fn set_warp(app: &mut StillroomApp, warp: Warp) {
     let (on_type, now) = (warps_type(app), app.nudge_bundle.now);
     let _ = app.ui.transform.as_mut().unwrap().session.apply(TransformEdit::Warp(SessionWarp::new(warp, on_type)), now);
 }
 
 /// The warp of the open Warp mode.
-fn session_warp(app: &PhotocraftApp) -> &SessionWarp {
+fn session_warp(app: &StillroomApp) -> &SessionWarp {
     open(app).session.warp().expect("Warp mode")
 }
 
 /// The Warp mode's mesh.
-fn warp_mesh(app: &PhotocraftApp) -> WarpMesh {
+fn warp_mesh(app: &StillroomApp) -> WarpMesh {
     session_warp(app).mesh.clone()
 }
 
 /// Ends a run of edits as its own undo step of the session.
-fn settle(app: &mut PhotocraftApp) {
+fn settle(app: &mut StillroomApp) {
     let now = app.nudge_bundle.now;
     app.ui.transform.as_mut().unwrap().session.settle(now, false);
 }
 
 /// One box gesture, `Begin`, an `Update` per state and `Commit` of the last, applied the way the box
 /// reports a drag (`id` names the gesture).
-fn box_events(app: &mut PhotocraftApp, id: u64, states: &[BoxState]) {
+fn box_events(app: &mut StillroomApp, id: u64, states: &[BoxState]) {
     let now = 0.0;
     let session = &mut app.ui.transform.as_mut().unwrap().session;
     let (gesture, before) = (GestureId::new(id), *session.state());
@@ -103,7 +103,7 @@ fn box_events(app: &mut PhotocraftApp, id: u64, states: &[BoxState]) {
 }
 
 /// One warp-grid gesture that ends on `to`, handed to the warp driver.
-fn pull_mesh(app: &mut PhotocraftApp, id: u64, to: WarpMesh) {
+fn pull_mesh(app: &mut StillroomApp, id: u64, to: WarpMesh) {
     let (gesture, before) = (GestureId::new(id), warp_mesh(app));
     let mut events = EditEvents::new();
     events.push(EditEvent::begin(gesture, Mixed::Same(before.clone()), "Warp".into(), None));
@@ -113,12 +113,12 @@ fn pull_mesh(app: &mut PhotocraftApp, id: u64, to: WarpMesh) {
 }
 
 /// The cylinder's values as the warp holds them.
-fn cylinder_of(app: &PhotocraftApp) -> [f64; 7] {
+fn cylinder_of(app: &StillroomApp) -> [f64; 7] {
     cylinder_values(&session_warp(app).warp).expect("a cylinder warp").to_array()
 }
 
 /// One cylinder gesture that ends on `to`, handed to the cylinder driver.
-fn drag_cylinder(app: &mut PhotocraftApp, id: u64, to: [f64; 7]) {
+fn drag_cylinder(app: &mut StillroomApp, id: u64, to: [f64; 7]) {
     let (gesture, before, after) = (GestureId::new(id), CylinderValues::from_array(cylinder_of(app)), CylinderValues::from_array(to));
     let mut events = EditEvents::new();
     events.push(EditEvent::begin(gesture, Mixed::Same(before), "Cylinder".into(), None));
@@ -177,7 +177,7 @@ fn skip_transform_when_placing_leaves_the_place_without_a_box() {
 }
 
 /// Polls the app's background jobs until they have all landed.
-fn land_jobs(app: &mut PhotocraftApp) {
+fn land_jobs(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     for _ in 0..2000 {
         crate::jobs_ui::tick(app, &ctx);
@@ -192,7 +192,7 @@ fn land_jobs(app: &mut PhotocraftApp) {
 /// A smart object placed the way a dropped file is (the last step made it), in Free Transform
 /// and moved 8 px right, with commits running in the background as in the desktop app:
 /// (app, the placed layer, its frame before the move, history steps before the place).
-fn moved_place() -> (Box<PhotocraftApp>, LayerId, photocraft_geom::Rect, usize) {
+fn moved_place() -> (Box<StillroomApp>, LayerId, photocraft_geom::Rect, usize) {
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     app.session.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     let steps = app.session.active().unwrap().history.past_len();
@@ -209,7 +209,7 @@ fn moved_place() -> (Box<PhotocraftApp>, LayerId, photocraft_geom::Rect, usize) 
 }
 
 /// Supply a failing build through the same deferred preview path as a Move handle drag.
-fn defer_failing_preview(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn defer_failing_preview(app: &mut StillroomApp, ctx: &egui::Context) {
     let transform = app.ui.transform.take().unwrap();
     let doc = app.session.active().unwrap().doc.clone();
     let cooperative = app.session.cooperative_jobs();
@@ -269,7 +269,7 @@ fn a_refused_apply_closes_a_failed_preview() {
     assert!(preview_ready(&app), "a new transform can display the live layer");
 }
 
-fn frame_of(app: &PhotocraftApp, layer: LayerId) -> Option<photocraft_geom::Rect> {
+fn frame_of(app: &StillroomApp, layer: LayerId) -> Option<photocraft_geom::Rect> {
     let st = app.session.active()?;
     Some(photocraft_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(layer)?))
 }
@@ -381,7 +381,7 @@ fn clicking_another_layer_row_applies_the_transform() {
 
 #[test]
 fn transform_menu_keeps_the_requested_mode_when_a_large_preview_finishes() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 4097, "height": 4096, "background": "transparent"})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -414,7 +414,7 @@ fn transform_menu_keeps_the_requested_mode_when_a_large_preview_finishes() {
 
 #[test]
 fn begin_and_commit_through_the_engine() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -592,13 +592,13 @@ fn copy_css_is_off_under_a_pending_transform() {
     let id = photocraft_engine::layer_css_cmds::ID;
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     let ctx = app.ctx().clone();
-    let copy_css = |app: &mut PhotocraftApp| {
+    let copy_css = |app: &mut StillroomApp| {
         let mut result = None;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| result = Some(crate::menus::invoke(app, ui.ctx(), id, json!({}))));
         out.textures_delta.clear();
         (result.unwrap(), out.platform_output.commands)
     };
-    let moved = |app: &mut PhotocraftApp| {
+    let moved = |app: &mut StillroomApp| {
         let app_ctx = app.ctx().clone();
         crate::menus::invoke(app, &app_ctx, "edit.freeTransform", json!({})).unwrap();
         move_box(app, 20.0, 0.0);
@@ -632,7 +632,7 @@ fn copy_css_is_off_under_a_pending_transform() {
 /// pixels only.
 #[test]
 fn free_transform_a_copy() {
-    let bounds = |app: &PhotocraftApp, i: usize| app.session.active().unwrap().doc.layers[i].surface().unwrap().content_bounds();
+    let bounds = |app: &StillroomApp, i: usize| app.session.active().unwrap().doc.layers[i].surface().unwrap().content_bounds();
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     let ctx = app.ctx().clone();
     let (layers, steps) = (app.session.active().unwrap().doc.layers.len(), app.session.active().unwrap().history.past_len());
@@ -671,7 +671,7 @@ fn untouched_warp_of_a_cylinder_copy_keeps_its_own_step() {
     let ctx = app.ctx().clone();
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     app.run("layer.smartObjects.warp", json!({"style": "cylinder", "values": [8, 24, 24, 8, 0.3, 0.3, 0.5], "rect": [8, 8, 24, 24]})).unwrap();
-    let warp = |app: &PhotocraftApp, i: usize| match &app.session.active().unwrap().doc.layers[i].content {
+    let warp = |app: &StillroomApp, i: usize| match &app.session.active().unwrap().doc.layers[i].content {
         photocraft_doc::LayerContent::Smart(sm) => sm.warp.as_ref().map(|w| w.style),
         _ => None,
     };
@@ -832,7 +832,7 @@ fn edits_during_a_selection_transform_keep_the_lifted_pixels_out() {
     h.run_steps(2);
     let layer = LayerId(open(h.state()).layer);
     // Alpha in the preview's copy of the layer: in the lifted half (x 8..16) and the rest (16..24).
-    let left = |app: &PhotocraftApp| {
+    let left = |app: &StillroomApp| {
         let s = app.transform_preview.as_ref().unwrap().doc.layer(layer).unwrap().surface().unwrap().clone();
         (s.sample_channel(10, 12, 3), s.sample_channel(20, 12, 3))
     };
@@ -883,7 +883,7 @@ fn selecting_another_layer_applies_the_transform_and_the_next_one_follows() {
 
 /// The bounds, in document units, of the selection's outline mapped through the open box, as the
 /// ants are drawn over it; `None` while the canvas draws the selection where it is.
-fn ants_bounds(app: &PhotocraftApp) -> Option<Rect> {
+fn ants_bounds(app: &StillroomApp) -> Option<Rect> {
     let st = app.session.active().unwrap();
     let sel = st.doc.selection.as_ref().unwrap();
     // `PointMap` has no public way to apply it, so the outline goes through the box's own homography, which
@@ -924,7 +924,7 @@ fn the_box_is_the_selection_and_the_ants_follow_it() {
     assert_eq!(quad_of(open(&app)), rest, "the box is the selection, not the 16 px square in it");
     assert!(rects_match(ants_bounds(&app).unwrap(), box_bounds(&rest)), "untouched, the ants are where they were");
 
-    let on_the_box = |app: &PhotocraftApp, what: &str| {
+    let on_the_box = |app: &StillroomApp, what: &str| {
         let (ants, boxed) = (ants_bounds(app).unwrap(), box_bounds(&quad_of(open(app))));
         assert!(rects_match(ants, boxed), "{what}: ants {ants:?}, box {boxed:?}");
     };
@@ -1003,7 +1003,7 @@ fn right_click_menu_offers_warp_for_a_path() {
     let warp_row = |t: &FreeTransform| {
         t.session.menu(&words).iter().find(|e| matches!(e.value(), Some(TransformChoice::Warp))).map(|e| e.is_enabled()).expect("the menu has a Warp row")
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
@@ -1025,8 +1025,8 @@ fn right_click_menu_offers_warp_for_a_path() {
 
 // ---- Linked layers ----
 
-fn app_with_square(size: u32, fill: photocraft_geom::Rect) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_square(size: u32, fill: photocraft_geom::Rect) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": size, "height": size})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -1041,10 +1041,10 @@ fn app_with_square(size: u32, fill: photocraft_geom::Rect) -> Box<PhotocraftApp>
 
 /// `app_with_square` (A, red over 8..24) plus B (x 40..56, y 8..24) and C (x 8..24, y 40..56)
 /// over it. A and B are linked; C isn't. Only A is selected, and active: (app, A, B, C).
-fn linked_layers_app() -> (Box<PhotocraftApp>, LayerId, LayerId, LayerId) {
+fn linked_layers_app() -> (Box<StillroomApp>, LayerId, LayerId, LayerId) {
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     let a = app.session.active().unwrap().active_layer.unwrap();
-    let add = |app: &mut PhotocraftApp, fill: photocraft_geom::Rect| {
+    let add = |app: &mut StillroomApp, fill: photocraft_geom::Rect| {
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
             .edit("paint", |doc, l| {
@@ -1475,7 +1475,7 @@ fn nested_group_preview_excludes_its_siblings() {
     assert_eq!(image.pixels[8 * image.size[0] + 8], Color32::from_rgb(255, 0, 0), "a sibling in the parent group must not be baked into the moving texture");
 }
 
-fn artboard_preview_app(background: photocraft_doc::ArtboardBackground) -> (Box<PhotocraftApp>, LayerId, LayerId) {
+fn artboard_preview_app(background: photocraft_doc::ArtboardBackground) -> (Box<StillroomApp>, LayerId, LayerId) {
     use photocraft_doc::{Artboard, Layer};
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     let st = app.session.active_mut().unwrap();
@@ -1648,7 +1648,7 @@ fn full_resolution_unless_over_the_texture_limit() {
 
 #[test]
 fn transform_selection_moves_only_the_outline() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("select.rect", json!({"x": 8, "y": 8, "width": 16, "height": 16})).unwrap();
@@ -1669,7 +1669,7 @@ fn transform_selection_moves_only_the_outline() {
 // ---- Warp ----
 
 /// A 64 px document with a red square over 8..32, in Warp mode on its default grid.
-fn warping_square() -> Box<PhotocraftApp> {
+fn warping_square() -> Box<StillroomApp> {
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 32, 32));
     let app_ctx = app.ctx().clone();
     begin_warp(&mut app, &app_ctx).unwrap();
@@ -1748,7 +1748,7 @@ fn a_thin_layer_scaled_then_warped_commits_the_curve() {
 #[test]
 fn warp_surface_drag_commits_as_previewed() {
     const N: i32 = 96;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": N, "height": N})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -1842,7 +1842,7 @@ fn a_press_on_a_preset_warp_converts_it_only_when_it_grabs_the_grid() {
 // ---- Layer masks (#205) ----
 
 /// `app_with_square` (red over 8..24) plus a reveal-all mask hiding x < 16.
-fn masked_app(linked: bool) -> Box<PhotocraftApp> {
+fn masked_app(linked: bool) -> Box<StillroomApp> {
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     app.session.execute("layer.layerMask.revealAll", json!({})).unwrap();
     app.session
@@ -1861,7 +1861,7 @@ fn texel_alpha(img: &egui::ColorImage, x: usize, y: usize) -> u8 {
 }
 
 /// The moving pixels, converted for the monitor the way the canvas display converts them.
-fn shown_texels(app: &PhotocraftApp) -> egui::ColorImage {
+fn shown_texels(app: &StillroomApp) -> egui::ColorImage {
     let raw = app.transform_preview.as_ref().unwrap().textures.level_image(0).expect("the moving pixels").0;
     match super::draw::preview_display(app, app.ctx()) {
         Some(display) => (display.convert)(&raw),
@@ -2124,7 +2124,7 @@ fn linked_mask_target_transforms_the_layer() {
 /// undoable step; it works on the Background too.
 #[test]
 fn free_transform_moves_the_selected_path_not_pixels() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
@@ -2175,7 +2175,7 @@ fn free_transform_moves_the_selected_path_not_pixels() {
 
 #[test]
 fn warp_on_edited_type_discards_the_old_deferred_preview() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.sync_views();
     app.run("type.create", json!({"x": 10, "y": 60, "text": "Hello"})).unwrap();
@@ -2198,12 +2198,12 @@ fn warp_on_edited_type_discards_the_old_deferred_preview() {
 /// the layer stays type.
 #[test]
 fn warp_on_type_takes_a_style_and_keeps_the_type_editable() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.sync_views();
     app.run("type.create", json!({"x": 10, "y": 60, "text": "Hello"})).unwrap();
     let ctx = app.ctx().clone();
-    let past = |app: &PhotocraftApp| app.session.active().unwrap().history.past_len();
+    let past = |app: &StillroomApp| app.session.active().unwrap().history.past_len();
     let before = past(&app);
     crate::menus::invoke(&mut app, &ctx, "edit.transform.warp", json!({})).unwrap();
     assert!(!app.dialog_open(), "no prompt");
@@ -2343,8 +2343,8 @@ fn leaving_warp_mode_restores_the_stored_warps_render() {
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     app.run("layer.smartObjects.warp", json!({"style": "cylinder", "values": [8, 32, 32, 8, 0.5, 0.5, 0.85], "rect": [8, 8, 32, 32]})).unwrap();
     begin(&mut app, &ctx).unwrap();
-    let texels = |app: &PhotocraftApp| app.transform_preview.as_ref().unwrap().textures.size();
-    let rect = |app: &PhotocraftApp| rect_of(open(app));
+    let texels = |app: &StillroomApp| app.transform_preview.as_ref().unwrap().textures.size();
+    let rect = |app: &StillroomApp| rect_of(open(app));
     let (warped, box0) = (texels(&app), rect(&app));
     assert!(warped[1] > 24 && box0[3] > 32.0, "the render with the warp hangs below the box: {warped:?} {box0:?}");
     enter_warp(&mut app, &ctx);
@@ -2410,7 +2410,7 @@ fn a_multi_layer_box_follows_opacity_and_visibility_edits() {
     app.session.execute("layer.select", json!({"layer": red.0, "mode": "add"})).unwrap();
     app.sync_views();
     begin(&mut app, &egui::Context::default()).unwrap();
-    let alpha = |app: &PhotocraftApp, x: usize, y: usize| {
+    let alpha = |app: &StillroomApp, x: usize, y: usize| {
         let img = app.transform_preview.as_ref().unwrap().textures.level_image(0).expect("the moving pixels").0;
         texel_alpha(&img, x, y)
     };
@@ -2498,7 +2498,7 @@ mod warp_bend_handle_tests;
 // ---- A smart object's box keeps referencing its own bounds ----
 
 /// The smart object on the active layer.
-fn active_smart(app: &PhotocraftApp) -> photocraft_doc::SmartObject {
+fn active_smart(app: &StillroomApp) -> photocraft_doc::SmartObject {
     let st = app.session.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
         photocraft_doc::LayerContent::Smart(sm) => sm.clone(),
@@ -2507,7 +2507,7 @@ fn active_smart(app: &PhotocraftApp) -> photocraft_doc::SmartObject {
 }
 
 /// A smart object scaled to half and turned 30 degrees by `edit.transform`.
-fn turned_smart_object() -> Box<PhotocraftApp> {
+fn turned_smart_object() -> Box<StillroomApp> {
     let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
     app.session.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     app.session.execute("edit.transform", json!({"scaleX": 50, "scaleY": 50, "rotate": 30})).unwrap();

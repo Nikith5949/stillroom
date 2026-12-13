@@ -6,14 +6,14 @@ use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use photocraft_engine::print_cmds::PrintExt;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     // Print lists this printer and does not ask the spooler.
     *app.session.printer_source_mut() =
         Some(std::sync::Arc::new(|| vec![craft::print::Printer { name: "Test printer".into(), default: true, two_sided: None, description: String::new() }]));
@@ -23,7 +23,7 @@ fn harness() -> H {
         .with_size(egui::vec2(1000.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| photocraft_ui_egui::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| photocraft_ui_egui::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }

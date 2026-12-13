@@ -4,14 +4,14 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::tools::selection::WAND_NO_PIXELS_PREF;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// Two separate red areas (red 1 at 20–60, red 2 at 120–160) on a white background, with the Magic Wand.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     for x in [20, 120] {
         app.run("select.rect", json!({"x": x, "y": 20, "width": 40, "height": 40})).unwrap();
@@ -22,17 +22,17 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, mods: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y: 40.0, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y: 40.0 }, mods);
 }
 
 /// The number of open alerts: the wand opens no other, so any alert is the "No pixels are selected." one.
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &StillroomApp) -> usize {
     crate::dialogs::alerts::alerts(app).len()
 }
 
-fn selected(app: &PhotocraftApp) -> bool {
+fn selected(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.selection.is_some()
 }
 

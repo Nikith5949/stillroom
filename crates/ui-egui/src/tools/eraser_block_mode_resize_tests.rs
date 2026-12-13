@@ -25,8 +25,8 @@ fn mods_of(m: Modifiers) -> Mods {
 }
 
 /// A 64 × 64 red layer, the Eraser in `mode`, and a 40 px soft brush so a resize would show.
-fn eraser(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn eraser(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -40,15 +40,15 @@ fn eraser(mode: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn erased_since(app: &PhotocraftApp, journal: usize) -> bool {
+fn erased_since(app: &StillroomApp, journal: usize) -> bool {
     app.session.journal[journal..].iter().any(|(id, p)| (id == "paint.stroke" || id == "paint.pencil") && p["erase"] == json!(true))
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -59,7 +59,7 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 }
 
 /// Alt+right-drag from `from` to `to`.
-fn alt_right_drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn alt_right_drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     testing::shown(app);
     let host = WindowHost::of(&testing::ctx(app));
     let m = mods_of(alt());
@@ -79,7 +79,7 @@ fn alt_right_drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
 }
 
 /// Ctrl+Alt primary drag from `from` to `to`.
-fn ctrl_alt_drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn ctrl_alt_drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = ctrl_alt();
     testing::press(app, from, m);
     let step = |k: f64| [from[0] + (to[0] - from[0]) * k / 4.0, from[1] + (to[1] - from[1]) * k / 4.0];

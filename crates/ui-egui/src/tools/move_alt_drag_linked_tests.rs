@@ -7,14 +7,14 @@ use photocraft_doc::LayerId;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A document with a Background and the layers `rects` above it (bottom to top), each painted in its rectangle,
 /// the Move tool picked. Returns the layers' ids.
-fn app_with(rects: &[Rect]) -> (Box<PhotocraftApp>, Vec<LayerId>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(rects: &[Rect]) -> (Box<StillroomApp>, Vec<LayerId>) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 96, "height": 96})).unwrap();
     app.sync_views();
     let mut ids = Vec::new();
@@ -35,7 +35,7 @@ fn app_with(rects: &[Rect]) -> (Box<PhotocraftApp>, Vec<LayerId>) {
     (app, ids)
 }
 
-fn link(app: &mut PhotocraftApp, ids: &[LayerId]) {
+fn link(app: &mut StillroomApp, ids: &[LayerId]) {
     app.session
         .edit("link", |doc, _| {
             for id in ids {
@@ -46,24 +46,24 @@ fn link(app: &mut PhotocraftApp, ids: &[LayerId]) {
         .unwrap();
 }
 
-fn select(app: &mut PhotocraftApp, ids: &[LayerId]) {
+fn select(app: &mut StillroomApp, ids: &[LayerId]) {
     photocraft_engine::layer_multi_cmds::set_selection(&mut app.session, ids.to_vec(), ids.last().copied(), None).unwrap();
 }
 
-fn bounds(app: &PhotocraftApp, id: LayerId) -> Rect {
+fn bounds(app: &StillroomApp, id: LayerId) -> Rect {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds()
 }
 
-fn name(app: &PhotocraftApp, id: LayerId) -> String {
+fn name(app: &StillroomApp, id: LayerId) -> String {
     app.session.active().unwrap().doc.layer(id).unwrap().name.clone()
 }
 
 /// The top-level layers, bottom to top.
-fn stack(app: &PhotocraftApp) -> Vec<LayerId> {
+fn stack(app: &StillroomApp) -> Vec<LayerId> {
     app.session.active().unwrap().doc.layers.iter().map(|l| l.id).collect()
 }
 
-fn alt_drag(app: &mut PhotocraftApp, dx: f64, dy: f64) {
+fn alt_drag(app: &mut StillroomApp, dx: f64, dy: f64) {
     tool_event(app, ToolEvent::Down { x: 16.0, y: 16.0, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Move { x: 16.0 + dx / 2.0, y: 16.0 + dy / 2.0, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Move { x: 16.0 + dx, y: 16.0 + dy, pressure: 1.0 }, Modifiers::ALT);

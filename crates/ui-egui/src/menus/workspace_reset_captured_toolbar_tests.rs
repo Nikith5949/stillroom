@@ -6,18 +6,18 @@ use photocraft_engine::Session;
 use photocraft_engine::prefs::SavedPrefs;
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, Services, menus};
+use crate::{StillroomApp, Services, menus};
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, id, params).unwrap();
 }
 
-fn customizations(app: &mut PhotocraftApp) -> [Value; 3] {
+fn customizations(app: &mut StillroomApp) -> [Value; 3] {
     ["toolbar", "shortcuts", "menus"].map(|path| app.run("prefs.get", json!({"path": path})).unwrap())
 }
 
-fn set_customizations(app: &mut PhotocraftApp, extra_tool: &str, brush_key: &str, fill_color: &str) {
+fn set_customizations(app: &mut StillroomApp, extra_tool: &str, brush_key: &str, fill_color: &str) {
     app.run("edit.toolbar", json!({"reset": true, "extras": [[extra_tool]]})).unwrap();
     app.run("prefs.set", json!({"values": {"shortcuts.tools.select.brush": brush_key, "menus.colors.edit.fill": fill_color}})).unwrap();
 }
@@ -28,7 +28,7 @@ fn reset_restores_and_saves_all_captured_customizations() {
     let open_app = || {
         let options = OpenOptions::new(Location::Dir("/memory/photocraft".into())).files(files.clone());
         let services = Services { settings: Some(SettingsStore::<SavedPrefs>::open_with(options)), ..Default::default() };
-        PhotocraftApp::new(Session::new(), services)
+        StillroomApp::new(Session::new(), services)
     };
     let mut app = open_app();
     set_customizations(&mut app, "Frame", "F8", "red");
@@ -52,7 +52,7 @@ fn reset_restores_and_saves_all_captured_customizations() {
 #[test]
 fn reset_applies_each_capture_independently() {
     for toolbar in [true, false] {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = StillroomApp::new(Session::new(), Services::default());
         set_customizations(&mut app, "Frame", "F8", "red");
         let captured = customizations(&mut app);
         invoke(&mut app, "workspace.new", json!({"name": "Retouch", "toolbar": toolbar, "keyboardShortcuts": !toolbar, "menus": !toolbar}));
@@ -70,7 +70,7 @@ fn reset_applies_each_capture_independently() {
 
 #[test]
 fn reset_keeps_live_customizations_without_captures() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     set_customizations(&mut app, "Frame", "F8", "red");
     let live = customizations(&mut app);
     invoke(&mut app, "workspace.reset", json!({}));

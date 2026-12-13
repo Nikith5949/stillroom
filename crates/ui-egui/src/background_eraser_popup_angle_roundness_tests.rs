@@ -1,6 +1,6 @@
 //! The compact Background Eraser picker edits the same tip as its widget and options bar.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 use egui::accesskit::Role;
@@ -9,10 +9,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn opened(tool: Tool, from_options: bool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -21,7 +21,7 @@ fn opened(tool: Tool, from_options: bool) -> AppHarness {
     app.sync_views();
 
     let mut h = Harness::builder().with_size(vec2(1200.0, 900.0)).with_step_dt(1.0 / 60.0).with_context(app.ctx().clone()).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -36,7 +36,7 @@ fn opened(tool: Tool, from_options: bool) -> AppHarness {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     if from_options {
         h.get_all_by_role(Role::ComboBox).next().expect("the brush picker field").click();

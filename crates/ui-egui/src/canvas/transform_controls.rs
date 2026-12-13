@@ -1,4 +1,4 @@
-use super::PhotocraftApp;
+use super::StillroomApp;
 use super::tools::selection::floating_outline;
 use crate::state::Tool;
 use craft::behavior::EditEvent;
@@ -14,7 +14,7 @@ use super::{Color32, LayerContent, Pos2, Rect, Stroke, Vec2, vec2};
 
 /// View › Show › Layer Edges: a closed subpath for each targeted layer's content bounds.
 /// During a Move drag the outline follows the offset of the displayed pixels (#2413).
-pub(crate) fn layer_edges(app: &PhotocraftApp, idx: usize) -> Option<BezPath> {
+pub(crate) fn layer_edges(app: &StillroomApp, idx: usize) -> Option<BezPath> {
     if !app.ui.view.shows(app.ui.view.show.layer_edges) {
         return None;
     }
@@ -52,13 +52,13 @@ pub(crate) fn layer_edges(app: &PhotocraftApp, idx: usize) -> Option<BezPath> {
 /// A corner radius drag hides the box, as in Photoshop. So does View › Extras (⌘H, #6699): the
 /// controls are an Extra, hidden and inert until Extras comes back, while Show Transform Controls
 /// keeps its setting.
-pub(crate) fn frame_layers(app: &PhotocraftApp) -> Vec<&photocraft_doc::Layer> {
+pub(crate) fn frame_layers(app: &StillroomApp) -> Vec<&photocraft_doc::Layer> {
     framed_layers(app, false)
 }
 
 /// [`frame_layers`], with `pressed` keeping the frame while a canvas control holds a press: the
 /// press that began on the controls' own box is one, and [`begin_controls`] still frames its layers.
-fn framed_layers(app: &PhotocraftApp, pressed: bool) -> Vec<&photocraft_doc::Layer> {
+fn framed_layers(app: &StillroomApp, pressed: bool) -> Vec<&photocraft_doc::Layer> {
     if !controls_visible(app, pressed) {
         return Vec::new();
     }
@@ -74,7 +74,7 @@ fn framed_layers(app: &PhotocraftApp, pressed: bool) -> Vec<&photocraft_doc::Lay
     selected.iter().filter_map(|&id| st.doc.layer(id)).filter(|l| several || framed_pixels || !crate::doc_props_ui::is_background(&st.doc, l)).collect()
 }
 
-fn controls_visible(app: &PhotocraftApp, pressed: bool) -> bool {
+fn controls_visible(app: &StillroomApp, pressed: bool) -> bool {
     app.ui.tool == Tool::Move
         && app.ui.tool_options.move_show_transform
         && app.ui.view.extras
@@ -83,7 +83,7 @@ fn controls_visible(app: &PhotocraftApp, pressed: bool) -> bool {
         && (pressed || !crate::shape_controls::editing(app))
 }
 
-fn quick_mask_frame(app: &PhotocraftApp, idx: usize, layer: Option<&BoxState>) -> Option<kurbo::Rect> {
+fn quick_mask_frame(app: &StillroomApp, idx: usize, layer: Option<&BoxState>) -> Option<kurbo::Rect> {
     if app.session.active_index() != Some(idx) || !controls_visible(app, false) {
         return None;
     }
@@ -96,11 +96,11 @@ fn quick_mask_frame(app: &PhotocraftApp, idx: usize, layer: Option<&BoxState>) -
 
 /// Move tool › Show Transform Controls: the boxes Free Transform would open on the selected
 /// layers, joined into one, in document units.
-pub(crate) fn frame(app: &PhotocraftApp) -> Option<kurbo::Rect> {
+pub(crate) fn frame(app: &StillroomApp) -> Option<kurbo::Rect> {
     framed(app, false)
 }
 
-fn framed(app: &PhotocraftApp, pressed: bool) -> Option<kurbo::Rect> {
+fn framed(app: &StillroomApp, pressed: bool) -> Option<kurbo::Rect> {
     let st = app.session.active()?;
     let layers = framed_layers(app, pressed);
     let b = layers.iter().map(|l| photocraft_engine::transform_cmds::transform_frame(&st.doc, l)).filter(|b| !b.is_empty()).reduce(|a, b| a.union(&b))?;
@@ -127,7 +127,7 @@ pub(crate) struct PlacedBoxMemo {
 /// (`smart_cmds::placed_box`), as Free Transform opens it. `None` for several layers, floating pixels
 /// and any other layer. Reading the source's bounds can decode it (an SVG every time), so the answer is
 /// kept for the document revision and layer it was read at.
-fn placed_controls(app: &mut PhotocraftApp) -> Option<([f64; 4], [[f64; 2]; 4])> {
+fn placed_controls(app: &mut StillroomApp) -> Option<([f64; 4], [[f64; 2]; 4])> {
     let (key, shown) = {
         let st = app.session.active()?;
         let layers = framed_layers(app, false);
@@ -152,7 +152,7 @@ fn placed_controls(app: &mut PhotocraftApp) -> Option<([f64; 4], [[f64; 2]; 4])>
 
 /// The frame and starting box of the Move tool's controls: a smart object's own bounds and its
 /// placement ([`placed_controls`]), else `bounds` (what [`frame`] returned) as an upright box.
-pub(crate) fn box_start(app: &mut PhotocraftApp, bounds: kurbo::Rect) -> (kurbo::Rect, BoxState) {
+pub(crate) fn box_start(app: &mut StillroomApp, bounds: kurbo::Rect) -> (kurbo::Rect, BoxState) {
     match placed_controls(app) {
         Some((source, quad)) => (kurbo::Rect::new(source[0], source[1], source[2], source[3]), crate::state::placed_state(quad)),
         None => (bounds, BoxState::from_rect(bounds)),
@@ -177,13 +177,13 @@ pub(crate) enum ControlsPress {
 /// Enter the existing Free Transform session on the first `Begin` of the controls' box: on every
 /// selected layer, as the frame shows them (#6501). With the Background among them it shows the
 /// locked-layer alert and changes nothing (#11101).
-pub(crate) fn begin_controls(app: &mut PhotocraftApp, ctx: &egui::Context) -> ControlsPress {
+pub(crate) fn begin_controls(app: &mut StillroomApp, ctx: &egui::Context) -> ControlsPress {
     if framed(app, true).is_none() {
         return ControlsPress::Missed;
     }
     let background = app.session.active().is_some_and(|st| photocraft_engine::transform_cmds::background_among(&st.doc, st.selected_layers()).is_some());
     if background {
-        // PLAN: assumed `dialogs::alerts::alert(app: &mut PhotocraftApp, message: &str)` (dialogs-w21).
+        // PLAN: assumed `dialogs::alerts::alert(app: &mut StillroomApp, message: &str)` (dialogs-w21).
         crate::dialogs::alerts::alert(app, tl!(CONTROLS_LOCKED));
         return ControlsPress::Refused;
     }
@@ -218,7 +218,7 @@ fn measured_bands(view: &craft::behavior::CanvasView, start: kurbo::Rect, pixels
 /// The Move tool's controls box: `start` and `state` from [`box_start`], with the measured zones
 /// ([`measured_bands`]) sized on the frame's on-canvas `bounds`.
 fn controls_box(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     start: kurbo::Rect,
     state: BoxState,
     bounds: kurbo::Rect,
@@ -247,7 +247,7 @@ fn controls_box(
 /// moves the point in a Free Transform session, not the layer (measured, #18161). Its first `Begin` runs [`begin_controls`]; once
 /// a session starts, this pass's box events go to the session, and from the next pass the session's
 /// `TransformOverlay`, given the same [`box_id`](crate::transform_tool::box_id), carries the drag on.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect, idx: usize, session_box_shown: bool) {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect, idx: usize, session_box_shown: bool) {
     if session_box_shown {
         return;
     }

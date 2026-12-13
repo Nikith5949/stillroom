@@ -3,8 +3,8 @@
 
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Frame;
@@ -12,7 +12,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A 100 x 80 frame at (20, 30), selected and active.
-fn app_with_empty_frame() -> Box<PhotocraftApp> {
+fn app_with_empty_frame() -> Box<StillroomApp> {
     let mut app = app();
     app.run("layer.new.frame", json!({"x": 20, "y": 30, "width": 100, "height": 80})).unwrap();
     app
@@ -77,6 +77,6 @@ fn hidden_and_locked_frames_do_not_show_resize_cursors() {
 
 #[test]
 fn no_document_has_no_cursor_and_does_not_panic() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     assert_eq!(cursor_icon(&app, [10., 10.], REACH), None);
 }

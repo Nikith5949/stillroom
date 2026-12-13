@@ -9,21 +9,21 @@ use photocraft_engine::smartselect_cmds::SmartSelectExt;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
     harness_with_step_dt(tool, 0.25)
 }
 
-fn harness_with_step_dt(tool: Tool, step_dt: f32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness_with_step_dt(tool: Tool, step_dt: f32) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1000.0, 700.0)).with_step_dt(step_dt).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -32,7 +32,7 @@ fn harness_with_step_dt(tool: Tool, step_dt: f32) -> Harness<'static, Box<Photoc
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     // 100 %: one document pixel per point, so drags land on whole pixels.
     let v = &mut h.state_mut().ui.views[0];
@@ -44,28 +44,28 @@ fn harness_with_step_dt(tool: Tool, step_dt: f32) -> Harness<'static, Box<Photoc
 }
 
 /// Where the canvas shows document point `(x, y)`, through the view its last pass published.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) -> Pos2 {
+fn screen(h: &Harness<'static, Box<StillroomApp>>, x: f32, y: f32) -> Pos2 {
     crate::canvas::testing::to_screen(h.state(), [f64::from(x), f64::from(y)])
 }
 
-fn mods(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers) {
+fn mods(h: &mut Harness<'static, Box<StillroomApp>>, m: Modifiers) {
     h.event(egui::Event::ModifiersChanged(m));
     h.run_steps(1);
 }
 
-fn button(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, down: bool, m: Modifiers) {
+fn button(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2, down: bool, m: Modifiers) {
     h.event(egui::Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: down, modifiers: m });
     h.run_steps(1);
 }
 
 /// Move the pointer to document point `(x, y)` in a few steps.
-fn move_to(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
+fn move_to(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32) {
     let p = screen(h, x, y);
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(2);
 }
 
-fn press_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifiers) {
+fn press_at(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32, m: Modifiers) {
     let p = screen(h, x, y);
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(1);
@@ -74,13 +74,13 @@ fn press_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Mod
     move_to(h, x + 8.0, y + 6.0);
 }
 
-fn release_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifiers) {
+fn release_at(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32, m: Modifiers) {
     move_to(h, x, y);
     button(h, screen(h, x, y), false, m);
     h.run_steps(2);
 }
 
-fn selection(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
+fn selection(h: &Harness<'static, Box<StillroomApp>>) -> Rect {
     h.state().session.active().unwrap().doc.selection.as_ref().map_or(Rect::EMPTY, |s| s.content_bounds())
 }
 
@@ -137,7 +137,7 @@ fn object_selection_keeps_the_mode_from_the_mouse_press() {
 }
 
 /// Press at `from` and move to `to` in six ordinary pointer moves, the button still held.
-fn drag_to(h: &mut Harness<'static, Box<PhotocraftApp>>, from: [f32; 2], to: [f32; 2]) {
+fn drag_to(h: &mut Harness<'static, Box<StillroomApp>>, from: [f32; 2], to: [f32; 2]) {
     move_to(h, from[0], from[1]);
     button(h, screen(h, from[0], from[1]), true, Modifiers::NONE);
     for i in 1..=6 {
@@ -147,8 +147,8 @@ fn drag_to(h: &mut Harness<'static, Box<PhotocraftApp>>, from: [f32; 2], to: [f3
 }
 
 /// An 80×60 transparent document, red over (10..30)², that square selected, Rectangular Marquee.
-fn painted() -> (Box<PhotocraftApp>, photocraft_doc::LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn painted() -> (Box<StillroomApp>, photocraft_doc::LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "transparent"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -164,7 +164,7 @@ fn painted() -> (Box<PhotocraftApp>, photocraft_doc::LayerId) {
     (app, layer)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], m: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], m: Modifiers) {
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, m);
@@ -178,8 +178,8 @@ fn cmd_drag_floats_the_selected_pixels() {
     use crate::canvas::{ToolEvent, tool_event};
     let (mut app, layer) = painted();
     let alpha = |d: &photocraft_doc::Document, x, y| d.layer(layer).unwrap().surface().unwrap().rgba(x, y)[3];
-    let doc = |app: &PhotocraftApp| app.session.active().unwrap().doc.clone();
-    let offset = |app: &PhotocraftApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
+    let doc = |app: &StillroomApp| app.session.active().unwrap().doc.clone();
+    let offset = |app: &StillroomApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
     let steps = app.session.active().unwrap().history.past_len();
     tool_event(&mut app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::COMMAND);
     tool_event(&mut app, ToolEvent::Move { x: 35.0, y: 20.0, pressure: 1.0 }, Modifiers::COMMAND);
@@ -211,9 +211,9 @@ fn cmd_drag_floats_the_selected_pixels() {
 #[test]
 fn a_marquee_drag_after_moving_pixels_moves_only_the_outline() {
     let (mut app, layer) = painted();
-    let alpha = |app: &PhotocraftApp, x, y| app.session.active().unwrap().doc.layer(layer).unwrap().surface().unwrap().rgba(x, y)[3];
-    let sel = |app: &PhotocraftApp| app.session.active().unwrap().doc.selection.as_ref().map(|s| s.content_bounds());
-    let floating = |app: &PhotocraftApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).is_some();
+    let alpha = |app: &StillroomApp, x, y| app.session.active().unwrap().doc.layer(layer).unwrap().surface().unwrap().rgba(x, y)[3];
+    let sel = |app: &StillroomApp| app.session.active().unwrap().doc.selection.as_ref().map(|s| s.content_bounds());
+    let floating = |app: &StillroomApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).is_some();
     let steps = app.session.active().unwrap().history.past_len();
     app.ui.tool = Tool::Move;
     drag(&mut app, [20.0, 20.0], [35.0, 20.0], Modifiers::NONE);
@@ -304,7 +304,7 @@ fn cmd_alt_drag_floats_a_copy() {
 }
 
 /// The messages of the error alerts open on the dialog host.
-fn error_dialogs(app: &PhotocraftApp) -> Vec<String> {
+fn error_dialogs(app: &StillroomApp) -> Vec<String> {
     use craft::ui::dialog::StackDialog;
     let dialogs = &app.framework.dialogs;
     dialogs
@@ -316,7 +316,7 @@ fn error_dialogs(app: &PhotocraftApp) -> Vec<String> {
 }
 
 /// Closes every open dialog.
-fn close_dialogs(app: &mut PhotocraftApp) {
+fn close_dialogs(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let ids: Vec<_> = app.framework.dialogs.stack().ids().collect();
     for id in ids {
@@ -329,7 +329,7 @@ fn close_dialogs(app: &mut PhotocraftApp) {
 /// selection, a position-locked layer; a plain click says nothing, and the drag never starts.
 #[test]
 fn move_on_a_background_below_another_layer_shows_photoshops_lock_message() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
     let background = app.session.active().unwrap().doc.background().unwrap().id;
     app.run("layer.new.layer", json!({})).unwrap();
@@ -383,7 +383,7 @@ fn move_on_a_background_below_another_layer_shows_photoshops_lock_message() {
 /// selection as with the Move tool.
 #[test]
 fn selected_pixels_move_off_the_background_but_not_off_a_fully_locked_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;

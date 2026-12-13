@@ -6,21 +6,21 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{set, top};
 
 /// "source" (active: Background, then "Top") and "target" (Background, then a layer also named "Top").
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 20, "height": 20, "name": "source"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Top"})).unwrap();
     s.execute("file.new", json!({"width": 20, "height": 20, "name": "target"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Top"})).unwrap();
     s.set_active(0);
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "layer.duplicate", json!({})).unwrap();
     crate::dialogs::testing::show(app);
@@ -28,20 +28,20 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
 }
 
 /// Chooses the Document entry `value` and shows the dialog once.
-fn choose(app: &mut PhotocraftApp, dialog: DialogId, value: Value) {
+fn choose(app: &mut StillroomApp, dialog: DialogId, value: Value) {
     set(app, dialog, "document", value).unwrap();
     crate::dialogs::testing::show(app);
 }
 
-fn proposed(app: &PhotocraftApp, dialog: DialogId) -> Value {
+fn proposed(app: &StillroomApp, dialog: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == dialog).and_then(|d| d.fields).unwrap()["name"].clone()
 }
 
-fn doc_key(app: &PhotocraftApp, i: usize) -> Value {
+fn doc_key(app: &StillroomApp, i: usize) -> Value {
     json!(app.session.documents()[i].doc.id.0.to_string())
 }
 
-fn ok(app: &mut PhotocraftApp, dialog: DialogId) {
+fn ok(app: &mut StillroomApp, dialog: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, dialog).unwrap();
     for _ in 0..2 {
@@ -49,11 +49,11 @@ fn ok(app: &mut PhotocraftApp, dialog: DialogId) {
     }
 }
 
-fn names(app: &PhotocraftApp, i: usize) -> Vec<String> {
+fn names(app: &StillroomApp, i: usize) -> Vec<String> {
     app.session.documents()[i].doc.walk().into_iter().map(|(_, _, l)| l.name.clone()).collect()
 }
 
-fn count(app: &PhotocraftApp, i: usize, name: &str) -> usize {
+fn count(app: &StillroomApp, i: usize, name: &str) -> usize {
     names(app, i).iter().filter(|n| *n == name).count()
 }
 

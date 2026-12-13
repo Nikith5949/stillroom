@@ -13,12 +13,12 @@ use photocraft_engine::prefs::PlaybackPerformance;
 use photocraft_engine::{EngineError, Session, atn_cmds};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
 /// A real dialog host over one selected action in a set.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width":16,"height":12})).unwrap();
     let mut a = Action::new("A", vec![]);
@@ -28,13 +28,13 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.actions.panel.expanded.insert("A".into());
     let mut h =
         Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1100.0, 900.0)).build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(3);
     h
 }
 
 /// One control request through the public channel; the reply is the request's answer.
-fn control(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (request, _reply) = ControlRequest::new(method, params);
     match handle(app, ctx, &request) {
         Reply::Done(reply) => reply,
@@ -43,7 +43,7 @@ fn control(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: V
 }
 
 /// Fire the panel menu row of `command` as a click on it would.
-fn fire(h: &mut Harness<'static, Box<PhotocraftApp>>, command: ActionsPanelCommands) -> Value {
+fn fire(h: &mut Harness<'static, Box<StillroomApp>>, command: ActionsPanelCommands) -> Value {
     let ctx = h.ctx.clone();
     let reply = control(h.state_mut(), &ctx, "ui.menu.invoke", json!({"id": CommandRef::from(command).id}));
     h.run_steps(3);
@@ -51,12 +51,12 @@ fn fire(h: &mut Harness<'static, Box<PhotocraftApp>>, command: ActionsPanelComma
 }
 
 /// The modal the last fired row opened.
-fn top_dialog(app: &PhotocraftApp) -> DialogId {
+fn top_dialog(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.stack().top().expect("a dialog is open")
 }
 
 /// Fire the row of `command` and return the dialog it opened.
-fn open(h: &mut Harness<'static, Box<PhotocraftApp>>, command: ActionsPanelCommands) -> DialogId {
+fn open(h: &mut Harness<'static, Box<StillroomApp>>, command: ActionsPanelCommands) -> DialogId {
     fire(h, command);
     top_dialog(h.state())
 }
@@ -67,18 +67,18 @@ fn paused_dialog(played: &Value) -> DialogId {
 }
 
 /// The command key of open dialog `id`.
-fn dialog_key(app: &PhotocraftApp, id: DialogId) -> Option<String> {
+fn dialog_key(app: &StillroomApp, id: DialogId) -> Option<String> {
     app.framework.dialogs.open_dialogs().into_iter().find(|open| open.id == id).and_then(|open| open.key)
 }
 
 /// Sets one field of dialog `id` as an agent would.
-fn set_field(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId, field: &str, value: Value) -> Value {
+fn set_field(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId, field: &str, value: Value) -> Value {
     let ctx = h.ctx.clone();
     control(h.state_mut(), &ctx, "ui.dialog.set", json!({"dialog": id, "field": field, "value": value}))
 }
 
 /// Answers OK on dialog `id`; the error is the reason the dialog refused.
-fn confirm(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> Result<(), String> {
+fn confirm(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId) -> Result<(), String> {
     let ctx = h.ctx.clone();
     let reply = control(h.state_mut(), &ctx, "ui.dialog.confirm", json!({"dialog": id}));
     h.run_steps(3);
@@ -86,14 +86,14 @@ fn confirm(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> Result
 }
 
 /// Cancels dialog `id`.
-fn cancel(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId) {
+fn cancel(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId) {
     let ctx = h.ctx.clone();
     control(h.state_mut(), &ctx, "ui.dialog.cancel", json!({"dialog": id}));
     h.run_steps(3);
 }
 
 /// The steps of action `A`.
-fn steps(app: &PhotocraftApp) -> Vec<ActionStep> {
+fn steps(app: &StillroomApp) -> Vec<ActionStep> {
     app.session.actions().list.action(0).unwrap().steps.clone()
 }
 
@@ -170,7 +170,7 @@ fn control_playback_opens_menu_settings_only_for_menu_invocation() {
 
 /// One pass of the preview routes the canvas draws: the filter route, then the adjustment route. The canvas asks them
 /// both before it draws, and each checks the retained caller itself.
-fn preview_routes(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn preview_routes(app: &mut StillroomApp, ctx: &egui::Context) {
     crate::canvas::ensure_filter_preview(app, 0, ctx);
     crate::dialogs::adjust_preview::display_doc(app, 0);
 }

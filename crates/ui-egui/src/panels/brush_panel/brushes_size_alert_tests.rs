@@ -8,12 +8,12 @@ use egui_kittest::kittest::Queryable;
 
 use super::*;
 
-fn panel() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("tools.setBrush", json!({"brush": {"size": 37}})).unwrap();
     app.ui.tool = crate::state::Tool::Brush;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -21,13 +21,13 @@ fn panel() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// Types `text` over the Size field's text and presses Enter.
-fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn enter(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     h.get_all_by_role(egui::accesskit::Role::SpinButton).next().expect("the Size field").click();
     h.run_steps(1);
     h.key_press_modifiers(Modifiers::COMMAND, egui::Key::A);
@@ -37,11 +37,11 @@ fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
     h.run_steps(3);
 }
 
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     h.state().framework.dialogs.open_dialogs().len()
 }
 
-fn size(h: &Harness<'static, Box<PhotocraftApp>>) -> f32 {
+fn size(h: &Harness<'static, Box<StillroomApp>>) -> f32 {
     h.state().session.tools.brush.size
 }
 

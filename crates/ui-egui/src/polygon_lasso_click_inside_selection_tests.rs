@@ -8,7 +8,7 @@ use egui::Modifiers;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ use crate::state::Tool;
 const SELECTED: Rect = Rect::new(400, 100, 600, 300);
 
 /// An 800 x 500 document with an opaque red block on its own layer, selected, and the Polygonal Lasso.
-fn selected() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn selected() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 500})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -28,37 +28,37 @@ fn selected() -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2], mods: Modifiers) {
+fn click(app: &mut StillroomApp, p: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, mods);
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, mods);
 }
 
-fn selection(app: &PhotocraftApp) -> Option<Rect> {
+fn selection(app: &StillroomApp) -> Option<Rect> {
     let st = app.session.active()?;
     st.doc.selection.as_ref().map(|s| s.content_bounds()).filter(|b| !b.is_empty())
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active()?.history.entries().last().map(ToString::to_string)
 }
 
-fn alpha_at(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha_at(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().pixel(x, y)[3]
 }
 
-fn outline_open(app: &PhotocraftApp) -> bool {
+fn outline_open(app: &StillroomApp) -> bool {
     app.canvas_tools.selection.outline_open()
 }
 
@@ -109,7 +109,7 @@ fn a_click_outside_and_the_other_modes_start_an_outline_and_keep_the_selection()
 #[test]
 fn the_move_cursor_shows_over_the_selection_in_new_mode() {
     use crate::guide_cursor_tests::{harness, hover};
-    let cursor_at = |h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, mods: Modifiers| {
+    let cursor_at = |h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>, x: f32, y: f32, mods: Modifiers| {
         hover(h, x, y, mods);
         h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
     };

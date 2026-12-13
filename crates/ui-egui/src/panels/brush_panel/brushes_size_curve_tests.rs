@@ -11,11 +11,11 @@ use super::*;
 /// The measured points (track fraction, pixels) the curve goes through.
 const MEASURED: [(f64, f64); 6] = [(0.0, 1.0), (0.25, 51.0), (0.5, 100.0), (0.75, 197.0), (0.875, 437.0), (1.0, 5000.0)];
 
-fn panel() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.ui.tool = crate::state::Tool::Brush;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -23,7 +23,7 @@ fn panel() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

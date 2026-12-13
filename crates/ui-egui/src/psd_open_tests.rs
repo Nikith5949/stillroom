@@ -7,15 +7,15 @@ mod recovery_psd;
 
 use crate::dialogs::alerts;
 use crate::open_prompt::{DamageTag, MemoryTag};
-use crate::{PhotocraftApp, Services, control};
+use crate::{StillroomApp, Services, control};
 use craft::color_ui::ui::ProfileMismatchDialog;
 use photocraft_engine::Session;
 use serde_json::{Value, json};
 use std::{cell::RefCell, rc::Rc};
 
 /// Creates a minimal UI application with in-memory import/export services for PSD tests.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(
         Session::new(),
         Services {
             import: Some(Box::new(|name, bytes, opts| {
@@ -34,7 +34,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Runs an agent-facing control command synchronously and returns its JSON result.
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let (req, _rx) = control::ControlRequest::new(method, params);
     let app_ctx = app.ctx().clone();
     let reply = match control::handle(app, &app_ctx, &req) {
@@ -47,7 +47,7 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 }
 
 /// The id `ui.inspect` lists for the one dialog that is open.
-fn only_dialog(app: &mut PhotocraftApp) -> Value {
+fn only_dialog(app: &mut StillroomApp) -> Value {
     let inspected = call(app, "ui.inspect", json!({}));
     assert_eq!(inspected["ok"], true);
     let dialogs = inspected["result"]["dialogs"].as_array().unwrap();
@@ -56,24 +56,24 @@ fn only_dialog(app: &mut PhotocraftApp) -> Value {
 }
 
 /// The active damage prompt's agent-visible dialog id.
-fn damage_dialog(app: &mut PhotocraftApp) -> Value {
+fn damage_dialog(app: &mut StillroomApp) -> Value {
     assert!(alerts::prompt_tagged::<DamageTag>(app).is_some(), "the damage confirmation is the prompt up");
     only_dialog(app)
 }
 
 /// The active high-memory prompt's agent-visible dialog id.
-fn memory_dialog(app: &mut PhotocraftApp) -> Value {
+fn memory_dialog(app: &mut StillroomApp) -> Value {
     assert!(alerts::prompt_tagged::<MemoryTag>(app).is_some(), "the memory confirmation is the prompt up");
     only_dialog(app)
 }
 
 /// Whether no dialog is open on the host.
-fn no_dialog(app: &PhotocraftApp) -> bool {
+fn no_dialog(app: &StillroomApp) -> bool {
     app.framework.dialogs.is_empty()
 }
 
 /// The high-memory prompt waiting at the front of the queue.
-fn front_memory(app: &PhotocraftApp) -> &crate::open_prompt::MemoryPrompt {
+fn front_memory(app: &StillroomApp) -> &crate::open_prompt::MemoryPrompt {
     app.held_memory_prompts.front().expect("a memory prompt is waiting")
 }
 
@@ -663,7 +663,7 @@ fn mixed_prompts_follow_arrival_order_fifo() {
 
 /// A stored preflight for the prompt tests, with a tiny in-memory source so nothing large is
 /// ever held.
-fn store_preflight(app: &mut PhotocraftApp, name: &str, required: u64, available: Option<u64>) -> u64 {
+fn store_preflight(app: &mut StillroomApp, name: &str, required: u64, available: Option<u64>) -> u64 {
     let bytes = std::sync::Arc::new(vec![0u8; 16]);
     let source = photocraft_engine::jobs::OpenSource::Bytes(std::sync::Arc::clone(&bytes));
     let fingerprint = photocraft_engine::jobs::SourceFingerprint::of(&source).unwrap();

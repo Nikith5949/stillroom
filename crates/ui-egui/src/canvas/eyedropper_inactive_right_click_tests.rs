@@ -8,12 +8,12 @@ use craft::ui::runtime::windows::WindowHost;
 use egui::{Pos2, ViewportId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{document_display::CanvasHost, testing};
 use crate::canvas_tool_menu::MenuKind;
 use crate::state::Tool;
 
-fn click(app: &mut PhotocraftApp, at: Pos2, button: PointerButton) {
+fn click(app: &mut StillroomApp, at: Pos2, button: PointerButton) {
     let host = WindowHost::of(app.ctx());
     host.inject_click(ViewportId::ROOT, at, button, 1, Mods::NONE, false);
     for _ in 0..8 {
@@ -27,7 +27,7 @@ fn click(app: &mut PhotocraftApp, at: Pos2, button: PointerButton) {
 
 #[test]
 fn right_click_samples_the_inactive_tile_and_keeps_the_active_tiles_menus() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "name": "A", "background": "white"})).unwrap();
     app.run("file.new", json!({"width": 400, "height": 300, "name": "B", "background": "#14b4c8"})).unwrap();
@@ -100,7 +100,7 @@ fn inactive_tile_picks_native_inks_and_masks_without_changing_focus() {
 
     let area = Rect::new(0, 0, 400, 300);
     for case in ["cmyk", "cmyk same profile", "grayscale", "layer mask", "quick mask", "color channel", "transparent"] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.background_jobs = false;
         let active_mode = if case == "cmyk same profile" { "cmyk" } else { "rgb" };
         app.run("file.new", json!({"width": 800, "height": 600, "name": "A", "mode": active_mode, "background": "white"})).unwrap();

@@ -1,9 +1,9 @@
 use super::{
-    DocId, PhotocraftApp, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui,
+    DocId, StillroomApp, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui,
     state, transform_tool, type_transform, vector_ui,
 };
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Run an engine command, reporting errors in the status bar.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         let params = if id == "select.findLayers" { crate::layer_filter_ui::find::params_for_run(self, params) } else { params };
@@ -291,7 +291,7 @@ impl PhotocraftApp {
                 }
             }
             Err(e) => {
-                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by PhotoCraft." {
+                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by Stillroom." {
                     crate::dialogs::alerts::alert(self, e.clone());
                 }
                 let quick_mask_refusal = photocraft_engine::channel_cmds::BITMAP_QUICK_MASK_REFUSAL;
@@ -674,7 +674,7 @@ mod color_balance_bitmap_alert_tests {
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width": 16, "height": 16, "mode": "grayscale", "background": "white"})).unwrap();
         session.execute("image.mode.bitmap", json!({"method": "threshold"})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         let catalog: &'static str = format!("\t{COLOR_BALANCE_BITMAP_ALERT}\tCommande Balance des couleurs indisponible\n").leak();
         let language = crate::i18n::fixture_lang("fr", catalog);
         let error = crate::i18n::with_language(language, || app.run("image.adjustments.colorBalance", json!({"midtones": [8, 0, 0]}))).unwrap_err();
@@ -691,7 +691,7 @@ mod image_processor_empty_source_tests {
     #[test]
     fn confirming_image_processor_with_no_source_replaces_the_form_with_an_alert() {
         let input = tempfile::tempdir().unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         crate::menus::invoke(&mut app, &ctx, "file.scripts.imageProcessor", json!({})).unwrap();
         let id = app.framework.dialogs.stack().top().unwrap();
@@ -702,7 +702,7 @@ mod image_processor_empty_source_tests {
         crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
         assert!(app.framework.dialogs.get_dyn(id).is_none());
         assert_eq!(crate::dialogs::alerts::alerts(&app).len(), 1);
-        assert_eq!(app.ui.status, "There were no source files that could be opened by PhotoCraft.");
+        assert_eq!(app.ui.status, "There were no source files that could be opened by Stillroom.");
         assert!(!output.exists());
     }
 }

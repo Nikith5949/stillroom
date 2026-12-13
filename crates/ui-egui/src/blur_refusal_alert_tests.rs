@@ -57,7 +57,7 @@ fn blur_still_paints_with_transparency_locked() {
     app.run("layer.lockLayers", json!({"transparency": true})).unwrap();
 
     let id = active(&app);
-    let pixels = |app: &crate::PhotocraftApp| {
+    let pixels = |app: &crate::StillroomApp| {
         let st = app.session.active().unwrap();
         st.doc.layer(photocraft_doc::LayerId(id)).unwrap().surface().unwrap().read_region(st.doc.bounds())
     };

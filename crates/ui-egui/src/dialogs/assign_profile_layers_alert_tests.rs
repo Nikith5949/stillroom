@@ -11,11 +11,11 @@ use serde_json::{Value, json};
 
 use super::alerts;
 use super::assign_profile_layers_alert::{AssignProfileAsk, PREF};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// An RGB document; with `layers`, a pixel layer above the Background.
-fn app(layers: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(layers: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     if layers {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -23,27 +23,27 @@ fn app(layers: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn menu(app: &mut PhotocraftApp) -> Value {
+fn menu(app: &mut StillroomApp) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.assignProfile", json!({})).unwrap()
 }
 
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<AssignProfileAsk>(app)
 }
 
-fn assign_dialog_open(app: &PhotocraftApp) -> bool {
+fn assign_dialog_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.get::<HostedParamDialog>().is_some()
 }
 
-fn answer(app: &mut PhotocraftApp, id: DialogId, choice: &str, skip: bool) {
+fn answer(app: &mut StillroomApp, id: DialogId, choice: &str, skip: bool) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
     app.framework.dialogs.set_json_field(&ctx, id, "skip", json!(skip)).unwrap();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -66,8 +66,8 @@ fn the_question_shows_a_warning_icon_beside_its_text() {
         .with_size(egui::vec2(1200.0, 800.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     menu(h.state_mut());
     h.run_steps(4);
     let title = h.get_by_role_and_label(Role::Heading, "Assign Profile").rect();

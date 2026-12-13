@@ -4,15 +4,15 @@ use egui::emath::GuiRounding as _;
 use egui::{Color32, Modifiers, Pos2, Shape, Stroke, pos2, vec2};
 use serde_json::json;
 
-use super::{CanvasHost, CanvasSpace, PhotocraftApp, Rect, Tool, current, outline_shapes, selected_outline_bounds};
+use super::{CanvasHost, CanvasSpace, StillroomApp, Rect, Tool, current, outline_shapes, selected_outline_bounds};
 use crate::canvas::document_display::active_view;
 use crate::input::shortcut_dispatch::tests::app_harness;
 
 const B: Rect = Rect::new(600.0, 400.0, 750.0, 520.0);
 const COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800, "background": "white"})).unwrap();
     for (name, x, y, width, height) in [("A", 300, 225, 150, 100), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();

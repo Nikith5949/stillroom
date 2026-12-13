@@ -4,11 +4,11 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-fn canvas_cursor(app: &mut Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn canvas_cursor(app: &mut Harness<'static, Box<StillroomApp>>) -> Option<Cursor> {
     hover(app, 100.0, 150.0, Modifiers::NONE);
     app.state().canvas_tools.last_response.as_ref()?.cursor.clone()
 }

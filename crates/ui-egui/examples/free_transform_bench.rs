@@ -19,10 +19,10 @@ use std::time::Instant;
 
 use craft::behavior::kurbo::Point;
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use photocraft_ui_egui::{PhotocraftApp, Services, canvas, transform_tool};
+use photocraft_ui_egui::{StillroomApp, Services, canvas, transform_tool};
 use serde_json::json;
 
-type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type H = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -73,7 +73,7 @@ fn main() {
     let reps: usize = arg(&args, "--reps").and_then(|s| s.parse().ok()).unwrap_or(9).max(1);
     let steps: usize = arg(&args, "--steps").and_then(|s| s.parse().ok()).unwrap_or(60).max(2);
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": w, "height": h, "background": "white"})).expect("new document");
     // Two overlapping layers, each covering most of the canvas.
     let (fw, fh) = (w * 2 / 3, h * 3 / 4);
@@ -102,7 +102,7 @@ fn main() {
     let mut h: H = egui_kittest::Harness::builder()
         .with_context(ctx.clone())
         .with_size(egui::vec2(1600.0, 1000.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| canvas::document_area(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| canvas::document_area(app, ui), app);
     h.input_mut().max_texture_side = Some(MAX_TEXTURE_SIDE);
     for _ in 0..4 {
         h.step();

@@ -6,7 +6,7 @@ use photocraft_doc::LayerId;
 use serde_json::json;
 
 use super::{canvas_key, damage, display_doc, hover};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Background and a filled layer `top` (active).
 fn session() -> (photocraft_engine::Session, LayerId) {
@@ -19,18 +19,18 @@ fn session() -> (photocraft_engine::Session, LayerId) {
     (s, LayerId(top))
 }
 
-fn blend(app: &PhotocraftApp, id: LayerId) -> BlendMode {
+fn blend(app: &StillroomApp, id: LayerId) -> BlendMode {
     app.session.active().unwrap().doc.layer(id).unwrap().blend
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 #[test]
 fn a_hovered_mode_shows_on_the_canvas_until_the_pointer_leaves() {
     let (s, top) = session();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     let (undo, revision) = (steps(&app), app.session.active().unwrap().revision);
     hover(&mut app, &[top], Some(BlendMode::Multiply));
     let (shown, key) = display_doc(&mut app, 0).expect("previewed");
@@ -67,7 +67,7 @@ fn a_hovered_mode_previews_on_every_selected_layer() {
     let (mut s, top) = session();
     let other = LayerId(s.execute("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
     s.execute("edit.fill", json!({"color": "#3366cc"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     hover(&mut app, &[top, other], Some(BlendMode::Multiply));
     let (shown, key) = display_doc(&mut app, 0).expect("previewed");
     assert_eq!((shown.layer(top).unwrap().blend, shown.layer(other).unwrap().blend), (BlendMode::Multiply, BlendMode::Multiply));
@@ -79,7 +79,7 @@ fn a_hovered_mode_previews_on_every_selected_layer() {
 #[test]
 fn blend_hover_disjoint_coverage_retains_views_without_hiding_gaps() {
     let (s, top) = session();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     hover(&mut app, &[top], Some(BlendMode::Multiply));
     let (_, key) = display_doc(&mut app, 0).unwrap();
     let st = app.session.active().unwrap();

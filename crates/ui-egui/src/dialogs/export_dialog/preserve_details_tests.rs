@@ -79,13 +79,13 @@ fn presets_and_recorded_steps_accept_preserve_details_and_unknown_names_still_fa
 fn the_dialog_offers_preserve_details_and_it_sets_preserve_details() {
     let services =
         crate::Services { export: Some(Box::new(|_, _, _| Ok((Vec::new(), Vec::new())))), write: Some(Box::new(|_, _| Ok(()))), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.session.add_document(checker(), None);
     let mut h = Harness::builder()
         .with_size(egui::vec2(1100.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     open(h.state_mut()).unwrap();
     h.run_steps(4);
     h.get_by_role_and_label(Role::ComboBox, "Resample").click();

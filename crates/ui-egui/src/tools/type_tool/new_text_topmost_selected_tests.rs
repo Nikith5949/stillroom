@@ -6,10 +6,10 @@ use serde_json::json;
 
 use super::super::layout::hit_layer;
 use super::super::mask_replace_selection_tests::{click, new_app};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn document() -> (Box<PhotocraftApp>, [LayerId; 3]) {
+fn document() -> (Box<StillroomApp>, [LayerId; 3]) {
     let mut app = new_app();
     app.run("layer.new.layer", json!({"name": "Pix"})).unwrap();
     let mut text = |name, x| {
@@ -23,11 +23,11 @@ fn document() -> (Box<PhotocraftApp>, [LayerId; 3]) {
     (app, [alpha, bravo, charlie])
 }
 
-fn select(app: &mut PhotocraftApp, layer: LayerId, mode: &str) {
+fn select(app: &mut StillroomApp, layer: LayerId, mode: &str) {
     app.run("layer.select", json!({"layer": layer.0, "mode": mode})).unwrap();
 }
 
-fn inserted_text(app: &PhotocraftApp) -> LayerId {
+fn inserted_text(app: &StillroomApp) -> LayerId {
     let edit = app.ui.text_edit.as_ref().expect("new point text is open");
     assert!(edit.created && !edit.mask);
     let st = app.session.active().unwrap();
@@ -37,7 +37,7 @@ fn inserted_text(app: &PhotocraftApp) -> LayerId {
     id
 }
 
-fn assert_above(app: &PhotocraftApp, parent: LayerId, new: LayerId) {
+fn assert_above(app: &StillroomApp, parent: LayerId, new: LayerId) {
     let layers = &app.session.active().unwrap().doc.layers;
     let slot = layers.iter().position(|layer| layer.id == parent).unwrap();
     assert_eq!(layers.get(slot + 1).map(|layer| layer.id), Some(new));

@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::bg_eraser_popup::size_control;
 use crate::state::Tool;
 
@@ -23,8 +23,8 @@ enum Opened {
 
 /// An app with `tool` picked and reset (its measured brush and options), showing the canvas, the bar's picker field
 /// and the dialogs.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -32,7 +32,7 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     crate::menus::invoke(&mut app, &ctx, crate::tools::tool_reset::RESET, json!({})).unwrap();
     app.sync_views();
     let mut h = Harness::builder().with_size(vec2(1200.0, 900.0)).with_step_dt(1.0 / 60.0).with_context(app.ctx().clone()).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -44,13 +44,13 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// Opens the picker the way `how` says.
-fn open(h: &mut Harness<'static, Box<PhotocraftApp>>, how: Opened) {
+fn open(h: &mut Harness<'static, Box<StillroomApp>>, how: Opened) {
     match how {
         Opened::Canvas => {
             let c = h.state().last_canvas_rect.center();
@@ -63,19 +63,19 @@ fn open(h: &mut Harness<'static, Box<PhotocraftApp>>, how: Opened) {
     h.run_steps(4);
 }
 
-fn opened(tool: Tool, how: Opened) -> Harness<'static, Box<PhotocraftApp>> {
+fn opened(tool: Tool, how: Opened) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(tool);
     open(&mut h, how);
     h
 }
 
 /// The top edge of the visible control named `label`.
-fn top(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f32 {
+fn top(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> f32 {
     h.query_all_by_label(label).find(|n| !n.accesskit_node().is_hidden()).unwrap_or_else(|| panic!("{label} shows")).rect().min.y
 }
 
 /// The number the spin field named `label` shows.
-fn number(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f64 {
+fn number(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> f64 {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().as_deref() == Some(label))
         .and_then(|n| n.accesskit_node().numeric_value())
@@ -83,7 +83,7 @@ fn number(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f64 {
 }
 
 /// Types `text` into the spin field named `label`, then Tab.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, label: &str, text: &str) {
     let field = h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some(label));
     field.unwrap_or_else(|| panic!("the {label} field")).click();
     h.run_steps(1);
@@ -94,7 +94,7 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &s
     h.run_steps(3);
 }
 
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     h.state().framework.dialogs.open_dialogs().len()
 }
 

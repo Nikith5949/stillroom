@@ -1,10 +1,10 @@
 //! File dialogs that never block the event loop (#673, #574).
 //!
-//! A command that needs a file asks with [`PhotocraftApp::ask_file`] (or one of its wrappers) and
+//! A command that needs a file asks with [`StillroomApp::ask_file`] (or one of its wrappers) and
 //! hands over what to do with the answer. The request goes to the host's file service
-//! ([`craft::host::Files`]); [`PhotocraftApp::poll_file_dialog`], every frame, continues the action
+//! ([`craft::host::Files`]); [`StillroomApp::poll_file_dialog`], every frame, continues the action
 //! once the service has the user's answer. On native targets the service shows the platform
-//! pickers with the window as their parent when [`PhotocraftApp::pump_files`] runs at the end of
+//! pickers with the window as their parent when [`StillroomApp::pump_files`] runs at the end of
 //! the frame, so the window keeps drawing and answering the compositor meanwhile. A dialog run to
 //! completion inside the frame froze the window (Linux compositors offered to kill it, #574) and,
 //! on macOS, ran AppKit's modal loop inside winit's event handler, which aborts the app when
@@ -21,7 +21,7 @@ use photocraft_color::{ColorMode, SampleType};
 use photocraft_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::file_open::{display_name, path_text};
 
 mod filters;
@@ -84,7 +84,7 @@ pub type FileDialogFn = Box<dyn FnMut(FileDialogRequest, Option<&eframe::Frame>,
 
 /// What to do with the answer. It runs with the user's files only: Cancel and an unavailable
 /// dialog end in `Err` before it.
-type Then = Box<dyn FnOnce(&mut PhotocraftApp, Picked) -> Result<Value, String>>;
+type Then = Box<dyn FnOnce(&mut StillroomApp, Picked) -> Result<Value, String>>;
 
 /// The file dialog in progress.
 pub(crate) struct Pending {
@@ -101,7 +101,7 @@ pub(crate) struct Pending {
 pub(crate) const CANCELLED: &str = "cancelled";
 pub(crate) const UNEXPECTED: &str = "the file dialog gave an unexpected answer";
 
-/// The text of a chosen path. [`PhotocraftApp::ask_file`] has refused a path that is not valid
+/// The text of a chosen path. [`StillroomApp::ask_file`] has refused a path that is not valid
 /// Unicode by the time an action sees it.
 fn path_string(path: &Path) -> String {
     path.to_string_lossy().into_owned()
@@ -118,7 +118,7 @@ fn path_strings(picked: &Picked) -> Vec<String> {
     }
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Whether a file dialog is open (or about to be shown).
     pub fn file_dialog_open(&self) -> bool {
         self.file_dialog.is_some()
@@ -646,7 +646,7 @@ fn read_path(path: String) -> Result<(String, Vec<u8>), String> {
     Ok((path, bytes))
 }
 
-/// One file chosen in the several-file picker ([`PhotocraftApp::pick_files_bytes`]).
+/// One file chosen in the several-file picker ([`StillroomApp::pick_files_bytes`]).
 #[derive(Debug)]
 pub(crate) enum PickedFile {
     /// A file on disk (desktop), by its full path: read when its turn comes.
@@ -657,7 +657,7 @@ pub(crate) enum PickedFile {
 
 impl PickedFile {
     /// Its name (the full path on the desktop) and contents, reading a desktop file now; one that
-    /// can't be read fails with "<file name>: <why>", as in [`PhotocraftApp::pick_file_bytes`].
+    /// can't be read fails with "<file name>: <why>", as in [`StillroomApp::pick_file_bytes`].
     pub(crate) fn read(self) -> Result<(String, Vec<u8>), String> {
         match self {
             Self::Path(path) => read_path(path),

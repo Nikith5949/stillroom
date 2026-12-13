@@ -11,11 +11,11 @@ use serde_json::json;
 use super::convert::open_pixels;
 use super::open::Coverage;
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 2400 × 1200 layer with fine detail (a one-pixel grid), so the proxy is a reduction, and the dialog open on it.
-fn large_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn large_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 2400, "height": 1200})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -32,7 +32,7 @@ fn large_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn source(app: &PhotocraftApp) -> Arc<PcRawSource> {
+fn source(app: &StillroomApp) -> Arc<PcRawSource> {
     app.raw.as_ref().expect("RAW Develop is open").source.clone()
 }
 
@@ -41,7 +41,7 @@ fn request(order: u64, settings: &CameraRaw, visible: RasterRect, zoom: f64) -> 
 }
 
 /// Runs the refinement until the part on screen is refined.
-fn wait_refined(app: &PhotocraftApp) {
+fn wait_refined(app: &StillroomApp) {
     let source = source(app);
     for _ in 0..6000 {
         let mut detail = source.detail.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

@@ -2,7 +2,7 @@ use super::*;
 use photocraft_codecs::{ChannelLayout, EncodeOptions, Image};
 use photocraft_engine::Session;
 use photocraft_format::list_recovery;
-use photocraft_ui_egui::{PhotocraftApp, prefs_ui};
+use photocraft_ui_egui::{StillroomApp, prefs_ui};
 use serde_json::json;
 
 /// #6607: a PSD/PSB save streams the file model into the temporary file, which then holds
@@ -49,7 +49,7 @@ fn busy_native_clipboard_preserves_copied_shape() {
         let mut native = native(None, craft::host::Wake::none(), settings_store());
         let services =
             Services { clipboard_set_image: native.clipboard_set_image.take(), clipboard_get_image: native.clipboard_get_image.take(), ..Default::default() };
-        let mut app = PhotocraftApp::new(Session::new(), services);
+        let mut app = StillroomApp::new(Session::new(), services);
         app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
         app.run("shape.create", json!({"kind": "rect", "rect": [10, 10, 40, 20], "fill": "#ff0000"})).unwrap();
         app.run("edit.copy", json!({})).unwrap();
@@ -172,8 +172,8 @@ const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
 
 /// One app launch with crash recovery in `dir` (dropping it is the crash: background writes
 /// already queued finish, nothing else runs).
-fn launch(dir: &Path) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), recovery_services(Some(dir.to_path_buf())));
+fn launch(dir: &Path) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), recovery_services(Some(dir.to_path_buf())));
     let ctx = app.ctx().clone();
     prefs_ui::tick(&mut app, &ctx, std::time::Instant::now());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -186,20 +186,20 @@ fn launch(dir: &Path) -> Box<PhotocraftApp> {
 }
 
 /// The first pixel of each open document, and whether it's unsaved.
-fn open_docs(app: &PhotocraftApp) -> Vec<([f32; 4], bool)> {
+fn open_docs(app: &StillroomApp) -> Vec<([f32; 4], bool)> {
     app.session.documents().iter().map(|d| (photocraft_compose::flatten(&d.doc).px.first().copied().unwrap_or_default(), d.is_dirty())).collect()
 }
 
-fn index_of(app: &PhotocraftApp, color: [f32; 4]) -> usize {
+fn index_of(app: &StillroomApp, color: [f32; 4]) -> usize {
     open_docs(app).iter().position(|(c, _)| *c == color).unwrap()
 }
 
-fn new_doc(app: &mut PhotocraftApp, color: &str) {
+fn new_doc(app: &mut StillroomApp, color: &str) {
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     app.run("edit.fill", json!({"color": color})).unwrap();
 }
 
-fn autosave(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn autosave(app: &mut StillroomApp, ctx: &egui::Context) {
     prefs_ui::autosave_now(app);
     prefs_ui::tick(app, ctx, std::time::Instant::now());
 }
@@ -681,7 +681,7 @@ fn paste_turns_svg_text_on_the_clipboard_into_a_layer() {
         clipboard_get_image: Some(Box::new(move || clipboard_image(&mut (), |_| Ok(None), |_| Ok(None), |_| Ok(Some(clip.borrow().clone()))))),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(Session::new(), services);
+    let mut app = StillroomApp::new(Session::new(), services);
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let layers = app.session.active().unwrap().doc.layers.len();
@@ -707,7 +707,7 @@ fn a_panicking_clipboard_read_is_reported_not_a_crash() {
     let panics = Rc::new(Cell::new(true));
     let p = panics.clone();
     let get = guarded_clipboard_get(move || if p.get() { panic!("clipboard decoder bug") } else { Ok(Some((2, 2, [0u8, 0, 255, 255].repeat(4)))) });
-    let mut app = PhotocraftApp::new(Session::new(), Services { clipboard_get_image: Some(get), ..Default::default() });
+    let mut app = StillroomApp::new(Session::new(), Services { clipboard_get_image: Some(get), ..Default::default() });
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     let layers = app.session.active().unwrap().doc.layers.len();
 

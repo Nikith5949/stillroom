@@ -17,7 +17,7 @@
 //! file's own quality was kept) and `jpegFormat`, or without the path for a plain `file.save`,
 //! which writes whichever file an action is played on ([`plain_save_step`]). File › Save over a
 //! flat JPEG that still holds the document asks too, as Photoshop does (#2223):
-//! `PhotocraftApp::save_flat_in_place`.
+//! `StillroomApp::save_flat_in_place`.
 
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{ExportOptionsKind, FormatOptions, HostedFormatOptions, JpegFormat as UiJpegFormat, JpegOptions, SizeEstimate};
@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::format_prompts::{self, ParkedFormat, ParkedSave};
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, StillroomApp};
 
 mod size_readout;
 
@@ -139,7 +139,7 @@ impl Start {
     /// Baseline; and the quality of its opened JPEG (`Document::file_encoding`, which File › Save
     /// keeps, #4032), else the quality last answered, else the Export preferences' JPEG quality
     /// (the one Quick Export uses).
-    pub fn for_active(app: &PhotocraftApp) -> Self {
+    pub fn for_active(app: &StillroomApp) -> Self {
         let remembered = remembered(app);
         let start = match app.session.active().and_then(|st| st.doc.file_encoding.jpeg_quality) {
             Some(q) => Start::own(q),
@@ -174,7 +174,7 @@ struct Last {
     format: Option<JpegFormat>,
 }
 
-fn remembered(app: &PhotocraftApp) -> Last {
+fn remembered(app: &StillroomApp) -> Last {
     let saved: Remembered = saved_value(app.ctx(), &REMEMBER_KEY);
     Last { quality: saved.quality.filter(|&q| q <= MAX_QUALITY), format: saved.jpeg_format.as_deref().and_then(JpegFormat::parse) }
 }
@@ -182,7 +182,7 @@ fn remembered(app: &PhotocraftApp) -> Last {
 /// Records an answered dialog for the next one. A quality left on the opened file's own is not
 /// an answer: the earlier one stays, so saving a series of opened JPEGs doesn't forget what a
 /// new document was last saved at.
-fn remember(app: &PhotocraftApp, choice: JpegChoice) {
+fn remember(app: &StillroomApp, choice: JpegChoice) {
     let quality = choice.quality.or(remembered(app).quality);
     set_saved_value(app.ctx(), &REMEMBER_KEY, Remembered { quality, jpeg_format: Some(choice.format.name().into()) });
 }
@@ -237,18 +237,18 @@ pub fn is_jpeg_path(path: &str) -> bool {
 }
 
 /// Whether saving the active document to `path` asks for JPEG Options.
-pub fn wants_prompt(app: &PhotocraftApp, path: &str) -> bool {
+pub fn wants_prompt(app: &StillroomApp, path: &str) -> bool {
     is_jpeg_path(path) && app.session.active().is_some()
 }
 
 /// Parks the save of the active document to `path` behind the prompt, starting at
 /// [`Start::for_active`]. A prompt already waiting is never replaced.
-pub fn park(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
+pub fn park(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
     park_dialog(app, path, copy, record).map(drop)
 }
 
 /// [`park`], returning the id of the dialog it opened.
-pub fn park_dialog(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
+pub fn park_dialog(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
     let doc = app.active_doc_id()?;
     let Start { quality, own_quality, format } = Start::for_active(app);
     let mut options = JpegOptions::new(quality.min(MAX_QUALITY));
@@ -260,7 +260,7 @@ pub fn park_dialog(app: &mut PhotocraftApp, path: String, copy: bool, record: &'
 /// Answers the hosted dialog's request for the size of its current settings, once the worker has
 /// it. A pass applies only its own state: a second pass in a frame finds no new request, and the
 /// request still waiting for its encode is answered by whichever pass sees the size, once.
-pub(crate) fn poll_estimate(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_estimate(app: &mut StillroomApp, ctx: &egui::Context) {
     if !matches!(&app.parked_save, Some(ParkedSave { format: ParkedFormat::Jpeg(_), .. })) {
         return;
     }
@@ -294,7 +294,7 @@ pub(crate) fn poll_estimate(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// OK: writes the parked save with the dialog's quality and format, and journals it.
-pub(crate) fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, save: ParkedSave, options: JpegOptions) {
+pub(crate) fn finish(app: &mut StillroomApp, ctx: &egui::Context, save: ParkedSave, options: JpegOptions) {
     let own_quality = match &save.format {
         ParkedFormat::Jpeg(parked) => parked.own_quality,
         _ => None,

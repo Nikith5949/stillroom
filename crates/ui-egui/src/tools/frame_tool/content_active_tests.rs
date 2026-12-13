@@ -2,8 +2,8 @@
 use super::*;
 use crate::canvas::{ToolEvent, tool_event};
 
-fn app_with_red() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_red() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":600,"height":400})).unwrap();
     let red = app
         .session
@@ -22,7 +22,7 @@ fn app_with_red() -> (Box<PhotocraftApp>, LayerId) {
     (app, red)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let mods = egui::Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1. }, mods);

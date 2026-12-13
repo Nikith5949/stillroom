@@ -10,11 +10,11 @@ use serde_json::json;
 
 use super::tests::{app_with_layer, edit, first_of, layer_effects, ok};
 use super::{EffectKind, StyleValue, open, preview_document, reset_to_default};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// An app whose active layer holds an orange rectangle under a Pattern Overlay of a 20 px tile
 /// with four coloured quadrants and a white origin pixel, so any shift of the tiling shows.
-fn app_with_overlay_state(link: bool, phase: (f32, f32)) -> Box<PhotocraftApp> {
+fn app_with_overlay_state(link: bool, phase: (f32, f32)) -> Box<StillroomApp> {
     let mut app = app_with_layer(300);
     let mut tile = Surface::new(PixelFormat::RGBA8);
     tile.fill_rect(Rect::new(0, 0, 10, 10), &[1.0, 0.0, 0.0, 1.0]);
@@ -47,11 +47,11 @@ fn app_with_overlay_state(link: bool, phase: (f32, f32)) -> Box<PhotocraftApp> {
 }
 
 /// An app whose active layer holds the test rectangle under a linked Pattern Overlay at `phase`.
-fn app_with_overlay(phase: (f32, f32)) -> Box<PhotocraftApp> {
+fn app_with_overlay(phase: (f32, f32)) -> Box<StillroomApp> {
     app_with_overlay_state(true, phase)
 }
 
-fn save_pattern_default(app: &mut PhotocraftApp, params: serde_json::Value) {
+fn save_pattern_default(app: &mut StillroomApp, params: serde_json::Value) {
     app.run("layer.layerStyle.makeDefault", json!({"kind": "patternOverlay", "params": params})).unwrap();
 }
 
@@ -59,12 +59,12 @@ fn pixels(doc: &photocraft_doc::Document) -> Vec<f32> {
     photocraft_compose::composite_to_surface(doc, doc.bounds(), PixelFormat::RGBA8, None).try_read_region(doc.bounds()).unwrap()
 }
 
-fn shown(app: &PhotocraftApp) -> Vec<f32> {
+fn shown(app: &StillroomApp) -> Vec<f32> {
     pixels(&app.session.active().unwrap().doc)
 }
 
 /// Sets the Link with Layer check of the open dialog's Pattern Overlay.
-fn set_link(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId, on: bool) {
+fn set_link(app: &mut StillroomApp, id: craft::ui::dialog::DialogId, on: bool) {
     let overlay = first_of(app, id, EffectKind::PatternOverlay);
     edit(app, id, |d| d.set_param(overlay, "link", StyleValue::Bool(on)));
 }

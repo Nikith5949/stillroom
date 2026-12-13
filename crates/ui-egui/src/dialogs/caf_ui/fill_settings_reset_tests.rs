@@ -8,8 +8,8 @@ use super::*;
 use crate::control::dialogs::workspace_ui;
 
 /// A small synthetic checker and gradient, with room around the selection for 7 px donor patches.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     const WIDTH: i32 = 64;
     const HEIGHT: i32 = 56;
     const SIDE: i32 = 12;
@@ -35,14 +35,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// One pass of the host with the app's taker, as a frame runs them.
-fn pass(app: &mut PhotocraftApp) {
+fn pass(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::canvas::testing::frame(app);
     take(app, &ctx);
 }
 
 /// A `{ui: …}` request to the open workspace, then the passes that report what it queued.
-fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
+fn ui(app: &mut StillroomApp, request: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let r = workspace_ui(app, &ctx, CMD, &request);
     pass(app);
@@ -50,7 +50,7 @@ fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
     r
 }
 
-fn close_all(app: &mut PhotocraftApp) {
+fn close_all(app: &mut StillroomApp) {
     for _ in 0..20 {
         if app.caf.is_none() {
             return;

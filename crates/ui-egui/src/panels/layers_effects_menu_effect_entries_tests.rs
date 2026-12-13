@@ -12,7 +12,7 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{H, click, layer_id, menu_item, name_point, right_click};
 use crate::panels::layers_events::apply_layers_events;
 use crate::panels::layers_tree::{EFFECTS_TOGGLE, PhotoLayers, row_menu};
@@ -35,13 +35,13 @@ fn styled_session() -> Session {
     s
 }
 
-fn styled() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let app = PhotocraftApp::new(styled_session(), crate::Services::default());
+fn styled() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let app = StillroomApp::new(styled_session(), crate::Services::default());
     let (plain, styled) = (layer_id(&app, "Plain"), layer_id(&app, "Styled"));
     (app, plain, styled)
 }
 
-fn menu_at(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+fn menu_at(app: &StillroomApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, target)
@@ -61,7 +61,7 @@ fn values(menu: &[Entry<String>]) -> Vec<String> {
     menu.iter().map(|e| e.value().cloned().unwrap_or_else(|| "―".into())).collect()
 }
 
-fn effects_on(app: &PhotocraftApp, id: LayerId) -> bool {
+fn effects_on(app: &StillroomApp, id: LayerId) -> bool {
     app.session.active().unwrap().doc.layer(id).unwrap().effects.enabled
 }
 

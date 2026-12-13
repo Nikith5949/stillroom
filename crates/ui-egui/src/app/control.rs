@@ -1,5 +1,5 @@
 //! The control channel's UI-thread side (desktop only, as craft-automation's channel is):
-//! craft-automation's `ControlChannel` hands each request to PhotoCraft's method table
+//! craft-automation's `ControlChannel` hands each request to Stillroom's method table
 //! (`crate::control::handle`) and settles its reply now, after the queued synthetic input, after a
 //! job, or through its screenshot queue.
 
@@ -10,9 +10,9 @@ use craft::automation::screenshot::{DocumentId, settle_ms};
 use craft::ui::runtime::motion;
 use craft::ui::runtime::windows::WindowHost;
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Attach a control channel (requests arrive from a transport thread: TCP, stdin, tests).
     pub fn with_control(mut self: Box<Self>, rx: Receiver<ControlRequest>) -> Box<Self> {
         self.control = Some(ControlChannel::new(rx));

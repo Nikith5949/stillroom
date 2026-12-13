@@ -8,14 +8,14 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const BUTTON: &str = "Set painting symmetry options";
 
 /// A 100 x 80 document with a saved path "Curve" and a Work Path, the Brush picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("path.set", json!({"name": "work", "path": {"subpaths": [{"knots": [[20, 0], [20, 80]]}]}})).unwrap();
     app.run("path.set", json!({"name": "Curve", "path": {"subpaths": [{"knots": [[60, 0], [70, 80]]}]}})).unwrap();
@@ -25,11 +25,11 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The options bar over `app`, with the symmetry menu open.
-fn open_menu(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn open_menu(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 600.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,
@@ -40,11 +40,11 @@ fn open_menu(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> bool {
     h.get_by_label(label).accesskit_node().is_disabled()
 }
 
-fn source(app: &PhotocraftApp) -> Option<String> {
+fn source(app: &StillroomApp) -> Option<String> {
     app.session.active()?.symmetry.as_ref()?.path_source().map(str::to_owned)
 }
 

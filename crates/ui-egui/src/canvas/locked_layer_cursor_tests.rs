@@ -5,7 +5,7 @@ use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::{alerts, rasterize_prompt::Rasterize};
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
@@ -15,7 +15,7 @@ const ON_PASTEBOARD: f32 = -40.0;
 const TOOLS: [Tool; 3] = [Tool::Brush, Tool::Eraser, Tool::PaintBucket];
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 
-fn pixel_layer() -> Harness<'static, Box<PhotocraftApp>> {
+fn pixel_layer() -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::Brush);
     h.state_mut().run("layer.new.layer", json!({})).unwrap();
     // Light like the white background, so hiding the layer leaves the brush ring's black-or-white look (#19613) as it was.
@@ -23,17 +23,17 @@ fn pixel_layer() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, x: f32, mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool, x: f32, mods: Modifiers) -> Option<Cursor> {
     h.state_mut().ui.tool = tool;
     hover(h, x, 150.0, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone())
 }
 
-fn image_cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool) -> Option<Cursor> {
+fn image_cursor(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool) -> Option<Cursor> {
     cursor_at(h, tool, IN_IMAGE, Modifiers::NONE)
 }
 
-fn click_image(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn click_image(h: &mut Harness<'static, Box<StillroomApp>>) {
     let pos = screen(h, IN_IMAGE, 150.0);
     for pressed in [true, false] {
         h.event(egui::Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });

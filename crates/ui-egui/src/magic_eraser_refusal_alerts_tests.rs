@@ -12,13 +12,13 @@ use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 
 /// A Magic Eraser click on the painted layer.
-fn click(app: &mut PhotocraftApp) {
+fn click(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 30.0, y: 30.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 30.0, y: 30.0 }, Modifiers::NONE);
 }
 
 /// The click opens one alert with `want` and changes nothing; OK closes it.
-fn refused(app: &mut PhotocraftApp, want: &str) {
+fn refused(app: &mut StillroomApp, want: &str) {
     let before = steps(app);
     click(app);
     assert_eq!(alerts(app), [want], "the alert, once");
@@ -29,7 +29,7 @@ fn refused(app: &mut PhotocraftApp, want: &str) {
     assert!(alerts(app).is_empty(), "OK closes the alert");
 }
 
-fn pixel(app: &PhotocraftApp) -> [f32; 4] {
+fn pixel(app: &StillroomApp) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(30, 30)
 }

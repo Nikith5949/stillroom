@@ -5,14 +5,14 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 
 /// An 800x600 RGB document with an empty pixel layer "Top" active, the Gradient tool and the
 /// view at `zoom` (1 = 100 %).
-fn app(classic: bool, zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(classic: bool, zoom: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.ui.tool = Tool::Gradient;
@@ -27,7 +27,7 @@ fn app(classic: bool, zoom: f32) -> Box<PhotocraftApp> {
 }
 
 /// Shows the app on a display of `ppp` pixels per point: the canvas maps the view with it from the next frame on.
-fn on_display(app: &mut PhotocraftApp, ppp: f32) {
+fn on_display(app: &mut StillroomApp, ppp: f32) {
     crate::canvas::testing::frame(app);
     app.canvas_tools.frames.as_mut().unwrap().pixels_per_point(ppp);
     crate::canvas::testing::frame(app);
@@ -39,7 +39,7 @@ fn none() -> egui::Modifiers {
 }
 
 /// Press at (100, 300) in document pixels, move `moves` along x, release at the last one.
-fn drag(app: &mut PhotocraftApp, moves: &[f64]) {
+fn drag(app: &mut StillroomApp, moves: &[f64]) {
     crate::canvas::tool_event(app, ToolEvent::Down { x: 100.0, y: 300.0, pressure: 1.0 }, none());
     for &x in moves {
         crate::canvas::tool_event(app, ToolEvent::Move { x, y: 300.0, pressure: 1.0 }, none());
@@ -49,7 +49,7 @@ fn drag(app: &mut PhotocraftApp, moves: &[f64]) {
 }
 
 /// (layer count, History length, the Top layer's pixels as painted bounds).
-fn state(app: &PhotocraftApp) -> (usize, usize, photocraft_geom::Rect) {
+fn state(app: &StillroomApp) -> (usize, usize, photocraft_geom::Rect) {
     let st = app.session.active().unwrap();
     let top = st.doc.layers.iter().find(|l| l.name == "Top").and_then(|l| l.surface()).map_or(photocraft_geom::Rect::EMPTY, |s| s.content_bounds());
     (st.doc.layers.len(), st.history.past_len(), top)
@@ -153,7 +153,7 @@ fn the_gradient_appears_at_the_first_move_4_points_from_the_press() {
             let mut app = app(classic, zoom);
             on_display(&mut app, ppp);
             let layers = state(&app).0;
-            let shown = |app: &mut PhotocraftApp| crate::gradient_ui::display_doc(app, 0, None).map(|(doc, _)| doc.layers.len());
+            let shown = |app: &mut StillroomApp| crate::gradient_ui::display_doc(app, 0, None).map(|(doc, _)| doc.layers.len());
             crate::canvas::tool_event(&mut app, ToolEvent::Down { x: 100.0, y: 300.0, pressure: 1.0 }, none());
             crate::canvas::tool_event(&mut app, ToolEvent::Move { x: under, y: 300.0, pressure: 1.0 }, none());
             assert!(!app.canvas_tools.gradient.started, "{case}: {under} has not started the drag");

@@ -19,7 +19,7 @@ use egui::{Id, Pos2, Rect, Ui};
 use photocraft_engine::prefs::save_formats::{COMMAND, SaveFormats, name, required};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Side {
@@ -362,11 +362,11 @@ fn keyboard_move(
     movement
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open(app: &mut StillroomApp) -> DialogId {
     app.framework.dialogs.open(Customize::new(app.session.prefs().save_formats.clone()))
 }
 
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     if let Some(DialogResult::Ok(orders)) = app.framework.dialogs.take::<Customize>()
         && let Err(error) = crate::menus::invoke(app, ctx, COMMAND, json!(orders))
     {

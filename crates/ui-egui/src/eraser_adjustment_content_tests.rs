@@ -15,7 +15,7 @@ use crate::control::{ControlRequest, Reply, handle};
 
 const CONTENT_ALERT: &str = "The Eraser cannot edit this adjustment layer's content directly.";
 
-fn levels(hidden: bool) -> Box<PhotocraftApp> {
+fn levels(hidden: bool) -> Box<StillroomApp> {
     let mut app = app(Tool::Eraser);
     app.run("layer.newAdjustmentLayer.levels", json!({})).unwrap();
     let id = active(&app);
@@ -25,23 +25,23 @@ fn levels(hidden: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
 /// The exact selection event from a click on the panel's icon or mask thumbnail.
-fn thumbnail(app: &mut PhotocraftApp, part: LayerPart) {
+fn thumbnail(app: &mut StillroomApp, part: LayerPart) {
     let event = LayersEvent::Select(LayerSelect::new(SelectionChange::Set(vec![active(app)]), Some(part)));
     let ctx = app.ctx().clone();
     crate::panels::layers_events::apply_layers_events(app, &ctx, vec![event]);
 }
 
-fn mask(app: &PhotocraftApp) -> Vec<f32> {
+fn mask(app: &StillroomApp) -> Vec<f32> {
     let surface = &app.session.active().unwrap().doc.layer(active(app)).unwrap().mask.as_ref().unwrap().surface;
     (0..64).flat_map(|y| (0..64).map(move |x| surface.sample_channel(x, y, 0))).collect()
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: serde_json::Value) -> serde_json::Value {
+fn call(app: &mut StillroomApp, method: &str, params: serde_json::Value) -> serde_json::Value {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new(method, params);
     match handle(app, &ctx, &request) {

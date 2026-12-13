@@ -11,8 +11,8 @@ use crate::canvas_tool_menu::{self, MenuKind};
 
 /// The issue's document: 600 × 400 white, Red (100 × 80 at 50,50) put in a frame ("Red Frame"),
 /// Blue (120 × 60 at 300,200) and an empty layer on top. Returns the app and Red's id.
-fn app(tool: Tool) -> (Box<PhotocraftApp>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> (Box<StillroomApp>, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     let mut red = 0;
     for (name, x, y, w, h, color) in [("Red", 50, 50, 100, 80, "#ff0000"), ("Blue", 300, 200, 120, 60, "#0000ff")] {
@@ -32,7 +32,7 @@ fn app(tool: Tool) -> (Box<PhotocraftApp>, u64) {
 }
 
 /// The open picker's rows as the menu shows them (labels, a separator as "-"), and the row ids.
-fn rows(app: &PhotocraftApp) -> (Vec<String>, Vec<String>) {
+fn rows(app: &StillroomApp) -> (Vec<String>, Vec<String>) {
     let menu = app.ui.canvas_tool_menu.as_ref().filter(|m| matches!(m.kind, MenuKind::Layers { .. })).expect("the layer picker");
     let entries = canvas_tool_menu::entries(app, menu);
     let labels = entries.iter().map(|e| if e.is_separator() { "-".to_string() } else { e.label().as_str().to_string() }).collect();

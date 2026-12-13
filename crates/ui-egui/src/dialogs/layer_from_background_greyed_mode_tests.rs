@@ -8,22 +8,22 @@ use photocraft_doc::{BlendMode, LabelColor, Layer};
 use serde_json::{Value, json};
 
 use super::COMMAND;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str, depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16, "mode": mode, "depth": depth})).unwrap();
     assert!(has_background(&app), "the fixture starts with a Background");
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, params: Value) -> Result<Value, String> {
+fn invoke(app: &mut StillroomApp, params: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, params)
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &req) {
@@ -32,19 +32,19 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     }
 }
 
-fn has_background(app: &PhotocraftApp) -> bool {
+fn has_background(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.background().is_some()
 }
 
-fn bottom(app: &PhotocraftApp) -> &Layer {
+fn bottom(app: &StillroomApp) -> &Layer {
     app.session.active().unwrap().doc.layers.first().unwrap()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn dialog_open(app: &PhotocraftApp) -> bool {
+fn dialog_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.stack().top().is_some()
 }
 

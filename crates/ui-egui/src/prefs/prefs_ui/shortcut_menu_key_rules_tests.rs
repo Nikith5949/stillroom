@@ -10,23 +10,23 @@ use serde_json::json;
 
 use super::shortcut_capture_tests::{harness, tap};
 use super::shortcuts::draft_keymap;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const RULE: &str = "is an invalid shortcut.  Menu commands must include Ctrl and/or an F-key in their shortcuts.";
 
 /// What the dialog's rule says of `key` for `id`'s row.
-fn accept(app: &PhotocraftApp, id: &str, key: &str) -> Result<(), String> {
+fn accept(app: &StillroomApp, id: &str, key: &str) -> Result<(), String> {
     let keymap = draft_keymap(app);
     let def = keymap.bindable(&CommandRef::new(id)).unwrap_or_else(|| panic!("a row for {id}"));
     super::shortcuts::menu_command_key(def, &Binding::parse(key).unwrap())
 }
 
-fn open_keys(app: &PhotocraftApp) -> Vec<Binding> {
+fn open_keys(app: &StillroomApp) -> Vec<Binding> {
     app.prefs_rt.shortcuts.as_ref().expect("the dialog is open").keymap.bindings(&CommandRef::new("file.open"))
 }
 
 /// Opens the dialog on File › Open and starts replacing its key from the detail pane.
-fn replace_open(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn replace_open(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().prefs_rt.shortcuts.as_mut().expect("the dialog is open").state.select(&CommandRef::new("file.open"));
     h.run_steps(2);
     let replace = h

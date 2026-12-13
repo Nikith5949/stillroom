@@ -8,16 +8,16 @@ use egui_kittest::{
 };
 use photocraft_engine::prefs::SavedPrefsExt;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let h = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 

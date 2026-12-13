@@ -8,17 +8,17 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::Value;
 
 use super::super::{apply_window, open_preferences, window_open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const ALERT: &str = "A value between 1 and 999 is required. Closest value inserted.";
 
 /// An app with Preferences open on RAW Defaults.
 fn window() -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         open_preferences(&mut app, "rawDefaults");
         app
     });

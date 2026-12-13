@@ -127,13 +127,13 @@ pub struct ExportSettings {
     /// chosen).
     pub dds: photocraft_io::DdsOptions,
     /// PSD/PSB: embed a thumbnail (Preferences › File Handling › Image Previews; see
-    /// [`PhotocraftApp::save_settings`]).
+    /// [`StillroomApp::save_settings`]).
     pub image_previews: bool,
     /// PSD/PSB: write the real merged image (Preferences › File Handling › Maximize PSD and PSB
-    /// File Compatibility; see [`PhotocraftApp::save_settings`]).
+    /// File Compatibility; see [`StillroomApp::save_settings`]).
     pub psd_maximize_compatibility: bool,
     /// `.pcraft`: also write the full-size composite (Preferences › File Handling › Save Full-Size
-    /// Composite in .pcraft Files; see [`PhotocraftApp::save_settings`]). Off by default.
+    /// Composite in .pcraft Files; see [`StillroomApp::save_settings`]). Off by default.
     pub pcraft_full_composite: bool,
     /// Embed the document's ICC profile when the format supports it. On for Save As and, unless
     /// Export As turns it off, for export.
@@ -588,7 +588,7 @@ pub struct Services {
     pub automation_command: Option<AutomationCommandFn>,
     /// Same policy as [`Self::automation_command`], as a function pointer the engine calls for
     /// each step of `actions.play`. Installed on the session only while a control request or
-    /// an automation-driven [`PhotocraftApp::run`] runs, so a local play of a recorded `file.*` step still works.
+    /// an automation-driven [`StillroomApp::run`] runs, so a local play of a recorded `file.*` step still works.
     pub automation_authorize: Option<AutomationAuthorizeFn>,
     /// The control server agents reach the open window through while the person lets them in
     /// (Preferences › Integrations, or `--control` for the whole run). `None` on the web and in
@@ -616,7 +616,7 @@ pub struct Services {
     /// documents.
     pub inbox: Option<Inbox>,
     /// Files delivered asynchronously for a drop onto the active document's canvas (web
-    /// drag-and-drop, routed by [`PhotocraftApp::dropped_on_canvas`]): placed as layers like a
+    /// drag-and-drop, routed by [`StillroomApp::dropped_on_canvas`]): placed as layers like a
     /// desktop canvas drop (Place Embedded, each in Free Transform).
     pub place_inbox: Option<PlaceInbox>,
     /// OS clipboard images: copies go out, screenshots and images from other apps come in.

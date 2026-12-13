@@ -5,7 +5,7 @@
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 fn id(v: serde_json::Value) -> LayerId {
@@ -13,7 +13,7 @@ fn id(v: serde_json::Value) -> LayerId {
 }
 
 /// A filled layer at the top of the stack, `rect` as `[x, y, width, height]`.
-fn square(app: &mut PhotocraftApp, rect: [u32; 4], color: &str) -> LayerId {
+fn square(app: &mut StillroomApp, rect: [u32; 4], color: &str) -> LayerId {
     let s = &mut app.session;
     s.execute("layer.new.layer", json!({})).unwrap();
     s.execute("select.rect", json!({"x": rect[0], "y": rect[1], "width": rect[2], "height": rect[3]})).unwrap();
@@ -24,8 +24,8 @@ fn square(app: &mut PhotocraftApp, rect: [u32; 4], color: &str) -> LayerId {
 
 /// The issue's document: Board1 (50,50 400x400) holds A, B and group G with G1; Board2 (550,50
 /// 400x400) is to its right. Returns A, G1 and Board2.
-fn boards() -> (Box<PhotocraftApp>, LayerId, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn boards() -> (Box<StillroomApp>, LayerId, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 1000, "height": 700, "background": "transparent"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -47,7 +47,7 @@ fn boards() -> (Box<PhotocraftApp>, LayerId, LayerId, LayerId) {
     (app, a, g1, board2)
 }
 
-fn drag(app: &mut PhotocraftApp, layer: LayerId, dx: f64, dy: f64) {
+fn drag(app: &mut StillroomApp, layer: LayerId, dx: f64, dy: f64) {
     app.session.execute("layer.select", json!({"layer": layer.0, "mode": "replace"})).unwrap();
     crate::canvas::move_ui::finish(app, dx, dy);
 }

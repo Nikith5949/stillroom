@@ -25,7 +25,7 @@ use photocraft_engine::selection_brush_cmds::{LiveStroke, composite_rect};
 use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{SelectionOverlayColor, Tool};
 
 /// The tint's alpha over a fully selected pixel, the same for every overlay colour: 140/255 times the
@@ -75,7 +75,7 @@ struct Params {
 impl Params {
     /// The values the stroke's `select.brush` call gets (`retouch_ui::selection_brush_settings`),
     /// read back from per cent as the command reads them, so both composite with the same values.
-    fn of(app: &PhotocraftApp, alt: bool, include_endpoint: bool) -> Self {
+    fn of(app: &StillroomApp, alt: bool, include_endpoint: bool) -> Self {
         let s = crate::retouch_ui::selection_brush_settings(app, alt);
         Params { size: s.size, hardness: s.hardness / 100.0, opacity: s.opacity / 100.0, subtract: s.subtract, include_endpoint }
     }
@@ -157,7 +157,7 @@ impl Preview {
 /// Feeds the Selection Brush stroke's drag `points` (the whole stroke so far) to the preview, which
 /// the first call of a stroke makes. `alt`: Alt was held at the press. A Bitmap document shows no
 /// preview, as the command selects nothing there.
-pub(crate) fn feed(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool, connected: bool) {
+pub(crate) fn feed(app: &mut StillroomApp, points: &[[f64; 3]], alt: bool, connected: bool) {
     let Some(st) = app.session.active() else {
         app.selection_brush_preview = None;
         return;
@@ -188,12 +188,12 @@ pub(crate) fn feed(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool, conn
 }
 
 /// Drops the preview: the stroke ended (committed, cancelled or replaced by another).
-pub(crate) fn clear(app: &mut PhotocraftApp) {
+pub(crate) fn clear(app: &mut StillroomApp) {
     app.selection_brush_preview = None;
 }
 
 /// The preview document `doc` shows now: only while a Selection Brush stroke is being dragged on it.
-pub(crate) fn live(app: &PhotocraftApp, doc: DocId) -> Option<&Preview> {
+pub(crate) fn live(app: &StillroomApp, doc: DocId) -> Option<&Preview> {
     let stroking = crate::canvas::paint_tool::stroking(app).is_some_and(|s| s.tool == Tool::SelectionBrush);
     let current = app.session.documents().iter().find(|st| st.doc.id == doc).map(|st| (st.revision, [st.doc.size.width, st.doc.size.height]));
     app.selection_brush_preview.as_ref().filter(|p| stroking && p.doc == doc && current == Some((p.revision, p.size)))
@@ -278,7 +278,7 @@ impl RasterSource for SelectionTint<'_> {
 
 /// Whether document views show the selection as the Selection Brush's tint instead of marching
 /// ants: while the tool is active (#16849).
-pub(crate) fn tints_selection(app: &PhotocraftApp) -> bool {
+pub(crate) fn tints_selection(app: &StillroomApp) -> bool {
     app.ui.tool == Tool::SelectionBrush
 }
 

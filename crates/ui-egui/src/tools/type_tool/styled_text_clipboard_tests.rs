@@ -3,30 +3,30 @@ use craft::text::ui::editor::{EditKind, TextEditorHost, TextSelection};
 use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 use super::super::host::LayerHost;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app
 }
 
-fn text_of(app: &PhotocraftApp, id: LayerId) -> &photocraft_doc::TextLayer {
+fn text_of(app: &StillroomApp, id: LayerId) -> &photocraft_doc::TextLayer {
     match &app.session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Text(t) => t,
         _ => panic!("expected a type layer"),
     }
 }
 
-fn begin_edit(app: &mut PhotocraftApp, id: LayerId) {
+fn begin_edit(app: &mut StillroomApp, id: LayerId) {
     app.ui.tool = crate::state::Tool::Type;
     app.ui.text_edit =
         Some(crate::state::TextEdit { layer: id.0, document: None, caret: 0, anchor: 0, session: "styled-clip-test".into(), created: false, mask: false });
 }
 
-fn undo_label(app: &PhotocraftApp) -> Option<String> {
+fn undo_label(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 

@@ -7,11 +7,11 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{drag, row};
 
 /// `a` with a Drop Shadow and a Color Overlay, and `b` above it without effects.
-fn harness() -> (Harness<'static, Box<PhotocraftApp>>, LayerId, LayerId) {
+fn harness() -> (Harness<'static, Box<StillroomApp>>, LayerId, LayerId) {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     let a = s.execute("layer.new.layer", json!({"name": "a"})).unwrap()["layer"].as_u64().unwrap();
@@ -20,14 +20,14 @@ fn harness() -> (Harness<'static, Box<PhotocraftApp>>, LayerId, LayerId) {
     let b = s.execute("layer.new.layer", json!({"name": "b"})).unwrap()["layer"].as_u64().unwrap();
     // Tall enough that the Layers panel shows every row of the sample, the last effect row included.
     let mut h = Harness::builder().with_size(vec2(1440.0, 1200.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(8);
     (h, LayerId(a), LayerId(b))
 }
 
-fn effects(h: &Harness<'_, Box<PhotocraftApp>>, id: LayerId) -> Vec<&'static str> {
+fn effects(h: &Harness<'_, Box<StillroomApp>>, id: LayerId) -> Vec<&'static str> {
     h.state().session.active().unwrap().doc.layer(id).unwrap().effects.items.iter().map(photocraft_doc::Effect::label).collect()
 }
 
@@ -47,7 +47,7 @@ fn alt_dragging_an_effect_row_onto_a_layer_copies_it() {
 }
 
 /// The Layers panel footer's Delete button.
-fn trash_button(h: &Harness<'_, Box<PhotocraftApp>>) -> Pos2 {
+fn trash_button(h: &Harness<'_, Box<StillroomApp>>) -> Pos2 {
     h.query_all_by_role(Role::Button).find(|n| n.accesskit_node().label().as_deref() == Some("Delete layer")).unwrap().rect().center()
 }
 

@@ -4,7 +4,7 @@ use craft::color_ui::ui::{CaptureSource, ScreenPickGesture, StillCapture};
 use craft::platform::screen::{Capture, ScreenImage};
 use craft::theme::Srgba;
 use egui_kittest::{Harness, kittest::Queryable};
-use photocraft_ui_egui::{PhotocraftApp, Services, screen_picker};
+use photocraft_ui_egui::{StillroomApp, Services, screen_picker};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -40,12 +40,12 @@ fn main() {
     session.execute("file.new", json!({"width":800,"height":500,"background":"white"})).unwrap();
     session.execute("type.create", json!({"text":"Color from anywhere","color":"#2070c0","size":48,"x":90,"y":200})).unwrap();
     let mut text = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let services = Services {
             screen_capture: Some(Arc::new(|| -> Box<dyn CaptureSource> { Box::new(StillCapture::color(Srgba::rgb(1.0, 136.0 / 255.0, 0.0))) })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services);
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, services);
         app.ui.tool = photocraft_ui_egui::state::Tool::Type;
         app
     });
@@ -57,14 +57,14 @@ fn main() {
     // PLAN: the loupe renders through the app's own frame, which calls `screen_picker::tick` and
     // `show` once per pass (frame.rs, hub-w1); calling them again here would run the pick twice a pass.
     let mut loupe = Harness::builder().with_size(egui::vec2(800.0, 600.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let services = Services {
             screen_capture: Some(Arc::new(|| -> Box<dyn CaptureSource> { Box::new(StillCapture::new(Ok(Capture::Images(vec![ramp()])))) })),
             ..Default::default()
         };
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width":400,"height":300,"background":"white"})).unwrap();
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services)
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, services)
     });
     loupe.run_steps(8);
     // The Color Picker dialog has no screen button (#17017); the compact popovers start the same pick.

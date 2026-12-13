@@ -14,21 +14,21 @@ use egui_kittest::{
 use photocraft_doc::{Fill, ShapeLayer};
 use photocraft_engine::presets::PresetsExt;
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(mode: &str, depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 120, "height": 100, "mode": mode, "depth": depth})).unwrap();
     app.ui.tool = Tool::Rectangle;
     app.sync_views();
     app
 }
 
-fn shape(app: &PhotocraftApp) -> &ShapeLayer {
+fn shape(app: &StillroomApp) -> &ShapeLayer {
     let st = app.session.active().unwrap();
     let LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("expected editable shape") };
     shape
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -60,15 +60,15 @@ fn geometry(tool: Tool, from: [f64; 2], to: [f64; 2]) -> ShapeGeometry {
 }
 
 /// Commits a drag of `tool` from `from` to `to` as the canvas does on release.
-fn draw(app: &mut PhotocraftApp, tool: Tool, from: [f64; 2], to: [f64; 2]) {
+fn draw(app: &mut StillroomApp, tool: Tool, from: [f64; 2], to: [f64; 2]) {
     shapes::finish_drag(app, shapes::kind_of(tool), &geometry(tool, from, to), Mods::default());
 }
 
-fn harness(app: Box<PhotocraftApp>, properties: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>, properties: bool) -> Harness<'static, Box<StillroomApp>> {
     // kittest's default step: 0.25 s a frame.
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_step_dt(0.25).with_context(ctx).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::screen_picker::tick(app, ui.ctx());
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -86,12 +86,12 @@ fn harness(app: Box<PhotocraftApp>, properties: bool) -> Harness<'static, Box<Ph
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(3);
     h
 }
 
-fn stroke_width(h: &mut Harness<'_, Box<PhotocraftApp>>, width: &str) {
+fn stroke_width(h: &mut Harness<'_, Box<StillroomApp>>, width: &str) {
     h.get_all_by_role(egui::accesskit::Role::SpinButton).next().expect("the stroke width").click();
     h.run();
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
@@ -101,17 +101,17 @@ fn stroke_width(h: &mut Harness<'_, Box<PhotocraftApp>>, width: &str) {
 }
 
 /// The Fill or Stroke chip named `label` (a colour well; the popover's kind switch carries the same name).
-fn chip<'h>(h: &'h Harness<'_, Box<PhotocraftApp>>, label: &'h str) -> egui_kittest::Node<'h> {
+fn chip<'h>(h: &'h Harness<'_, Box<StillroomApp>>, label: &'h str) -> egui_kittest::Node<'h> {
     h.get_by_role_and_label(egui::accesskit::Role::ColorWell, label)
 }
 
 /// The Stroke style button, which opens the Stroke Options popover.
-fn stroke_style_button<'h>(h: &'h Harness<'_, Box<PhotocraftApp>>) -> egui_kittest::Node<'h> {
+fn stroke_style_button<'h>(h: &'h Harness<'_, Box<StillroomApp>>) -> egui_kittest::Node<'h> {
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Stroke style")
 }
 
 /// Opens the chip `label` and picks its kind button `kind` ("No Color", "Solid", "Gradient").
-fn pick_kind(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str, kind: &str) {
+fn pick_kind(h: &mut Harness<'_, Box<StillroomApp>>, label: &str, kind: &str) {
     chip(h, label).click();
     h.run_steps(3);
     h.get_by_role_and_label(egui::accesskit::Role::RadioButton, kind).click();
@@ -120,9 +120,9 @@ fn pick_kind(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str, kind: &str) {
 
 /// Clicks the popover's swatch `name`: a list item labelled "<name>, <hex>" in the Swatches list. The list is the Solid
 /// paint's, and a group's rows show once its header is open (the group named by the swatch's first word).
-fn click_swatch(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn click_swatch(h: &mut Harness<'_, Box<StillroomApp>>, name: &str) {
     let prefix = format!("{name}, #");
-    let found = |h: &Harness<'_, Box<PhotocraftApp>>| {
+    let found = |h: &Harness<'_, Box<StillroomApp>>| {
         h.query_all_by_role(egui::accesskit::Role::ListItem).any(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.starts_with(&prefix)))
     };
     if !found(h) {
@@ -146,7 +146,7 @@ fn click_swatch(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
 
 /// Opens the chip `label`, its Color Picker… button, sets `color` (the colour it opened with when
 /// `None`) and presses OK.
-fn pick_in_full_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str, color: Option<Srgba>) {
+fn pick_in_full_picker(h: &mut Harness<'_, Box<StillroomApp>>, label: &str, color: Option<Srgba>) {
     chip(h, label).click();
     h.run_steps(3);
     h.get_by_label("Color Picker…").click();
@@ -532,7 +532,7 @@ fn tool_gradient_paints_reach_the_preview_and_the_next_shape() {
 fn stroke_swatch_gradient_tab_sets_the_next_shapes_stroke() {
     let mut h = harness(app("rgb", 8), false);
     pick_kind(&mut h, "Stroke", "Gradient");
-    let stroke_gradient = |h: &Harness<'_, Box<PhotocraftApp>>| match h.state().ui.tool_options.shape_stroke_gradient.clone() {
+    let stroke_gradient = |h: &Harness<'_, Box<StillroomApp>>| match h.state().ui.tool_options.shape_stroke_gradient.clone() {
         Some(photocraft_doc::Fill::Gradient { stops, style, angle, .. }) => (stops, style, angle),
         other => panic!("a stroke gradient, not {other:?}"),
     };
@@ -581,7 +581,7 @@ fn properties_stroke_swatch_gives_the_selected_shape_a_gradient_stroke() {
     assert_eq!(shape(h.state()).stroke.as_ref().unwrap().paint, solid_paint([1.0, 0.0, 0.0, 1.0]));
 }
 
-fn tool_stroke_gradient(h: &Harness<'_, Box<PhotocraftApp>>) -> photocraft_doc::Fill {
+fn tool_stroke_gradient(h: &Harness<'_, Box<StillroomApp>>) -> photocraft_doc::Fill {
     h.state().ui.tool_options.shape_stroke_gradient.clone().expect("a stroke gradient")
 }
 
@@ -717,7 +717,7 @@ fn a_refused_popover_swatch_is_not_a_recently_used_colour() {
 fn path_mode_radius_leaves_the_active_shape_layer_alone() {
     let mut app = app("rgb", 8);
     app.run("shape.create", json!({"kind": "rect", "rect": [20, 20, 60, 40], "radii": 10})).unwrap();
-    let radii = |app: &PhotocraftApp| match &shape(app).live {
+    let radii = |app: &StillroomApp| match &shape(app).live {
         Some(photocraft_doc::LiveShape::Rect { radii, .. }) => *radii,
         other => panic!("expected a live rectangle, got {other:?}"),
     };

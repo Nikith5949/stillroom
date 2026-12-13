@@ -1,7 +1,7 @@
 //! #17767: Pencil pressure toggles force the displayed controller without editing its preset.
 
 use super::PRESSURE_OVERRIDE_LABEL;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::brush_settings::brush_settings;
 use crate::state::Tool;
 use crate::theme::AppTheme;
@@ -12,8 +12,8 @@ use egui_kittest::{
 };
 use photocraft_engine::paint::{Control, ResponseCurve};
 
-fn harness(section: usize, tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness(section: usize, tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.ui.tool = tool;
     app.ui.brush_section = section;
     let brush = &mut app.session.tools.brush;
@@ -24,7 +24,7 @@ fn harness(section: usize, tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 820.0)).build_ui_state(
         move |ui, app| {
             if !ready {
-                PhotocraftApp::setup_context(ui.ctx(), AppTheme::pro_medium());
+                StillroomApp::setup_context(ui.ctx(), AppTheme::pro_medium());
                 ready = true;
                 return;
             }
@@ -36,7 +36,7 @@ fn harness(section: usize, tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn assert_controller(h: &Harness<'static, Box<PhotocraftApp>>, label: &str, locked: bool) {
+fn assert_controller(h: &Harness<'static, Box<StillroomApp>>, label: &str, locked: bool) {
     let combo = h.query_all_by_role(Role::ComboBox).next().expect("the first Control dropdown");
     let node = combo.accesskit_node();
     assert_eq!(node.value().as_deref(), Some(label));
@@ -106,7 +106,7 @@ fn pencil_pressure_overrides_hide_the_saved_response_curve_until_released() {
 
         h.get_by_role_and_label(Role::Button, "Response curve").click();
         h.run_steps(3);
-        let has_button = |h: &Harness<'static, Box<PhotocraftApp>>, name| {
+        let has_button = |h: &Harness<'static, Box<StillroomApp>>, name| {
             h.query_all_by_role(Role::Button).any(|node| node.accesskit_node().label().as_deref() == Some(name))
         };
         assert!(h.state().ui.brush_curves_open.contains(id));
@@ -195,7 +195,7 @@ fn pressure_overrides_disable_the_minimum_that_painting_ignores() {
             brush.shape_dynamics.size.jitter = 0.0;
         }
         h.run_steps(3);
-        let disabled = |h: &Harness<'static, Box<PhotocraftApp>>| h.query_all_by_label(label).next().expect(label).accesskit_node().is_disabled();
+        let disabled = |h: &Harness<'static, Box<StillroomApp>>| h.query_all_by_label(label).next().expect(label).accesskit_node().is_disabled();
         assert_eq!(disabled(&h), stored == Control::Off, "{label} follows the saved {stored:?}");
 
         h.state_mut().session.tools.brush.pressure_size = !opacity;

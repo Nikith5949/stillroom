@@ -13,17 +13,17 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::LayerId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "edit.autoAlignLayers";
 /// The radios in reading order: the first row, then the second.
 const RADIOS: [&str; 6] = ["Auto", "Perspective", "Collage", "Cylindrical", "Spherical", "Reposition"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The deterministic texture of the engine's Auto-Align tests, written into layer `id` at offset (dx, dy).
-fn paint_texture(app: &mut PhotocraftApp, id: LayerId, dx: i32, dy: i32) {
+fn paint_texture(app: &mut StillroomApp, id: LayerId, dx: i32, dy: i32) {
     app.session
         .edit("tex", |doc, _| {
             let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
@@ -45,7 +45,7 @@ fn paint_texture(app: &mut PhotocraftApp, id: LayerId, dx: i32, dy: i32) {
 }
 
 /// A 300x240 document with two textured layers, the second offset, both selected: Auto-Align can run on it.
-fn two_layers(app: &mut PhotocraftApp) {
+fn two_layers(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 300, "height": 240, "background": "transparent"})).unwrap();
     let mut ids = Vec::new();
     for (name, dx, dy) in [("A", 20, 20), ("B", 31, 13)] {
@@ -61,8 +61,8 @@ fn two_layers(app: &mut PhotocraftApp) {
 /// The whole app with the two-layer document, before the dialog opens.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         two_layers(&mut app);
         app

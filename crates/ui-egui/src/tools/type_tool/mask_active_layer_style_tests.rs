@@ -16,39 +16,39 @@ use serde_json::json;
 use super::super::commit;
 use super::super::mask_replace_selection_tests::{bounds, click, new_app, selection};
 use super::super::{current_text, text_layer};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// The layer's first character run, which is what `bar_character_values` names the layer by.
-fn char_style(app: &PhotocraftApp, id: LayerId) -> photocraft_doc::text::CharStyle {
+fn char_style(app: &StillroomApp, id: LayerId) -> photocraft_doc::text::CharStyle {
     let t = text_layer(&app.session.active().unwrap().doc, id).expect("a type layer");
     t.char_runs().into_iter().next().expect("a first character run").style
 }
 
 /// What the options bar shows for the layer: its first character run's family, style name and size.
-fn style(app: &PhotocraftApp, id: LayerId) -> (String, String, f32) {
+fn style(app: &StillroomApp, id: LayerId) -> (String, String, f32) {
     let c = char_style(app, id);
     (c.font_family, c.font_style, c.size_pt)
 }
 
 /// The working layer the open mask session is typing into.
-fn mask_style(app: &PhotocraftApp) -> (String, String, f32) {
+fn mask_style(app: &StillroomApp) -> (String, String, f32) {
     let ed = app.ui.text_edit.as_ref().expect("an open mask session");
     style(app, LayerId(ed.layer))
 }
 
-fn active_layer(app: &PhotocraftApp) -> Option<LayerId> {
+fn active_layer(app: &StillroomApp) -> Option<LayerId> {
     app.session.active().and_then(|st| st.active_layer)
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// [`new_app`]'s document, whose active layer is a type layer named `TXT` with the family
 /// `"Inter"`, the style `"Bold"` and `pt` points - the issue's 80 pt text layer.
-fn txt_active(pt: f32) -> (Box<PhotocraftApp>, LayerId) {
+fn txt_active(pt: f32) -> (Box<StillroomApp>, LayerId) {
     let mut app = new_app();
     let id =
         app.run("type.create", json!({"text": "TXT", "x": 60, "y": 120, "font": "Inter", "fontStyle": "Bold", "size": pt})).unwrap()["layer"].as_u64().unwrap();
@@ -61,14 +61,14 @@ fn txt_active(pt: f32) -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// Start a mask with a click at `at` and type `s`.
-fn mask(app: &mut PhotocraftApp, at: (f64, f64), s: &str) {
+fn mask(app: &mut StillroomApp, at: (f64, f64), s: &str) {
     click(app, at.0, at.1, Modifiers::NONE);
     assert!(app.ui.text_edit.as_ref().is_some_and(|ed| ed.mask && ed.created), "a new mask session at {at:?}");
     super::super::host::type_text(app, s);
 }
 
 /// A paragraph mask dragged from `from` to `to` (both ways over 4 screen pixels).
-fn box_mask(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), s: &str) {
+fn box_mask(app: &mut StillroomApp, from: (f64, f64), to: (f64, f64), s: &str) {
     tool_event(app, ToolEvent::Down { x: from.0, y: from.1, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: to.0, y: to.1 }, Modifiers::NONE);
     assert!(app.ui.text_edit.as_ref().is_some_and(|ed| ed.mask && ed.created), "a new mask box {from:?} to {to:?}");
@@ -76,7 +76,7 @@ fn box_mask(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), s: &str) 
 }
 
 /// The size of the committed mask's selection, in whole pixels.
-fn selection_size(app: &PhotocraftApp) -> (u32, u32) {
+fn selection_size(app: &StillroomApp) -> (u32, u32) {
     let r = bounds(&selection(app)).expect("a Type Mask selection");
     (r.width(), r.height())
 }
@@ -171,7 +171,7 @@ fn a_non_text_active_layer_keeps_todays_tool_options() {
     let (mut none_active, _) = txt_active(80.0);
     none_active.run("select.deselectLayers", json!({})).unwrap();
     assert_eq!(active_layer(&none_active), None, "no active layer");
-    let cases: Vec<(&str, Box<PhotocraftApp>)> = vec![("Background", background), ("pixel layer", pixel), ("no active layer", none_active)];
+    let cases: Vec<(&str, Box<StillroomApp>)> = vec![("Background", background), ("pixel layer", pixel), ("no active layer", none_active)];
     for (what, mut app) in cases {
         mask(&mut app, (60.0, 300.0), "MASK");
         assert_eq!(mask_style(&app), ("Tool Font".into(), "Regular".into(), 48.0), "{what}: the tool options as today");
@@ -199,7 +199,7 @@ fn the_vertical_mask_and_a_paragraph_drag_keep_todays_tool_options() {
 }
 
 /// [`txt_active`] with a vertical type layer active instead.
-fn new_vertical() -> (Box<PhotocraftApp>, LayerId) {
+fn new_vertical() -> (Box<StillroomApp>, LayerId) {
     let mut app = new_app();
     let id = app
         .run("type.create", json!({"text": "TXT", "x": 60, "y": 120, "font": "Inter", "fontStyle": "Bold", "size": 80.0, "orientation": "vertical"}))
@@ -272,7 +272,7 @@ fn a_layer_that_names_no_family_or_style_gives_only_its_size() {
 
 /// A document as a corrupt file can leave it: the active layer's runs carry `bad` as their size, a
 /// value no `type` command writes (the commands keep the size within 0.1-1296 pt).
-fn corrupt_layer_size(app: &mut PhotocraftApp, id: LayerId, bad: f32) {
+fn corrupt_layer_size(app: &mut StillroomApp, id: LayerId, bad: f32) {
     let st = app.session.active_mut().unwrap();
     let mut doc = (*st.doc).clone();
     if let Some(photocraft_doc::LayerContent::Text(t)) = doc.layer_mut(id).map(|l| &mut l.content) {

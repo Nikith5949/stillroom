@@ -16,19 +16,19 @@ use egui_kittest::{
 use photocraft_doc::{LayerContent, ShapeLayer};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// The options bar of `tool` (the bar follows `app.ui.tool`) on a 400 x 300 RGB document,
 /// with the dialogs the chip popups open drawn as the app draws them.
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_size(vec2(1800.0, 700.0)).with_step_dt(0.25).with_context(ctx).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::screen_picker::tick(app, ui.ctx());
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -39,26 +39,26 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The Pen options bar switched to Shape mode through its mode dropdown.
-fn shape_bar() -> Harness<'static, Box<PhotocraftApp>> {
+fn shape_bar() -> Harness<'static, Box<StillroomApp>> {
     let mut h = bar(Tool::Pen);
     pick_mode(&mut h, "Shape");
     h
 }
 
 /// The Pen-family mode dropdown: the one showing a Pen mode.
-fn dropdown<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> egui_kittest::Node<'a> {
+fn dropdown<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> egui_kittest::Node<'a> {
     let modes = ["Shape", "Path"];
     h.query_all_by_role(Role::ComboBox).find(|n| n.value().is_some_and(|v| modes.contains(&v.as_str()))).expect("the mode dropdown")
 }
 
 /// Clicks the mode dropdown and picks its `entry`, as a hand does.
-fn pick_mode(h: &mut Harness<'static, Box<PhotocraftApp>>, entry: &str) {
+fn pick_mode(h: &mut Harness<'static, Box<StillroomApp>>, entry: &str) {
     let at = dropdown(h).rect().center();
     crate::layers_panel_nodes::click(h, at, Modifiers::NONE);
     h.get_by_role_and_label(Role::ListBoxOption, entry).click();
@@ -66,12 +66,12 @@ fn pick_mode(h: &mut Harness<'static, Box<PhotocraftApp>>, entry: &str) {
 }
 
 /// The chip of the paint named `label` (a colour well, as in the shape tools' bar).
-fn chip<'h>(h: &'h Harness<'static, Box<PhotocraftApp>>, label: &'h str) -> egui_kittest::Node<'h> {
+fn chip<'h>(h: &'h Harness<'static, Box<StillroomApp>>, label: &'h str) -> egui_kittest::Node<'h> {
     h.get_by_role_and_label(Role::ColorWell, label)
 }
 
 /// Opens the chip `label` and picks its kind button `kind` ("No Color", "Solid").
-fn pick_kind(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, kind: &str) {
+fn pick_kind(h: &mut Harness<'static, Box<StillroomApp>>, label: &str, kind: &str) {
     chip(h, label).click();
     h.run_steps(3);
     h.get_by_role_and_label(Role::RadioButton, kind).click();
@@ -82,9 +82,9 @@ fn pick_kind(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, kind: &s
 
 /// Clicks the popover's swatch named `name` (a list item "<name>, <hex>" in the Swatches list).
 /// The list is the Solid paint's, and a group's rows show once its header is open.
-fn click_swatch(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
+fn click_swatch(h: &mut Harness<'static, Box<StillroomApp>>, name: &str) {
     let prefix = format!("{name}, #");
-    let found = |h: &Harness<'static, Box<PhotocraftApp>>| {
+    let found = |h: &Harness<'static, Box<StillroomApp>>| {
         h.query_all_by_role(Role::ListItem).any(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.starts_with(&prefix)))
     };
     if !found(h) {
@@ -108,13 +108,13 @@ fn click_swatch(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
 }
 
 /// The SpinButton field labelled `label`.
-fn field<'h>(h: &'h Harness<'static, Box<PhotocraftApp>>, label: &'h str) -> egui_kittest::Node<'h> {
+fn field<'h>(h: &'h Harness<'static, Box<StillroomApp>>, label: &'h str) -> egui_kittest::Node<'h> {
     h.get_by_role_and_label(Role::SpinButton, label)
 }
 
 /// The number the field labelled `label` shows: its accessible value without the unit after it ("200 px" reads
 /// "200").
-fn field_text(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> String {
+fn field_text(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> String {
     let value = field(h, label).value().unwrap_or_else(|| panic!("the {label} field shows a value"));
     value.split(' ').next().unwrap_or_default().to_owned()
 }
@@ -123,13 +123,13 @@ fn field_text(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> String {
 /// back through the document's screen mapping and is not a round integer. The parse is deliberately
 /// dot-based: the harness runs with the built-in (en) locale, so the field shows `0.5`; a locale
 /// switch in the framework would show `0,5` and this would need a locale pin, not a new parser.
-fn field_number(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f64 {
+fn field_number(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> f64 {
     let shown = field_text(h, label);
     shown.parse().unwrap_or_else(|e| panic!("the {label} field shows a number, not {shown:?} ({e})"))
 }
 
 /// Clicks a closed square with the Pen: four corners and the click back on the first anchor.
-fn square(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn square(h: &mut Harness<'static, Box<StillroomApp>>) {
     let app = h.state_mut();
     for (x, y) in [(20.0, 20.0), (220.0, 20.0), (220.0, 220.0), (20.0, 220.0)] {
         testing::click(app, [x, y], Modifiers::NONE);
@@ -139,7 +139,7 @@ fn square(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// The document's only shape layer; panics unless there is exactly one.
-fn the_shape(h: &Harness<'static, Box<PhotocraftApp>>) -> ShapeLayer {
+fn the_shape(h: &Harness<'static, Box<StillroomApp>>) -> ShapeLayer {
     let st = h.state().session.active().unwrap();
     let shapes: Vec<&ShapeLayer> = st
         .doc

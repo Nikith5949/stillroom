@@ -9,11 +9,11 @@ use photocraft_geom::Rect;
 use serde_json::json;
 
 use super::arrow_key;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 struct Doc {
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
     b1: LayerId,
     a: LayerId,
     b: LayerId,
@@ -21,7 +21,7 @@ struct Doc {
     d: LayerId,
 }
 
-fn add_rect(app: &mut PhotocraftApp, r: Rect, name: &str) -> LayerId {
+fn add_rect(app: &mut StillroomApp, r: Rect, name: &str) -> LayerId {
     app.session
         .edit("rect", |doc, active| {
             let mut l = Layer::raster(name.to_string(), doc.pixel_format());
@@ -33,15 +33,15 @@ fn add_rect(app: &mut PhotocraftApp, r: Rect, name: &str) -> LayerId {
         .unwrap()
 }
 
-fn board(app: &mut PhotocraftApp, rect: [i32; 4], name: &str) -> LayerId {
+fn board(app: &mut StillroomApp, rect: [i32; 4], name: &str) -> LayerId {
     LayerId(app.session.execute("layer.new.artboard", json!({"rect": rect, "name": name})).unwrap()["layer"].as_u64().unwrap())
 }
 
-fn into(app: &mut PhotocraftApp, id: LayerId, parent: LayerId) {
+fn into(app: &mut StillroomApp, id: LayerId, parent: LayerId) {
     app.session.execute("layer.moveTo", json!({"layer": id.0, "target": parent.0, "position": "into"})).unwrap();
 }
 
-fn select(app: &mut PhotocraftApp, id: LayerId) {
+fn select(app: &mut StillroomApp, id: LayerId) {
     app.session.execute("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
 }
 
@@ -49,7 +49,7 @@ fn select(app: &mut PhotocraftApp, id: LayerId) {
 /// group G with G1; Board2 (550,50-950,450) holds C; D (100,550-200,630) is a loose top-level
 /// layer. The Move tool, auto-select off.
 fn setup() -> Doc {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 1000, "height": 700})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -77,7 +77,7 @@ fn setup() -> Doc {
 }
 
 /// Presses the arrow `(x, y)` `n` times, 0.1 s apart from `*t` on (one run of nudges), ⇧ with `shift`.
-fn press(app: &mut PhotocraftApp, t: &mut f64, (x, y): (f32, f32), shift: bool, n: usize) {
+fn press(app: &mut StillroomApp, t: &mut f64, (x, y): (f32, f32), shift: bool, n: usize) {
     let mods = craft::keymap::Mods { shift, ..Default::default() };
     for _ in 0..n {
         *t += 0.1;
@@ -90,23 +90,23 @@ const LEFT: (f32, f32) = (-1.0, 0.0);
 const UP: (f32, f32) = (0.0, -1.0);
 const DOWN: (f32, f32) = (0.0, 1.0);
 
-fn left(app: &PhotocraftApp, id: LayerId) -> i32 {
+fn left(app: &StillroomApp, id: LayerId) -> i32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds().x0
 }
 
-fn top(app: &PhotocraftApp, id: LayerId) -> i32 {
+fn top(app: &StillroomApp, id: LayerId) -> i32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds().y0
 }
 
-fn board_of(app: &PhotocraftApp, id: LayerId) -> Option<LayerId> {
+fn board_of(app: &StillroomApp, id: LayerId) -> Option<LayerId> {
     app.session.active().unwrap().doc.artboard_of(id)
 }
 
-fn board_rect(app: &PhotocraftApp, id: LayerId) -> Rect {
+fn board_rect(app: &StillroomApp, id: LayerId) -> Rect {
     app.session.active().unwrap().doc.layer(id).unwrap().artboard().unwrap().rect
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

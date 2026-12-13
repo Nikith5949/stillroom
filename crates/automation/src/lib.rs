@@ -2,16 +2,16 @@
 //!
 //! Agent-facing automation (architecture §12):
 //!
-//! * [`PhotocraftMcp`]: an MCP server (official `rmcp` SDK) exposing session,
+//! * [`StillroomMcp`]: an MCP server (official `rmcp` SDK) exposing session,
 //!   document and command tools. Headless mode drives an in-process
 //!   [`photocraft_engine::Session`]; bridge mode forwards to a running desktop
 //!   app over the JSON-lines control protocol (`docs/control-protocol.md`), so
 //!   agents can also inspect, screenshot and click the live UI.
 //! * [`Headless`]: the synchronous session + file I/O core, shared with the CLI.
 //! * [`rpc`]: a headless JSON-lines server (stdio or loopback TCP) with the
-//!   control protocol's envelope, used by `photocraft-cli serve`.
+//!   control protocol's envelope, used by `stillroom-cli serve`.
 //! * [`files`]: open/save any supported format, `.pcraft` natively.
-//! * [`agent_link`] and [`live`]: plain `photocraft-cli mcp` in the open desktop app, over the
+//! * [`agent_link`] and [`live`]: plain `stillroom-cli mcp` in the open desktop app, over the
 //!   framework's agents switch and connection file (`craft::automation::agents`).
 //!
 //! L6, no UI-toolkit dependencies.
@@ -33,7 +33,7 @@ pub mod workspace;
 
 pub use bridge::BridgeClient;
 pub use headless::Headless;
-pub use server::{Backend, PhotocraftMcp};
+pub use server::{Backend, StillroomMcp};
 pub use workspace::AuthorizedWorkspace;
 
 #[cfg(all(feature = "gpu", not(target_arch = "wasm32")))]

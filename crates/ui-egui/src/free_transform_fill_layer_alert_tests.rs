@@ -4,13 +4,13 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const NO_BOUNDS: &str = "Could not use Free Transform because the layer has no bounds to transform.";
 
 /// A 64 × 64 document whose active layer is the fill layer `command` makes.
-fn app(command: &str, params: Value) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(command: &str, params: Value) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run(command, params).unwrap();
     app.sync_views();
@@ -18,20 +18,20 @@ fn app(command: &str, params: Value) -> Box<PhotocraftApp> {
 }
 
 /// The messages of the open alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn free_transform(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn free_transform(app: &mut StillroomApp) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.freeTransform", json!({}))
 }
 
-fn refused_with_alert(mut app: Box<PhotocraftApp>) {
+fn refused_with_alert(mut app: Box<StillroomApp>) {
     let before = steps(&app);
     let result = free_transform(&mut app);
     assert!(result.is_err(), "still a refusal for automation: {result:?}");

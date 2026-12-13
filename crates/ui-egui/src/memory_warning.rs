@@ -11,7 +11,7 @@
 
 use photocraft_raster::headroom;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Warn when less than this can be allocated.
 pub const WARN_BELOW: u64 = 512 << 20;
@@ -79,7 +79,7 @@ impl Watch {
 
 /// Run once per frame: at most every two seconds, and only while a document is open, posts the
 /// warning when memory is nearly full, and takes it down again once memory has recovered.
-pub fn tick(app: &mut PhotocraftApp, now: f64) {
+pub fn tick(app: &mut StillroomApp, now: f64) {
     if app.session.active().is_none() || !app.low_memory.due(now) {
         return;
     }
@@ -92,7 +92,7 @@ pub fn tick(app: &mut PhotocraftApp, now: f64) {
     }
 }
 
-fn post(app: &mut PhotocraftApp) {
+fn post(app: &mut StillroomApp) {
     if crate::notices::shown_titled(app, TITLE) {
         return;
     }

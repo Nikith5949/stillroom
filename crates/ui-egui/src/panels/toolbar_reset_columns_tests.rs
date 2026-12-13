@@ -4,28 +4,28 @@
 use craft::behavior::dock::Action;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::registry::TOOLBAR;
 
 /// The steps of the toolbar's column: its width in tool columns.
-fn toolbar_columns(app: &PhotocraftApp) -> Option<u16> {
+fn toolbar_columns(app: &StillroomApp) -> Option<u16> {
     let layout = app.ui.docking.layout();
     layout.place(&TOOLBAR.to_owned()).and_then(|place| layout.column(&place)).and_then(|column| column.steps)
 }
 
-fn set_toolbar_columns(app: &mut PhotocraftApp, steps: u16) {
+fn set_toolbar_columns(app: &mut StillroomApp, steps: u16) {
     crate::panel_docking::apply(app, vec![Action::set_column_steps(TOOLBAR.to_owned(), steps)]).expect("the toolbar's column takes the width");
     assert_eq!(toolbar_columns(app), Some(steps));
 }
 
-fn run(app: &mut PhotocraftApp, id: &str) {
+fn run(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap_or_else(|error| panic!("{id}: {error}"));
 }
 
 #[test]
 fn reset_workspace_puts_the_toolbar_back_to_one_column() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     set_toolbar_columns(&mut app, 2);
     run(&mut app, "workspace.reset");
     assert_eq!(toolbar_columns(&app), Some(1), "Reset Essentials");
@@ -39,7 +39,7 @@ fn reset_workspace_puts_the_toolbar_back_to_one_column() {
 
 #[test]
 fn choosing_a_workspace_keeps_the_toolbar_columns() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     set_toolbar_columns(&mut app, 2);
     run(&mut app, "window.workspace.photography");
     assert_eq!(toolbar_columns(&app), Some(2), "Essentials › Photography");

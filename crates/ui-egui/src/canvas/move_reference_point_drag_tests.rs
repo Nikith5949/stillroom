@@ -5,14 +5,14 @@ use egui::Modifiers;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{key, move_to, press, release};
 use crate::state::Tool;
 
 /// A 400 × 300 document at 100 % with one layer filled at (100..300, 100..220), so the Move box's centre is (200, 160),
 /// the Move tool active with Show Transform Controls `controls`.
-fn fixture(controls: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn fixture(controls: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -29,12 +29,12 @@ fn fixture(controls: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn layer_bounds(app: &PhotocraftApp) -> Rect {
+fn layer_bounds(app: &StillroomApp) -> Rect {
     let st = app.session.active().unwrap();
     photocraft_engine::transform_cmds::transform_bounds(&st.doc, st.doc.layer(st.active_layer.unwrap()).unwrap())
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -44,7 +44,7 @@ fn near(a: [f64; 2], b: [f64; 2], within: f64) -> bool {
 
 /// Drags from `from` to `to` and checks the drag moved the reference point of a Free Transform session on `rect`, with
 /// the box, the layer and the history as they were; Escape then closes the session with nothing changed.
-fn assert_reference_point_drag(app: &mut PhotocraftApp, rect: [f64; 4], from: [f64; 2], to: [f64; 2]) {
+fn assert_reference_point_drag(app: &mut StillroomApp, rect: [f64; 4], from: [f64; 2], to: [f64; 2]) {
     let before = app.session.active().unwrap().doc.clone();
     let (bounds, history) = (layer_bounds(app), steps(app));
     press(app, from, Modifiers::NONE);

@@ -23,8 +23,8 @@ use crate::state::Tool;
 use crate::type_tool::PARAGRAPH_PLACEHOLDER;
 
 /// A 400 × 200 document with the Type tool ready.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Type;
@@ -34,7 +34,7 @@ fn app() -> Box<PhotocraftApp> {
 /// Press at `from` with `down` held, drag to `to` and release with `up` held, as the canvas pass
 /// sees it (the move carries `up`, the state just before the release). ⌥ can change mid-gesture:
 /// the Alt+drag rule reads it from the press, and these two modifiers are how a test says so.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], down: Modifiers, up: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], down: Modifiers, up: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, down);
     if from != to {
         tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, up);
@@ -42,18 +42,18 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], down: Modifiers, 
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, up);
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// The active document's History entries: the ticket's "adds no history state" is measured here.
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// The open hosted dialogs: id, key and fields. Asserts that the Alt+drag opened one dialog and
 /// that it is the Paragraph Text Size family's.
-fn only_dialog(app: &PhotocraftApp) -> (DialogId, Value) {
+fn only_dialog(app: &StillroomApp) -> (DialogId, Value) {
     let open = app.framework.dialogs.open_dialogs();
     assert_eq!(open.len(), 1, "the Alt+drag opens one dialog");
     let d = &open[0];
@@ -62,7 +62,7 @@ fn only_dialog(app: &PhotocraftApp) -> (DialogId, Value) {
 }
 
 /// Set dialog fields without confirming them, the way a control `ui.dialog.set` does.
-fn set(app: &mut PhotocraftApp, id: DialogId, fields: [(&str, Value); 2]) {
+fn set(app: &mut StillroomApp, id: DialogId, fields: [(&str, Value); 2]) {
     let ctx = app.ctx().clone();
     for (field, value) in fields {
         for (field, value) in crate::control::dialogs::map_request(app, id, field, value) {
@@ -71,7 +71,7 @@ fn set(app: &mut PhotocraftApp, id: DialogId, fields: [(&str, Value); 2]) {
     }
 }
 
-fn text(app: &PhotocraftApp, id: u64) -> photocraft_doc::TextLayer {
+fn text(app: &StillroomApp, id: u64) -> photocraft_doc::TextLayer {
     let st = app.session.active().unwrap();
     let layer = st.doc.layer(photocraft_doc::LayerId(id)).unwrap();
     let LayerContent::Text(t) = &layer.content else { panic!("not a type layer") };
@@ -80,7 +80,7 @@ fn text(app: &PhotocraftApp, id: u64) -> photocraft_doc::TextLayer {
 
 /// The paragraph box of `id` in document pixels: its top-left through the layer transform, then its
 /// width and height.
-fn box_rect(app: &PhotocraftApp, id: u64) -> [f64; 4] {
+fn box_rect(app: &StillroomApp, id: u64) -> [f64; 4] {
     let t = text(app, id);
     let photocraft_doc::text::TextShape::Box { x, y, width, height } = t.shape else { panic!("not paragraph text") };
     [t.transform.m[4] + f64::from(x), t.transform.m[5] + f64::from(y), f64::from(width), f64::from(height)]
@@ -234,7 +234,7 @@ fn an_alt_drag_with_the_vertical_type_tool_still_makes_the_box_directly() {
 }
 
 /// The point size of the new layer's first run, as `type.create` stored it.
-fn size_pt(app: &PhotocraftApp, id: u64) -> f32 {
+fn size_pt(app: &StillroomApp, id: u64) -> f32 {
     text(app, id).char_runs().into_iter().next().expect("the new layer has one run").style.size_pt
 }
 

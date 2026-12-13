@@ -15,16 +15,16 @@ use super::*;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::dialogs::testing::{cancel, confirm};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let h = Harness::builder()
         .with_size(egui::vec2(1200.0, 1400.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -37,7 +37,7 @@ fn open(h: &mut H) -> DialogId {
     lists_of(h.state()).1
 }
 
-fn lists_of(app: &PhotocraftApp) -> (ToolLists, DialogId) {
+fn lists_of(app: &StillroomApp) -> (ToolLists, DialogId) {
     let dialog = app.framework.dialogs.get::<CustomizeToolbarDialog>().expect("Customize Toolbar is open");
     (dialog.lists.clone(), dialog.id())
 }

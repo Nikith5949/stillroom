@@ -7,7 +7,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 
 #[test]
 fn frame_stroke_picker_applies_only_to_the_next_frame() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;

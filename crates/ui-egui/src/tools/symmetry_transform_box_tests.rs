@@ -4,20 +4,20 @@ use craft::behavior::kurbo::Vec2;
 use photocraft_engine::Session;
 use photocraft_paint::StrokePoint;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Brush;
     app
 }
 
-fn step(app: &PhotocraftApp) -> Option<String> {
+fn step(app: &StillroomApp) -> Option<String> {
     app.session.active().and_then(|st| st.history.undo_label()).map(str::to_owned)
 }
 
 /// Drags the open box `dx` to the right, as a move inside it would.
-fn move_box(app: &mut PhotocraftApp, dx: f64) {
+fn move_box(app: &mut StillroomApp, dx: f64) {
     let t = app.ui.transform.as_mut().expect("the box is open");
     t.edit_box(|b| {
         b.quad = b.quad.map(|p| p + Vec2::new(dx, 0.0));
@@ -25,7 +25,7 @@ fn move_box(app: &mut PhotocraftApp, dx: f64) {
     });
 }
 
-fn mirror_x(app: &PhotocraftApp, x: f64) -> f64 {
+fn mirror_x(app: &StillroomApp, x: f64) -> f64 {
     let symmetry = app.session.active().and_then(|st| st.symmetry.clone()).expect("a symmetry");
     let passes = symmetry.reflected_passes(&[StrokePoint::new(x, 40.0, 1.0)]);
     passes.last().and_then(|pass| pass.first()).map(|p| p.x).expect("a mirrored pass")

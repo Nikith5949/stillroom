@@ -5,25 +5,25 @@ use super::tests::{
     ColorStop, DialogId, EffectId, EffectKind, GradientStops, LayerStyleDraft, Srgba, StyleValue, app_with_layer, draft, edit, first_of, ok, param,
 };
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     app_with_layer(32)
 }
 
-fn effect(app: &PhotocraftApp) -> &Effect {
+fn effect(app: &StillroomApp) -> &Effect {
     let state = app.session.active().unwrap();
     &state.doc.layer(state.active_layer.unwrap()).unwrap().effects.items[0]
 }
 
 /// Opens the dialog on Gradient Overlay and returns it with the overlay's id.
-fn open_gradient(app: &mut PhotocraftApp) -> (DialogId, EffectId) {
+fn open_gradient(app: &mut StillroomApp) -> (DialogId, EffectId) {
     let id = open(app, Some(EffectKind::GradientOverlay.key())).unwrap();
     let overlay = first_of(app, id, EffectKind::GradientOverlay);
     (id, overlay)
 }
 
-fn method(app: &PhotocraftApp, id: DialogId, overlay: EffectId) -> Option<String> {
+fn method(app: &StillroomApp, id: DialogId, overlay: EffectId) -> Option<String> {
     match param(&draft(app, id).style, overlay, "method") {
         Some(StyleValue::Text(t)) => Some(t),
         _ => None,

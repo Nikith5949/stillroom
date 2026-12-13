@@ -6,12 +6,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn bar(tool: Tool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     app.ui.tool_options.vector_mode = VectorMode::Shape;
@@ -19,7 +19,7 @@ fn bar(tool: Tool) -> AppHarness {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -50,7 +50,7 @@ fn stroke_width_alert_uses_the_application_title_and_keeps_the_clamped_width() {
             type_value(&mut h, "Stroke width", typed, Key::Enter);
             assert_eq!(h.state().ui.tool_options.stroke_width, kept, "{tool:?}: {typed} clamps");
             let alert = h.get_by_role(Role::AlertDialog);
-            assert_eq!(alert.accesskit_node().label().as_deref(), Some("PhotoCraft"), "{tool:?}: stroke width alert title");
+            assert_eq!(alert.accesskit_node().label().as_deref(), Some("Stillroom"), "{tool:?}: stroke width alert title");
             let dialogs = h.state().framework.dialogs.open_dialogs();
             assert_eq!(dialogs.len(), 1, "{tool:?}: one alert");
             let message = &dialogs[0].fields.as_ref().unwrap()["message"];

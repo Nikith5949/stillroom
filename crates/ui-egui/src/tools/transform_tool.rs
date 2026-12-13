@@ -19,7 +19,7 @@ use photocraft_engine::jobs::{JobEvent, JobId, JobOutcome};
 use photocraft_geom::warp::{BezierMesh, Warp, WarpStyle};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{FreeTransform, MadeLayer, SessionWarp, Tool};
 
 mod begin;
@@ -59,7 +59,7 @@ pub(crate) use preview::{poll_preview, read_surface};
 pub use warp::{edit_session_warp, picked_inner_anchor, split};
 
 /// Opens a prepared box once its job has landed (see [`Preparing`]).
-type FinishPrepared = Box<dyn FnOnce(&mut PhotocraftApp, preview::Prepared) -> Result<(), String>>;
+type FinishPrepared = Box<dyn FnOnce(&mut StillroomApp, preview::Prepared) -> Result<(), String>>;
 
 /// A large layer's box being prepared as a job (`begin::on_prepared` opens it when it lands).
 pub(crate) struct Preparing {
@@ -95,7 +95,7 @@ pub(crate) struct OpenArea {
 /// revision the box opened on; on a commit (one revision later) also what the commit changed.
 /// `None` (redraw everything) for anything else, e.g. a box that followed an edit while open.
 pub(crate) fn damage(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     doc: DocId,
     seen: (u64, u64),
     now: (u64, u64),
@@ -159,7 +159,7 @@ pub struct OpenPreview {
 }
 
 /// Whether the open box can draw its moving pixels and the document underneath them.
-pub fn preview_ready(app: &PhotocraftApp) -> bool {
+pub fn preview_ready(app: &StillroomApp) -> bool {
     app.transform_preview.as_ref().is_some_and(OpenPreview::ready)
 }
 
@@ -313,7 +313,7 @@ pub(crate) fn corners(r: [f64; 4]) -> [[f64; 2]; 4] {
 
 /// The interpolation a new session starts with: the General preference. The bar's own pick is
 /// `TransformSettings::interpolation`, which the session reads first.
-pub(crate) fn default_interpolation(app: &PhotocraftApp) -> Interpolation {
+pub(crate) fn default_interpolation(app: &StillroomApp) -> Interpolation {
     use photocraft_engine::prefs::Interpolation as General;
     match app.session.prefs().general.image_interpolation {
         General::Nearest => Interpolation::NearestNeighbor,
@@ -335,8 +335,8 @@ pub fn mode_for_command(id: &str) -> TransformMode {
 }
 
 /// Sets the mode on an open box, or adds it to the job's box-opening callback.
-pub(crate) fn apply_menu_mode(app: &mut PhotocraftApp, ctx: &egui::Context, mode: TransformMode) {
-    let apply = move |app: &mut PhotocraftApp, ctx: &egui::Context| {
+pub(crate) fn apply_menu_mode(app: &mut StillroomApp, ctx: &egui::Context, mode: TransformMode) {
+    let apply = move |app: &mut StillroomApp, ctx: &egui::Context| {
         if let Some(transform) = app.ui.transform.as_mut() {
             let now = ctx.input(|input| input.time);
             let _ = transform.session.apply(craft::draw::ui::transform::TransformEdit::Mode(mode), now);
@@ -347,7 +347,7 @@ pub(crate) fn apply_menu_mode(app: &mut PhotocraftApp, ctx: &egui::Context, mode
     } else if let Some(preparing) = app.transform_preparing.take() {
         let ctx = ctx.clone();
         let open = preparing.finish;
-        let finish = Box::new(move |app: &mut PhotocraftApp, prepared| {
+        let finish = Box::new(move |app: &mut StillroomApp, prepared| {
             open(app, prepared)?;
             apply(app, &ctx);
             Ok(())
@@ -389,7 +389,7 @@ pub(crate) fn box_id(ui: &egui::Ui) -> egui::Id {
 }
 
 /// The Free Transform settings, including the two choices shared with Preferences.
-pub(crate) fn settings(app: &PhotocraftApp) -> TransformSettings {
+pub(crate) fn settings(app: &StillroomApp) -> TransformSettings {
     // PLAN: `ToolOptions::transform: TransformSettings` is written by tools-w71 (M14); the errors in this set come from it and from hub-w1's `state.rs` re-exports, not from this file.
     let mut settings = app.ui.tool_options.transform.clone();
     settings.legacy = app.session.prefs().general.use_legacy_free_transform;
@@ -398,7 +398,7 @@ pub(crate) fn settings(app: &PhotocraftApp) -> TransformSettings {
 }
 
 /// Change the shared preference as part of a tool reset or preset selection command.
-pub(crate) fn set_reference_point(app: &mut PhotocraftApp, show: bool) {
+pub(crate) fn set_reference_point(app: &mut StillroomApp, show: bool) {
     if app.session.prefs().tools.show_reference_point != show {
         app.session.prefs.edit(|p| p.tools.show_reference_point = show);
         app.ctx().request_repaint();
@@ -412,7 +412,7 @@ pub fn canvas_tool(session: &FreeTransform, snapped: Vec<SnapLine>) -> Transform
 }
 
 /// Applies what the tool's keys asked for: `(apply, discard)` from `TransformTool::take_keys`.
-pub fn tool_keys(app: &mut PhotocraftApp, (apply, discard): (bool, bool)) {
+pub fn tool_keys(app: &mut StillroomApp, (apply, discard): (bool, bool)) {
     if discard {
         cancel(app);
     } else if apply {

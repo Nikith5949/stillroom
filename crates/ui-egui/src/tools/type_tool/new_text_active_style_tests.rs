@@ -12,34 +12,34 @@ use serde_json::json;
 
 use super::super::mask_replace_selection_tests::{click, new_app};
 use super::super::text_layer;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const TOOL: (&str, &str, f32) = ("Tool Font", "Regular", 48.0);
 
 /// The family, style and size of the layer's first character run.
-fn style(app: &PhotocraftApp, id: LayerId) -> (String, String, f32) {
+fn style(app: &StillroomApp, id: LayerId) -> (String, String, f32) {
     let t = text_layer(&app.session.active().unwrap().doc, id).expect("a type layer");
     let c = t.char_runs().into_iter().next().expect("a first character run").style;
     (c.font_family, c.font_style, c.size_pt)
 }
 
 /// The layer the open Type tool session made.
-fn new_layer(app: &PhotocraftApp) -> LayerId {
+fn new_layer(app: &StillroomApp) -> LayerId {
     let ed = app.ui.text_edit.as_ref().expect("an open type session");
     assert!(ed.created && !ed.mask, "a new type layer");
     LayerId(ed.layer)
 }
 
-fn tool_options(app: &PhotocraftApp) -> (String, String, f32) {
+fn tool_options(app: &StillroomApp) -> (String, String, f32) {
     let o = &app.ui.tool_options;
     (o.type_font.clone(), o.type_style.clone(), o.type_size)
 }
 
 /// A document whose active layer is the point text `Alpha` (Inter Bold 60 pt, blue), with the
 /// Type tool selected and its own options set apart from the layer's.
-fn alpha_active() -> (Box<PhotocraftApp>, LayerId) {
+fn alpha_active() -> (Box<StillroomApp>, LayerId) {
     let mut app = new_app();
     let id = app.run("type.create", json!({"text": "Alpha", "x": 60, "y": 120, "font": "Inter", "fontStyle": "Bold", "size": 60, "color": "#0000ff"})).unwrap()
         ["layer"]

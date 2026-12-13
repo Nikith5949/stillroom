@@ -10,12 +10,12 @@ use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use photocraft_engine::prefs::Cursors;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::paint_tool::stroking;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 const NO_CURSOR: &str = "cursors.noCursorWhilePainting";
 const ONLY_CROSSHAIR: &str = "cursors.showOnlyCrosshairWhilePainting";

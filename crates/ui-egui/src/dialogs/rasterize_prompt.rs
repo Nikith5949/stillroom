@@ -18,7 +18,7 @@ use craft::ui::dialog::{DialogId, PromptAnswer, PromptChoice, StandardPrompt};
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A layer kind that must be rasterized before its pixels can be painted.
@@ -72,7 +72,7 @@ impl Kind {
 }
 
 /// Does `tool` paint the layer's pixels (so a vector or Smart Object layer must be rasterized)?
-pub fn paints_pixels(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn paints_pixels(app: &StillroomApp, tool: Tool) -> bool {
     tool.is_brushlike()
         || matches!(tool, Tool::PaintBucket | Tool::MagicEraser | Tool::RedEye)
         || (tool == Tool::Gradient && app.ui.tool_options.gradient_classic && !crate::gradient_ui::live_mode(app))
@@ -81,7 +81,7 @@ pub fn paints_pixels(app: &PhotocraftApp, tool: Tool) -> bool {
 /// The active layer's kind when painting its pixels needs rasterizing first: the tool targets
 /// the layer's pixels (not its mask, an alpha channel or the Quick Mask) and the layer is a
 /// type, shape, Smart Object or fill layer that isn't locked.
-pub fn needed(app: &PhotocraftApp) -> Option<(Kind, photocraft_doc::LayerId)> {
+pub fn needed(app: &StillroomApp) -> Option<(Kind, photocraft_doc::LayerId)> {
     if crate::canvas::paint_target(app) != json!("pixels") {
         return None;
     }
@@ -107,7 +107,7 @@ pub fn needed(app: &PhotocraftApp) -> Option<(Kind, photocraft_doc::LayerId)> {
 /// prompt, or drop the press (the Remove tool on a type layer), and return true (the tool must not
 /// see the press). The Remove tool on a Smart Object layer is the one press that goes on without an
 /// answer: its fill lands on a new layer above the smart object, which keeps its content (#12555).
-pub fn intercept(app: &mut PhotocraftApp, tool: Tool, x: f64, y: f64, pressure: f32) -> bool {
+pub fn intercept(app: &mut StillroomApp, tool: Tool, x: f64, y: f64, pressure: f32) -> bool {
     if !paints_pixels(app, tool) {
         return false;
     }
@@ -126,7 +126,7 @@ pub fn intercept(app: &mut PhotocraftApp, tool: Tool, x: f64, y: f64, pressure: 
 /// and `Session::add_document` only re-picks a document id, so two documents read from files can hold
 /// the same layer id (`photocraft_format` keeps the ids stored in a native file). `u64::MAX` means no
 /// document: nothing matches it, so the answer refuses. See [`stale_document`].
-fn active_doc(app: &PhotocraftApp) -> u64 {
+fn active_doc(app: &StillroomApp) -> u64 {
     app.session.active().map_or(u64::MAX, |st| st.doc.id.0)
 }
 
@@ -134,16 +134,16 @@ fn active_doc(app: &PhotocraftApp) -> u64 {
 /// back from a file keeps the layer ids stored in it, so that number can name a layer of another
 /// open document: when the active document is not the one the question was opened for, the answer
 /// writes in neither of them (#12121).
-fn stale_document(app: &PhotocraftApp, doc: u64) -> Option<String> {
+fn stale_document(app: &StillroomApp, doc: u64) -> Option<String> {
     (active_doc(app) != doc).then(|| "the document this question was about is no longer the active document, so nothing was rasterized".to_owned())
 }
 
 /// Opens the same question for a Patch drag on a `layer` that must be rasterized first: OK rasterizes
 /// it and then runs `paint.patch` with `params`, the params the finished drag had worked out, so the
 /// patch lands on the rasterized layer (#12121). Cancel does nothing.
-pub fn open_patch(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::LayerId, params: Value) -> DialogId {
+pub fn open_patch(app: &mut StillroomApp, kind: Kind, layer: photocraft_doc::LayerId, params: Value) -> DialogId {
     let prompt = StandardPrompt::custom(tl!(kind.message()).to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
         .tag(Rasterize { kind, doc: active_doc(app), layer: layer.0, filter: None, patch: Some(params) });
@@ -153,9 +153,9 @@ pub fn open_patch(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::La
 /// Opens the prompt for `layer`; OK rasterizes it, and the id of the prompt already open comes back
 /// when there is one. `tool` and `at` (x, y, pressure) name the press that opened it; the press is
 /// never replayed, so they change nothing.
-pub fn open(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::LayerId, _tool: Tool, _at: [f64; 3]) -> DialogId {
+pub fn open(app: &mut StillroomApp, kind: Kind, layer: photocraft_doc::LayerId, _tool: Tool, _at: [f64; 3]) -> DialogId {
     let prompt = StandardPrompt::custom(tl!(kind.message()).to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
         .tag(Rasterize { kind, doc: active_doc(app), layer: layer.0, filter: None, patch: None });
@@ -165,7 +165,7 @@ pub fn open(app: &mut PhotocraftApp, kind: Kind, layer: photocraft_doc::LayerId,
 /// The active type layer when `id` is a filter that only needs it rasterized: the engine greys it
 /// for not being a pixel layer, and the layer is not locked. The flag says whether the filter also
 /// runs on a Smart Object, as a smart filter (Vanishing Point doesn't).
-pub fn filter_needs(app: &PhotocraftApp, id: &str) -> Option<(photocraft_doc::LayerId, bool)> {
+pub fn filter_needs(app: &StillroomApp, id: &str) -> Option<(photocraft_doc::LayerId, bool)> {
     if !id.starts_with("filter.") {
         return None;
     }
@@ -191,10 +191,10 @@ pub fn filter_needs(app: &PhotocraftApp, id: &str) -> Option<(photocraft_doc::La
 }
 
 /// A filter chosen on a type layer: open the prompt instead and return its answer to the caller.
-pub fn intercept_filter(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn intercept_filter(app: &mut StillroomApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let (layer, smart) = filter_needs(app, id)?;
     let mut prompt = StandardPrompt::custom(tl!(Kind::Type.message()).to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .button(PromptChoice::Proceed, tl!("Rasterize").to_owned());
     if smart {
         prompt = prompt.button(PromptChoice::Alternate, tl!("Convert to Smart Object").to_owned());
@@ -215,7 +215,7 @@ pub fn intercept_filter(app: &mut PhotocraftApp, id: &str, params: &Value) -> Op
 /// that the layer can take it. A patch prompt's Proceed runs `paint.patch` on the layer it just
 /// rasterized (#12121). Every answer that writes first refuses when the active document is not the
 /// one the question was opened for ([`stale_document`]). `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(Rasterize { kind, doc, layer, filter, patch }) = answer.take_tag::<Rasterize>() else { return false };
     let result = match (answer.choice, filter, patch) {
         (PromptChoice::Proceed, None, None) => rasterize(app, kind, doc, layer),
@@ -231,7 +231,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut 
 }
 
 /// OK: rasterize the layer. The click that opened the prompt does not paint.
-fn rasterize(app: &mut PhotocraftApp, kind: Kind, doc: u64, layer: u64) -> Result<Value, String> {
+fn rasterize(app: &mut StillroomApp, kind: Kind, doc: u64, layer: u64) -> Result<Value, String> {
     if let Some(why) = stale_document(app, doc) {
         return Err(why);
     }
@@ -251,7 +251,7 @@ fn rasterize(app: &mut PhotocraftApp, kind: Kind, doc: u64, layer: u64) -> Resul
 
 /// OK on the Patch tool's prompt: rasterize the layer, then apply the patch the drag had worked out.
 /// A patch that fails afterwards leaves the layer rasterized and reports the error in the status bar.
-fn rasterize_then_patch(app: &mut PhotocraftApp, kind: Kind, doc: u64, layer: u64, params: Value) -> Result<Value, String> {
+fn rasterize_then_patch(app: &mut StillroomApp, kind: Kind, doc: u64, layer: u64, params: Value) -> Result<Value, String> {
     // `rasterize` answers for the document the question was opened for, so a patch can never follow
     // it into another document whose layers happen to carry the same ids (#12121).
     let rasterized = rasterize(app, kind, doc, layer)?;
@@ -266,7 +266,7 @@ fn rasterize_then_patch(app: &mut PhotocraftApp, kind: Kind, doc: u64, layer: u6
 }
 
 /// The filter prompt's answer: convert (`smart`) or rasterize the layer, then run the filter.
-fn convert_for_filter(app: &mut PhotocraftApp, ctx: &egui::Context, smart: bool, filter: &str, params: Value, doc: u64, layer: u64) -> Result<Value, String> {
+fn convert_for_filter(app: &mut StillroomApp, ctx: &egui::Context, smart: bool, filter: &str, params: Value, doc: u64, layer: u64) -> Result<Value, String> {
     if let Some(why) = stale_document(app, doc) {
         return Err(why);
     }

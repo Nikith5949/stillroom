@@ -7,14 +7,14 @@ use photocraft_doc::BlendMode;
 use serde_json::json;
 
 use super::{Item, current, enabled};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::blend_keys::{fired, test_fired};
 use crate::options_bar_mode_wheel_tests::wheel;
 use crate::state::Tool;
 
-fn empty(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn empty(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
     app

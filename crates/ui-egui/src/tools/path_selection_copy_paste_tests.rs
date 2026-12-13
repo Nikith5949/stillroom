@@ -5,27 +5,27 @@ use egui::{Key, Modifiers};
 use photocraft_doc::{LayerContent, LayerId, Path};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
-fn shape_path(app: &PhotocraftApp, id: u64) -> Path {
+fn shape_path(app: &StillroomApp, id: u64) -> Path {
     let st = app.session.active().unwrap();
     let LayerContent::Shape(sh) = &st.doc.layer(LayerId(id)).unwrap().content else { panic!("shape") };
     sh.path.clone()
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str) {
+fn invoke(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
 }
@@ -94,7 +94,7 @@ fn pixels_copied_after_the_components_paste_as_pixels() {
 fn an_image_copied_elsewhere_before_the_components_does_not_win_paste() {
     let image = Some((4, 4, vec![200u8; 4 * 4 * 4]));
     let services = crate::Services { clipboard_get_image: Some(Box::new(move || Ok(image.clone()))), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     let id = app.run("shape.create", json!({"kind": "rect", "rect": [100, 300, 200, 200], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
     app.sync_views();
@@ -126,7 +126,7 @@ fn a_locked_shape_layer_refuses_the_components_instead_of_the_work_path_taking_t
 #[test]
 fn copied_components_alone_enable_purge_clipboard_in_the_menu() {
     let mut app = app();
-    let purge = |app: &PhotocraftApp| crate::menus::menu_rows(app).into_iter().find(|r| r.command.id == "edit.purge.clipboard").map(|r| r.enabled);
+    let purge = |app: &StillroomApp| crate::menus::menu_rows(app).into_iter().find(|r| r.command.id == "edit.purge.clipboard").map(|r| r.enabled);
     assert_eq!(purge(&app), Some(false), "nothing is copied yet");
     let empty = crate::menus::facts::key(&app);
     // Only the component clipboard changes, as when Copy leaves every other menu input as it was.

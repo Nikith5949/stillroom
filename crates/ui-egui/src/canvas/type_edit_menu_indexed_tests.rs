@@ -15,15 +15,15 @@ const ANTIALIAS: [&str; 7] = [
     "type.antiAlias.windows",
 ];
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "depth": depth, "background": "transparent"})).unwrap();
     app.ui.tool = Tool::Type;
     app.ui.tool_options.type_aa = "smooth".into();
     app
 }
 
-fn begin_typing(app: &mut PhotocraftApp) {
+fn begin_typing(app: &mut StillroomApp) {
     app.sync_views();
     tool_event(app, ToolEvent::Down { x: 20.0, y: 50.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 20.0, y: 50.0 }, Modifiers::NONE);
@@ -32,18 +32,18 @@ fn begin_typing(app: &mut PhotocraftApp) {
     assert_eq!(aa(app), "smooth");
 }
 
-fn aa(app: &PhotocraftApp) -> &str {
+fn aa(app: &StillroomApp) -> &str {
     photocraft_engine::type_extra_cmds::aa_name(crate::type_tool::target_text(app).expect("type target").antialias)
 }
 
-fn live_menu(app: &mut PhotocraftApp) -> CanvasToolMenu {
+fn live_menu(app: &mut StillroomApp) -> CanvasToolMenu {
     assert!(open_here(app, Tool::Type, [80.0, 50.0]));
     let menu = app.ui.canvas_tool_menu.clone().unwrap();
     assert!(matches!(menu.kind, MenuKind::TypeEdit { .. }));
     menu
 }
 
-fn expect_antialias(app: &PhotocraftApp, menu: &CanvasToolMenu, checked: Option<&str>) {
+fn expect_antialias(app: &StillroomApp, menu: &CanvasToolMenu, checked: Option<&str>) {
     let entries = entries(app, menu);
     for id in ANTIALIAS {
         let item = entries.iter().find(|entry| entry.value().is_some_and(|value| value == id)).unwrap_or_else(|| panic!("missing {id}"));

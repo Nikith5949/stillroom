@@ -359,7 +359,7 @@ enum BoardPick {
 ///
 /// Reading the pixels converts every tile that can't be shared, and Copy Merged flattens the
 /// whole document: tens of seconds on a large canvas. On the UI thread that froze the window
-/// until the Wayland compositor dropped it ("Broken pipe"), closing PhotoCraft. As a job the
+/// until the Wayland compositor dropped it ("Broken pipe"), closing Stillroom. As a job the
 /// window keeps drawing; the document is locked meanwhile, and Paste anywhere waits for it
 /// ([`Session::clipboard_busy`]), so it can't take the older clip.
 ///

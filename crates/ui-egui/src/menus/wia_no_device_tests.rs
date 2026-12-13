@@ -5,18 +5,18 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::menus::invoke;
 
 /// The alert's message while device enumeration is not wired: the engine reports
 /// `enumerated: false`, so the alert says the search is not available instead of blaming a device
 /// it never queried. Only the Windows tests read it; off Windows the item opens nothing.
 #[cfg(target_os = "windows")]
-const MESSAGE: &str = "PhotoCraft cannot search for WIA devices yet.";
+const MESSAGE: &str = "Stillroom cannot search for WIA devices yet.";
 
 /// An app without a document, or with a 60 x 40 white one.
-fn app_with(document: bool) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(document: bool) -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     if document {
         app.run("file.new", json!({"width": 60, "height": 40, "background": "white"})).unwrap();
     }
@@ -26,7 +26,7 @@ fn app_with(document: bool) -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// The messages of the plain alerts open on the host: the house `HostedAlert` keys as "alert".
-fn alert_messages(app: &PhotocraftApp) -> Vec<String> {
+fn alert_messages(app: &StillroomApp) -> Vec<String> {
     app.framework
         .dialogs
         .open_dialogs()
@@ -38,7 +38,7 @@ fn alert_messages(app: &PhotocraftApp) -> Vec<String> {
 
 /// History states and layer count of the active document. Only the Windows tests read it.
 #[cfg(target_os = "windows")]
-fn doc_state(app: &PhotocraftApp) -> (usize, usize) {
+fn doc_state(app: &StillroomApp) -> (usize, usize) {
     let st = app.session.active().expect("a document");
     (st.history.past_len(), st.doc.layers.len())
 }

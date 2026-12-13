@@ -11,10 +11,10 @@ use photocraft_doc::DocId;
 use photocraft_engine::prefs::{Preferences, WARNING_DIALOG_KEYS};
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The File Info dialog's title: the active document's name without its extension (#13824).
-pub(crate) fn file_info_title(app: &PhotocraftApp) -> String {
+pub(crate) fn file_info_title(app: &StillroomApp) -> String {
     app.session.active().map_or_else(
         || tl!("File Info").to_string(),
         |st| match st.doc.name.rsplit_once('.') {
@@ -26,7 +26,7 @@ pub(crate) fn file_info_title(app: &PhotocraftApp) -> String {
 
 /// Batch's completed reply, whether its form, a script, or a background job started it.
 /// A failed log write is a failure in its own right, even when every image succeeded.
-pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
+pub(crate) fn batch_result(app: &mut StillroomApp, result: &Value) {
     use craft::theme::variant::Tone;
     use craft::ui::dialog::Alert;
     use craft::ui::runtime::env::Label;
@@ -37,7 +37,7 @@ pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
         crate::notices::error(app, error.to_owned());
         alerts::show(
             app,
-            Alert::new(tl!("PhotoCraft"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
+            Alert::new(tl!("Stillroom"), tl!("Batch finished, but the error log could not be saved.")).tone(Tone::Bad, Label::from(error.to_owned())),
         );
     } else if result.get("errorLog").and_then(Value::as_str).is_some_and(|path| !path.trim().is_empty())
         && result.get("errors").and_then(Value::as_array).is_some_and(|errors| !errors.is_empty())
@@ -47,7 +47,7 @@ pub(crate) fn batch_result(app: &mut PhotocraftApp, result: &Value) {
         app.ui.status_error = true;
         app.ui.status = message.into();
         // The tone line names the error icon's inline notice in the accessibility tree.
-        alerts::show(app, Alert::new(tl!("PhotoCraft"), message).tone(Tone::Bad, tl!("Error")));
+        alerts::show(app, Alert::new(tl!("Stillroom"), message).tone(Tone::Bad, tl!("Error")));
     }
 }
 
@@ -66,7 +66,7 @@ pub(crate) mod params {
     use serde_json::Value;
 
     use super::{
-        PhotocraftApp, alerts, brush_preset_dialog, canvas_input, channel_options_ui, color_picker_ui, color_table_ui, contact_sheet_ui, count_group_name_ui,
+        StillroomApp, alerts, brush_preset_dialog, canvas_input, channel_options_ui, color_picker_ui, color_table_ui, contact_sheet_ui, count_group_name_ui,
         duplicate_layer_ui, equalize_ui, file_forms, fill_script_ui, fill_ui, filter_dialog, history_options_ui, image_processor_ui, layer_from_background_ui,
         merge_channels_ui, new_group_ui, new_layer_ui, paragraph_text_size, raw_options_ui, rename_layers_ui, smart_filter_dialog, snapshot_dialog,
         stack_dialog, stroke_ui,
@@ -74,7 +74,7 @@ pub(crate) mod params {
     use crate::canvas::document_display::CanvasHost;
 
     /// Judges a held OK: a refusal's label, or `Ok`.
-    type OkCheck = fn(&mut PhotocraftApp, &ParamResult) -> Result<(), Label>;
+    type OkCheck = fn(&mut StillroomApp, &ParamResult) -> Result<(), Label>;
 
     /// One family of parameter dialogs: the dialogs whose key it owns, and what it does with their answers.
     #[derive(Clone, Copy)]
@@ -83,22 +83,22 @@ pub(crate) mod params {
         pub owns: fn(&str) -> bool,
         /// What OK does: runs the family's command with the confirmed values. The family reads its per-open state with
         /// [`captured`].
-        pub run: fn(&mut PhotocraftApp, &egui::Context, ParamResult),
+        pub run: fn(&mut StillroomApp, &egui::Context, ParamResult),
         /// Judges a held OK before the dialog closes; a refusal shows under the rows and keeps the dialog open.
         pub check: Option<OkCheck>,
         /// The files of a folder, for a files row of the family's dialogs.
-        pub listing: Option<fn(&PhotocraftApp, &Path) -> Vec<PathBuf>>,
+        pub listing: Option<fn(&StillroomApp, &Path) -> Vec<PathBuf>>,
         /// A footer button the dialog reported (the button's id comes last).
-        pub footer: Option<fn(&mut PhotocraftApp, &egui::Context, DialogId, &str)>,
+        pub footer: Option<fn(&mut StillroomApp, &egui::Context, DialogId, &str)>,
         /// What a cancelled dialog of the family leaves to undo (a live preview, a guide edit).
-        pub cancel: Option<fn(&mut PhotocraftApp, &egui::Context, DialogId)>,
+        pub cancel: Option<fn(&mut StillroomApp, &egui::Context, DialogId)>,
         /// The document a dialog is about, read from its captured value: the dialog closes with the document.
         pub document: Option<fn(&Value) -> Option<DocId>>,
     }
 
     impl ParamFamily {
         /// A family with only the two required hooks.
-        pub(crate) const fn new(owns: fn(&str) -> bool, run: fn(&mut PhotocraftApp, &egui::Context, ParamResult)) -> Self {
+        pub(crate) const fn new(owns: fn(&str) -> bool, run: fn(&mut StillroomApp, &egui::Context, ParamResult)) -> Self {
             ParamFamily { owns, run, check: None, listing: None, footer: None, cancel: None, document: None }
         }
     }
@@ -109,7 +109,7 @@ pub(crate) mod params {
     }
 
     /// File Info's OK: run it on the document it opened on, even when another tab is active (#13824).
-    fn run_file_info(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+    fn run_file_info(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
         let doc = file_info_document(&captured(app, "file.fileInfo"));
         let outcome = match doc {
             Some(doc) => app.with_document(doc, |app| filter_dialog::run_command(app, ctx, "file.fileInfo", result)),
@@ -240,7 +240,7 @@ pub(crate) mod params {
     /// Duplicate's layer; `Value::Null` for none): it stays in the app until [`take`] has run the family on the result or
     /// the dialog was cancelled, and the family reads it with [`captured`].
     pub(crate) fn open_param(
-        app: &mut PhotocraftApp,
+        app: &mut StillroomApp,
         key: &str,
         fields: DialogFields,
         captured: Value,
@@ -251,7 +251,7 @@ pub(crate) mod params {
 
     /// [`open_param`] for a dialog that remembers nothing (a spec dialog, a smart edit).
     pub(crate) fn open_param_unsaved(
-        app: &mut PhotocraftApp,
+        app: &mut StillroomApp,
         key: &str,
         fields: DialogFields,
         captured: Value,
@@ -262,7 +262,7 @@ pub(crate) mod params {
 
     /// The one body of the two openers: `save` is the remember key, when the dialog has one.
     fn open_with(
-        app: &mut PhotocraftApp,
+        app: &mut StillroomApp,
         key: &str,
         fields: DialogFields,
         captured: Value,
@@ -306,13 +306,13 @@ pub(crate) mod params {
     }
 
     /// The per-open state the dialog `key` was opened with, `Value::Null` when it had none.
-    pub(crate) fn captured(app: &PhotocraftApp, key: &str) -> Value {
+    pub(crate) fn captured(app: &StillroomApp, key: &str) -> Value {
         app.framework.captured.get(key).cloned().unwrap_or(Value::Null)
     }
 
     /// Frame forms keep their opening document. Other families retain their own targeting
     /// policies: File Info, for example, can edit an inactive document.
-    fn check_frame_document(app: &PhotocraftApp, key: &str) -> Result<(), Label> {
+    fn check_frame_document(app: &StillroomApp, key: &str) -> Result<(), Label> {
         let captured = captured(app, key);
         if let Some(document) = captured.get("frameDocument")
             && !document.as_u64().is_some_and(|id| app.session.active().is_some_and(|st| st.doc.id.0 == id))
@@ -322,13 +322,13 @@ pub(crate) mod params {
         Ok(())
     }
 
-    pub(super) fn check_frame_dialog(app: &PhotocraftApp, id: DialogId) -> Result<(), Label> {
+    pub(super) fn check_frame_dialog(app: &StillroomApp, id: DialogId) -> Result<(), Label> {
         key_of(app, id).map_or(Ok(()), |key| check_frame_document(app, &key))
     }
 
     /// Runs the families on the parameter dialogs that finished, then answers the held OKs and the requests the open
     /// dialogs filed. A result is taken once, so a second pass of a frame finds nothing to run.
-    pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+    pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
         while let Some((result, key)) = app.framework.dialogs.take_keyed::<HostedParamDialog>() {
             let key = key.unwrap_or_default();
             let family = family_for(&key);
@@ -360,21 +360,21 @@ pub(crate) mod params {
     }
 
     /// The ids of the open hosted parameter dialogs.
-    fn hosted(app: &PhotocraftApp) -> Vec<DialogId> {
+    fn hosted(app: &StillroomApp) -> Vec<DialogId> {
         let dialogs = &app.framework.dialogs;
         dialogs.stack().ids().filter(|id| dialogs.get_by_id::<HostedParamDialog>(*id).is_some()).collect()
     }
 
-    fn dialog_mut(app: &mut PhotocraftApp, id: DialogId) -> Option<&mut HostedParamDialog> {
+    fn dialog_mut(app: &mut StillroomApp, id: DialogId) -> Option<&mut HostedParamDialog> {
         app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(id)
     }
 
-    fn key_of(app: &PhotocraftApp, id: DialogId) -> Option<String> {
+    fn key_of(app: &StillroomApp, id: DialogId) -> Option<String> {
         app.framework.dialogs.get_by_id::<HostedParamDialog>(id).and_then(|dialog| StackDialog::key(dialog).map(str::to_owned))
     }
 
     /// Judges the OK each held dialog filed with its family's `check` (no check accepts) and answers the dialog.
-    fn answer_held(app: &mut PhotocraftApp) {
+    fn answer_held(app: &mut StillroomApp) {
         for id in hosted(app) {
             let Some(result) = dialog_mut(app, id).and_then(HostedParamDialog::take_ok) else { continue };
             let answer = check_frame_document(app, &result.key).and_then(|()| {
@@ -409,7 +409,7 @@ pub(crate) mod params {
     /// Answers the dialogs' requests of this pass: colours through a Color Picker child, paths through the host's file
     /// service, the eyedropper through the canvas, listings and footer buttons through the family. Each request is filed
     /// by the pass that took the input, so a second pass of the frame answers nothing twice.
-    pub(crate) fn answer_requests(app: &mut PhotocraftApp, ctx: &egui::Context) {
+    pub(crate) fn answer_requests(app: &mut StillroomApp, ctx: &egui::Context) {
         settle_picks(app, ctx);
         for id in hosted(app) {
             let key = key_of(app, id);
@@ -472,7 +472,7 @@ pub(crate) mod params {
     }
 
     /// Starts the picker a path row asked for, in the folder the row's current path names.
-    pub(crate) fn start_pick(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, request: PathRequest) {
+    pub(crate) fn start_pick(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, request: PathRequest) {
         const PURPOSE: &str = "dialog";
         let current = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).and_then(|dialog| match dialog.fields().get(&request.key) {
             Some(FieldValue::Text(text)) if !text.is_empty() => Some(PathBuf::from(text)),
@@ -510,7 +510,7 @@ pub(crate) mod params {
 
     /// Hands each answered pick to its dialog. A cancelled or unavailable picker answers nothing; a pick of a dialog that
     /// closed is forgotten.
-    fn settle_picks(app: &mut PhotocraftApp, ctx: &egui::Context) {
+    fn settle_picks(app: &mut StillroomApp, ctx: &egui::Context) {
         let waiting = ctx.data_mut(|data| std::mem::take(&mut data.get_temp_mut_or_default::<Picks>(picks_id()).0));
         if waiting.is_empty() {
             return;
@@ -537,7 +537,7 @@ pub(crate) mod params {
     }
 
     /// Forgets the picks of the dialog `id`, which closed.
-    fn drop_picks(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+    fn drop_picks(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) {
         let waiting = ctx.data_mut(|data| std::mem::take(&mut data.get_temp_mut_or_default::<Picks>(picks_id()).0));
         if waiting.is_empty() {
             return;
@@ -553,7 +553,7 @@ pub(crate) mod params {
     }
 
     /// A bare command form: a dialog without rows that the generic filter family runs.
-    pub(super) fn open_bare(app: &mut PhotocraftApp, command: &str, label: &str) -> DialogId {
+    pub(super) fn open_bare(app: &mut StillroomApp, command: &str, label: &str) -> DialogId {
         let (key, title) = (command.to_owned(), label.to_owned());
         open_param(app, command, DialogFields::new(), Value::Null, move |fields| {
             ParamDialog::command(key.clone(), title.clone(), Vec::<Param>::new()).values(Bind::bound(fields))
@@ -562,7 +562,7 @@ pub(crate) mod params {
 }
 
 /// One entry of [`PROMPTS`]: answers the prompt when the answer's tag is its own, and says whether it did.
-pub(crate) type PromptRow = fn(&mut PhotocraftApp, &egui::Context, &mut PromptAnswer) -> bool;
+pub(crate) type PromptRow = fn(&mut StillroomApp, &egui::Context, &mut PromptAnswer) -> bool;
 
 /// The prompts' answers, one row per family: the first row whose tag type matches takes the answer (A11). A prompt
 /// family gives an `answer` function, never a `take`: the host keeps one plain result per dialog type, so a second taker
@@ -601,7 +601,7 @@ pub(crate) const PROMPTS: &[PromptRow] = &[
 ];
 
 /// [`prompts_take`] over the rows `rows`.
-fn take_prompts_from(app: &mut PhotocraftApp, ctx: &egui::Context, rows: &[PromptRow]) {
+fn take_prompts_from(app: &mut StillroomApp, ctx: &egui::Context, rows: &[PromptRow]) {
     while let Some(result) = app.framework.dialogs.take::<StandardPrompt>() {
         // Only an `Ok` carries an answer: a host Cancel (a replaced prompt, a parent closed over it) reaches no row.
         let DialogResult::Ok(mut answer) = result else { continue };
@@ -614,12 +614,12 @@ fn take_prompts_from(app: &mut PhotocraftApp, ctx: &egui::Context, rows: &[Promp
 }
 
 /// Hands each prompt answer to the family it is for.
-pub(crate) fn prompts_take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn prompts_take(app: &mut StillroomApp, ctx: &egui::Context) {
     take_prompts_from(app, ctx, PROMPTS);
 }
 
 /// The families that take their own results (one `take(app, ctx)` each), in order.
-pub(crate) const TAKERS: &[fn(&mut PhotocraftApp, &egui::Context)] = &[
+pub(crate) const TAKERS: &[fn(&mut StillroomApp, &egui::Context)] = &[
     // First: a system colour dialog's answer confirms or cancels its picker, which the takers below then take.
     system_color_picker::pump,
     alerts::take,
@@ -671,7 +671,7 @@ pub(crate) const TAKERS: &[fn(&mut PhotocraftApp, &egui::Context)] = &[
 /// Runs the answers of every dialog that finished: parameter dialogs, prompts, then each family's own results. It runs
 /// after every host pass and at once after [`confirm`], [`cancel`] and an automation edit, so an answer acts inside the
 /// request that caused it.
-pub(crate) fn take_results(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take_results(app: &mut StillroomApp, ctx: &egui::Context) {
     params::take(app, ctx);
     prompts_take(app, ctx);
     for taker in TAKERS {
@@ -688,7 +688,7 @@ pub(crate) fn take_results(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// One pass of the dialogs: the guide edit follows its dialog, the palette shows, the filter preview and the Preferences window are fed, the
 /// framework's host runs every open dialog, and the results are taken. A frame that runs a second pass runs this again;
 /// the host applies only a pass's own input and a result is taken once, so nothing acts twice.
-pub fn run(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn run(app: &mut StillroomApp, ui: &mut egui::Ui) {
     if crate::guide_edit::sync(app) {
         ui.ctx().request_repaint();
     }
@@ -708,7 +708,7 @@ pub fn run(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Answers dialog `id` with OK, as its default button would, and runs what OK does. A held OK is answered at once by the
 /// family that holds it: an accepted one closes the dialog in this call, a refusal comes back as the error text, and one
 /// that waits on a pick (Export's save dialog) is answered by the pick.
-pub fn confirm(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
+pub fn confirm(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
     if app.framework.dialogs.get_dyn(id).is_none() {
         return Err(format!("no dialog {}", id.value()));
     }
@@ -747,7 +747,7 @@ pub fn confirm(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Re
 }
 
 /// Cancels dialog `id`, as Cancel or Escape would, and runs what a cancel leaves to do.
-pub fn cancel(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
+pub fn cancel(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
     // A prompt answers Escape with its escape button, as an answer its family takes; the host's own cancel is a result
     // that reaches no family (it stands for a replaced prompt).
     let escape = app.framework.dialogs.get_dyn_mut(id).and_then(|dialog| dialog.downcast_mut::<StandardPrompt>()).and_then(|prompt| {
@@ -768,7 +768,7 @@ pub fn cancel(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Res
 
 /// Cancels every open parameter dialog whose family reports one of the `closed` documents from the dialog's captured
 /// value: a dialog about a document does not outlive it.
-pub(crate) fn cancel_for_closed(app: &mut PhotocraftApp, ctx: &egui::Context, closed: &[DocId]) {
+pub(crate) fn cancel_for_closed(app: &mut StillroomApp, ctx: &egui::Context, closed: &[DocId]) {
     let doomed: Vec<DialogId> = app
         .framework
         .dialogs
@@ -793,7 +793,7 @@ pub(crate) fn cancel_for_closed(app: &mut PhotocraftApp, ctx: &egui::Context, cl
 /// Open the parameter dialog of `command`: the guide layout, Stroke, Equalize (when it asks), New Group, Color Range,
 /// Slice options and Divide, the adjustment editor for `image.adjustments.*`, the schema dialog for filters, otherwise a
 /// bare command form. The error is an opener's refusal text.
-pub fn open_command_dialog(app: &mut PhotocraftApp, command: &str, label: &str) -> Result<DialogId, String> {
+pub fn open_command_dialog(app: &mut StillroomApp, command: &str, label: &str) -> Result<DialogId, String> {
     if command == crate::import_data_set_dialog::COMMAND {
         return crate::import_data_set_dialog::open(app);
     }
@@ -1089,23 +1089,23 @@ pub mod wide_angle_ui;
 pub(crate) mod testing {
     use craft::ui::dialog::DialogId;
 
-    use crate::PhotocraftApp;
+    use crate::StillroomApp;
 
     /// Answers dialog `id` with OK and takes the results.
-    pub(crate) fn confirm(app: &mut PhotocraftApp, id: DialogId) -> Result<(), String> {
+    pub(crate) fn confirm(app: &mut StillroomApp, id: DialogId) -> Result<(), String> {
         let ctx = app.ctx().clone();
         super::confirm(app, &ctx, id)
     }
 
     /// Cancels dialog `id` and takes the results.
-    pub(crate) fn cancel(app: &mut PhotocraftApp, id: DialogId) -> Result<(), String> {
+    pub(crate) fn cancel(app: &mut StillroomApp, id: DialogId) -> Result<(), String> {
         let ctx = app.ctx().clone();
         super::cancel(app, &ctx, id)
     }
 
     /// Runs one pass of the dialog host, as a frame does. A hosted parameter form loads its remembered values and
     /// defaults when it first shows, so its fields read empty until a pass has run.
-    pub(crate) fn show(app: &mut PhotocraftApp) {
+    pub(crate) fn show(app: &mut StillroomApp) {
         let ctx = app.ctx().clone();
         crate::testing::run_ui(&ctx, Default::default(), |ui| super::run(app, ui));
     }

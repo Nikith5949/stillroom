@@ -1,7 +1,7 @@
 use super::*;
 
-fn setup() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn setup() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     let mut layer = || LayerId(app.run("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
     let lower = layer();
@@ -9,18 +9,18 @@ fn setup() -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, lower, upper)
 }
 
-fn commit(app: &mut PhotocraftApp, fill: bool, before: f64, after: f64) {
+fn commit(app: &mut StillroomApp, fill: bool, before: f64, after: f64) {
     let event = EditEvent::set(Mixed::Same(before), after, (if fill { "Fill" } else { "Opacity" }).into(), None);
     let edit = if fill { LayerPropertyEdit::Fill(event) } else { LayerPropertyEdit::Opacity(event) };
     let ctx = app.ctx().clone();
     apply_layers_events(app, &ctx, vec![LayersEvent::Properties(edit)]);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn value(app: &PhotocraftApp, id: LayerId, fill: bool) -> f32 {
+fn value(app: &StillroomApp, id: LayerId, fill: bool) -> f32 {
     let layer = app.session.active().unwrap().doc.layer(id).unwrap();
     if fill { layer.fill_opacity } else { layer.opacity }
 }

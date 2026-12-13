@@ -27,7 +27,7 @@ use craft::ui::runtime::env::Label;
 use craft::ui::style::SurfaceKind;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The command this dialog collects the sources of.
@@ -201,13 +201,13 @@ fn list_row(ui: &mut egui::Ui, fields: &mut DialogFields, cx: &mut craft::ui::pa
 }
 
 /// Opens the source dialog with an empty list, Use: Files and the align box as it was last confirmed (on at first).
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut StillroomApp) -> DialogId {
     carry_align(app.ctx());
     open_with(app, DialogFields::new())
 }
 
 /// Opens the source dialog over `fields`: empty for a new run, the confirmed values when OK was refused.
-fn open_with(app: &mut PhotocraftApp, fields: DialogFields) -> DialogId {
+fn open_with(app: &mut StillroomApp, fields: DialogFields) -> DialogId {
     let rows = rows(!app.session.documents().is_empty());
     params::open_param(app, KEY, fields, Value::Null, move |fields: &mut DialogFields| {
         let ready = files(fields).len() >= MIN_FILES;
@@ -240,7 +240,7 @@ fn carry_align(ctx: &egui::Context) {
 }
 
 /// The open documents Add Open Files takes, in tab order, and whether it skipped one that is new or modified.
-pub fn open_documents(app: &PhotocraftApp) -> (Vec<String>, bool) {
+pub fn open_documents(app: &StillroomApp) -> (Vec<String>, bool) {
     let mut saved = Vec::new();
     let mut skipped = false;
     for doc in app.session.documents() {
@@ -253,7 +253,7 @@ pub fn open_documents(app: &PhotocraftApp) -> (Vec<String>, bool) {
 }
 
 /// Appends `paths` to the list of the open source dialog `id`.
-fn append_to(app: &mut PhotocraftApp, id: DialogId, paths: Vec<String>) {
+fn append_to(app: &mut StillroomApp, id: DialogId, paths: Vec<String>) {
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(id) else { return };
     let mut fields = dialog.fields().clone();
     append(&mut fields, paths);
@@ -263,7 +263,7 @@ fn append_to(app: &mut PhotocraftApp, id: DialogId, paths: Vec<String>) {
 }
 
 /// Browse… and Add Open Files, reported by the list row.
-pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn footer(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, action: &str) {
     match action {
         ADD_OPEN => {
             let (paths, skipped) = open_documents(app);
@@ -283,7 +283,7 @@ pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId,
 }
 
 /// Browse…: several files in Files mode, a folder in Folder mode; the answer is appended to the list.
-fn browse(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<Value, String> {
+fn browse(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) -> Result<Value, String> {
     let folder = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some_and(|dialog| folder_mode(dialog.fields()));
     let request = if folder { PickRequest::folder("hdr-sources").title(tl!("Select folder")) } else { PickRequest::open_many("hdr-sources") };
     let ctx = ctx.clone();
@@ -316,7 +316,7 @@ pub fn listing(dir: &str) -> Result<Vec<String>, String> {
 /// list (#22453), and any other read error with an alert alone. Sources without exposure data go to Manually
 /// Set EV (#14013), the others straight to the merge's settings. The align box is remembered once the next step opens
 /// (the list is not remembered).
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let list = files(&result.fields);
     if list.len() < MIN_FILES {
         crate::notices::error(app, tl!("Choose two or more files to merge").to_string());

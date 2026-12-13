@@ -11,7 +11,7 @@ use egui::{Rect, vec2};
 use photocraft_algo::selection::Region;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::object_finder::Update;
 use crate::state::Tool;
@@ -25,8 +25,8 @@ const CORNER: [i32; 2] = [4, 4];
 
 /// A 300 x 200 document on white: a green disc on the layer "Green", above it the active layer
 /// "Shapes" with a red disc and a blue square, nothing selected, Object Selection active.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({"name": "Green"})).unwrap();
@@ -44,7 +44,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Runs the finder with no pointer over the canvas until its lookups have settled.
-fn settle(app: &mut PhotocraftApp) -> Update {
+fn settle(app: &mut StillroomApp) -> Update {
     let ctx = app.ctx().clone();
     let mut t = 100.0;
     loop {
@@ -62,7 +62,7 @@ fn tinted(all: &[Arc<Region>], p: [i32; 2]) -> bool {
     all.iter().any(|r| r.at(p[0], p[1]) >= 0.5)
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     match handle(app, &ctx, &req) {
@@ -88,7 +88,7 @@ fn every_object_is_tinted_at_once_with_no_pointer_over_the_canvas() {
 fn each_object_is_found_once() {
     // Three ellipses whose left edges fall on a column of the lookup grid (x = 37.5, 137.5, 237.5):
     // a grid point on a soft rim must not add the rim as an object of its own.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     for (i, colour) in ["#dc1e1e", "#1e1edc", "#1ea01e"].iter().enumerate() {
@@ -146,7 +146,7 @@ fn the_preview_changes_nothing_in_the_document() {
 #[test]
 fn the_toggle_is_read_and_set_over_the_control_channel() {
     let mut app = app();
-    let shown = |app: &mut PhotocraftApp| call(app, "ui.inspect", json!({}))["result"]["toolOptions"]["object_show_all_objects"].clone();
+    let shown = |app: &mut StillroomApp| call(app, "ui.inspect", json!({}))["result"]["toolOptions"]["object_show_all_objects"].clone();
     assert_eq!(shown(&mut app), json!(false), "off by default");
     assert_eq!(call(&mut app, "ui.set", json!({"objectShowAllObjects": true}))["ok"], true);
     assert!(app.ui.tool_options.object_show_all_objects);
@@ -160,7 +160,7 @@ fn the_toggle_is_read_and_set_over_the_control_channel() {
 /// One whole-app pass at `time` with the pointer off the canvas (over the menu bar; a pass with no
 /// input at all skips the canvas), in the order eframe runs them; the hover tint the pass uploaded
 /// comes back, if it uploaded one.
-fn pass(app: &mut PhotocraftApp, ctx: &egui::Context, time: f64) -> Option<egui::ColorImage> {
+fn pass(app: &mut StillroomApp, ctx: &egui::Context, time: f64) -> Option<egui::ColorImage> {
     use eframe::App as _;
     let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(1200.0, 800.0));
     let events = vec![egui::Event::PointerMoved(egui::pos2(2.0, 2.0 + (time * 50.0).fract() as f32))];
@@ -184,9 +184,9 @@ fn pass(app: &mut PhotocraftApp, ctx: &egui::Context, time: f64) -> Option<egui:
 }
 
 /// The app on a 100 % canvas, a few passes in; its context and the time reached come back.
-fn framed(app: &mut PhotocraftApp) -> (egui::Context, f64) {
+fn framed(app: &mut StillroomApp) -> (egui::Context, f64) {
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     let mut t = 1.0;
     for _ in 0..3 {
         pass(app, &ctx, t);
@@ -204,7 +204,7 @@ fn framed(app: &mut PhotocraftApp) -> (egui::Context, f64) {
 }
 
 /// Passes until the canvas uploads a tint.
-fn next_tint(app: &mut PhotocraftApp, ctx: &egui::Context, t: &mut f64) -> egui::ColorImage {
+fn next_tint(app: &mut StillroomApp, ctx: &egui::Context, t: &mut f64) -> egui::ColorImage {
     for _ in 0..600 {
         let tint = pass(app, ctx, *t);
         *t += 0.02;

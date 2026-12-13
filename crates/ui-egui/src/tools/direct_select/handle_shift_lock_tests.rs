@@ -8,12 +8,12 @@ use egui::Modifiers;
 use photocraft_geom::Point;
 
 use super::convert_point_shift_tests::{app, close, drag, knot, p, steps};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// The corner path's end anchor (600,100) with its in-handle (500,200) shown by a ⌘-click, in `tool`.
-fn with_shown_handles(tool: Tool) -> Box<PhotocraftApp> {
+fn with_shown_handles(tool: Tool) -> Box<StillroomApp> {
     let mut app = app(tool);
     testing::click(&mut app, [600.0, 100.0], Modifiers::COMMAND);
     assert_eq!(app.ui.direct_selection.anchors, vec![[2, 1]], "⌘-click shows the handles");
@@ -27,7 +27,7 @@ fn locked_keeping_x(anchor: Point, handle: Point, pointer_x: f64) -> bool {
 
 /// Drags that in-handle to (660,125) with `mods`: (+60,+25) about the anchor, where the lock keeps x and the framework's
 /// turn keeps the shorter offset.
-fn drag_in_handle(tool: Tool, mods: Modifiers) -> (Box<PhotocraftApp>, usize) {
+fn drag_in_handle(tool: Tool, mods: Modifiers) -> (Box<StillroomApp>, usize) {
     let mut app = with_shown_handles(tool);
     let n = steps(&app);
     drag(&mut app, [500.0, 200.0], [660.0, 125.0], mods);

@@ -16,7 +16,7 @@ use craft::ui::canvas_controls::{HoverOutline, HoverShape, StraightLinePreview};
 use craft::ui::contract::Show as _;
 use craft::ui::style::DataColor;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// Shows the brush feedback over the canvas body. `rect` is the body's rect and `pointer` its
@@ -25,7 +25,7 @@ use crate::state::Tool;
 /// preview and the live stroke's string are that document's, so only its canvases show them.
 /// Called once per pass after the displays, in the order the parts stack. The tip cell is not one
 /// of them: the canvas shows it with [`show_tip_cell`] right after the tools run.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect, pointer: Option<egui::Pos2>, active: bool) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut StillroomApp, rect: egui::Rect, pointer: Option<egui::Pos2>, active: bool) {
     crate::stroke_trail::show(ui, app, rect);
     show_source_marker(ui, app, rect);
     let at = pointer.filter(|p| rect.contains(*p)).and_then(|p| crate::canvas::document_display::doc_point_at(app, p));
@@ -50,7 +50,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect,
 }
 
 /// The Clone Source crosshair, while a Clone Stamp or Healing Brush stroke paints.
-fn show_source_marker(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) {
+fn show_source_marker(ui: &mut egui::Ui, app: &StillroomApp, rect: egui::Rect) {
     let Some(at) = crate::canvas::paint_tool::stroking(app).and_then(|s| s.points.last()).map(|p| [p[0], p[1]]) else { return };
     let Some(p) = crate::retouch_ui::source_marker_point(app, Some(at)) else { return };
     SourceMarker::new(tl!("Clone source"), Point::new(p[0], p[1])).show_at(ui, rect);
@@ -59,7 +59,7 @@ fn show_source_marker(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) 
 /// The Clone Source overlay under the brush: the source's pixels at the hover point, shown through
 /// a mapped raster display. It hides while the brush is being resized and while Alt is held (Alt
 /// picks a new source).
-fn show_clone_overlay(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: Option<Point>, rect: egui::Rect) {
+fn show_clone_overlay(ui: &mut egui::Ui, app: &mut StillroomApp, at: Option<Point>, rect: egui::Rect) {
     let Some(at) = at else { return };
     if !matches!(app.ui.tool, Tool::CloneStamp | Tool::Healing) {
         return;
@@ -77,7 +77,7 @@ fn show_clone_overlay(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: Option<Poi
 /// no halo, while a stroke's live preview lags and Show Brush Leash While Smoothing is on. In Pulled
 /// String Mode the brush end is ringed with the string's reach from the press on, leash or not, so
 /// a stroke that has not pulled the string taut yet still shows why it paints nothing (#21276).
-fn show_smoothing_string(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) {
+fn show_smoothing_string(ui: &mut egui::Ui, app: &StillroomApp, rect: egui::Rect) {
     let Some(idx) = app.session.active_index() else { return };
     let Some(live) = crate::canvas::strokes::live_stroke(app, idx) else { return };
     let cursors = &app.session.prefs().cursors;
@@ -113,7 +113,7 @@ pub(crate) struct TipCellOutline {
 /// The pixel cell of the Pencil, or the Eraser in Pencil or Block mode, in the place of the pointer the tool's cursor
 /// hid this pass (`brush_cursor::cursor`): without it nothing shows where the pointer is (#21130). Called after the
 /// tools run, with the cursor they asked for; `app.tip_cell` is cleared before they run.
-pub(crate) fn show_tip_cell(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect, cursor: Option<&Cursor>) {
+pub(crate) fn show_tip_cell(ui: &mut egui::Ui, app: &mut StillroomApp, rect: egui::Rect, cursor: Option<&Cursor>) {
     let Some(tip) = app.tip_cell.take() else { return };
     if cursor != Some(&Cursor::Painted(PaintedCursor::Hidden)) {
         return;

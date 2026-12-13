@@ -6,12 +6,12 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::harness;
 use crate::state::Tool;
 
 /// The Eraser in `mode` with a 13 px, 100 % tip.
-fn eraser(mode: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn eraser(mode: &str) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::Eraser);
     h.state_mut().run("tools.setBrush", json!({"size": 13.0, "hardness": 1.0})).unwrap();
     h.state_mut().ui.tool_options.eraser_mode = mode.into();
@@ -19,19 +19,19 @@ fn eraser(mode: &str) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers, key: Key) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers, key: Key) {
     h.key_press_modifiers(mods, key);
     h.run_steps(2);
 }
 
 /// The stored tip's size and hardness.
-fn tip(h: &Harness<'static, Box<PhotocraftApp>>) -> (f32, f32) {
+fn tip(h: &Harness<'static, Box<StillroomApp>>) -> (f32, f32) {
     let brush = &h.state().session.tools.brush;
     (brush.size, brush.hardness)
 }
 
 /// The journal length and the active document's undo steps.
-fn recorded(h: &Harness<'static, Box<PhotocraftApp>>) -> (usize, usize) {
+fn recorded(h: &Harness<'static, Box<StillroomApp>>) -> (usize, usize) {
     let app = h.state();
     (app.session.journal.len(), app.session.active().map_or(0, |st| st.history.past_len()))
 }

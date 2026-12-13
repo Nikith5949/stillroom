@@ -6,17 +6,17 @@ use egui::vec2;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::theme::AppTheme;
 
 use super::tab_title_at;
 
 /// A real app window with one new document.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_max_steps(64).build_eframe(|cc| {
         let theme = AppTheme::pro();
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.save_theme(&theme).unwrap();
         app.run("file.new", json!({"width": 400, "height": 300, "name": "spacing"})).unwrap();
         app
@@ -26,7 +26,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Every text the last frame painted.
-fn painted_texts(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<TextShape> {
+fn painted_texts(h: &Harness<'_, Box<StillroomApp>>) -> Vec<TextShape> {
     fn collect(shape: &Shape, out: &mut Vec<TextShape>) {
         match shape {
             Shape::Text(text) => out.push(text.clone()),
@@ -52,7 +52,7 @@ fn star_start(text: &TextShape) -> Option<f32> {
 }
 
 /// The tab title's painted text, and the `*` painted on the same line after it, if any.
-fn title_and_star(h: &Harness<'_, Box<PhotocraftApp>>) -> (TextShape, Option<f32>) {
+fn title_and_star(h: &Harness<'_, Box<StillroomApp>>) -> (TextShape, Option<f32>) {
     let title = tab_title_at(h.state(), 0, 100.0);
     let texts = painted_texts(h);
     let shown = texts

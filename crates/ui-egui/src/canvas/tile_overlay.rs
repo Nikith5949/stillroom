@@ -31,7 +31,7 @@ use photocraft_raster::{Surface, Tile};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Outline and fill of a tile whose pixels appear nowhere else in the layer.
 const UNIQUE: Color32 = Color32::from_rgb(0x2d, 0x8c, 0xeb);
@@ -266,7 +266,7 @@ impl Component for TileGrid<'_> {
 
 /// Shows the active layer's tiles of document `idx` over the canvas body `ui` fills; nothing when the document or
 /// its active layer has no pixels.
-pub(crate) fn show(ui: &mut egui::Ui, app: &PhotocraftApp, idx: usize) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &StillroomApp, idx: usize) {
     let Some(st) = app.session.documents().get(idx) else { return };
     let Some(surface) = st.active_layer.and_then(|id| st.doc.layer(id)).and_then(|l| l.surface()) else { return };
     let revision = st.revision;

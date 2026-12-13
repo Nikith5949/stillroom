@@ -21,26 +21,26 @@ fn layer_key(index: usize) -> String {
 fn channel_key(index: usize) -> String {
     format!("__sourceChannel/{index}")
 }
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::ParamKind;
 use serde_json::{Value, json};
 
 const APPLY: &str = "image.applyImage";
 
-fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn run(app: &mut StillroomApp, id: &str, params: Value) {
     app.run(id, params).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
 /// Fills the rectangle `x, y, w, h` of the active layer with `color`.
-fn fill(app: &mut PhotocraftApp, rect: [u32; 4], color: &str) {
+fn fill(app: &mut StillroomApp, rect: [u32; 4], color: &str) {
     run(app, "select.rect", json!({"x": rect[0], "y": rect[1], "width": rect[2], "height": rect[3]}));
     run(app, "edit.fill", json!({"color": color}));
     run(app, "select.deselect", json!({}));
 }
 
-fn five_documents() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn five_documents() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 300, "height": 200, "name": "other"}));
     run(&mut app, "file.new", json!({"width": 400, "height": 300, "mode": "gray", "background": "#000000", "name": "gray"}));
     fill(&mut app, [200, 0, 200, 300], "#ffffff");
@@ -61,7 +61,7 @@ fn five_documents() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn frame(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn frame(app: &mut StillroomApp, ctx: &egui::Context) {
     let mut output = ctx.run_ui(Default::default(), |ui| {
         let mut frame = eframe::Frame::_new_kittest();
         app.logic_frame(ui.ctx(), &mut frame);
@@ -70,7 +70,7 @@ fn frame(app: &mut PhotocraftApp, ctx: &egui::Context) {
     output.textures_delta.clear();
 }
 
-fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> DialogId {
+fn open(app: &mut StillroomApp, ctx: &egui::Context) -> DialogId {
     let reply = crate::menus::invoke(app, ctx, APPLY, json!({})).unwrap();
     let want = reply["dialog"].as_str().expect("the reply names a dialog").to_owned();
     let id = app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|id| id.value().to_string() == want).expect("the dialog is open");
@@ -78,18 +78,18 @@ fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> DialogId {
     id
 }
 
-fn fields(app: &PhotocraftApp, id: DialogId) -> Value {
+fn fields(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|open| open.id == id).and_then(|open| open.fields).expect("an open dialog")
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
     // The form brings its derived keys up to date at its next pass.
     frame(app, ctx);
 }
 
 /// The `(id, label)` options of choice row `key`.
-fn options(app: &mut PhotocraftApp, key: &str) -> Vec<(String, String)> {
+fn options(app: &mut StillroomApp, key: &str) -> Vec<(String, String)> {
     let (params, _) = params_for(app, APPLY).expect("Apply Image has a form");
     match &params.iter().find(|p| p.key == key).unwrap_or_else(|| panic!("no row {key}")).kind {
         ParamKind::Choice { options, .. } => options.iter().map(|(id, label)| (id.clone(), label.as_str().to_owned())).collect(),
@@ -97,16 +97,16 @@ fn options(app: &mut PhotocraftApp, key: &str) -> Vec<(String, String)> {
     }
 }
 
-fn ids(app: &mut PhotocraftApp, key: &str) -> Vec<String> {
+fn ids(app: &mut StillroomApp, key: &str) -> Vec<String> {
     options(app, key).into_iter().map(|(id, _)| id).collect()
 }
 
-fn index_of(app: &PhotocraftApp, name: &str) -> usize {
+fn index_of(app: &StillroomApp, name: &str) -> usize {
     app.session.documents().iter().position(|st| st.doc.name == name).unwrap_or_else(|| panic!("no document {name}"))
 }
 
 /// The active layer's 8-bit RGB at `(x, y)`.
-fn rgb(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 3] {
+fn rgb(app: &StillroomApp, x: i32, y: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let p = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().pixel(x, y);
     [0, 1, 2].map(|c| (p[c] * 255.0).round() as u8)
@@ -250,8 +250,8 @@ fn a_source_of_another_bit_depth_is_refused_and_changes_nothing() {
 /// "clash" (RGB 8 bit, 400 x 300, Background 128; an alpha channel named "Red" white on the left half; a pixel layer
 /// named "merged" white on the right half; its Background targeted), then "target" (RGB 8 bit, 400 x 300, Background
 /// 200/100/50), which is active.
-fn names_like_the_built_in_choices() -> (Box<PhotocraftApp>, egui::Context, usize) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn names_like_the_built_in_choices() -> (Box<StillroomApp>, egui::Context, usize) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 400, "height": 300, "background": "#808080", "name": "clash"}));
     run(&mut app, "select.rect", json!({"x": 0, "y": 0, "width": 200, "height": 300}));
     run(&mut app, "select.saveSelection", json!({"name": "Red"}));
@@ -268,7 +268,7 @@ fn names_like_the_built_in_choices() -> (Box<PhotocraftApp>, egui::Context, usiz
 
 /// The option id of row `key` at `position` of its list, after checking that no two options share an id (and the
 /// labels, when given).
-fn option_at(app: &mut PhotocraftApp, key: &str, labels: Option<&[&str]>, position: usize) -> String {
+fn option_at(app: &mut StillroomApp, key: &str, labels: Option<&[&str]>, position: usize) -> String {
     let list = options(app, key);
     if let Some(labels) = labels {
         assert_eq!(list.iter().map(|(_, label)| label.as_str()).collect::<Vec<_>>(), labels, "{key}");
@@ -281,7 +281,7 @@ fn option_at(app: &mut PhotocraftApp, key: &str, labels: Option<&[&str]>, positi
 }
 
 /// Both pixels of the result of `params` run on the active layer, undone after.
-fn applied(app: &mut PhotocraftApp, params: Value) -> [[u8; 3]; 2] {
+fn applied(app: &mut StillroomApp, params: Value) -> [[u8; 3]; 2] {
     run(app, APPLY, params);
     let out = [rgb(app, 50, 50), rgb(app, 300, 50)];
     run(app, "edit.undo", json!({}));
@@ -386,7 +386,7 @@ fn the_targets_own_alpha_with_no_name_reads_the_alpha() {
 
 #[test]
 fn a_lower_layer_sharing_a_name_is_its_own_source_and_mask_option() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 400, "height": 300, "background": "#808080", "name": "dupes"}));
     run(&mut app, "layer.new.layer", json!({"name": "Copy"}));
     fill(&mut app, [0, 0, 400, 300], "#ffffff");

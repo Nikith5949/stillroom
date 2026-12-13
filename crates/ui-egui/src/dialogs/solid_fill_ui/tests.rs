@@ -9,7 +9,7 @@ use serde_json::json;
 use super::*;
 use crate::color_picker_ui::testing;
 
-fn harness(ppp: f32) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
+fn harness(ppp: f32) -> (Harness<'static, Box<StillroomApp>>, LayerId) {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "depth": 16})).unwrap();
     let id = LayerId(s.execute("layer.newFillLayer.solidColor", json!({"color": "#33669980"})).unwrap()["layer"].as_u64().unwrap());
@@ -17,8 +17,8 @@ fn harness(ppp: f32) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
     s.execute("layer.new.layer", json!({"name": "Other"})).unwrap();
     let mut h =
         Harness::builder().with_size(vec2(1440.0, 900.0)).with_pixels_per_point(ppp).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
         });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));
@@ -28,15 +28,15 @@ fn harness(ppp: f32) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
 }
 
 /// A CMYK document with no fill layer yet.
-fn cmyk_app() -> Box<PhotocraftApp> {
+fn cmyk_app() -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     s.execute("image.mode.cmyk", json!({})).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 /// OK on picker `dialog`, and the error its commit reported: a refused commit leaves the error in the status line.
-fn ok(app: &mut PhotocraftApp, dialog: DialogId) -> Result<(), String> {
+fn ok(app: &mut StillroomApp, dialog: DialogId) -> Result<(), String> {
     app.ui.status = Default::default();
     app.ui.status_error = false;
     crate::dialogs::testing::confirm(app, dialog).unwrap();
@@ -45,7 +45,7 @@ fn ok(app: &mut PhotocraftApp, dialog: DialogId) -> Result<(), String> {
 
 /// Types CMYK `inks` (0..1) into picker `id`: the colour they convert to, as the picker's 8-bit hex shows it, with the
 /// inks kept as typed.
-fn type_inks(app: &mut PhotocraftApp, id: DialogId, inks: [f32; 4]) {
+fn type_inks(app: &mut StillroomApp, id: DialogId, inks: [f32; 4]) {
     let rgb = photocraft_color::convert::cmyk_to_rgb(inks).map(|c| (c.clamp(0.0, 1.0) * 255.0).round() / 255.0);
     let picker = app.framework.dialogs.get_mut_by_id::<ColorPickerDialog>(id).expect("the picker is open");
     // The picker's CMYK fields are percent.
@@ -53,7 +53,7 @@ fn type_inks(app: &mut PhotocraftApp, id: DialogId, inks: [f32; 4]) {
 }
 
 /// The solid fill of the active layer.
-fn active_fill(app: &PhotocraftApp) -> Color {
+fn active_fill(app: &StillroomApp) -> Color {
     let st = app.session.active().unwrap();
     match st.doc.layer(st.active_layer.unwrap()).unwrap().content {
         LayerContent::Fill(Fill::Solid(c)) => c,

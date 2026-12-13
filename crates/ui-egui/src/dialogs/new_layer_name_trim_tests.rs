@@ -1,10 +1,10 @@
 use super::{COMMAND, testing};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 use serde_json::json;
 
 #[test]
 fn new_layer_dialog_trims_only_its_name() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let ctx = app.ctx().clone();
 

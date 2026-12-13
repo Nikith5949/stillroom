@@ -5,8 +5,8 @@ use crate::canvas::{ToolEvent, tool_event};
 
 /// A 600 × 400 document with a layer whose pixels span x 53..136 and y 40..89 (edges at 53, 137,
 /// 40 and 90), viewed at 100 %, the document bounds not a snap target.
-fn app(snap: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(snap: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":600,"height":400,"background":"white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x":53,"y":40,"width":84,"height":50})).unwrap();
@@ -23,12 +23,12 @@ fn app(snap: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn frames(app: &PhotocraftApp) -> Vec<[i32; 4]> {
+fn frames(app: &StillroomApp) -> Vec<[i32; 4]> {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().filter_map(|(_, _, l)| l.frame.as_ref().map(|f| f.bounds())).map(|b| [b.x0, b.y0, b.x1, b.y1]).collect()
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
@@ -39,7 +39,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
 }
 
 /// A move from `from` that goes out 40 px first, past any click distance, and ends at `to`.
-fn move_frame(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn move_frame(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
@@ -50,7 +50,7 @@ fn move_frame(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
 
 /// An empty 40 × 30 frame at 140..180 × 93..123, clear of the layer (a frame drawn over the active
 /// layer's pixels would take them in), drawn with Snap off.
-fn with_frame(snap: bool) -> Box<PhotocraftApp> {
+fn with_frame(snap: bool) -> Box<StillroomApp> {
     let mut app = app(false);
     drag(&mut app, [140.0, 93.0], [180.0, 123.0]);
     assert_eq!(frames(&app), vec![[140, 93, 180, 123]]);
@@ -86,7 +86,7 @@ fn with_snap_off_a_moved_frame_goes_where_the_pointer_does() {
     assert_eq!(frames(&app), vec![[138, 91, 178, 121]], "moved by the pointer, -2,-2");
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut StillroomApp, at: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, m);
@@ -94,7 +94,7 @@ fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
 }
 
 /// An empty frame at `r`, clear of the layer, drawn with Snap off; Snap is `snap` afterwards.
-fn frame_at_rect(r: [f64; 4], snap: bool) -> Box<PhotocraftApp> {
+fn frame_at_rect(r: [f64; 4], snap: bool) -> Box<StillroomApp> {
     let mut app = app(false);
     drag(&mut app, [r[0], r[1]], [r[2], r[3]]);
     assert_eq!(frames(&app), vec![r.map(|v| v as i32)]);

@@ -12,7 +12,7 @@ use photocraft_color::{Color, ColorMode, SampleType};
 use photocraft_doc::{Document, Layer, LayerId, Size};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{frame, move_to, press, release, secondary_click};
 use crate::state::Tool;
 
@@ -22,8 +22,8 @@ const B: [f64; 2] = [160.0, 100.0];
 const C: [f64; 2] = [180.0, 30.0];
 
 /// A 200×150 document with the Gradient tool in classic or Gradient (fill layer) mode.
-fn app(classic: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(classic: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;
@@ -32,17 +32,17 @@ fn app(classic: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn newest(app: &PhotocraftApp) -> Option<String> {
+fn newest(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.entries().pop()
 }
 
 /// The document's layers, top to bottom, with their ids left out: ids are numbered across the process, so two
 /// documents made the same way get different ones.
-fn layers(app: &PhotocraftApp) -> Vec<Layer> {
+fn layers(app: &StillroomApp) -> Vec<Layer> {
     let mut layers: Vec<Layer> = app.session.active().unwrap().doc.layers.iter().cloned().collect();
     for layer in &mut layers {
         layer.id = LayerId(0);
@@ -51,7 +51,7 @@ fn layers(app: &PhotocraftApp) -> Vec<Layer> {
 }
 
 /// The left button down at A and dragged to B, still held.
-fn drag_to_b(app: &mut PhotocraftApp) {
+fn drag_to_b(app: &mut StillroomApp) {
     press(app, A, Modifiers::NONE);
     move_to(app, [100.0, 80.0], Modifiers::NONE);
     move_to(app, B, Modifiers::NONE);
@@ -88,7 +88,7 @@ fn a_right_press_mid_drag_makes_the_gradient_there_and_the_release_adds_nothing(
 
 /// Make a document in a refused mode. For the redraw case, retain a fill like one already stored
 /// before the creation guard was introduced.
-fn unsupported_app(mode: ColorMode, redraw: bool, stored_classic: bool) -> Box<PhotocraftApp> {
+fn unsupported_app(mode: ColorMode, redraw: bool, stored_classic: bool) -> Box<StillroomApp> {
     let mut app = app(stored_classic);
     let mut doc = Document::with_background("Unsupported mode", Size::new(200, 150), mode, SampleType::U8, Color::WHITE);
     let old_fill = redraw.then(|| {
@@ -118,7 +118,7 @@ fn either_drag_ending_refuses_new_and_existing_fills_in_unsupported_modes() {
                 assert_eq!(super::active_gradient(&app).is_some(), redraw);
                 assert!(super::live_mode(&app), "{case}: edits a Gradient Fill");
                 let (history, before) = (steps(&app), layers(&app));
-                let alert = |app: &PhotocraftApp| {
+                let alert = |app: &StillroomApp| {
                     let dialogs = app.framework.dialogs.open_dialogs();
                     assert_eq!(dialogs.len(), 1, "{case}: one alert");
                     let dialog = &dialogs[0];
@@ -126,7 +126,7 @@ fn either_drag_ending_refuses_new_and_existing_fills_in_unsupported_modes() {
                     assert_eq!(text, Some(message), "{case}: the mode alert");
                     dialog.id
                 };
-                let unchanged = |app: &PhotocraftApp| {
+                let unchanged = |app: &StillroomApp| {
                     assert!(app.ui.canvas_tool_menu.is_none(), "{case}: no context menu");
                     assert_eq!(steps(app), history, "{case}: no History entry");
                     assert!(layers(app) == before, "{case}: layers and fill geometry unchanged");

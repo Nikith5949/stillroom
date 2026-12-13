@@ -8,7 +8,7 @@ const COMMAND: &str = "file.export.layersToFiles";
 #[test]
 fn layers_to_files_menu_alerts_for_background_only_and_opens_for_multilayer() {
     crate::i18n::with_language(crate::i18n::Lang::EN, || {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         assert!(!crate::menus::is_enabled(&app, COMMAND));
 

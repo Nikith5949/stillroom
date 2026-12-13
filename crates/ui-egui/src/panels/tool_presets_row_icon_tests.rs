@@ -4,7 +4,7 @@ use photocraft_engine::presets::{PresetsExt, tools::ToolPreset};
 use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// An icon: its texture and the region of it the mesh samples. Icons share packed atlas pages, so the texture alone
 /// doesn't tell two icons apart.
@@ -25,7 +25,7 @@ fn icon_texture(shape: &Shape, row: Rect) -> Option<Glyph> {
 #[test]
 fn tool_preset_rows_paint_distinct_tool_glyphs_and_a_fallback() {
     let names = ["Test crop preset", "Test brush preset", "Test unknown preset"];
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.session.presets_mut().tool_presets = names
         .into_iter()

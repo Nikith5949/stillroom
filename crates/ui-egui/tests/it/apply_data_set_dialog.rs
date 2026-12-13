@@ -6,21 +6,21 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const SETS: [&str; 3] = ["Zed", "Data Set 2", "Data Set 3"];
 
 /// A document with a visibility and a pixel replacement variable on one layer, and three sets
 /// (not in name order) that only set the visibility: Zed hides it, Data Set 2 shows it, Data Set 3
 /// hides it. No set has an image for the pixel variable.
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     #[cfg(not(target_arch = "wasm32"))]
     photocraft_raster::spill::use_test_volume_space();
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap().0;
@@ -41,9 +41,9 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             photocraft_ui_egui::dialogs::run(app, ui);
         },
         app,
@@ -322,7 +322,7 @@ fn bad_index_from_the_control_channel_is_refused() {
 fn no_data_sets_shows_an_empty_list_and_apply_reports_it() {
     #[cfg(not(target_arch = "wasm32"))]
     photocraft_raster::spill::use_test_volume_space();
-    let mut a = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut a = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     a.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     let mut h = harness(a);
     photocraft_ui_egui::panels::apply_data_set_ui::open(h.state_mut());

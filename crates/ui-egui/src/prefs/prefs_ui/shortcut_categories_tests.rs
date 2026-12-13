@@ -12,39 +12,39 @@ use serde_json::json;
 
 use super::shortcut_capture_tests::harness;
 use super::shortcuts::{MENU_AREA, PANEL_AREA, TASKSPACES_AREA, TOOL_AREA, category_of, rebind, search, set_area, shortcuts_for};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn label(n: &egui_kittest::Node<'_>) -> String {
     n.accesskit_node().label().map(|l| l.to_string()).unwrap_or_default()
 }
 
 /// Opens the dialog and lets it settle.
-fn open(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn open(h: &mut Harness<'_, Box<StillroomApp>>) {
     crate::prefs_ui::open_shortcuts(h.state_mut(), 0);
     h.run_steps(5);
 }
 
 /// The category the open dialog lists.
-fn area(app: &PhotocraftApp) -> String {
+fn area(app: &StillroomApp) -> String {
     let session = app.prefs_rt.shortcuts.as_ref().expect("the dialog is open");
     session.state.snapshot(&session.keymap).expect("a snapshot").area
 }
 
 /// The command names the table shows, top to bottom.
-fn rows(h: &mut Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn rows(h: &mut Harness<'_, Box<StillroomApp>>) -> Vec<String> {
     h.run_steps(2);
     h.query_all(by().role(Role::Row)).map(|n| label(&n)).collect()
 }
 
 /// Picks the category `key` in the open dialog, as the dropdown does.
-fn choose(h: &mut Harness<'_, Box<PhotocraftApp>>, key: &str) {
+fn choose(h: &mut Harness<'_, Box<StillroomApp>>, key: &str) {
     let ctx = h.ctx.clone();
     set_area(h.state_mut(), &ctx, key).unwrap_or_else(|e| panic!("{key}: {e}"));
     h.run_steps(3);
 }
 
 /// The Shortcuts For dropdown's entries, in the order it lists them.
-fn dropdown(h: &mut Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn dropdown(h: &mut Harness<'_, Box<StillroomApp>>) -> Vec<String> {
     if let Some(node) = h.query_all_by_role(Role::ComboBox).find(|n| label(n).starts_with("Show")) {
         node.click();
     } else {
@@ -56,7 +56,7 @@ fn dropdown(h: &mut Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
 
 /// The categories in the order the dialog lists them, and the dropdown's own AccessKit value reads
 /// the category in use. Panel Menus and Taskspaces are declared, but the dialog leaves an empty
-/// category out of the dropdown, and PhotoCraft has no rows for them yet (#14447 and the taskspace
+/// category out of the dropdown, and Stillroom has no rows for them yet (#14447 and the taskspace
 /// rows of #14315), so today's list is the two that hold rows.
 #[test]
 fn the_shortcuts_for_dropdown_lists_the_categories_in_order() {
@@ -147,7 +147,7 @@ fn every_row_of_the_catalog_has_exactly_one_category() {
 
 /// A panel toggle and a workspace-opening command stay under Application Menus, where their menus
 /// list them. Panel Menus holds the panels' own flyout commands and Taskspaces the keys used inside
-/// a workspace; PhotoCraft has neither yet, so only the tool rail leaves Application Menus.
+/// a workspace; Stillroom has neither yet, so only the tool rail leaves Application Menus.
 #[test]
 fn panel_toggles_and_workspace_openers_stay_under_application_menus() {
     let mut h = harness();

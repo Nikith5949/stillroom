@@ -3,7 +3,7 @@
 //!
 //! Each raw is developed as RAW Develop's Open develops it (the raw-stage settings in the develop, the rest as one
 //! Camera Raw step), then converted to the chosen colour space and depth, fitted to the chosen size, given the chosen
-//! resolution and written with PhotoCraft's writer for the format. Output Sharpening is the develop's sharpening for the
+//! resolution and written with Stillroom's writer for the format. Output Sharpening is the develop's sharpening for the
 //! medium, as Preferences › Raw Defaults applies it on open. A file is never written over: a name that is taken is a
 //! per-file error and the other files are still written. The command runs as a background job where the session has
 //! workers; Stop Saving (a cancel) ends it after the file being written, and the reply still lists what was written.
@@ -81,11 +81,11 @@ pub fn raw_save_problem(options: &SaveImagesOptions) -> Option<String> {
         return Some(problem);
     }
     if !writes(options.format) {
-        return Some(format!("PhotoCraft can't write {} files yet", options.format.id()));
+        return Some(format!("Stillroom can't write {} files yet", options.format.id()));
     }
     // The window shows these disabled; a request that sets them is told so instead of being answered as done.
     if options.metadata != SaveMetadata::All || options.remove_location {
-        return Some("choosing which metadata to keep is not in PhotoCraft yet: leave metadata at all and removeLocation off".into());
+        return Some("choosing which metadata to keep is not in Stillroom yet: leave metadata at all and removeLocation off".into());
     }
     None
 }

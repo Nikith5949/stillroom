@@ -4,11 +4,11 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The Edit › Free Transform row from `ui.menu.list`: `(label, shortcut)`.
-fn free_transform_row(app: &mut PhotocraftApp) -> (String, Option<String>) {
+fn free_transform_row(app: &mut StillroomApp) -> (String, Option<String>) {
     let ctx = egui::Context::default();
     let (req, _rx) = crate::control::ControlRequest::new("ui.menu.list", json!({}));
     let crate::control::Reply::Done(reply) = crate::control::handle(app, &ctx, &req) else {
@@ -19,8 +19,8 @@ fn free_transform_row(app: &mut PhotocraftApp) -> (String, Option<String>) {
     (row["label"].as_str().unwrap_or_default().to_string(), row["shortcut"].as_str().map(str::to_string))
 }
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
@@ -46,14 +46,14 @@ fn a_selected_work_path_names_the_row_free_transform_path() {
 /// throughout: the cached menu model follows the targeted path and the anchors selected on it.
 #[test]
 fn a_selected_anchor_keeps_the_plain_label() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.run("path.set", json!({"name": "Path 1", "path": {"subpaths": [{"closed": true, "knots": [[100, 300], [300, 300], [300, 500], [100, 500]]}]}}))
         .unwrap();
     app.ui.tool = Tool::DirectSelection;
     let ctx = egui::Context::default();
-    let label = |app: &mut PhotocraftApp| {
+    let label = |app: &mut StillroomApp| {
         let (req, _rx) = crate::control::ControlRequest::new("ui.menu.list", json!({}));
         let crate::control::Reply::Done(reply) = crate::control::handle(app, &ctx, &req) else { panic!("ui.menu.list: expected an immediate reply") };
         let rows = reply["result"].as_array().expect("ui.menu.list returns an array").clone();

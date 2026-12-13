@@ -5,10 +5,10 @@ use serde_json::json;
 
 use super::*;
 
-fn app_harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn app_harness() -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
     });
     h.run_steps(8);
     h
@@ -24,7 +24,7 @@ fn focused_on_open(mode: &str) -> (String, String) {
     }
     open(h.state_mut(), "foreground");
     h.run_steps(6);
-    let focused = |h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>| {
+    let focused = |h: &egui_kittest::Harness<'static, Box<StillroomApp>>| {
         h.root().query_all(egui_kittest::kittest::by()).find(|node| node.is_focused()).and_then(|node| node.accesskit_node().label()).unwrap_or_default()
     };
     let first = focused(&h);

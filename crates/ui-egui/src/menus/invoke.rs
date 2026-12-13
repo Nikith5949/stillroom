@@ -3,7 +3,7 @@ use craft::menu::{LANGUAGE_COMMAND, LanguageChoice, THEME_COMMAND, ThemeChoice};
 // PLAN: assumed facade paths `craft::keymap::CommandRef` and `craft::ui::dialog::DialogId`.
 use craft::ui::dialog::DialogId;
 
-use super::{DOCUMENT_ITEM, PhotocraftApp, Value, json};
+use super::{DOCUMENT_ITEM, StillroomApp, Value, json};
 
 /// The reply of a command that opened a dialog: the id in the form `ui.dialog.open` and `ui.inspect` use.
 fn dialog_reply(id: DialogId) -> Value {
@@ -11,7 +11,7 @@ fn dialog_reply(id: DialogId) -> Value {
 }
 
 /// The open Free Transform as the control protocol reports it, `null` without one.
-fn transform_reply(app: &PhotocraftApp) -> Value {
+fn transform_reply(app: &StillroomApp) -> Value {
     json!({"transform": app.ui.transform.as_ref().map(crate::state::FreeTransform::record)})
 }
 
@@ -71,7 +71,7 @@ fn keeps_box_drag(id: &str) -> bool {
 }
 
 /// Run a command id from any source (menu, shortcut, palette, automation).
-pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     if crate::perspective_crop_ui::blocks_menu(app, id) {
         return Err(tl!("This command is unavailable while a Perspective Crop is pending.").into());
     }
@@ -143,7 +143,7 @@ fn frame_convert_rows(units: &craft::ui::runtime::env::Units, extent: (f64, f64)
 }
 
 /// Layer › New › Convert to Frame without params: asks for the frame's name and size first.
-fn frame_convert_dialog(app: &mut PhotocraftApp, id: &str) -> Result<Value, String> {
+fn frame_convert_dialog(app: &mut StillroomApp, id: &str) -> Result<Value, String> {
     use craft::ui::contract::Bind;
     use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, ParamDialog, ParamLayout};
     use craft::ui::runtime::env::{Env, Label};
@@ -163,12 +163,12 @@ fn frame_convert_dialog(app: &mut PhotocraftApp, id: &str) -> Result<Value, Stri
     let rows = frame_convert_rows(&Env::of_root(app.ctx()).units(), (w, h), ppi);
     let (key, title) = (id.to_owned(), Label::from(tl!("Add Frame to Layer")));
     let dialog = crate::dialogs::params::open_param_unsaved(app, id, fields, Value::Null, move |fields| {
-        ParamDialog::command(key.clone(), title.clone(), rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Stacked).alert_title(tl!("PhotoCraft"))
+        ParamDialog::command(key.clone(), title.clone(), rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Stacked).alert_title(tl!("Stillroom"))
     });
     Ok(dialog_reply(dialog))
 }
 
-fn frame_from_layers_dialog(app: &mut PhotocraftApp, id: &str, params: &Value) -> Result<Value, String> {
+fn frame_from_layers_dialog(app: &mut StillroomApp, id: &str, params: &Value) -> Result<Value, String> {
     let (name, bounds) = photocraft_engine::frame_cmds::from_layers_defaults(&app.session, params).map_err(|e| e.to_string())?;
     let mut fixed = params.as_object().cloned().unwrap_or_default();
     fixed.insert("name".into(), json!(name));
@@ -184,7 +184,7 @@ fn frame_from_layers_dialog(app: &mut PhotocraftApp, id: &str, params: &Value) -
 mod frame_dialog_range_tests;
 
 /// [`invoke`] without the unsaved-changes prompt, for once the user has already answered it.
-fn invoke_early_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+fn invoke_early_commands(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if let Some(tool) = crate::tool_shortcuts::tool(id) {
         crate::tool_memory::select(app, tool);
         // The tool's own brush now, not at the next frame, so a paint command right after uses
@@ -294,7 +294,7 @@ fn invoke_early_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str,
     None
 }
 
-fn invoke_shell_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+fn invoke_shell_commands(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     // View/Window/Type shell items, and dialogs/pickers in front of File commands.
     // Edit › Preferences, Keyboard Shortcuts, Color Settings and other Edit dialogs.
     if let Some(r) = crate::prefs_ui::invoke(app, ctx, id, params) {
@@ -346,7 +346,7 @@ fn invoke_shell_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str,
 
 /// The commands the shell answers itself before the engine (File › Open and Save with the
 /// dialogs they ask, loading a path as a selection, …); `Ok(None)` for any other.
-fn invoke_file_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Option<Value>, String> {
+fn invoke_file_commands(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Option<Value>, String> {
     let result = match id {
         // ⌘↩ / Ctrl+Enter (#306): load the path selected in the Paths panel (or the one being
         // drawn) as a selection.
@@ -524,14 +524,14 @@ pub(crate) fn wia_no_device_text(result: &Value) -> Option<(&'static str, &'stat
         Some((tl!("No WIA-compatible device was found."), tl!("Check that the device is connected to the computer and switched on.")))
     } else {
         Some((
-            tl!("PhotoCraft cannot search for WIA devices yet."),
+            tl!("Stillroom cannot search for WIA devices yet."),
             tl!("A connected scanner or camera is not found either; importing through WIA is not available in this version."),
         ))
     }
 }
 
 /// Dispatch UI actions and dialogs, falling back to the engine for other commands.
-pub(crate) fn invoke_unguarded(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub(crate) fn invoke_unguarded(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     // File › Save and the unsaved-changes prompt's Save write from here without `run`: they must
     // not write Apply Data Set's Preview either. The dialog shows it again on the next frame.
     crate::panels::apply_data_set_ui::end_preview(app);
@@ -794,11 +794,11 @@ pub(super) fn data_sets_text(bytes: Vec<u8>) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|e| format!("the data set file is not valid UTF-8: {e}"))
 }
 
-fn open_path(app: &mut PhotocraftApp, path: &str) -> Result<Value, String> {
+fn open_path(app: &mut StillroomApp, path: &str) -> Result<Value, String> {
     app.open_path(path).map(|w| json!({"warnings": w}))
 }
 
-fn invoke_export_command(app: &mut PhotocraftApp, id: &str, params: &Value) -> Result<Option<Result<Value, String>>, String> {
+fn invoke_export_command(app: &mut StillroomApp, id: &str, params: &Value) -> Result<Option<Result<Value, String>>, String> {
     let result = match id {
         "file.export.exportAs" => Some(Ok(json!({"dialog": crate::export_dialog::open(app)?.value()}))),
         "file.export.quickExportAsPng" => Some(crate::export_dialog::quick_export_png(app)),
@@ -866,7 +866,7 @@ pub(crate) struct PointOverflowAsk {
 
 /// Whether the paragraph type layer the command targets (`params.layer`, else the active layer) has a box that hides
 /// any of its text.
-fn paragraph_overflows(app: &PhotocraftApp, params: &Value) -> bool {
+fn paragraph_overflows(app: &StillroomApp, params: &Value) -> bool {
     let Some(st) = app.session.active() else { return false };
     let target = params.get("layer").and_then(Value::as_u64).map(photocraft_doc::LayerId).or(st.active_layer);
     let Some(layer) = target.and_then(|id| st.doc.layer(id)) else { return false };
@@ -880,7 +880,7 @@ fn paragraph_overflows(app: &PhotocraftApp, params: &Value) -> bool {
 }
 
 /// Opens the overflow warning; returns true when the caller should stop (dialog open or already open).
-fn ask_point_overflow(app: &mut PhotocraftApp, params: &Value) -> bool {
+fn ask_point_overflow(app: &mut StillroomApp, params: &Value) -> bool {
     if !paragraph_overflows(app, params) || crate::dialogs::alerts::dismissed(app, POINT_OVERFLOW_PREF) {
         return false;
     }
@@ -899,7 +899,7 @@ fn ask_point_overflow(app: &mut PhotocraftApp, params: &Value) -> bool {
 }
 
 /// `PROMPTS` row for the Convert to Point Text overflow warning (#18341).
-pub(crate) fn answer_point_overflow(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut craft::ui::dialog::PromptAnswer) -> bool {
+pub(crate) fn answer_point_overflow(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut craft::ui::dialog::PromptAnswer) -> bool {
     use craft::ui::dialog::PromptChoice;
     let Some(ask) = answer.take_tag::<PointOverflowAsk>() else { return false };
     if answer.choice != PromptChoice::Proceed {
@@ -922,7 +922,7 @@ pub(crate) fn answer_point_overflow(app: &mut PhotocraftApp, _ctx: &egui::Contex
     true
 }
 
-fn invoke_type_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+fn invoke_type_command(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     match id {
         "type.convertToPointText" => Some((|| {
             if ask_point_overflow(app, params) {
@@ -999,7 +999,7 @@ fn type_editor_has_focus(ctx: &egui::Context) -> bool {
     craft::ui::runtime::focus::focused_rec(ctx).is_some_and(|rec| rec.stop.text && !rec.stop.host)
 }
 
-fn type_command_target(app: &PhotocraftApp) -> Option<Value> {
+fn type_command_target(app: &StillroomApp) -> Option<Value> {
     let (layer, range) = crate::type_tool::target(app)?;
     let mut params = json!({"layer": layer});
     if let Some(range) = range {
@@ -1011,7 +1011,7 @@ fn type_command_target(app: &PhotocraftApp) -> Option<Value> {
     Some(params)
 }
 
-fn invoke_view_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+fn invoke_view_command(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     match id {
         // The canvas's view commands (zoom, fits, 100%, 200%, Print Size, the rotate rows): asked of the active
         // document's canvas, which runs them in its next pass as it runs their chords.
@@ -1136,7 +1136,7 @@ fn invoke_view_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, p
 }
 
 /// Appearance › Sync with System, a theme in a mode, or the next mode.
-fn theme_command(app: &mut PhotocraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+fn theme_command(app: &mut StillroomApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     match ThemeChoice::from_command(&CommandRef::with_params(THEME_COMMAND, params.clone())) {
         Some(ThemeChoice::System) => {
             app.run("prefs.set", json!({"path": "interface.appearanceMode", "value": "auto"}))?;
@@ -1156,7 +1156,7 @@ fn theme_command(app: &mut PhotocraftApp, ctx: &egui::Context, params: &Value) -
 }
 
 /// A Language row: Automatic or a language code.
-fn language_command(app: &mut PhotocraftApp, params: &Value) -> Result<Value, String> {
+fn language_command(app: &mut StillroomApp, params: &Value) -> Result<Value, String> {
     let code = match LanguageChoice::from_command(&CommandRef::with_params(LANGUAGE_COMMAND, params.clone())) {
         Some(LanguageChoice::Automatic) => "auto".to_string(),
         // Serbian was `sr` before the catalogs moved to craft-i18n; old scripts still switch.
@@ -1170,7 +1170,7 @@ fn language_command(app: &mut PhotocraftApp, params: &Value) -> Result<Value, St
     app.run("prefs.set", json!({"values": {"interface.language": code}}))
 }
 
-fn invoke_window_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+fn invoke_window_command(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     match id {
         "window.newWindowForDocument" => Some((|| {
             let doc = app.session.active_index().ok_or("no document")?;
@@ -1216,7 +1216,7 @@ fn invoke_window_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str,
 
 /// Pointer-dependent shell command; pixel picking and selection remain engine commands. A gesture in progress needs
 /// no clause here: the tool host owns presses while it runs.
-fn select_layer_under_cursor(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<Value, String> {
+fn select_layer_under_cursor(app: &mut StillroomApp, ctx: &egui::Context) -> Result<Value, String> {
     if app.brush_resize.active() {
         return Ok(json!({"layer": null}));
     }
@@ -1241,7 +1241,7 @@ fn select_layer_under_cursor(app: &mut PhotocraftApp, ctx: &egui::Context) -> Re
 /// Show Previous / Next Layer Boundary at the point the parameters name (`x`, `y`, document px),
 /// else at the pointer over the active canvas (#18432). A non-null `from` steps from that layer
 /// instead of the stored cycle.
-fn boundary_step(app: &mut PhotocraftApp, ctx: &egui::Context, params: &Value, up: bool) -> Result<Value, String> {
+fn boundary_step(app: &mut StillroomApp, ctx: &egui::Context, params: &Value, up: bool) -> Result<Value, String> {
     let from = match params.get("from") {
         None | Some(Value::Null) => None,
         Some(v) => Some(photocraft_doc::LayerId(v.as_u64().ok_or_else(|| "`from` must be a layer id".to_string())?)),

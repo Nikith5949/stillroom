@@ -5,13 +5,13 @@ use serde_json::json;
 
 use super::overlay::overlay_paths;
 use super::path_ops::{MovedPath, path_selection_preview};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -19,7 +19,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     assert!(testing::in_gesture(app));
@@ -91,7 +91,7 @@ fn an_alt_drag_of_two_shape_components_previews_both_copies() {
     testing::click(&mut app, [40.0, 40.0], Modifiers::NONE);
     testing::click(&mut app, [140.0, 40.0], Modifiers::SHIFT);
     assert_eq!(crate::path_components::selected(&app).map(|(.., heads)| heads), Some(vec![0, 1]), "both components are selected");
-    let shape = |app: &PhotocraftApp| {
+    let shape = |app: &StillroomApp| {
         let LayerContent::Shape(sh) = &app.session.active().unwrap().doc.layer(LayerId(id)).unwrap().content else { panic!("shape") };
         sh.path.clone()
     };
@@ -119,7 +119,7 @@ fn an_alt_drag_of_an_inactive_shape_previews_the_copy_it_releases() {
     app.run("layer.new.layer", json!({})).unwrap();
     assert_ne!(app.session.active().unwrap().active_layer, Some(LayerId(id)), "a raster layer is active");
     app.ui.tool_options.path_select_all_layers = true;
-    let shape = |app: &PhotocraftApp| {
+    let shape = |app: &StillroomApp| {
         let LayerContent::Shape(sh) = &app.session.active().unwrap().doc.layer(LayerId(id)).unwrap().content else { panic!("shape") };
         sh.path.clone()
     };
@@ -151,7 +151,7 @@ fn an_alt_drag_of_a_vector_mask_component_previews_the_copy() {
     let mask = json!({"subpaths": [{"closed": true, "knots": [[40, 40], [100, 40], [100, 100], [40, 100]]}]});
     app.run("layer.vectorMask.add", json!({"layer": layer.0, "path": mask})).unwrap();
     app.ui.vector_mask_target = true;
-    let mask_path = |app: &PhotocraftApp| app.session.active().unwrap().doc.layer(layer).unwrap().vector_mask.as_ref().unwrap().path.clone();
+    let mask_path = |app: &StillroomApp| app.session.active().unwrap().doc.layer(layer).unwrap().vector_mask.as_ref().unwrap().path.clone();
     let before = mask_path(&app);
 
     tool_event(&mut app, ToolEvent::Down { x: 40.0, y: 70.0, pressure: 1.0 }, alt);

@@ -8,8 +8,8 @@ fn raster(name: &str, bounds: Rect, format: photocraft_color::PixelFormat) -> La
     layer
 }
 
-fn scene() -> (Box<PhotocraftApp>, LayerId, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn scene() -> (Box<StillroomApp>, LayerId, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":600,"height":400})).unwrap();
     let ids = app
         .session
@@ -40,7 +40,7 @@ fn topmost_overlapping_content_is_independent_of_active_layer() {
     }
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     crate::canvas::tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1. }, m);
     crate::canvas::tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1. }, m);

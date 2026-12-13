@@ -16,7 +16,7 @@ use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::{run, tool_presets};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::{alerts, params};
 use crate::state::Tool;
 
@@ -67,7 +67,7 @@ fn keeps_brush(tool: Tool) -> bool {
 
 /// The name of the brush tip a new preset of `tool` is named after: the current brush preset's, when it still exists.
 /// None for a tool whose preset keeps no brush, since the name would name a tip the preset does not have.
-fn tip_name(app: &PhotocraftApp, tool: Tool) -> Option<String> {
+fn tip_name(app: &StillroomApp, tool: Tool) -> Option<String> {
     if !keeps_brush(tool) {
         return None;
     }
@@ -76,14 +76,14 @@ fn tip_name(app: &PhotocraftApp, tool: Tool) -> Option<String> {
 }
 
 /// The name the dialog suggests for a new preset of `tool` now.
-pub(crate) fn default_name(app: &PhotocraftApp, tool: Tool) -> String {
+pub(crate) fn default_name(app: &StillroomApp, tool: Tool) -> String {
     let taken: Vec<String> = app.session.presets().tool_presets.iter().map(|p| p.name.clone()).collect();
     suggested_name(&taken, tool.label(), tip_name(app, tool).as_deref())
 }
 
 /// The New button: the Brush tool is asked about a brush preset first (unless that was dismissed), every tool then gets
 /// the dialog. `None` while the question is open, which holds the dialog back until it is answered.
-pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn ask(app: &mut StillroomApp) -> Option<DialogId> {
     let tool = app.ui.tool;
     if tool == Tool::Brush && !alerts::dismissed(app, PREF) {
         let prompt = StandardPrompt::custom(tl!("Make a brush preset instead?").to_owned())
@@ -106,7 +106,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp) -> Option<DialogId> {
 
 /// The `PROMPTS` entry of the brush preset question: Yes opens the New Brush dialog, No the New Tool Preset one (and
 /// keeps a ticked "Don't show again"), Cancel nothing. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     if answer.take_tag::<BrushPresetFirst>().is_none() {
         return false;
     }
@@ -127,7 +127,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Opens the dialog for a new preset of `tool`, or says why it cannot be opened for that tool: another one is open.
-pub(crate) fn open(app: &mut PhotocraftApp, tool: Tool) -> Result<DialogId, String> {
+pub(crate) fn open(app: &mut StillroomApp, tool: Tool) -> Result<DialogId, String> {
     // One dialog at a time: a second open (the control channel can ask again) returns the first, whose captured tool a
     // replacement's cancel would otherwise clear. It is the first only when it is for the same tool.
     let dialogs = &app.framework.dialogs;
@@ -158,7 +158,7 @@ pub(crate) fn open(app: &mut PhotocraftApp, tool: Tool) -> Result<DialogId, Stri
 }
 
 /// [`open`], with a refusal shown in the status line.
-fn open_or_report(app: &mut PhotocraftApp, tool: Tool) -> Option<DialogId> {
+fn open_or_report(app: &mut StillroomApp, tool: Tool) -> Option<DialogId> {
     match open(app, tool) {
         Ok(id) => Some(id),
         Err(why) => {
@@ -187,7 +187,7 @@ fn problem(names: &[String], typed: &str) -> Option<&'static str> {
 }
 
 /// OK: add the preset of the tool the dialog was opened for, under the typed name, and select it.
-pub(crate) fn run_ok(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run_ok(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let f = &result.fields;
     let names: Vec<String> = app.session.presets().tool_presets.iter().map(|p| p.name.clone()).collect();
     if let Some(why) = problem(&names, name(f)) {

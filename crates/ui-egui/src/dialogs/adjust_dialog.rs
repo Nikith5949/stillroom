@@ -32,7 +32,7 @@ use photocraft_engine::presets::PresetsExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::adjust_editors::values::{self, ValueCx};
 use crate::adjust_editors::{self, AdjustAsk, AdjustValue, CurvesPresetAsk, EditorSetup};
 use crate::tone::{self, HistSource};
@@ -240,18 +240,18 @@ fn value_cx(mode: ColorMode, isolated: Option<photocraft_engine::channel_cmds::I
 
 /// The command parameters of the open adjustment dialog `id`: its value over the parameters it opened with, or `null`
 /// when `id` is not the open adjustment dialog.
-pub fn command_params(app: &PhotocraftApp, id: DialogId) -> Value {
+pub fn command_params(app: &StillroomApp, id: DialogId) -> Value {
     open_value(app).filter(|open| open.id == id).and_then(|_| open_params(app)).unwrap_or(Value::Null)
 }
 
 /// The open dialog's context, while the host still holds that dialog.
-pub(crate) fn open_value(app: &PhotocraftApp) -> Option<&OpenAdjust> {
+pub(crate) fn open_value(app: &StillroomApp) -> Option<&OpenAdjust> {
     let open = app.adjust_open.as_ref()?;
     app.framework.dialogs.get_by_id::<HostedAdjustDialog>(open.id).map(|_| open)
 }
 
 /// The hosted dialog `id` names.
-pub(crate) fn hosted(app: &PhotocraftApp, id: DialogId) -> Option<&HostedAdjustDialog> {
+pub(crate) fn hosted(app: &StillroomApp, id: DialogId) -> Option<&HostedAdjustDialog> {
     app.framework.dialogs.get_by_id::<HostedAdjustDialog>(id)
 }
 
@@ -260,12 +260,12 @@ pub(crate) fn hosted(app: &PhotocraftApp, id: DialogId) -> Option<&HostedAdjustD
 ///
 /// # Panics
 /// When no adjustment dialog with this id is open.
-pub(crate) fn hosted_mut(app: &mut PhotocraftApp, id: DialogId) -> &mut HostedAdjustDialog {
+pub(crate) fn hosted_mut(app: &mut StillroomApp, id: DialogId) -> &mut HostedAdjustDialog {
     app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).expect("the adjustment dialog is open")
 }
 
 /// The open dialog's engine parameters: its value over the parameters it opened with.
-pub(crate) fn open_params(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn open_params(app: &StillroomApp) -> Option<Value> {
     let open = open_value(app)?;
     let dialog = hosted(app, open.id)?;
     Some(dialog.value().params(dialog.edited()))
@@ -278,7 +278,7 @@ pub fn has_dialog(command: &str) -> bool {
 
 /// The Levels/Curves dialog's target from panel state or explicit parameters, including filter masks.
 /// Re-editing a captured Smart Filter always exposes its document-colour controls.
-fn target_context(app: &PhotocraftApp, smart: Option<&(usize, Value)>, params: &Value) -> photocraft_engine::Result<ToneTarget> {
+fn target_context(app: &StillroomApp, smart: Option<&(usize, Value)>, params: &Value) -> photocraft_engine::Result<ToneTarget> {
     if let Some((_, filter)) = smart {
         let (layer, _) = crate::smart_filter_dialog::validate_target(app, filter).map_err(photocraft_engine::EngineError::Other)?;
         return Ok(ToneTarget { layer: Some(layer), channel: None });
@@ -294,13 +294,13 @@ fn target_context(app: &PhotocraftApp, smart: Option<&(usize, Value)>, params: &
 }
 
 /// The colour mode the Levels/Curves dialog seeds and parses in (see [`OpenAdjust::mode`]).
-fn curve_mode(app: &PhotocraftApp, kind: &str, target: &ToneTarget) -> ColorMode {
+fn curve_mode(app: &StillroomApp, kind: &str, target: &ToneTarget) -> ColorMode {
     let mode = app.session.active().map_or(ColorMode::Rgb, |s| s.doc.mode);
     if matches!(kind, "levels" | "curves") && target.channel.as_ref().is_some_and(|c| c.gray.is_some()) { ColorMode::Grayscale } else { mode }
 }
 
 /// Whether the armed `picker` can sample for the open dialog now: a resolved target in a mode the picker works in.
-pub(crate) fn picker_applies(app: &PhotocraftApp, open: &OpenAdjust, picker: TonePicker) -> bool {
+pub(crate) fn picker_applies(app: &StillroomApp, open: &OpenAdjust, picker: TonePicker) -> bool {
     matches!(open.kind.as_str(), "levels" | "curves")
         && app.session.active().is_some()
         && hosted(app, open.id).is_some_and(|dialog| target_context(app, open.smart_filter.as_ref(), &dialog.value().cx.base).is_ok())
@@ -321,13 +321,13 @@ fn eyedropper_of(picker: TonePicker) -> Option<(photocraft_engine::adjust_params
 /// Edits the open dialog from engine parameters (automation's sets, a picker's sample, Auto): the addressing keys
 /// (`target`, `layer`, `document`) retarget it, the rest become its value. An unresolved dialog that is retargeted seeds
 /// again from the new address when it resolves. Refused parameters leave the value as it is.
-pub fn apply_params(app: &mut PhotocraftApp, id: DialogId, params: &Value) -> bool {
+pub fn apply_params(app: &mut StillroomApp, id: DialogId, params: &Value) -> bool {
     set_params(app, id, params, Change::Edit)
 }
 
 /// Seeds the open dialog from engine parameters as [`apply_params`] sets them, without counting as an edit: the
 /// settings an opening restores.
-fn seed_params(app: &mut PhotocraftApp, id: DialogId, params: &Value) -> bool {
+fn seed_params(app: &mut StillroomApp, id: DialogId, params: &Value) -> bool {
     set_params(app, id, params, Change::Seed)
 }
 
@@ -338,7 +338,7 @@ enum Change {
     Seed,
 }
 
-fn set_params(app: &mut PhotocraftApp, id: DialogId, params: &Value, change: Change) -> bool {
+fn set_params(app: &mut StillroomApp, id: DialogId, params: &Value, change: Change) -> bool {
     let Some(open) = app.adjust_open.as_mut().filter(|open| open.id == id) else { return false };
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id) else { return false };
     let mut shown = dialog.value().clone();
@@ -390,7 +390,7 @@ fn addressing(params: &Value) -> Map<String, Value> {
 ///
 /// The sample replaces the picker's own previous one: it is laid over the parameters from before that sample while
 /// they are still the dialog's latest edit, so a second click with one picker moves its point instead of adding one.
-pub(crate) fn pick(app: &mut PhotocraftApp, at: [f64; 2]) -> bool {
+pub(crate) fn pick(app: &mut StillroomApp, at: [f64; 2]) -> bool {
     let Some(open) = open_value(app) else { return false };
     let id = open.id;
     let Some(picker) = hosted(app, id).and_then(|dialog| dialog.picker()) else { return false };
@@ -467,7 +467,7 @@ fn curve_levels(points: &[[f32; 2]]) -> Vec<f32> {
 /// each colour channel instead, at that channel's value. The pixel comes from the same merged composite as the
 /// eyedroppers. Returns true when Curves is open: the click is the dialog's even when nothing is added (pencil curve,
 /// Lab or CMYK, a mask or saved channel target, outside the image, a full curve).
-pub(crate) fn add_point(app: &mut PhotocraftApp, at: [f64; 2], every_channel: bool) -> bool {
+pub(crate) fn add_point(app: &mut StillroomApp, at: [f64; 2], every_channel: bool) -> bool {
     let Some(open) = open_value(app).filter(|open| open.kind == "curves") else { return false };
     let id = open.id;
     let Some(base) = hosted(app, id).map(|dialog| &dialog.value().cx.base) else { return false };
@@ -518,13 +518,13 @@ pub fn last_key(kind: &str) -> SaveKey {
 }
 
 /// The settings last confirmed in the dialog of `kind`, if any.
-fn last_confirmed(app: &PhotocraftApp, kind: &str) -> Option<Value> {
+fn last_confirmed(app: &StillroomApp, kind: &str) -> Option<Value> {
     saved_value::<Option<Value>>(app.ctx(), &last_key(kind))
 }
 
 /// Opens the dialog for `command` at the kind's neutral settings, except the [`KEEPS_LAST`] ones,
 /// which keep their last confirmed value.
-pub fn open(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp, command: &str) -> Result<DialogId, String> {
     let id = open_with_params_checked(app, command, &json!({})).map_err(|reason| reason.unwrap_or_else(|| refusal(app, command)))?;
     let kind = command.strip_prefix(PREFIX).unwrap_or_default();
     let last = last_confirmed(app, kind);
@@ -544,7 +544,7 @@ pub fn open(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> 
 
 /// Why `command` has no dialog to open when the editor gave no reason of its own: no document, or no adjustment of
 /// that name.
-fn refusal(app: &PhotocraftApp, command: &str) -> String {
+fn refusal(app: &StillroomApp, command: &str) -> String {
     if app.session.active().is_none() { "no document".to_string() } else { format!("{command} has no dialog") }
 }
 
@@ -553,18 +553,18 @@ fn refusal(app: &PhotocraftApp, command: &str) -> String {
 pub(crate) type Refused = Option<String>;
 
 /// Opens a neutral adjustment dialog using the current edit target.
-pub fn open_neutral(app: &mut PhotocraftApp, command: &str) -> Option<DialogId> {
+pub fn open_neutral(app: &mut StillroomApp, command: &str) -> Option<DialogId> {
     open_with_params(app, command, &json!({}))
 }
 
 /// Seed an Action's dialog only after resolving its recorded target, so document-space
 /// defaults cannot overwrite the target's neutral grayscale values.
-pub(crate) fn open_with_params(app: &mut PhotocraftApp, command: &str, params: &Value) -> Option<DialogId> {
+pub(crate) fn open_with_params(app: &mut StillroomApp, command: &str, params: &Value) -> Option<DialogId> {
     open_with_params_checked(app, command, params).ok()
 }
 
 /// [`open_with_params`], with the reason it did not open.
-pub(crate) fn open_with_params_checked(app: &mut PhotocraftApp, command: &str, params: &Value) -> Result<DialogId, Refused> {
+pub(crate) fn open_with_params_checked(app: &mut StillroomApp, command: &str, params: &Value) -> Result<DialogId, Refused> {
     let mut params = if params.is_null() { json!({}) } else { Value::Object(params.as_object().ok_or(None)?.clone()) };
     if command == "image.adjustments.gradientMap" {
         supply_gradient_map_source(&mut params, || gradient_map_default_source(gradient_map_swatches(&app.session.tools)));
@@ -582,14 +582,14 @@ pub(crate) fn open_with_params_checked(app: &mut PhotocraftApp, command: &str, p
 
 /// [`open_smart_filter_checked`] without the reason (the tests' form).
 #[cfg(test)]
-pub(crate) fn open_smart_filter(app: &mut PhotocraftApp, command: &str, params: &Value, target: Value) -> Option<DialogId> {
+pub(crate) fn open_smart_filter(app: &mut StillroomApp, command: &str, params: &Value, target: Value) -> Option<DialogId> {
     open_smart_filter_checked(app, command, params, target).ok()
 }
 
 /// Reopen a captured Smart Filter with document-colour defaults, independent of channel targeting.
 /// Only the caller's validated snapshot may supply the Smart Filter target. When it does not open, the reason: the
 /// Layers panel shows an editor's refusal (#8047).
-pub(crate) fn open_smart_filter_checked(app: &mut PhotocraftApp, command: &str, params: &Value, target: Value) -> Result<DialogId, Refused> {
+pub(crate) fn open_smart_filter_checked(app: &mut StillroomApp, command: &str, params: &Value, target: Value) -> Result<DialogId, Refused> {
     let completed = complete_params(app, command, params);
     let mut recorded = completed.as_ref().unwrap_or(params).as_object().cloned().unwrap_or_default();
     recorded.retain(|key, _| !key.starts_with("__"));
@@ -612,7 +612,7 @@ struct Seeded {
 /// `colors` row kept. With `normalized` (a Smart Filter edit: the captured parameters) those then replace the parameters
 /// through the engine's own reading of them, so a Lab `lightness` default cannot be read over recorded `points`. An
 /// unresolved Levels/Curves target opens with defaults and seeds again in [`take`] once it resolves.
-fn seed(app: &PhotocraftApp, kind: &str, recorded: &Value, smart: Option<&(usize, Value)>, normalized: Option<&Value>) -> Result<Seeded, Refused> {
+fn seed(app: &StillroomApp, kind: &str, recorded: &Value, smart: Option<&(usize, Value)>, normalized: Option<&Value>) -> Result<Seeded, Refused> {
     let resolved = target_context(app, smart, recorded);
     let valid_target = !matches!(kind, "levels" | "curves") || resolved.is_ok();
     let target = resolved.unwrap_or_else(|_| ToneTarget { layer: app.session.active().and_then(|s| s.active_layer), channel: None });
@@ -699,7 +699,7 @@ fn needs_histogram(kind: &str) -> bool {
 }
 
 /// Whether the dialog shows a gray document or plane.
-fn gray_context(app: &PhotocraftApp, kind: &str, target: &ToneTarget) -> bool {
+fn gray_context(app: &StillroomApp, kind: &str, target: &ToneTarget) -> bool {
     let plane = matches!(kind, "levels" | "curves") && target.channel.as_ref().is_some_and(|c| c.gray.is_some());
     plane || app.session.active().is_some_and(|s| adjust_editors::is_gray(s.doc.mode))
 }
@@ -707,7 +707,7 @@ fn gray_context(app: &PhotocraftApp, kind: &str, target: &ToneTarget) -> bool {
 /// What the kind's editor reads, built from the app once per opening and again when the target changes: the
 /// histograms of the target's pixels (a mask or saved channel's curve edits that plane's own levels, so its histogram
 /// describes it, not the colour layers beneath, #5335), the tone channels (none for an `unresolved` target), swatches and gradient presets.
-fn build_setup(app: &mut PhotocraftApp, kind: &str, target: &ToneTarget, mode: ColorMode, unresolved: bool) -> EditorSetup {
+fn build_setup(app: &mut StillroomApp, kind: &str, target: &ToneTarget, mode: ColorMode, unresolved: bool) -> EditorSetup {
     let space = photocraft_engine::adjust_params::default_space(mode);
     let gray_plane = if matches!(kind, "levels" | "curves") { target.channel.as_ref().and_then(|c| c.gray) } else { None };
     let gray = gray_context(app, kind, target);
@@ -793,7 +793,7 @@ fn reset_target(kind: String, gradient_map: Option<Arc<Mutex<EditorSetup>>>) -> 
 }
 
 /// Opens the dialog for `command` over `recorded` parameters (and a captured Smart Filter's `smart` index and target).
-fn open_hosted(app: &mut PhotocraftApp, command: &str, recorded: Value, smart: Option<(usize, Value)>, normalized: Option<Value>) -> Result<DialogId, Refused> {
+fn open_hosted(app: &mut StillroomApp, command: &str, recorded: Value, smart: Option<(usize, Value)>, normalized: Option<Value>) -> Result<DialogId, Refused> {
     let kind = command.strip_prefix(PREFIX).filter(|k| adjust_editors::has_editor(k)).ok_or(None)?.to_owned();
     let spec = photocraft_engine::commands::find(command).ok_or(None)?;
     let seeded = seed(app, &kind, &recorded, smart.as_ref(), normalized.as_ref())?;
@@ -845,7 +845,7 @@ fn open_hosted(app: &mut PhotocraftApp, command: &str, recorded: Value, smart: O
 }
 
 /// Sync the swatches an open Gradient Map will use if Reset is pressed on this pass.
-pub(super) fn feed_gradient_map_reset(app: &PhotocraftApp) {
+pub(super) fn feed_gradient_map_reset(app: &StillroomApp) {
     if let Some(open) = app.adjust_open.as_ref().filter(|open| open.kind == "gradientMap")
         && let Ok(mut setup) = open.setup.lock()
     {
@@ -856,7 +856,7 @@ pub(super) fn feed_gradient_map_reset(app: &PhotocraftApp) {
 /// Opens the dialog for `command` at the settings last confirmed in it (Photoshop's ⌥ plus the
 /// adjustment's shortcut, ⌥⌘L / ⌥⌘M, #8900), or at the neutral ones when there are none or they
 /// don't fit the current colour mode.
-pub fn open_last(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, String> {
+pub fn open_last(app: &mut StillroomApp, command: &str) -> Result<DialogId, String> {
     let id = open_with_params_checked(app, command, &json!({})).map_err(|reason| reason.unwrap_or_else(|| refusal(app, command)))?;
     let kind = command.strip_prefix(PREFIX).unwrap_or_default();
     let Some(open) = app.adjust_open.as_ref().filter(|open| open.id == id) else { return Ok(id) };
@@ -911,7 +911,7 @@ pub fn open_last(app: &mut PhotocraftApp, command: &str) -> Result<DialogId, Str
 /// dialog's neutral one. Every recorded value is kept as it was (a round trip through the engine
 /// would rewrite them: float colours as hex, a pencil curve smoothed again). `None` when nothing
 /// needs adding, or for params the engine rejects.
-pub(crate) fn complete_params(app: &PhotocraftApp, command: &str, params: &Value) -> Option<Value> {
+pub(crate) fn complete_params(app: &StillroomApp, command: &str, params: &Value) -> Option<Value> {
     let kind = command.strip_prefix(PREFIX).filter(|k| *k == "photoFilter")?;
     // A `null` colour reads as none, as the engine reads it.
     let recorded = params.as_object().filter(|p| p.contains_key("filter") && p.get("color").is_none_or(Value::is_null))?;
@@ -930,7 +930,7 @@ fn combined_lab_target(params: &Value) -> bool {
 
 /// Remember an adjustment dialog's settings after a successful OK, for [`open_last`]: the engine parameters without
 /// the addressing keys, in the saved tier. Editing a smart filter's settings is not a use of the dialog's own.
-fn remember(app: &PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust, cx: &ValueCx, params: &Value) {
+fn remember(app: &StillroomApp, ctx: &egui::Context, open: &OpenAdjust, cx: &ValueCx, params: &Value) {
     if open.smart_filter.is_some() {
         return;
     }
@@ -951,7 +951,7 @@ fn remember(app: &PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust, cx: &Va
 
 /// Validate tone edits before the Smart Filter renderer uses them for preview or commit: the parameters the edit
 /// sends, or the engine's refusal of them. `edited` is the dialog's [`edited`](FrameworkDialog::edited).
-pub(crate) fn smart_filter_params(app: &PhotocraftApp, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<Value, String> {
+pub(crate) fn smart_filter_params(app: &StillroomApp, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<Value, String> {
     let params = value.params(edited);
     if matches!(open.kind.as_str(), "levels" | "curves") {
         photocraft_engine::adjust_params::from_params(&open.kind, &params, None, curve_mode(app, &open.kind, &open.target))
@@ -963,7 +963,7 @@ pub(crate) fn smart_filter_params(app: &PhotocraftApp, open: &OpenAdjust, value:
 /// The editor's asks since the last pass, answered in order. Auto reads the layer (or the smart filter's input) the
 /// dialog edits and writes the weights into the value; a colour well opens the Color Picker as the dialog's child; the
 /// colour it answers with goes into the value.
-fn answer_asks(app: &mut PhotocraftApp, id: DialogId) {
+fn answer_asks(app: &mut StillroomApp, id: DialogId) {
     let Some(asks) = app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).map(|dialog| dialog.take_asks()) else { return };
     for ask in asks {
         match ask {
@@ -1007,7 +1007,7 @@ fn answer_asks(app: &mut PhotocraftApp, id: DialogId) {
 /// curves to a file the user names, Load Preset… reads a `.pcrv` file and writes its curves into
 /// the dialog, and Delete Current Preset drops the current preset from the session's user list —
 /// the file on disk is the user's and stays.
-fn curves_preset_ask(app: &mut PhotocraftApp, id: DialogId, row: CurvesPresetAsk) -> Result<Value, String> {
+fn curves_preset_ask(app: &mut StillroomApp, id: DialogId, row: CurvesPresetAsk) -> Result<Value, String> {
     match row {
         CurvesPresetAsk::Save => save_curve_preset(app, id),
         CurvesPresetAsk::Load => load_curve_preset(app, id),
@@ -1020,7 +1020,7 @@ fn curves_preset_ask(app: &mut PhotocraftApp, id: DialogId, row: CurvesPresetAsk
 }
 
 /// The open dialog's curves without its addressing keys: what a preset file holds.
-fn preset_curves(app: &PhotocraftApp) -> Option<Value> {
+fn preset_curves(app: &StillroomApp) -> Option<Value> {
     let mut params = open_params(app)?;
     if let Some(object) = params.as_object_mut() {
         for key in ["target", "layer", "document"] {
@@ -1034,7 +1034,7 @@ fn preset_curves(app: &PhotocraftApp) -> Option<Value> {
 /// recording anything (`record: false`), lay them at the chosen path through the app's writer, and
 /// only then let the command add the preset to the user's list — the order the Layer Style contour
 /// library uses, so a file the user cannot write leaves no preset behind.
-fn save_curve_preset(app: &mut PhotocraftApp, id: DialogId) -> Result<Value, String> {
+fn save_curve_preset(app: &mut StillroomApp, id: DialogId) -> Result<Value, String> {
     let curves = preset_curves(app).ok_or("the Curves dialog closed")?;
     app.pick_save("Curves.pcrv", move |app, path| {
         let name = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().trim().to_string()).filter(|s| !s.is_empty());
@@ -1071,7 +1071,7 @@ fn save_curve_preset(app: &mut PhotocraftApp, id: DialogId) -> Result<Value, Str
 /// the composite curve alone - the editor draws no channel curves for it - and is named `gray`. The
 /// preset's curves are checked against this, so a preset the dialog would quietly lose on the way to
 /// OK is refused instead.
-fn dialog_target(app: &PhotocraftApp, id: DialogId) -> Option<(&'static str, Option<Vec<&'static str>>, bool)> {
+fn dialog_target(app: &StillroomApp, id: DialogId) -> Option<(&'static str, Option<Vec<&'static str>>, bool)> {
     let open = app.adjust_open.iter().find(|open| open.id == id)?;
     if gray_context(app, "curves", &open.target) {
         return Some(("gray", None, false));
@@ -1102,13 +1102,13 @@ fn dialog_target(app: &PhotocraftApp, id: DialogId) -> Option<(&'static str, Opt
 
 /// The open dialog's parameters, only when `id` is still the Curves dialog that is open: the file
 /// picker can answer after that dialog closed or another adjustment took its place.
-fn open_curve_params(app: &PhotocraftApp, id: DialogId) -> Option<Value> {
+fn open_curve_params(app: &StillroomApp, id: DialogId) -> Option<Value> {
     app.adjust_open.iter().any(|open| open.id == id && open.kind == "curves").then(|| open_params(app)).flatten()
 }
 
 /// Load Preset…: ask for a curve preset file, run `curves.presets.load` for it, and write its
 /// curves over the dialog's parameters, which is how a preset becomes the curve on screen.
-fn load_curve_preset(app: &mut PhotocraftApp, id: DialogId) -> Result<Value, String> {
+fn load_curve_preset(app: &mut StillroomApp, id: DialogId) -> Result<Value, String> {
     app.pick_file_bytes_filtered(&[photocraft_engine::presets::curves::EXT], move |app, name, bytes| {
         // The dialog is checked and its parameters read before the command runs: a picker answered
         // after the dialog closed leaves no preset in the user's list.
@@ -1141,7 +1141,7 @@ fn load_curve_preset(app: &mut PhotocraftApp, id: DialogId) -> Result<Value, Str
 
 /// Puts the session's current curve preset into what the Curves editor reads, so the gear's Delete
 /// row greys or lights up right after a save, a load or a delete.
-fn follow_preset_list(app: &mut PhotocraftApp, id: DialogId) {
+fn follow_preset_list(app: &mut StillroomApp, id: DialogId) {
     let current = app.session.presets().curves_preset.clone();
     if let Some(open) = app.adjust_open.as_ref().filter(|open| open.id == id)
         && let Ok(mut shared) = open.setup.lock()
@@ -1151,7 +1151,7 @@ fn follow_preset_list(app: &mut PhotocraftApp, id: DialogId) {
 }
 
 /// A gear row that failed goes to the status bar; a file dialog the user cancelled is not a failure.
-fn preset_report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn preset_report(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r
         && e != crate::file_dialog::CANCELLED
     {
@@ -1162,7 +1162,7 @@ fn preset_report(app: &mut PhotocraftApp, r: Result<Value, String>) {
 
 /// Follows the target while the dialog is open: seeds the value again once an unresolved target resolves, and rebuilds
 /// what the editor reads (histograms, channels) when the layer or isolated plane changed (automation retargets it).
-fn follow_target(app: &mut PhotocraftApp, id: DialogId) {
+fn follow_target(app: &mut StillroomApp, id: DialogId) {
     let Some(open) = app.adjust_open.as_ref().filter(|open| open.id == id) else { return };
     let resolved = target_context(app, open.smart_filter.as_ref(), &open.recorded);
     // A Smart Filter dialog whose target another document took the front from, or an Action's dialog whose recorded
@@ -1218,7 +1218,7 @@ fn follow_target(app: &mut PhotocraftApp, id: DialogId) {
 /// What OK on the open dialog runs, `(command, its params, the dialog's params)`: the adjustment command on the dialog's
 /// value, or for a Smart Filter edit the command that replaces the captured filter. OK and the CPU proxy preview
 /// (`canvas::ensure_filter_preview`) both take it from here, so the preview is what OK commits.
-pub(crate) fn confirmed_command(app: &PhotocraftApp, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(String, Value, Value), String> {
+pub(crate) fn confirmed_command(app: &StillroomApp, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(String, Value, Value), String> {
     let params = match open.smart_filter {
         Some(_) => smart_filter_params(app, open, value, edited)?,
         None => value.params(edited),
@@ -1229,7 +1229,7 @@ pub(crate) fn confirmed_command(app: &PhotocraftApp, open: &OpenAdjust, value: &
 }
 
 /// Authorizes and runs the confirmed command (one history step), then remembers the settings.
-fn run_confirmed(app: &mut PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(), String> {
+fn run_confirmed(app: &mut StillroomApp, ctx: &egui::Context, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(), String> {
     let (command, run_params, params) = confirmed_command(app, open, value, edited)?;
     crate::actions::authorize_panel_preview(app, open.id, &open.command, &params)?;
     // The editor Record Again opened answers the step it was opened for, not a new run of the command.
@@ -1244,7 +1244,7 @@ fn run_confirmed(app: &mut PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust
 
 /// The hooks of a playing Action around a confirmed step dialog: the action continues after the command. A refused
 /// command keeps the dialog open and the step paused: the user can change the values and press OK again, or cancel.
-fn confirm(app: &mut PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(), String> {
+fn confirm(app: &mut StillroomApp, ctx: &egui::Context, open: &OpenAdjust, value: &DialogValue, edited: bool) -> Result<(), String> {
     // Taken before the command runs: the step dialog's playback is looked up by the dialog's id.
     let token = crate::actions::token_of(app, open.id);
     run_confirmed(app, ctx, open, value, edited)?;
@@ -1256,7 +1256,7 @@ fn confirm(app: &mut PhotocraftApp, ctx: &egui::Context, open: &OpenAdjust, valu
 
 /// The held OK of the dialog `id`: runs its command and answers the dialog. A refusal keeps the dialog open, showing
 /// why, with the adjustment still open; an accepted OK ends it, and the dialog closes at its next pass.
-fn answer_held(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+fn answer_held(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) {
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id) else { return };
     let edited = dialog.edited();
     let Some(value) = dialog.take_ok() else { return };
@@ -1274,7 +1274,7 @@ fn answer_held(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
 /// follows the target, runs the command of a held OK (one history step) and answers the dialog with it, and turns the
 /// host's Cancel into the Actions step abandoned. A Cancel that arrives while the dialog is still open is the one an
 /// opening of the same kind replaced: that step ended when the new dialog opened.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     if let Some(id) = app.adjust_open.as_ref().map(|open| open.id)
         && hosted(app, id).is_some()
     {

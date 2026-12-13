@@ -4,24 +4,24 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 /// The app with a new document, in the default workspace.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.sync_views();
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
 /// Whether the Window menu ticks `panel`, as `ui.menu.list` reports it.
-fn ticked(app: &mut PhotocraftApp, panel: &str) -> bool {
+fn ticked(app: &mut StillroomApp, panel: &str) -> bool {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.list", json!({}));
     let Reply::Done(listed) = crate::control::handle(app, &ctx, &req) else { panic!("ui.menu.list: expected an immediate reply") };
@@ -31,7 +31,7 @@ fn ticked(app: &mut PhotocraftApp, panel: &str) -> bool {
     item["checked"] == json!(true)
 }
 
-fn behind_another_tab(app: &PhotocraftApp, panel: &str) -> bool {
+fn behind_another_tab(app: &StillroomApp, panel: &str) -> bool {
     crate::panel_docking::is_shown(app, panel) && !crate::panel_docking::is_front(app, panel)
 }
 

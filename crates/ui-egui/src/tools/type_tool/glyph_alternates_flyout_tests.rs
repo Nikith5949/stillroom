@@ -10,7 +10,7 @@ use photocraft_geom::Point;
 use serde_json::json;
 
 use super::COLUMNS;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 use crate::tools::type_tool::layout;
 
@@ -18,8 +18,8 @@ use crate::tools::type_tool::layout;
 const TEXT: &str = "1$ 1 word";
 
 /// A type layer of [`TEXT`] in edit mode on the canvas, with the preference set to `on`.
-fn editing(on: bool) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing(on: bool) -> (Harness<'static, Box<StillroomApp>>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1600, "height": 900})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -29,7 +29,7 @@ fn editing(on: bool) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
     let ctx = app.ctx().clone();
     super::super::edit_active(&mut app, &ctx).unwrap();
     let mut h = Harness::builder().allow_missing_glyphs().with_step_dt(1.0 / 60.0).with_context(app.ctx().clone()).with_size(vec2(1200.0, 800.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -39,7 +39,7 @@ fn editing(on: bool) -> (Harness<'static, Box<PhotocraftApp>>, LayerId) {
 }
 
 /// A point inside character `i`, `f` of the way along its advance, in the upper half of its line.
-fn glyph(h: &mut Harness<'static, Box<PhotocraftApp>>, id: LayerId, i: usize, f: f32) -> Pos2 {
+fn glyph(h: &mut Harness<'static, Box<StillroomApp>>, id: LayerId, i: usize, f: f32) -> Pos2 {
     let app = h.state_mut();
     let (l, aff, text) = layout(app, id).unwrap();
     let b = text.char_indices().nth(i).unwrap().0;
@@ -49,13 +49,13 @@ fn glyph(h: &mut Harness<'static, Box<PhotocraftApp>>, id: LayerId, i: usize, f:
     crate::canvas::testing::to_screen(app, [p.x, p.y])
 }
 
-fn button(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, pressed: bool, modifiers: Modifiers) {
+fn button(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2, pressed: bool, modifiers: Modifiers) {
     h.event(egui::Event::PointerButton { pos: p, button: PointerButton::Primary, pressed, modifiers });
     h.run_steps(1);
 }
 
 /// A mouse drag from character `from` to character `to` (inclusive): from the left of one to the right of the other.
-fn drag_over(h: &mut Harness<'static, Box<PhotocraftApp>>, id: LayerId, from: usize, to: usize) {
+fn drag_over(h: &mut Harness<'static, Box<StillroomApp>>, id: LayerId, from: usize, to: usize) {
     let (a, b) = (glyph(h, id, from, 0.15), glyph(h, id, to, 0.85));
     h.hover_at(a);
     h.run_steps(1);
@@ -67,28 +67,28 @@ fn drag_over(h: &mut Harness<'static, Box<PhotocraftApp>>, id: LayerId, from: us
     button(h, b, false, Modifiers::NONE);
 }
 
-fn key(h: &mut Harness<'static, Box<PhotocraftApp>>, key: egui::Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'static, Box<StillroomApp>>, key: egui::Key, modifiers: Modifiers) {
     h.event(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
     h.run_steps(1);
 }
 
 /// Passes enough for the flyout's wait, at 60 a second.
-fn wait(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn wait(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.run_steps(240);
 }
 
-fn selection(h: &Harness<'static, Box<PhotocraftApp>>) -> (usize, usize) {
+fn selection(h: &Harness<'static, Box<StillroomApp>>) -> (usize, usize) {
     let e = h.state().ui.text_edit.clone().expect("the edit stays open");
     (e.anchor.min(e.caret), e.anchor.max(e.caret))
 }
 
 /// Whether the flyout is in the accessibility tree.
-fn flyout(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn flyout(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.query_all_by_label("Glyph alternates").next().is_some()
 }
 
 /// The flyout's cells on screen, in the grid's order.
-fn cells(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<egui::Rect> {
+fn cells(h: &Harness<'static, Box<StillroomApp>>) -> Vec<egui::Rect> {
     let mut out = Vec::new();
     for n in 1.. {
         let name = format!("Alternate {n} of ");

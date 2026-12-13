@@ -7,7 +7,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const PENS: [Tool; 3] = [Tool::Pen, Tool::FreeformPen, Tool::CurvaturePen];
@@ -25,7 +25,7 @@ const SPACING: [&str; 2] = ["Distribute Horizontally", "Distribute Vertically"];
 const ARRANGE: [&str; 4] = ["Bring Shape To Front", "Bring Shape Forward", "Send Shape Backward", "Send Shape To Back"];
 
 /// The Work Path with `n` closed triangles side by side (`n` = 0: no path).
-fn work_path(h: &mut Harness<'static, Box<PhotocraftApp>>, n: usize) {
+fn work_path(h: &mut Harness<'static, Box<StillroomApp>>, n: usize) {
     if n == 0 {
         return;
     }
@@ -40,7 +40,7 @@ fn work_path(h: &mut Harness<'static, Box<PhotocraftApp>>, n: usize) {
 }
 
 /// The vertical centre and the left and right edges of the bar button labelled `label`.
-fn button(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> (f32, f32, f32) {
+fn button(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> (f32, f32, f32) {
     let r = h.get_by_label(label).rect();
     (r.center().y, r.left(), r.right())
 }

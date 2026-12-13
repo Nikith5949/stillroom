@@ -4,11 +4,11 @@ use craft::layers::ui::tree::LayerTree;
 use serde_json::json;
 
 use super::PhotoLayers;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Whether the Layers panel offers the locks for the active layer of a new transparent document in `mode`.
 fn locks_enabled(mode: &str) -> bool {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let made = if mode == "indexed" { "rgb" } else { mode };
     app.run("file.new", json!({"width": 8, "height": 8, "mode": made, "background": "transparent"})).unwrap();
     if mode == "indexed" {

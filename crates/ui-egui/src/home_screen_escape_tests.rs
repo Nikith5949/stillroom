@@ -1,4 +1,4 @@
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::host::target::{Backend, Os, Runtime, WindowKind};
 use craft::window::{
     desktop::Desktop,
@@ -8,7 +8,7 @@ use egui::Key;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn home(documents: &[&str]) -> AppHarness {
     let mut session = photocraft_engine::Session::new();
@@ -19,8 +19,8 @@ fn home(documents: &[&str]) -> AppHarness {
     let mut harness = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         let desktop = Desktop::detect(Backend::X11);
         let frame = decide(Os::Windows, Runtime::Native, Backend::X11, &desktop, WindowKind::Main, TitleBarPref::Integrated, None);
-        PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), frame, None);
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default())
+        StillroomApp::setup_window(&cc.egui_ctx, Default::default(), frame, None);
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, Default::default())
     });
     harness.run_steps(4);
     if !documents.is_empty() {

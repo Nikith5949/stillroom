@@ -9,14 +9,14 @@ use crate::control::{ControlRequest, Reply};
 use crate::new_layer_ui::testing::top;
 
 /// An app whose Color Settings hold `settings`.
-fn app_with(settings: ColorSettings) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with(settings: ColorSettings) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.color_mut().settings = settings;
     app
 }
 
 /// Opens the dialog from the menu and runs `passes` passes of the dialog host.
-fn open_dialog(app: &mut PhotocraftApp, passes: usize) -> DialogId {
+fn open_dialog(app: &mut StillroomApp, passes: usize) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, json!({})).unwrap();
     let id = top(app);
@@ -24,19 +24,19 @@ fn open_dialog(app: &mut PhotocraftApp, passes: usize) -> DialogId {
     id
 }
 
-fn show(app: &mut PhotocraftApp, passes: usize) {
+fn show(app: &mut StillroomApp, passes: usize) {
     for _ in 0..passes {
         crate::dialogs::testing::show(app);
     }
 }
 
 /// The open dialog's values as JSON.
-fn fields(app: &PhotocraftApp, id: DialogId) -> Map<String, Value> {
+fn fields(app: &StillroomApp, id: DialogId) -> Map<String, Value> {
     fields_map(crate::new_layer_ui::testing::fields(app, id))
 }
 
 /// `ui.dialog.set`, as a script sends it.
-fn dialog_set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) {
+fn dialog_set(app: &mut StillroomApp, id: DialogId, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new("ui.dialog.set", json!({"dialog": id.value().to_string(), "field": field, "value": value}));
     let Reply::Done(reply) = crate::control::handle(app, &ctx, &request) else { panic!("ui.dialog.set should finish immediately") };
@@ -62,7 +62,7 @@ fn picking_a_setup_loads_it_but_keeps_the_text_gamma() {
     // Blend Text Colors Using Gamma off, at 1.8, before the pick.
     let mut app = app_with(ColorSettings { blend_text_gamma: 1.8, blend_text_gamma_on: false, ..ColorSettings::default() });
     let id = open_dialog(&mut app, 1);
-    assert_eq!(fields(&app, id)["preset"], CUSTOM_SETTINGS, "PhotoCraft's defaults match no setup");
+    assert_eq!(fields(&app, id)["preset"], CUSTOM_SETTINGS, "Stillroom's defaults match no setup");
     dialog_set(&mut app, id, "preset", json!("Europe Prepress 3"));
     show(&mut app, 3);
     let f = fields(&app, id);

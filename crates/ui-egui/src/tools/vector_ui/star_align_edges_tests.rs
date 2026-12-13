@@ -11,7 +11,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{Tool, ToolOptions};
 
 /// The box `[x, y, w, h]` of the drag every test draws, from a fractional press to a fractional
@@ -22,7 +22,7 @@ const SNAPPED: [f64; 4] = [10.0, 11.0, 30.0, 20.0];
 /// The live box of the star a Star drag over `FRACTIONAL` draws with the tool options `set` gives:
 /// the exact fractions go to `finish_drag` as the framework tool hands them over.
 fn star_box(set: impl FnOnce(&mut ToolOptions)) -> [f64; 4] {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool = Tool::Star;
     set(&mut app.ui.tool_options);
@@ -46,7 +46,7 @@ fn on_by_default_a_star_snaps_and_off_it_keeps_the_drags_fractions() {
 
 #[test]
 fn path_and_pixels_mode_keep_snapping_with_the_greyed_checkbox_off() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool_options.align_edges = false;
     for mode in [VectorMode::Path, VectorMode::Pixels] {

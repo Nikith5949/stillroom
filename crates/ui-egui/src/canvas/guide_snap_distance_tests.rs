@@ -5,11 +5,11 @@
 use egui::{Modifiers, Pos2, pos2, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-type AppHarness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// A's bottom edge, the layer-edge target.
 const A_BOTTOM: f64 = 260.0;
@@ -17,7 +17,7 @@ const A_BOTTOM: f64 = 260.0;
 /// The issue's test document in the real canvas: 1000 x 800, white Background, pixel layer A at (100,100)-(300,260),
 /// the Background selected, rulers on, View > Snap on, the Move tool; the view at `zoom` centred on `center`.
 fn harness(zoom: f32, center: [f32; 2]) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({"name": "A"})).unwrap();
@@ -31,7 +31,7 @@ fn harness(zoom: f32, center: [f32; 2]) -> AppHarness {
     app.ui.extras.snap = true;
     app.ui.tool = Tool::Move;
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1000.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -39,7 +39,7 @@ fn harness(zoom: f32, center: [f32; 2]) -> AppHarness {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let v = &mut h.state_mut().ui.views[0];
     (v.zoom, v.center) = (zoom, center);
@@ -74,7 +74,7 @@ fn drag(h: &mut AppHarness, from: Pos2, to: Pos2) {
 }
 
 /// (vertical, horizontal) guide positions of the document.
-fn guides(app: &PhotocraftApp) -> (Vec<f64>, Vec<f64>) {
+fn guides(app: &StillroomApp) -> (Vec<f64>, Vec<f64>) {
     let g = &app.session.active().unwrap().doc.guides;
     (g.vertical.clone(), g.horizontal.clone())
 }

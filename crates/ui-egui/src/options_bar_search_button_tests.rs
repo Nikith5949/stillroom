@@ -7,7 +7,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The button's name and tooltip, as in the reference application.
@@ -17,10 +17,10 @@ const SEARCH: &str = "Search for tools, help, and more";
 const WIDTH: f32 = 1440.0;
 
 /// The app with a new document and `tool` chosen.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(WIDTH, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.ui.tool = tool;
         app
@@ -30,12 +30,12 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The Search button's rect, if the button is shown.
-fn search_button(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<Rect> {
+fn search_button(h: &Harness<'_, Box<StillroomApp>>) -> Option<Rect> {
     h.query_by_role_and_label(Role::Button, SEARCH).map(|n| n.rect())
 }
 
 /// The options bar's Home button: the bar's first member, on the bar's line.
-fn home(h: &Harness<'_, Box<PhotocraftApp>>) -> Rect {
+fn home(h: &Harness<'_, Box<StillroomApp>>) -> Rect {
     h.get_by_label("Home").rect()
 }
 

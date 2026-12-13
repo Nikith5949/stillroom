@@ -15,7 +15,7 @@ const GROUP: &str = "Could not use the Color Replacement tool because the target
 const ALPHA: &str = "Could not use the Color Replacement tool because it does not work with alpha channels.";
 
 /// The fixture's painted layer with a Reveal All mask, the mask targeted.
-fn masked() -> Box<PhotocraftApp> {
+fn masked() -> Box<StillroomApp> {
     let mut app = app(Tool::ColorReplacement);
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
     app.ui.mask_target = true;
@@ -24,7 +24,7 @@ fn masked() -> Box<PhotocraftApp> {
 }
 
 /// A Levels adjustment layer above the painted layer, its Reveal All mask targeted.
-fn levels() -> Box<PhotocraftApp> {
+fn levels() -> Box<StillroomApp> {
     let mut app = app(Tool::ColorReplacement);
     app.run("layer.newAdjustmentLayer.levels", json!({})).unwrap();
     app.sync_views();
@@ -33,7 +33,7 @@ fn levels() -> Box<PhotocraftApp> {
 }
 
 /// The error `paint.colorReplacement` returns for a short stroke with `target`.
-fn command_error(app: &mut PhotocraftApp, target: serde_json::Value) -> String {
+fn command_error(app: &mut StillroomApp, target: serde_json::Value) -> String {
     let before = steps(app);
     let err = app.session.execute("paint.colorReplacement", json!({"points": [[20, 32], [44, 32]], "target": target})).unwrap_err().to_string();
     assert_eq!(steps(app), before, "no History state");

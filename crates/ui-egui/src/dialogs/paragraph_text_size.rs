@@ -26,7 +26,7 @@ use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamResult};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The dialog family's key. The dialog sizes the box for a `type.create`, but it is not that
@@ -60,19 +60,19 @@ fn build(w: f64, h: f64) -> impl for<'b> Fn(&'b mut DialogFields) -> ParamDialog
 /// dialog is modal: nothing can change the tool (horizontal or vertical) or its options between the
 /// Alt+drag and OK, so the box always uses what was active at the drag. A control that changes them
 /// while the dialog happens to be open therefore cannot leak into the new layer (#12044).
-pub fn open(app: &mut PhotocraftApp, at: [f64; 2], w: f64, h: f64) -> DialogId {
+pub fn open(app: &mut StillroomApp, at: [f64; 2], w: f64, h: f64) -> DialogId {
     open_with(app, at, w, h, false)
 }
 
 /// Open the dialog centred on `(x, y)` — the Vertical Type Mask tool's Alt+drag start (#12090):
 /// the fields prefill the size to place, `(w, h)` is twice the dragged size there, and OK centres
 /// the box on `(x, y)`, so fields edited in the dialog keep the box centred on the drag start.
-pub fn open_centred(app: &mut PhotocraftApp, at: [f64; 2], w: f64, h: f64) -> DialogId {
+pub fn open_centred(app: &mut StillroomApp, at: [f64; 2], w: f64, h: f64) -> DialogId {
     open_with(app, at, w, h, true)
 }
 
 /// The shared open: `centred` goes into the captured state next to the anchor point.
-fn open_with(app: &mut PhotocraftApp, at: [f64; 2], w: f64, h: f64, centred: bool) -> DialogId {
+fn open_with(app: &mut StillroomApp, at: [f64; 2], w: f64, h: f64, centred: bool) -> DialogId {
     let captured = json!({
         "at": [at[0], at[1]],
         "centred": centred,
@@ -85,7 +85,7 @@ fn open_with(app: &mut PhotocraftApp, at: [f64; 2], w: f64, h: f64, centred: boo
 
 /// OK: create the paragraph text the dialog sized, the same layer a plain drag of the same box
 /// would have made, and hand the keyboard to its editor as the drag's release does.
-pub fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let captured = params::captured(app, &result.key);
     // The box was dragged in one document: never put the text into another one that became active since.
     if captured.get("document") != app.session.active().map(|st| json!(st.doc.id)).as_ref() {

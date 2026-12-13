@@ -4,13 +4,13 @@ use craft::host::target::Os;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::app_harness;
 
 /// The access keys of the open Layer > New submenu, by visible label, for a new document with or without a Background.
 fn new_submenu_keys(background: bool, labels: &[&str]) -> Result<Vec<Option<String>>, String> {
     let _english = crate::i18n::language_scope(crate::i18n::Lang::from_code("en").ok_or("English is a language")?);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     if !background {
         app.run("layer.new.layerFromBackground", json!({}))?;

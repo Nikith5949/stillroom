@@ -6,7 +6,7 @@ use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 // PLAN: assumed facade paths for the framework types; the other layer-style test files import them from here.
 pub(super) use craft::color_ui::gradient::{ColorStop, GradientStops};
@@ -31,35 +31,35 @@ pub(super) fn defaults(kind: EffectKind) -> StyleParams {
 }
 
 /// An app with a `size` square document and one empty layer.
-pub(super) fn app_with_layer(size: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app_with_layer(size: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": size, "height": size})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app
 }
 
 /// The draft the open Layer Style dialog `id` holds.
-pub(super) fn draft(app: &PhotocraftApp, id: DialogId) -> &LayerStyleDraft {
+pub(super) fn draft(app: &StillroomApp, id: DialogId) -> &LayerStyleDraft {
     app.framework.dialogs.get_by_id::<HostedLayerStyle>(id).expect("the Layer Style dialog is open").draft()
 }
 
 /// Edits the draft of the open Layer Style dialog `id`.
-pub(super) fn edit(app: &mut PhotocraftApp, id: DialogId, change: impl FnOnce(&mut LayerStyleDraft)) {
+pub(super) fn edit(app: &mut StillroomApp, id: DialogId, change: impl FnOnce(&mut LayerStyleDraft)) {
     change(app.framework.dialogs.get_mut_by_id::<HostedLayerStyle>(id).expect("the Layer Style dialog is open").draft_mut());
 }
 
 /// OK on dialog `id`, as the button does.
-pub(super) fn ok(app: &mut PhotocraftApp, id: DialogId) {
+pub(super) fn ok(app: &mut StillroomApp, id: DialogId) {
     let _ = crate::dialogs::testing::confirm(app, id);
 }
 
 /// Cancel on dialog `id`.
-pub(super) fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+pub(super) fn cancel(app: &mut StillroomApp, id: DialogId) {
     let _ = crate::dialogs::testing::cancel(app, id);
 }
 
 /// The first instance of `kind` in the dialog's draft.
-pub(super) fn first_of(app: &PhotocraftApp, id: DialogId, kind: EffectKind) -> EffectId {
+pub(super) fn first_of(app: &StillroomApp, id: DialogId, kind: EffectKind) -> EffectId {
     draft(app, id).style.instances(kind).next().expect("the draft has the kind")
 }
 
@@ -129,9 +129,9 @@ fn row(setup: &[(&str, Value)]) -> (photocraft_engine::Session, LayerStyle) {
     (s, style)
 }
 
-pub(super) fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+pub(super) fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1500.0, 1000.0)).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             app.framework.dialogs.run(ui);
             take(app, ui.ctx());
         },
@@ -658,7 +658,7 @@ fn preview_off_shows_the_original_until_reenabled() {
     let green = photocraft_color::Color::rgb(0.0, 1.0, 0.0);
     let id = open(&mut app, Some(EffectKind::ColorOverlay.key())).unwrap();
     let overlay = first_of(&app, id, EffectKind::ColorOverlay);
-    let shown = |app: &PhotocraftApp| preview_document(app).map_or_else(|| app.session.active().unwrap().doc.clone(), |p| p.0);
+    let shown = |app: &StillroomApp| preview_document(app).map_or_else(|| app.session.active().unwrap().doc.clone(), |p| p.0);
 
     edit(&mut app, id, |d| {
         d.preview = false;
@@ -674,7 +674,7 @@ fn preview_off_shows_the_original_until_reenabled() {
     assert_eq!(overlay_color(&app.session.active().unwrap().doc, layer), green, "OK commits with Preview off");
 }
 
-fn pixel(app: &mut PhotocraftApp) -> Vec<f32> {
+fn pixel(app: &mut StillroomApp) -> Vec<f32> {
     serde_json::from_value(app.run("document.pixel", json!({"x": 32, "y": 32})).unwrap()).unwrap()
 }
 
@@ -924,7 +924,7 @@ fn layer_style_checkbox_drag_clears_then_checks_without_touching_the_next_effect
     });
     let mut h = harness(app);
     let [bevel, stroke, shadow] = checkbox_centers(&h, ["Bevel & Emboss", "Stroke", "Inner Shadow"]);
-    let states = |app: &PhotocraftApp| kinds.map(|kind| draft(app, id).style.effect(first_of(app, id, kind)).unwrap().on);
+    let states = |app: &StillroomApp| kinds.map(|kind| draft(app, id).style.effect(first_of(app, id, kind)).unwrap().on);
 
     assert_eq!(states(h.state()), [true; 4]);
     fast_checkbox_drag(&mut h, [bevel, stroke, shadow]);

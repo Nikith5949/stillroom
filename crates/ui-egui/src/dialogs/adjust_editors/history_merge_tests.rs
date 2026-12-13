@@ -6,9 +6,9 @@ use photocraft_doc::Adjustment;
 use serde_json::json;
 
 use super::{app_harness, click, drag, history_len, layer, sliders};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn brightness_contrast(h: &Harness<'_, Box<PhotocraftApp>>) -> (f32, f32) {
+fn brightness_contrast(h: &Harness<'_, Box<StillroomApp>>) -> (f32, f32) {
     let (_, adjustment) = layer(h);
     match adjustment {
         Adjustment::BrightnessContrast { brightness, contrast, .. } => (brightness, contrast),
@@ -16,7 +16,7 @@ fn brightness_contrast(h: &Harness<'_, Box<PhotocraftApp>>) -> (f32, f32) {
     }
 }
 
-fn type_value(h: &mut Harness<'_, Box<PhotocraftApp>>, field: &str, value: &str) {
+fn type_value(h: &mut Harness<'_, Box<StillroomApp>>, field: &str, value: &str) {
     h.get_by_role_and_label(Role::SpinButton, field).click();
     h.run_steps(1);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);

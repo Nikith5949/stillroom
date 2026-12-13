@@ -1,6 +1,6 @@
 //! #17719: primary Eyedropper gestures sample the inactive tile without activating it.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{document_display::CanvasHost, testing};
 use crate::state::Tool;
 use craft::behavior::{PointerButton, kurbo::Point};
@@ -11,7 +11,7 @@ use craft::ui::runtime::windows::{Released, WindowHost};
 use egui::{Pos2, ViewportId, vec2};
 use serde_json::json;
 
-fn fill(app: &mut PhotocraftApp, rect: photocraft_geom::Rect, color: &[f32]) {
+fn fill(app: &mut StillroomApp, rect: photocraft_geom::Rect, color: &[f32]) {
     app.session
         .edit("Fixture", |doc, active| {
             doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(rect, color);
@@ -20,8 +20,8 @@ fn fill(app: &mut PhotocraftApp, rect: photocraft_geom::Rect, color: &[f32]) {
         .unwrap();
 }
 
-fn scene(cmyk: bool, zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn scene(cmyk: bool, zoom: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "name": "A", "background": "white"})).unwrap();
     let (mode, background) = if cmyk { ("cmyk", "transparent") } else { ("rgb", "#f0c814") };
@@ -53,14 +53,14 @@ fn scene(cmyk: bool, zoom: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn at_b(app: &PhotocraftApp, x: f64) -> Pos2 {
+fn at_b(app: &StillroomApp, x: f64) -> Pos2 {
     let view = ToolHost::shown_space(app.ctx(), CanvasHost::main(1).canvas_id()).expect("B is shown").view;
     let pos = view.to_screen(Point::new(x, 150.0));
     assert!(view.rect.contains(pos));
     pos
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..16 {
         testing::frame(app);
         if host.injected_idle() {
@@ -70,14 +70,14 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
     panic!("the inactive tile did not receive the queued input");
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, mods: Mods) {
+fn click(app: &mut StillroomApp, x: f64, mods: Mods) {
     let at = at_b(app, x);
     let host = WindowHost::of(app.ctx());
     host.inject_click(ViewportId::ROOT, at, PointerButton::Primary, 1, mods, false);
     settle(app, &host);
 }
 
-fn history(app: &PhotocraftApp) -> Vec<(u64, u64)> {
+fn history(app: &StillroomApp) -> Vec<(u64, u64)> {
     app.session.documents().iter().map(|state| (state.revision, state.history.generation())).collect()
 }
 

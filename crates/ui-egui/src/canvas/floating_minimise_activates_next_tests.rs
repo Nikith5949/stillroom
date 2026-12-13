@@ -1,7 +1,7 @@
 //! #19794: minimising the active document's floating window activates the frontmost other visible document.
 //! An OS-viewport stand-in reports each floating window's focus and minimised state to the normal window path.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use egui::{Pos2, Rect, ViewportId, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -60,7 +60,7 @@ impl Host {
     }
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 struct Desktop {
     h: H,
     host: Rc<RefCell<Host>>,
@@ -76,9 +76,9 @@ impl Desktop {
             use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
             let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
             let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-            PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+            StillroomApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
             cc.egui_ctx.set_embed_viewports(false);
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
             app.background_jobs = false;
             for name in names {
                 app.run("file.new", json!({"name":name,"width":64,"height":48,"background":"white"})).unwrap();

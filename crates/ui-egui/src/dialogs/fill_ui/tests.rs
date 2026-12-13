@@ -3,14 +3,14 @@ use serde_json::{Value, json};
 use super::*;
 use crate::smart_filter_dialog::tests::{confirm, newest, open_count, set};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
     app
 }
 
-fn px(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 4] {
+fn px(app: &StillroomApp, x: i32, y: i32) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)
 }
@@ -20,7 +20,7 @@ fn close(a: [f32; 4], b: [f32; 4]) -> bool {
 }
 
 /// Open the dialog, set `fields` (Contents first: the other rows show only for it), press OK.
-fn fill(app: &mut PhotocraftApp, fields: Value) {
+fn fill(app: &mut StillroomApp, fields: Value) {
     let id = open(app);
     let map = fields.as_object().unwrap();
     for (k, v) in map.iter().filter(|(k, _)| *k == "contents").chain(map.iter().filter(|(k, _)| *k != "contents")) {
@@ -130,7 +130,7 @@ fn menu_and_context_fill_edit_non_raster_masks_and_undo() {
         let target = app.with_mask_target(COMMAND, json!({}));
         assert_eq!(target["target"], if kind == "filter" { "filterMask" } else { "mask" });
         assert!(crate::menus::is_enabled(&app, COMMAND), "{kind}");
-        let sample = |app: &PhotocraftApp, x, y| {
+        let sample = |app: &StillroomApp, x, y| {
             let st = app.session.active().unwrap();
             photocraft_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &target).unwrap().sample_channel(x, y, 0)
         };
@@ -283,7 +283,7 @@ fn reopening_fill_uses_the_new_same_rgb_ink_selection() {
     use craft::color_ui::ui::{ColorPickerDialog, PickedColor};
     use craft::theme::Srgba;
     use craft::ui::runtime::requests::ColorRequest;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width":4,"height":4,"mode":"cmyk","depth":32})).unwrap();
     app.run("tools.setColors", json!({"foreground":"#000000","foregroundCmyk":[0.,0.,0.,1.]})).unwrap();
     let first = open(&mut app);

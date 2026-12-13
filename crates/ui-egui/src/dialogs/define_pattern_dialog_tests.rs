@@ -9,9 +9,9 @@ use photocraft_raster::Surface;
 use serde_json::json;
 
 use super::define_pattern_dialog::thumbnail;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-fn source(depth: SampleType) -> Box<PhotocraftApp> {
+fn source(depth: SampleType) -> Box<StillroomApp> {
     let mut doc = Document::new("Tile.jpg", Size::new(8, 4), ColorMode::Rgb, depth);
     let mut pixels = Layer::raster("Tile", doc.pixel_format());
     pixels.surface_mut().unwrap().fill_rect(doc.bounds(), &[0.0, 1.0, 0.0, 1.0]);
@@ -29,17 +29,17 @@ fn source(depth: SampleType) -> Box<PhotocraftApp> {
     doc.selection = Some(selection);
     let mut session = photocraft_engine::Session::new();
     session.add_document(doc, None);
-    PhotocraftApp::new(session, Services::default())
+    StillroomApp::new(session, Services::default())
 }
 
-fn dialog() -> Harness<'static, Box<PhotocraftApp>> {
+fn dialog() -> Harness<'static, Box<StillroomApp>> {
     let mut app = source(SampleType::U8);
     super::filter_dialog::open(&mut app, "edit.definePattern").unwrap();
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 700.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

@@ -14,7 +14,7 @@ use photocraft_engine::{Session, actions_cmds::Action, channel_cmds::ChannelTarg
 use photocraft_geom::Size;
 use photocraft_raster::Surface;
 use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
-use photocraft_ui_egui::{PhotocraftApp, adjust_dialog, adjust_preview, dialogs, filter_dialog};
+use photocraft_ui_egui::{StillroomApp, adjust_dialog, adjust_preview, dialogs, filter_dialog};
 use serde_json::{Value, json};
 
 const MODES: [ColorMode; 3] = [ColorMode::Rgb, ColorMode::Cmyk, ColorMode::Lab];
@@ -35,13 +35,13 @@ const RGB_8: (ColorMode, SampleType) = (ColorMode::Rgb, SampleType::U8);
 const DIALOG_STATE: [&str; 4] = ["preview", "picker", "channel", "clipping"];
 
 /// Build a native-depth document with distinct colour pixels, a named alpha, a layer mask and optional Quick Mask.
-fn fixture(mode: ColorMode, depth: SampleType, target: ChannelTarget) -> Box<PhotocraftApp> {
+fn fixture(mode: ColorMode, depth: SampleType, target: ChannelTarget) -> Box<StillroomApp> {
     app_of(fixture_session(mode, depth, target))
 }
 
 /// The app over a fixture's session, its jobs run in place.
-fn app_of(session: Session) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(session, Default::default());
+fn app_of(session: Session) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(session, Default::default());
     app.background_jobs = false;
     app
 }
@@ -77,7 +77,7 @@ fn fixture_session(mode: ColorMode, depth: SampleType, target: ChannelTarget) ->
 }
 
 /// Read a representative sample from the fixture’s selected scalar plane.
-fn value(app: &PhotocraftApp, target: ChannelTarget) -> f32 {
+fn value(app: &StillroomApp, target: ChannelTarget) -> f32 {
     let doc = &app.session.active().unwrap().doc;
     match target {
         ChannelTarget::Alpha(i) => doc.channels[i].surface.sample_channel(8, 8, 0),
@@ -88,14 +88,14 @@ fn value(app: &PhotocraftApp, target: ChannelTarget) -> f32 {
 }
 
 /// Render real modal controls with accessibility enabled for input-driven assertions.
-/// The app's context is set up already ([`PhotocraftApp::new`]).
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+/// The app's context is set up already ([`StillroomApp::new`]).
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1200.0, 900.0)).build_ui_state(|ui, app| dialogs::run(app, ui), app)
 }
 
 /// The document canvas and the dialogs over it: a picker's samples are pointer requests the canvas pass takes, as in
 /// the app. The rest of the window (panels, menus, bars) plays no part in sampling, so it is left out.
-fn canvas_harness(mut app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn canvas_harness(mut app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     // The window's frame keeps a view per document; the canvas alone draws the views it is given.
     app.sync_views();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1200.0, 900.0)).with_max_steps(64).build_ui_state(
@@ -112,13 +112,13 @@ fn canvas_harness(mut app: Box<PhotocraftApp>) -> Harness<'static, Box<Photocraf
 
 /// The dialog's window is centred and stops a press under it: at 12x with the view centred right of the 32 px image,
 /// the image's top-left part lies clear of the dialog, at the canvas's left.
-fn show_left_of_dialog(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn show_left_of_dialog(h: &mut Harness<'static, Box<StillroomApp>>) {
     let reply = control(h, "ui.set", json!({"zoom": 12, "center": [38, 16]}));
     assert_eq!(reply["ok"], true, "the view zooms: {reply}");
 }
 
 /// One [`canvas_harness`] for all the cases of a test: [`next_case`] puts each case's document in it.
-fn bench() -> Harness<'static, Box<PhotocraftApp>> {
+fn bench() -> Harness<'static, Box<StillroomApp>> {
     canvas_harness(fixture(ColorMode::Rgb, SampleType::U8, ChannelTarget::Composite))
 }
 
@@ -126,7 +126,7 @@ fn bench() -> Harness<'static, Box<PhotocraftApp>> {
 /// document in place of what `h` shows, with its active layer and channel target, and `filter_mask` is the Layers
 /// panel's filter mask target. What an earlier case left goes first: the open documents, the actions, the Layers
 /// panel's mask targets and the tone dialogs' last-used settings.
-fn next_case(h: &mut Harness<'static, Box<PhotocraftApp>>, from: &Session, filter_mask: Option<u64>) {
+fn next_case(h: &mut Harness<'static, Box<StillroomApp>>, from: &Session, filter_mask: Option<u64>) {
     for kind in ["levels", "curves"] {
         set_saved_value(&h.ctx, &adjust_dialog::last_key(kind), None::<Value>);
     }
@@ -150,34 +150,34 @@ fn next_case(h: &mut Harness<'static, Box<PhotocraftApp>>, from: &Session, filte
 }
 
 /// Open a neutral tone dialog on `h` and settle its layout before interacting with controls.
-fn open_in(mut h: Harness<'static, Box<PhotocraftApp>>, kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn open_in(mut h: Harness<'static, Box<StillroomApp>>, kind: &str) -> Harness<'static, Box<StillroomApp>> {
     open_here(&mut h, kind);
     h
 }
 
 /// [`open_in`] on a harness kept for more cases.
-fn open_here(h: &mut Harness<'static, Box<PhotocraftApp>>, kind: &str) {
+fn open_here(h: &mut Harness<'static, Box<StillroomApp>>, kind: &str) {
     adjust_dialog::open(h.state_mut(), &format!("image.adjustments.{kind}")).unwrap();
     h.run_steps(4);
 }
 
 /// Open a neutral tone dialog and settle its layout before interacting with controls.
-fn open(app: Box<PhotocraftApp>, kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn open(app: Box<StillroomApp>, kind: &str) -> Harness<'static, Box<StillroomApp>> {
     open_in(harness(app), kind)
 }
 
 /// [`open`] on the whole app, for the tests that sample the canvas.
-fn open_on_canvas(app: Box<PhotocraftApp>, kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn open_on_canvas(app: Box<StillroomApp>, kind: &str) -> Harness<'static, Box<StillroomApp>> {
     open_in(canvas_harness(app), kind)
 }
 
 /// The top dialog of the stack.
-fn top(h: &Harness<'static, Box<PhotocraftApp>>) -> DialogId {
+fn top(h: &Harness<'static, Box<StillroomApp>>) -> DialogId {
     h.state().top_dialog().expect("a dialog is open")
 }
 
 /// One control request through the public channel, then a few frames; the reply is the request's answer.
-fn control(h: &mut Harness<'static, Box<PhotocraftApp>>, method: &str, params: Value) -> Value {
+fn control(h: &mut Harness<'static, Box<StillroomApp>>, method: &str, params: Value) -> Value {
     let ctx = h.ctx.clone();
     let (request, _reply) = ControlRequest::new(method, params);
     let reply = match handle(h.state_mut(), &ctx, &request) {
@@ -189,19 +189,19 @@ fn control(h: &mut Harness<'static, Box<PhotocraftApp>>, method: &str, params: V
 }
 
 /// The fields of the top dialog as `ui.inspect` lists them: the typed value beside `preview`, `picker`, `channel` and `clipping`.
-fn fields(h: &Harness<'static, Box<PhotocraftApp>>) -> Value {
+fn fields(h: &Harness<'static, Box<StillroomApp>>) -> Value {
     let inspected = photocraft_ui_egui::control::inspect(h.state(), &h.ctx);
     inspected["dialogs"].as_array().and_then(|dialogs| dialogs.last()).map(|dialog| dialog["fields"].clone()).unwrap_or(Value::Null)
 }
 
 /// The engine command parameters of the top modal: its value over the parameters it opened with.
-fn params(h: &Harness<'static, Box<PhotocraftApp>>) -> Value {
+fn params(h: &Harness<'static, Box<StillroomApp>>) -> Value {
     adjust_dialog::command_params(h.state(), top(h))
 }
 
 /// Sets one field of dialog `id`: the dialog's own state (`preview`, `picker`, `channel`, `clipping`) as `ui.dialog.set` does, and any other
 /// key as an engine command parameter laid over the dialog's current parameters.
-fn set(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId, field: &str, value: Value) {
+fn set(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId, field: &str, value: Value) {
     if DIALOG_STATE.contains(&field) {
         let reply = control(h, "ui.dialog.set", json!({"dialog": id, "field": field, "value": value}));
         assert_eq!(reply["ok"], true, "{field}: {reply}");
@@ -214,32 +214,32 @@ fn set(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId, field: &str, 
 }
 
 /// OK on dialog `id` through the host.
-fn confirm(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> Result<(), String> {
+fn confirm(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId) -> Result<(), String> {
     let reply = control(h, "ui.dialog.confirm", json!({"dialog": id}));
     if reply["ok"] == true { Ok(()) } else { Err(reply["error"].as_str().unwrap_or("not confirmed").to_string()) }
 }
 
 /// Cancel on dialog `id` through the host.
-fn cancel(h: &mut Harness<'static, Box<PhotocraftApp>>, id: DialogId) {
+fn cancel(h: &mut Harness<'static, Box<StillroomApp>>, id: DialogId) {
     let reply = control(h, "ui.dialog.cancel", json!({"dialog": id}));
     assert_eq!(reply["ok"], true, "the dialog cancels: {reply}");
 }
 
 /// The rectangle of the window that draws the dialog's OK button.
-fn dialog_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<egui::Rect> {
+fn dialog_rect(h: &Harness<'static, Box<StillroomApp>>) -> Option<egui::Rect> {
     let ok = h.query_by_label("OK")?.rect().center();
     let layer = h.ctx.layer_id_at(ok)?;
     h.ctx.memory(|memory| memory.area_rect(layer.id))
 }
 
 /// Read the visible selected labels of the dialog’s channel dropdowns.
-fn names(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn names(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     let Some(window) = dialog_rect(h) else { return Vec::new() };
     h.query_all_by_role(egui::accesskit::Role::ComboBox).filter(|n| window.contains_rect(n.rect())).filter_map(|n| n.value()).collect()
 }
 
 /// Type into the actual Levels gamma control and blur it to commit the value.
-fn edit_gamma(h: &mut Harness<'static, Box<PhotocraftApp>>, gamma: &str) {
+fn edit_gamma(h: &mut Harness<'static, Box<StillroomApp>>, gamma: &str) {
     h.get_by_label("Gamma").click();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -251,7 +251,7 @@ fn edit_gamma(h: &mut Harness<'static, Box<PhotocraftApp>>, gamma: &str) {
 }
 
 /// Alt turns Cancel into Reset: hold Alt and press the Reset button, as a user does.
-fn reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn reset(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.run_steps(2);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
     h.run_steps(2);
@@ -266,23 +266,23 @@ fn reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// Arms the tone picker `picker` (`black`, `gray` or `white`) on the top dialog, as `ui.dialog.set` does.
-fn arm(h: &mut Harness<'static, Box<PhotocraftApp>>, picker: &str) {
+fn arm(h: &mut Harness<'static, Box<StillroomApp>>, picker: &str) {
     let id = top(h);
     set(h, id, "picker", json!(picker));
 }
 
 /// Whether a tone picker is armed on the top dialog.
-fn picker_armed(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn picker_armed(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     !fields(h)["picker"].is_null()
 }
 
 /// A canvas press at document point `(x, y)`, as `ui.pointer` makes it; the armed picker samples there.
-fn sample_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) {
+fn sample_at(h: &mut Harness<'static, Box<StillroomApp>>, x: f64, y: f64) {
     control(h, "ui.pointer", json!({"events": [{"kind": "down", "x": x, "y": y}, {"kind": "up", "x": x, "y": y}]}));
 }
 
 /// Adds the action `name` with one step to the session's list; `dialog` makes the step show its dialog when played.
-fn add_action(app: &mut PhotocraftApp, name: &str, command: impl Into<String>, params: Value, dialog: bool) {
+fn add_action(app: &mut StillroomApp, name: &str, command: impl Into<String>, params: Value, dialog: bool) {
     let mut action = Action::new(name, vec![ActionStep::new(command, params)]);
     if dialog {
         action.dialogs.insert(0);
@@ -291,12 +291,12 @@ fn add_action(app: &mut PhotocraftApp, name: &str, command: impl Into<String>, p
 }
 
 /// The parameters the first step of the first action is recorded with.
-fn recorded_params(h: &Harness<'static, Box<PhotocraftApp>>) -> Value {
+fn recorded_params(h: &Harness<'static, Box<StillroomApp>>) -> Value {
     h.state().session.actions().list.to_file().actions[0].steps[0].params.clone()
 }
 
 /// Plays `action` on `h`, which pauses at its dialog.
-fn play(h: &mut Harness<'static, Box<PhotocraftApp>>, action: &str) {
+fn play(h: &mut Harness<'static, Box<StillroomApp>>, action: &str) {
     h.state_mut().run("actions.play", json!({"action": action})).unwrap();
     h.run_steps(4);
 }
@@ -304,7 +304,7 @@ fn play(h: &mut Harness<'static, Box<PhotocraftApp>>, action: &str) {
 /// Seeds the settings the dialog recalls with ⌥, as an earlier OK leaves them.
 /// The last-used settings live in the saved tier under the dialog kind; seeding them directly lets a test store settings an OK would
 /// never write (malformed, address-bearing).
-fn remember_last(h: &Harness<'static, Box<PhotocraftApp>>, command: &str, last: Value) {
+fn remember_last(h: &Harness<'static, Box<StillroomApp>>, command: &str, last: Value) {
     set_saved_value(&h.ctx, &adjust_dialog::last_key(kind_of(command)), Some(last));
 }
 
@@ -314,7 +314,7 @@ fn kind_of(command: &str) -> &str {
 }
 
 /// The last-used settings of `command`.
-fn remembered(h: &Harness<'static, Box<PhotocraftApp>>, command: &str) -> Value {
+fn remembered(h: &Harness<'static, Box<StillroomApp>>, command: &str) -> Value {
     saved_value::<Option<Value>>(&h.ctx, &adjust_dialog::last_key(kind_of(command))).unwrap_or(Value::Null)
 }
 
@@ -517,7 +517,7 @@ fn grayscale_picker_controls_sample_the_plane_and_change_the_visible_curve() {
 
 /// Replay a recorded tone step with its dialog enabled while a different channel is selected; `on_canvas` runs the
 /// whole app, for the tests that sample the canvas.
-fn action_dialog(mode: ColorMode, target: Value, panel: ChannelTarget, kind: &str, on_canvas: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn action_dialog(mode: ColorMode, target: Value, panel: ChannelTarget, kind: &str, on_canvas: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut app = fixture(mode, SampleType::U8, panel);
     app.run("actions.record", json!({"name": "Tone step"})).unwrap();
     // Imported/serialized steps can carry document-space defaults alongside their explicit
@@ -759,12 +759,12 @@ fn invalid_scalar_action_gray_alias_cannot_commit() {
 }
 
 /// Play an actual recorded modal step while a different scalar channel is selected.
-fn colour_set_action(mode: ColorMode, depth: SampleType, kind: &str, recorded: Value) -> Harness<'static, Box<PhotocraftApp>> {
+fn colour_set_action(mode: ColorMode, depth: SampleType, kind: &str, recorded: Value) -> Harness<'static, Box<StillroomApp>> {
     colour_set_action_with_selection(mode, depth, kind, recorded, false)
 }
 
 /// Set up selection before playback: a paused Action owns its captured document/history.
-fn colour_set_action_with_selection(mode: ColorMode, depth: SampleType, kind: &str, recorded: Value, feathered: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn colour_set_action_with_selection(mode: ColorMode, depth: SampleType, kind: &str, recorded: Value, feathered: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut app = fixture(mode, depth, ChannelTarget::Alpha(0));
     app.session
         .edit("Colour pattern", |doc, _| {
@@ -948,7 +948,7 @@ fn last_tone_settings_on_grayscale_pixels_drop_hidden_colour_records() {
 }
 
 /// Build a filtered smart object with a selected filter mask, optionally still the implicit reveal-all mask.
-fn filter_mask_fixture(mode: ColorMode, depth: SampleType, stored: bool) -> Box<PhotocraftApp> {
+fn filter_mask_fixture(mode: ColorMode, depth: SampleType, stored: bool) -> Box<StillroomApp> {
     let (session, id) = filter_mask_session(mode, depth, stored);
     let mut app = app_of(session);
     app.ui.filter_mask_target = Some(id.0);

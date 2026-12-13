@@ -1,4 +1,4 @@
-//! The Layers panel's lock indicator in PhotoCraft (#20351): the rows hand craft-layers Lock All apart from the
+//! The Layers panel's lock indicator in Stillroom (#20351): the rows hand craft-layers Lock All apart from the
 //! partial lock sets (the Background's too), and the row's description says fully or partly locked. How the filled
 //! and the outlined lock paint is craft-layers' `panel_lock` test.
 
@@ -21,7 +21,7 @@ fn locked() -> Session {
     s
 }
 
-/// The row's (any lock, Lock All) as PhotoCraft hands them to the panel.
+/// The row's (any lock, Lock All) as Stillroom hands them to the panel.
 fn locks(h: &H, name: &str) -> (bool, bool) {
     let app = h.state();
     let st = app.session.active().unwrap();

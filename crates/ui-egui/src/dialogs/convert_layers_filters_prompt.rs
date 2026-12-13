@@ -9,7 +9,7 @@ use photocraft_doc::{DocId, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Its "Don't show again", under `Preferences::dialogs`, with the remembered answer in `retainFilters`.
 pub const PREF: &str = "layer.smartObjects.convertToLayers.smartFilters";
@@ -23,7 +23,7 @@ pub(crate) struct ConvertLayersFilters {
 }
 
 /// The active layer, when it is a smart object with smart filters.
-fn target(app: &PhotocraftApp) -> Option<(DocId, LayerId)> {
+fn target(app: &StillroomApp) -> Option<(DocId, LayerId)> {
     let st = app.session.active()?;
     let id = st.active_layer?;
     let filtered = matches!(&st.doc.layer(id)?.content, LayerContent::Smart(sm) if !sm.smart_filters.is_empty());
@@ -40,7 +40,7 @@ pub(crate) enum Before {
 
 /// The menu's Convert to Layers: `None` when there is nothing to ask (the command runs as it is), else the answer a
 /// ticked "Don't show again" remembered, run straight away, or the question, opened.
-pub(crate) fn before(app: &mut PhotocraftApp) -> Option<Result<Before, String>> {
+pub(crate) fn before(app: &mut StillroomApp) -> Option<Result<Before, String>> {
     let (document, layer) = target(app)?;
     if alerts::dismissed(app, PREF) {
         let retain = app.session.prefs().dialogs.get(PREF).and_then(|v| v.get("retainFilters")).and_then(Value::as_bool).unwrap_or(true);
@@ -58,13 +58,13 @@ pub(crate) fn before(app: &mut PhotocraftApp) -> Option<Result<Before, String>> 
     Some(Ok(Before::Asked(alerts::open_prompt(app, prompt).unwrap_or_else(|open| open))))
 }
 
-fn convert(app: &mut PhotocraftApp, layer: LayerId, retain: bool) -> Result<Value, String> {
+fn convert(app: &mut StillroomApp, layer: LayerId, retain: bool) -> Result<Value, String> {
     app.run(COMMAND, json!({"layer": layer.0, "retainFilters": retain}))
 }
 
 /// When Yes could not keep every filter (contents of several layers, hidden filters), the status line says so, since
 /// the question promised them. `true` when it did.
-fn report_discarded(app: &mut PhotocraftApp, retain: bool, reply: &Value) -> bool {
+fn report_discarded(app: &mut StillroomApp, retain: bool, reply: &Value) -> bool {
     let discarded = reply.get("discardedSmartFilters").and_then(Value::as_u64).unwrap_or(0);
     if !retain || discarded == 0 {
         return false;
@@ -77,7 +77,7 @@ fn report_discarded(app: &mut PhotocraftApp, retain: bool, reply: &Value) -> boo
 
 /// The `PROMPTS` entry: Yes and No convert, keeping or dropping the filters, and a ticked "Don't show again" keeps
 /// that answer; Cancel (Escape) changes nothing. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ask) = answer.take_tag::<ConvertLayersFilters>() else { return false };
     let retain = match answer.choice {
         PromptChoice::Proceed => true,
@@ -109,7 +109,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Keeps "Don't show again" with the answer it stands for.
-fn remember(app: &mut PhotocraftApp, retain: bool) -> Result<(), String> {
+fn remember(app: &mut StillroomApp, retain: bool) -> Result<(), String> {
     app.session.edit_prefs(|prefs| {
         prefs.dialogs.insert(PREF.into(), json!({"skip": true, "retainFilters": retain}));
     });

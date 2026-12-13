@@ -8,7 +8,7 @@ use photocraft_engine::fill_cmds::greyed_modes as greyed;
 use serde_json::json;
 
 use super::{COMMAND, param};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The reference application's Fade Mode list, a group per row.
 const GROUPS: [&[&str]; 6] = [
@@ -20,8 +20,8 @@ const GROUPS: [&[&str]; 6] = [
     &["Hue", "Saturation", "Color", "Luminosity"],
 ];
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str, depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": mode, "depth": depth})).unwrap();
     app
 }

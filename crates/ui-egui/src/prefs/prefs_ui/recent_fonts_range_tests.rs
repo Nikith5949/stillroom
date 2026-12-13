@@ -12,26 +12,26 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use super::super::{apply_window, open_preferences, window_open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const RANGE_MESSAGE: Word = Word::keyed("textField.rangeInteger", "An integer between {low} and {high} is required. Closest value inserted.");
 
 fn window(language: &'static str) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_format(Format::from_tag(language));
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "test" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "Stillroom", version: "test" }).i18n(Arc::new(i18n)).build();
     set_input(&ctx, FrameInput::new(RootEnv::default()).host(Arc::new(host)));
     app.run("prefs.set", json!({"path": "interface.language", "value": language})).unwrap();
     open_preferences(&mut app, "type");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     assert!(window_open(h.state()));
     h
@@ -128,7 +128,7 @@ fn recent_fonts_tab_honors_german_decimal_and_grouping() {
 
 #[test]
 fn recent_fonts_pref_rejects_outside_values_and_font_picker_keeps_the_first_hundred() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     for value in [-5, 101] {
         let error = app.run("prefs.set", json!({"path": "type.recentFonts", "value": value})).unwrap_err();
         assert!(error.contains(&format!("`type.recentFonts` must be within 0..100 (got {value})")), "{error}");

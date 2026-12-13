@@ -19,7 +19,7 @@ use photocraft_doc::{DocId, Document, LayerContent, LayerId};
 use photocraft_geom::warp::{Warp, WarpStyle};
 
 use super::{ClipSource, OpenPreview, begin, cancel, commit, warp};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{FreeTransform, SessionWarp};
 use crate::transform_fx::LayerStyleSource;
 
@@ -62,7 +62,7 @@ struct Shown {
 /// Returns whether the session's box was shown in this pass, even if an edit then ended the session (the Move tool's
 /// transform controls share its id and must not open a second box in the same pass), and the box's snap lines, which
 /// the session's canvas tool hands to the host in this frame's pass ([`super::canvas_tool`]).
-pub fn show_in_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect, now: f64) -> SessionShown {
+pub fn show_in_canvas(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect, now: f64) -> SessionShown {
     if let Some(pv) = app.transform_preview.as_mut() {
         pv.warp_grid.sync(app.ui.transform.as_ref().and_then(|t| t.session.warp()));
     }
@@ -127,7 +127,7 @@ pub(super) fn apply_edits(t: &mut FreeTransform, edits: &[TransformEdit<SessionW
 }
 
 /// The pass's shows, in paint order.
-fn show_session(app: &PhotocraftApp, t: &FreeTransform, pv: &OpenPreview, ui: &mut egui::Ui, rect: egui::Rect) -> Shown {
+fn show_session(app: &StillroomApp, t: &FreeTransform, pv: &OpenPreview, ui: &mut egui::Ui, rect: egui::Rect) -> Shown {
     let mut out = Shown { picture: show_preview(app, t, pv, ui, rect), ..Shown::default() };
     if pv.committing.is_some() {
         // The moving pixels stay without the box until the commit job lands.
@@ -220,7 +220,7 @@ pub struct SessionShown {
 
 /// The moving pixels as the session maps them (warped, skewed or styled), then the layers above
 /// them, both in the canvas's picture, under the grid, guides and controls. Nothing is shown for the Frame tool's transform.
-fn show_preview(app: &PhotocraftApp, t: &FreeTransform, pv: &OpenPreview, ui: &mut egui::Ui, rect: egui::Rect) -> Vec<egui::Shape> {
+fn show_preview(app: &StillroomApp, t: &FreeTransform, pv: &OpenPreview, ui: &mut egui::Ui, rect: egui::Rect) -> Vec<egui::Shape> {
     if !pv.ready() || crate::frame_tool::frame_transform(t) {
         return Vec::new();
     }
@@ -228,7 +228,7 @@ fn show_preview(app: &PhotocraftApp, t: &FreeTransform, pv: &OpenPreview, ui: &m
     let mark = PaintSlot::reserve(ui.painter());
     let display = preview_display(app, ui.ctx());
     let boxed = t.session.phase() == TransformPhase::Box;
-    // The layers that get the styled preview stay PhotoCraft's: a visible layer with a style or
+    // The layers that get the styled preview stay Stillroom's: a visible layer with a style or
     // in a clipping group.
     let source = composited(app).filter(|_| boxed && pv.styled.is_some());
     let (map, textures) = match t.session.warp() {
@@ -262,7 +262,7 @@ fn show_preview(app: &PhotocraftApp, t: &FreeTransform, pv: &OpenPreview, ui: &m
 
 /// What composites the moving layer in place of its bare pixels: its clipping group (#6700),
 /// which takes its style along, else its style.
-fn composited(app: &PhotocraftApp) -> Option<Box<dyn StyledSource + '_>> {
+fn composited(app: &StillroomApp) -> Option<Box<dyn StyledSource + '_>> {
     match ClipSource::new(app) {
         Some(clip) => Some(Box::new(clip)),
         None => LayerStyleSource::new(app).map(|s| Box::new(s) as Box<dyn StyledSource + '_>),
@@ -273,7 +273,7 @@ fn composited(app: &PhotocraftApp) -> Option<Box<dyn StyledSource + '_>> {
 /// composite and its plan, or `None` when the box draws the bare pixels (no style and no clipping group, a warp, a
 /// part of the layer, the Frame tool). Tests read the pixels here; the preview keeps them as a texture.
 #[cfg(test)]
-pub(crate) fn styled_composite(app: &PhotocraftApp, zoom: f32) -> Option<(egui::ColorImage, craft::imaging::ui::transform_preview::StylePlan)> {
+pub(crate) fn styled_composite(app: &StillroomApp, zoom: f32) -> Option<(egui::ColorImage, craft::imaging::ui::transform_preview::StylePlan)> {
     use craft::behavior::geometry::Homography;
     use craft::imaging::ui::transform_preview::{PreviewTextures, StyledFrame, resample};
     let (t, pv) = (app.ui.transform.as_ref()?, app.transform_preview.as_ref()?);
@@ -365,7 +365,7 @@ pub(super) fn texture_quad(t: &FreeTransform, pv: &OpenPreview) -> [Point; 4] {
 /// The monitor conversion of the preview, or `None` when the display is the identity. Selection
 /// tint and lone mask or channel values are UI diagnostics, not document colours, so those boxes
 /// show their texels as they are.
-pub(super) fn preview_display(app: &PhotocraftApp, ctx: &egui::Context) -> Option<PreviewDisplay> {
+pub(super) fn preview_display(app: &StillroomApp, ctx: &egui::Context) -> Option<PreviewDisplay> {
     let (t, pv) = (app.ui.transform.as_ref()?, app.transform_preview.as_ref()?);
     if t.selection || t.target.is_some() || t.path.is_some() {
         return None;
@@ -501,7 +501,7 @@ fn mapped_runs(points: &[Point], closed: bool, map: &dyn Fn(Point) -> Option<Poi
 /// `edit.transform.warp` map it like the pixels. Not Transform Selection (its ants are hidden), a
 /// path, Content-Aware Scale, a type layer's Warp Text or layers that all move whole (a shape,
 /// #21860), which leave the selection alone.
-fn carries_selection(app: &PhotocraftApp, t: &FreeTransform) -> bool {
+fn carries_selection(app: &StillroomApp, t: &FreeTransform) -> bool {
     !t.selection
         && !crate::frame_tool::frame_transform(t)
         && t.path.is_none()
@@ -513,7 +513,7 @@ fn carries_selection(app: &PhotocraftApp, t: &FreeTransform) -> bool {
 /// Do the layers the box moves take the selection along (`transform_cmds::carries_selection`)? The
 /// layers `edit.transform` gets: those listed, or the active one with its links; a warp moves the
 /// active layer alone.
-fn carries_layers_selection(app: &PhotocraftApp, t: &FreeTransform) -> bool {
+fn carries_layers_selection(app: &StillroomApp, t: &FreeTransform) -> bool {
     use photocraft_engine::transform_cmds::{box_targets, carries_selection};
     let Some(st) = app.session.active() else { return false };
     let ids: Vec<LayerId> = if t.session.warp().is_some() {
@@ -529,13 +529,13 @@ fn carries_layers_selection(app: &PhotocraftApp, t: &FreeTransform) -> bool {
 /// Applying the open box moves the selection outline: Transform Selection's own box, or a box
 /// that [carries the selection along](carries_selection). A path, Content-Aware Scale or Warp Text
 /// leaves it where it is, so its edges stay snap targets.
-pub(crate) fn moves_selection(app: &PhotocraftApp, t: &FreeTransform) -> bool {
+pub(crate) fn moves_selection(app: &StillroomApp, t: &FreeTransform) -> bool {
     t.selection || carries_selection(app, t)
 }
 
 /// A transform of `document` is open that carries its selection along (#5297): the canvas traces
 /// the whole outline, not only the part in view where it started, through [`selection_map`].
-pub(crate) fn carries_selection_of(app: &PhotocraftApp, document: DocId) -> bool {
+pub(crate) fn carries_selection_of(app: &StillroomApp, document: DocId) -> bool {
     matches!((&app.ui.transform, &app.transform_preview), (Some(t), Some(pv)) if pv.doc.id == document && carries_selection(app, t))
 }
 
@@ -543,7 +543,7 @@ pub(crate) fn carries_selection_of(app: &PhotocraftApp, document: DocId) -> bool
 /// scale, rotation, skew, distort, perspective or warp while it is made, to where applying it
 /// leaves it. `None` when no open transform carries that selection: the canvas shows it where it is.
 /// A degenerate box maps nothing, so no outline shows.
-pub(crate) fn selection_map(app: &PhotocraftApp, document: DocId) -> Option<PointMap<'_>> {
+pub(crate) fn selection_map(app: &StillroomApp, document: DocId) -> Option<PointMap<'_>> {
     if !carries_selection_of(app, document) {
         return None;
     }

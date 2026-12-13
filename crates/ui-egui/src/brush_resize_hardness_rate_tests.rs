@@ -22,8 +22,8 @@ fn mods_of(m: Modifiers) -> Mods {
 
 /// A 200 x 100 white document with the Pencil active at 100 % zoom and `hardness` / `opacity` on its
 /// brush, so a screen point is a document point.
-fn app(hardness: f32, opacity: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(hardness: f32, opacity: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 40, "hardness": hardness, "opacity": opacity}})).unwrap();
     app.ui.tool = Tool::Pencil;
@@ -34,7 +34,7 @@ fn app(hardness: f32, opacity: f32) -> Box<PhotocraftApp> {
 }
 
 /// Runs frames until the window host has delivered the queued input.
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -46,7 +46,7 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 
 /// The resize drag with Ctrl+Alt and the primary button, from the canvas point at document 100,50,
 /// moved by `right` and `down` **screen points** in four steps and released.
-fn drag(app: &mut PhotocraftApp, right: f64, down: f64) {
+fn drag(app: &mut StillroomApp, right: f64, down: f64) {
     testing::shown(app);
     let host = WindowHost::of(&testing::ctx(app));
     let start = testing::to_screen(app, [100.0, 50.0]);
@@ -62,12 +62,12 @@ fn drag(app: &mut PhotocraftApp, right: f64, down: f64) {
 }
 
 /// The brush's hardness as a whole percent.
-fn hardness(app: &PhotocraftApp) -> i32 {
+fn hardness(app: &StillroomApp) -> i32 {
     (app.session.tools.brush.hardness * 100.0).round() as i32
 }
 
 /// The brush's opacity as a whole percent.
-fn opacity(app: &PhotocraftApp) -> i32 {
+fn opacity(app: &StillroomApp) -> i32 {
     (app.session.tools.brush.opacity * 100.0).round() as i32
 }
 

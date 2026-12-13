@@ -6,7 +6,7 @@ use craft::behavior::{Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerGly
 use craft::keymap::Mods;
 use photocraft_engine::prefs::PaintingCursor as PaintingPref;
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 use crate::state::Tool;
 
 /// Whether an aliased (Pencil) dab of `size` pixels is round rather than its whole square. The dab
@@ -40,7 +40,7 @@ pub(crate) fn brush_tip_centre(tool: Tool, option: bool, show_crosshair: bool) -
 /// too. The Selection Brush's ring always has a mark: "+", or "−" while ⌥ subtracts, with or
 /// without a selection; ⇧ doesn't change it (#20339). On the bar's Subtract the marks swap, as a
 /// stroke does: ⌥ then adds (#16848). `None` for any other tool.
-pub(crate) fn quick_selection_badge(app: &PhotocraftApp, mods: Mods) -> Option<CursorBadge> {
+pub(crate) fn quick_selection_badge(app: &StillroomApp, mods: Mods) -> Option<CursorBadge> {
     if app.ui.tool == Tool::SelectionBrush {
         let subtract = crate::retouch_ui::selection_brush_subtracts(app) != mods.alt;
         return Some(if subtract { CursorBadge::Subtract } else { CursorBadge::Add });
@@ -133,7 +133,7 @@ pub(crate) const MAGIC_ERASER_HOTSPOT: egui::Vec2 = egui::vec2(4.6, 18.4);
 /// one; Precise Other Cursors (or Caps Lock, `precise`) the crosshair. `mods` and `at` are the
 /// press's while a drag runs, so the arrow does not flicker under an ⌥-drag: the components move
 /// away from the pointer only on release.
-pub(crate) fn path_selection_cursor(app: &PhotocraftApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
+pub(crate) fn path_selection_cursor(app: &StillroomApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
     if precise {
         return Cursor::Painted(PaintedCursor::Crosshair);
     }
@@ -162,7 +162,7 @@ pub(super) fn shape_alt_sets_fill(tool: Tool) -> bool {
 /// Whether an Alt press samples the foreground and Fill for a shape tool. Sampling requires Shape
 /// mode, no active shape layer, and a sampleable pixel. The Star keeps Shift+Alt for drawing a
 /// constrained shape from the centre. Control+Alt is excluded, as in [`alt_samples`].
-pub(crate) fn shape_alt_samples(app: &mut PhotocraftApp, mods: Mods, x: f64, y: f64) -> bool {
+pub(crate) fn shape_alt_samples(app: &mut StillroomApp, mods: Mods, x: f64, y: f64) -> bool {
     mods.alt
         && !mods.ctrl
         && (!mods.shift || app.ui.tool != Tool::Star)
@@ -180,7 +180,7 @@ pub(crate) fn alt_loads_mixer(tool: Tool, mods: craft::keymap::Mods) -> bool {
 /// Whether the painting tool shows the not-allowed cursor for its current target. The Color
 /// Replacement tool shows it on a locked layer, group or artboard (#17761, #17788) and on a target
 /// it refuses (#17784).
-pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
+pub(super) fn paint_cursor_blocked(app: &StillroomApp) -> bool {
     use photocraft_doc::LayerContent;
 
     let tool = app.ui.tool;

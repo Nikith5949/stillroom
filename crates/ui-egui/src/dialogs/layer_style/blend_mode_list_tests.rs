@@ -9,13 +9,13 @@ use serde_json::json;
 
 use super::tests::{DialogId, edit, ok};
 use super::{BLENDING, open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The app on a new document whose active layer is a pixel layer, or a group when `group`.
-fn harness(group: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(group: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 1600.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).unwrap();
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.run(if group { "layer.new.group" } else { "layer.new.layer" }, json!({})).unwrap();
@@ -25,14 +25,14 @@ fn harness(group: bool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn active_blend(app: &PhotocraftApp) -> BlendMode {
+fn active_blend(app: &StillroomApp) -> BlendMode {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().blend
 }
 
 /// Opens Blending Options, then its Blend Mode list: the dialog and the list's rows top to bottom, `None` for a
 /// separator. The dialog's field is the last Blend Mode field; the Layers panel has the first.
-fn open_list(h: &mut Harness<'static, Box<PhotocraftApp>>) -> (DialogId, Vec<Option<String>>) {
+fn open_list(h: &mut Harness<'static, Box<StillroomApp>>) -> (DialogId, Vec<Option<String>>) {
     let id = open(h.state_mut(), Some(BLENDING)).expect("the Layer Style dialog opens");
     h.run_steps(6);
     h.query_all_by_role(Role::ComboBox).rfind(|n| n.accesskit_node().label().as_deref() == Some("Blend Mode")).expect("the Blend Mode field").click();

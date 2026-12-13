@@ -216,10 +216,10 @@ fn the_formats_without_a_quality_control_are_untouched() {
 
 #[test]
 fn export_as_opens_with_step_six_and_a_preference_uses_the_nearest_step() {
-    let new_app = |jpeg_quality: u32| -> Box<PhotocraftApp> {
+    let new_app = |jpeg_quality: u32| -> Box<StillroomApp> {
         let services =
             crate::Services { export: Some(Box::new(|_, _, _| Ok((Vec::new(), Vec::new())))), write: Some(Box::new(|_, _| Ok(()))), ..Default::default() };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
         app.run("file.new", json!({"width": 20, "height": 10})).unwrap();
         if jpeg_quality != 85 {
             app.session.prefs.edit(|p| p.export.jpeg_quality = jpeg_quality);

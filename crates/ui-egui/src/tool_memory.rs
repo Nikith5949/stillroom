@@ -25,7 +25,7 @@ use craft::ui::bars::ConstraintFields;
 use photocraft_engine::BrushSettings;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{Tool, ToolOptions};
 
 /// The tool whose brush the session brush is, and the other painting tools' brushes.
@@ -36,7 +36,7 @@ pub(crate) type CmykPicks = Vec<([f32; 3], [f32; 4])>;
 pub(crate) type CmykRoles = [[Option<([f32; 3], [f32; 4])>; 2]; 2];
 
 /// Explicit choices override temporary pen and held-key tools, even when selecting the same tool.
-pub(crate) fn select(app: &mut PhotocraftApp, tool: Tool) {
+pub(crate) fn select(app: &mut StillroomApp, tool: Tool) {
     if app.ui.tool != tool {
         crate::panels::options_bar::fill::commit_bucket_mode(app);
     }
@@ -57,7 +57,7 @@ pub(crate) fn select(app: &mut PhotocraftApp, tool: Tool) {
 /// Add New Artboard's placing mode ends with the Artboard tool (#11386): every place that sets
 /// `ui.tool` calls this right after, so there is one rule.
 /// Tool Presets also clears its highlight when the chosen tool differs from the preset's (#19017).
-pub(crate) fn ended_by_tool(app: &mut PhotocraftApp) {
+pub(crate) fn ended_by_tool(app: &mut StillroomApp) {
     crate::preset_panels::tool_presets::clear_other_tool_selection(app);
     if app.ui.tool != Tool::Artboard {
         app.ui.artboard_tool.adding = false;
@@ -67,7 +67,7 @@ pub(crate) fn ended_by_tool(app: &mut PhotocraftApp) {
 /// Temporary canvas overrides do not change `ui.tool`. Spring-loaded letters and the pen's
 /// eraser end do, so remember the tool they will return to instead. A different explicit choice
 /// (or beginning a type edit) owns the tool and stands, just as in `spring_tools::tick`.
-pub(crate) fn selected(app: &PhotocraftApp) -> Tool {
+pub(crate) fn selected(app: &StillroomApp) -> Tool {
     let tool = if app.ui.tool == Tool::Eraser { app.stylus.tool_before_eraser.unwrap_or(app.ui.tool) } else { app.ui.tool };
     if let Some(s) = &app.ui.spring
         && tool == s.tool
@@ -100,7 +100,7 @@ fn forget_reference_point(options: &mut Map<String, Value>) {
 /// Remember the selected tool, the tools used last and the options once the user lets go of the
 /// pointer. Run every frame, so choices made through the control channel or a tool preset are
 /// remembered too.
-pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn persist(app: &mut StillroomApp, ctx: &egui::Context) {
     if ctx.input(|i| i.pointer.any_down()) {
         return;
     }
@@ -130,7 +130,7 @@ pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Keep pixel and mask swatches separately, even when the app exits with a mask targeted. The
 /// Quick Mask pair is not kept (#17490): in Quick Mask the pair it put aside is stored.
-fn colors(app: &PhotocraftApp) -> [[[f32; 4]; 2]; 2] {
+fn colors(app: &StillroomApp) -> [[[f32; 4]; 2]; 2] {
     let t = &app.session.tools;
     let current = t.outer_pair().0;
     if t.mask_swatches_active() { [t.other_colors, current] } else { [current, t.other_colors] }
@@ -138,12 +138,12 @@ fn colors(app: &PhotocraftApp) -> [[[f32; 4]; 2]; 2] {
 
 /// Associations in persistent order: pixel foreground/background, then mask
 /// foreground/background, regardless of the currently selected target.
-fn cmyk_roles(app: &PhotocraftApp) -> CmykRoles {
+fn cmyk_roles(app: &StillroomApp) -> CmykRoles {
     let roles = [app.session.tools.outer_pair().1, app.session.tools.cmyk_roles[1]];
     if app.session.tools.mask_swatches_active() { [roles[1], roles[0]] } else { roles }
 }
 
-fn persist_colors(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn persist_colors(app: &mut StillroomApp, ctx: &egui::Context) {
     let now = colors(app);
     let roles = cmyk_roles(app);
     if app.prefs_rt.tool_colors == Some(now) && app.prefs_rt.tool_cmyk_picks == app.session.tools.cmyk_picks && app.prefs_rt.tool_cmyk_roles == Some(roles) {
@@ -215,7 +215,7 @@ pub(crate) fn recover_legacy_cmyk_roles(saved: &Value) -> CmykRoles {
     }
     roles
 }
-pub(crate) fn restore_colors(app: &mut PhotocraftApp) {
+pub(crate) fn restore_colors(app: &mut StillroomApp) {
     // The stored pairs are the ones outside Quick Mask.
     let quick_mask = app.session.tools.quick_mask(false);
     let saved = app.session.prefs().tool_colors.clone();
@@ -303,7 +303,7 @@ pub(crate) fn restore_colors(app: &mut PhotocraftApp) {
 
 /// Remember the tools used last when the list changes, whether or not the selected tool did: a
 /// tool picked during a drag that ends on the tool it began with changes only the list.
-fn persist_group_tools(app: &mut PhotocraftApp, ctx: &egui::Context, tool: Tool) {
+fn persist_group_tools(app: &mut StillroomApp, ctx: &egui::Context, tool: Tool) {
     // Noted here as well: no frame follows a tool picked right before quitting.
     app.ui.remember_group_tool(tool);
     if app.prefs_rt.group_tools.as_ref() == Some(&app.ui.group_tools) {
@@ -322,7 +322,7 @@ fn persist_group_tools(app: &mut PhotocraftApp, ctx: &egui::Context, tool: Tool)
 /// Remember the painting tools' own brushes when they change (a compare per frame otherwise:
 /// tip bitmaps are shared, so equal brushes compare by pointer). A brush that can't be remembered
 /// yet (a sampled tip too big to embed, before the preset store takes it) keeps what was saved.
-fn persist_brushes(app: &mut PhotocraftApp) {
+fn persist_brushes(app: &mut StillroomApp) {
     let (owner, brushes) = (saved_owner(app), &app.ui.tool_brushes);
     if app.prefs_rt.tool_brushes.as_ref().is_some_and(|(o, b)| *o == owner && b == brushes) {
         return;
@@ -354,7 +354,7 @@ fn persist_brushes(app: &mut PhotocraftApp) {
 /// `last_brush::persist` has saved that brush. Until then (a sampled tip too big to embed, before
 /// the preset store takes it) `last_brush` still holds the previously saved owner's brush, so
 /// that owner stands; with none saved it is the Brush, as `toolBrushes` is null then.
-fn saved_owner(app: &PhotocraftApp) -> Tool {
+fn saved_owner(app: &StillroomApp) -> Tool {
     let t = &app.session.tools;
     if t.brush_rev == t.brush_saved_rev {
         return app.ui.brush_tool;
@@ -365,7 +365,7 @@ fn saved_owner(app: &PhotocraftApp) -> Tool {
 /// Restore the painting tools' own brushes and which tool the session brush (`last_brush`)
 /// belongs to. Unknown tools, tools without a brush and brushes that don't read back are skipped
 /// with a warning: such a tool starts from the current brush, as on a first launch.
-fn restore_brushes(app: &mut PhotocraftApp) {
+fn restore_brushes(app: &mut StillroomApp) {
     let saved = app.session.prefs().tool_brushes.clone();
     if !saved.is_null() && !saved.is_object() {
         log::warn!("Preferences: the remembered tool brushes are not an object; using the defaults");
@@ -395,7 +395,7 @@ fn restore_brushes(app: &mut PhotocraftApp) {
 
 /// Flush the final tool state on normal exit, even if no further frame ran after a change.
 /// The brush first, as in a frame, so the saved brush owner matches the saved brush.
-pub(crate) fn save_on_exit(app: &mut PhotocraftApp) -> Result<(), String> {
+pub(crate) fn save_on_exit(app: &mut StillroomApp) -> Result<(), String> {
     let ctx = app.ctx().clone();
     crate::last_brush::persist(app, &ctx);
     persist(app, &ctx);
@@ -406,7 +406,7 @@ pub(crate) fn save_on_exit(app: &mut PhotocraftApp) -> Result<(), String> {
 
 /// Restore the tools used last, keeping their order. Anything that isn't a tool is skipped with a
 /// warning: the rest of the list still holds.
-fn restore_group_tools(app: &mut PhotocraftApp) {
+fn restore_group_tools(app: &mut StillroomApp) {
     let saved = app.session.prefs().group_tools.clone();
     if !saved.is_null() && !saved.is_array() {
         log::warn!("Preferences: the remembered group tools are not a list; using the defaults");
@@ -420,7 +420,7 @@ fn restore_group_tools(app: &mut PhotocraftApp) {
 }
 
 /// Restore the selected tool before the first frame and its options field by field.
-pub fn restore(app: &mut PhotocraftApp) {
+pub fn restore(app: &mut StillroomApp) {
     restore_group_tools(app);
     let saved = app.session.prefs().selected_tool.clone();
     if !saved.is_null() {
@@ -753,7 +753,7 @@ mod tests {
 
     #[test]
     fn selected_tool_and_non_default_options_roundtrip() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.ui.tool = Tool::Lasso;
         app.ui.tool_options.tolerance = 42.5;
         let ctx = app.ctx().clone();
@@ -764,7 +764,7 @@ mod tests {
         assert_eq!(saved.tool_options["tolerance"], Value::from(42.5));
         assert!(saved.tool_options.get("contiguous").is_none(), "unchanged defaults are not written");
 
-        let mut restored = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut restored = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         restored.session.prefs.edit(|p| {
             p.selected_tool = saved.selected_tool.clone();
             p.tool_options = saved.tool_options.clone();
@@ -805,7 +805,7 @@ mod tests {
         });
         let mut session = photocraft_engine::Session::new();
         assert!(session.load_prefs_json(&legacy.to_string()).unwrap().is_empty());
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         let o = &app.ui.tool_options;
         assert_eq!(o.crop.ratio, CropRatio::Original, "the new key wins over the old one");
         assert!(!o.crop.delete_pixels);
@@ -844,7 +844,7 @@ mod tests {
 
     #[test]
     fn restore_ignores_unknown_and_malformed_tool_options() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let original_tool = app.ui.tool;
         let default_contiguous = ToolOptions::default().contiguous;
         app.session.prefs.edit(|p| {

@@ -9,7 +9,7 @@ use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
 use super::{ContextPopup, MenuKind, context_popup};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -17,12 +17,12 @@ const ON_IMAGE: [f64; 2] = [310.0, 226.0];
 const PASTEBOARD: [f64; 2] = [-10.0, 130.0];
 const PARAGRAPH_BLANK: [f64; 2] = [154.0, 185.0];
 
-fn editing_app(paragraph: bool) -> (Box<PhotocraftApp>, LayerId, usize) {
+fn editing_app(paragraph: bool) -> (Box<StillroomApp>, LayerId, usize) {
     editing_from_tool(paragraph, Tool::Move)
 }
 
-fn editing_from_tool(paragraph: bool, previous_tool: Tool) -> (Box<PhotocraftApp>, LayerId, usize) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn editing_from_tool(paragraph: bool, previous_tool: Tool) -> (Box<StillroomApp>, LayerId, usize) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 280, "background": "white"})).unwrap();
     let params = if paragraph {
         json!({"text": "Hello wrold", "size": 22, "box": [0, 0, 166, 132]})
@@ -41,7 +41,7 @@ fn editing_from_tool(paragraph: bool, previous_tool: Tool) -> (Box<PhotocraftApp
     (app, layer, history)
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -51,19 +51,19 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
     panic!("the window host did not deliver the test input");
 }
 
-fn type_suffix(app: &mut PhotocraftApp) {
+fn type_suffix(app: &mut StillroomApp) {
     testing::key(app, egui::Key::End, Modifiers::NONE);
     let host = WindowHost::of(app.ctx());
     host.inject_text(ViewportId::ROOT, "X");
     settle(app, &host);
 }
 
-fn text(app: &PhotocraftApp, layer: LayerId) -> &str {
+fn text(app: &StillroomApp, layer: LayerId) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(layer).unwrap().content else { panic!("the edit remains a type layer") };
     &text.text
 }
 
-fn assert_committed(app: &PhotocraftApp, layer: LayerId, history: usize) -> &str {
+fn assert_committed(app: &StillroomApp, layer: LayerId, history: usize) -> &str {
     assert!(app.ui.text_edit.is_none(), "the Type editing session ended");
     assert_eq!(text(app, layer), "Hello wroldX");
     let history_after = &app.session.active().unwrap().history;

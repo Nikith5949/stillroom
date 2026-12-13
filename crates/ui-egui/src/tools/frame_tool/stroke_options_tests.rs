@@ -8,8 +8,8 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -17,9 +17,9 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| StillroomApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 ui.horizontal(|ui| super::options_bar(app, ui, Tool::Frame));
@@ -32,7 +32,7 @@ fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
 
 const WIDTH: &str = "Set Frame stroke width";
 
-fn type_width(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_width(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some(WIDTH)).expect("the width field").click();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -42,7 +42,7 @@ fn type_width(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
     h.run_steps(4);
 }
 
-fn draw(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn draw(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     crate::canvas::testing::frame(app);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
@@ -51,7 +51,7 @@ fn draw(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
 }
 
-fn last_frame_stroke(app: &PhotocraftApp) -> Option<photocraft_doc::ShapeStroke> {
+fn last_frame_stroke(app: &StillroomApp) -> Option<photocraft_doc::ShapeStroke> {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().filter_map(|(_, _, l)| l.frame.clone()).next_back().expect("a frame").stroke
 }

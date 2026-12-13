@@ -4,9 +4,9 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The page's controls: the group they sit in, their role (`None`: the only node with that label) and their label.
 const CONTROLS: [(&str, Option<Role>, &str); 11] = [
@@ -25,8 +25,8 @@ const CONTROLS: [(&str, Option<Role>, &str); 11] = [
 
 fn harness(show_tooltips: bool) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.background_jobs = false;
         app.run("prefs.set", json!({"values": {"interface.showTooltips": show_tooltips}})).unwrap();
         crate::prefs_ui::open_preferences(&mut app, "cursors");

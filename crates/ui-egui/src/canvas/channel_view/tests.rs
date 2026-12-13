@@ -221,11 +221,11 @@ fn show_channels_in_color_lab_lightness_stays_gray() {
 /// The canvas texture cache is keyed by the preference, so toggling it rebuilds the view.
 #[test]
 fn overlay_key_follows_show_channels_in_color() {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     app.sync_views();
     app.run("channel.target", json!({"channel": "green"})).unwrap();
-    let key = |app: &PhotocraftApp| {
+    let key = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         Overlay::of(app, 0, &st.doc, None).expect("a solo channel shows an overlay").key
     };
@@ -492,12 +492,12 @@ fn sparse_inks_composite_only_their_bounding_box() {
 /// A visible spot channel without ink draws nothing over the canvas; a spot with ink shown later draws.
 #[test]
 fn uninked_spot_draws_nothing() {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 8, "background": "white"})).unwrap();
     // No selection: an empty spot channel, shown over the composite.
     app.run("channel.newSpot", json!({"color": "#00ffff", "solidity": 0})).unwrap();
     app.sync_views();
-    let drawn = |app: &PhotocraftApp| {
+    let drawn = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         Overlay::of(app, 0, &st.doc, None).and_then(|o| o.render(&st.doc, st.doc.bounds(), 1)).is_some()
     };
@@ -681,7 +681,7 @@ fn uncached_pattern_fills_keep_the_full_resolution_composite() {
 #[test]
 fn solo_spot_is_grayscale_and_edits_without_layer_mask() {
     for mode in [ColorMode::Rgb, ColorMode::Cmyk] {
-        let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(Session::new(), crate::Services::default());
         let mode_str = if mode == ColorMode::Rgb { "rgb" } else { "cmyk" };
         app.run("file.new", json!({"width": 8, "height": 4, "mode": mode_str})).unwrap();
         // Plain document has a background layer and no layer mask.
@@ -711,7 +711,7 @@ fn solo_spot_is_grayscale_and_edits_without_layer_mask() {
 #[test]
 fn solo_spot_wins_over_an_unrelated_layer_mask() {
     for mode in ["rgb", "cmyk"] {
-        let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 8, "height": 4, "mode": mode})).unwrap();
         app.run("layer.layerMask.revealAll", json!({})).unwrap();
         app.run("select.rect", json!({"x": 0, "y": 0, "width": 4, "height": 4})).unwrap();

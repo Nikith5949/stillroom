@@ -5,14 +5,14 @@
 use super::*;
 use serde_json::json;
 
-fn app() -> Box<crate::PhotocraftApp> {
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<crate::StillroomApp> {
+    let mut app = crate::StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app
 }
 
 /// Edit › Fade's (label, enabled) as the menus and `ui.menu.list` report it.
-fn fade(app: &crate::PhotocraftApp) -> (String, bool) {
+fn fade(app: &crate::StillroomApp) -> (String, bool) {
     let row = menu_rows(app).into_iter().find(|r| r.command.id == "edit.fade").expect("Edit › Fade");
     (row.label, row.enabled)
 }
@@ -38,7 +38,7 @@ fn nothing_to_fade_reads_plain_fade_and_is_greyed() {
     app.run("select.deselect", json!({})).unwrap();
     assert_eq!(fade(&app), ("Fade…".into(), false), "after Deselect");
     assert_eq!(fade_label(&app), "Fade…");
-    let empty = crate::PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let empty = crate::StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     assert_eq!(fade(&empty), ("Fade…".into(), false), "no document");
 }
 

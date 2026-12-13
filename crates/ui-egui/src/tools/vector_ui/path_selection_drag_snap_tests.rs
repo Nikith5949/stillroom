@@ -8,7 +8,7 @@ use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
 use super::path_ops::path_selection_preview;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -22,7 +22,7 @@ const S: [f64; 4] = [150.0, 450.0, 300.0, 600.0];
 const R: [f64; 4] = [150.0, 640.0, 250.0, 720.0];
 const SAVED: &str = "Path 1";
 
-fn pixel_layer(app: &mut PhotocraftApp, name: &str, r: [f64; 4]) {
+fn pixel_layer(app: &mut StillroomApp, name: &str, r: [f64; 4]) {
     app.run("layer.new.layer", json!({"name": name})).unwrap();
     app.run("select.rect", json!({"x": r[0] as i64, "y": r[1] as i64, "width": (r[2] - r[0]) as i64, "height": (r[3] - r[1]) as i64})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -31,8 +31,8 @@ fn pixel_layer(app: &mut PhotocraftApp, name: &str, r: [f64; 4]) {
 
 /// The issue's test document at 100 %: white Background, pixel layers A, C, B and the live ellipse S on top, active,
 /// with Snap on to guides, layers and document bounds, Smart Guides on and Path Selection.
-fn app_with(shape: serde_json::Value) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(shape: serde_json::Value) -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": W, "height": 800, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -54,13 +54,13 @@ fn app_with(shape: serde_json::Value) -> (Box<PhotocraftApp>, LayerId) {
     (app, s)
 }
 
-fn ellipse_app() -> (Box<PhotocraftApp>, LayerId) {
+fn ellipse_app() -> (Box<StillroomApp>, LayerId) {
     app_with(json!({"kind": "ellipse", "rect": [S[0], S[1], S[2] - S[0], S[3] - S[1]], "fill": "#2050c0"}))
 }
 
 /// Pans the view so the press at `from` shows at the canvas's left edge: a long drag to the right then stays inside
 /// the window and starts no auto-scroll.
-fn press_at_left(app: &mut PhotocraftApp, from: [f64; 2], travel: f64) {
+fn press_at_left(app: &mut StillroomApp, from: [f64; 2], travel: f64) {
     crate::canvas::testing::clear_of_dialogs(app, from);
     let width = crate::canvas::testing::view(app).map(|v| f64::from(v.rect.width()));
     // The press sits 40 px in from the left edge; the pointer stays a few pixels inside the right one.
@@ -76,7 +76,7 @@ fn centre(r: [f64; 4]) -> [f64; 2] {
     [(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0]
 }
 
-fn press_and_move(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) {
+fn press_and_move(app: &mut StillroomApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     let to = [from[0] + by[0], from[1] + by[1]];
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, mods);
@@ -84,12 +84,12 @@ fn press_and_move(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: M
 }
 
 /// A drag from `from` by `by`, with `mods` held once the button is down.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) {
     press_and_move(app, from, by, mods);
     tool_event(app, ToolEvent::Up { x: from[0] + by[0], y: from[1] + by[1] }, mods);
 }
 
-fn shape_bounds(app: &PhotocraftApp, id: LayerId) -> [f64; 4] {
+fn shape_bounds(app: &StillroomApp, id: LayerId) -> [f64; 4] {
     match &app.session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Shape(sh) => {
             let (x0, y0, x1, y1) = sh.path.control_bounds().unwrap();
@@ -99,13 +99,13 @@ fn shape_bounds(app: &PhotocraftApp, id: LayerId) -> [f64; 4] {
     }
 }
 
-fn saved_bounds(app: &PhotocraftApp) -> [f64; 4] {
+fn saved_bounds(app: &StillroomApp) -> [f64; 4] {
     let (x0, y0, x1, y1) = app.session.active().unwrap().doc.paths.iter().find(|p| p.name == SAVED).unwrap().path.control_bounds().unwrap();
     [x0, y0, x1, y1]
 }
 
 /// The left edge of S after S's path is dragged by `dx`, with `mods` held during the drag.
-fn left_after(app: &mut PhotocraftApp, s: LayerId, dx: f64, mods: Modifiers) -> f64 {
+fn left_after(app: &mut StillroomApp, s: LayerId, dx: f64, mods: Modifiers) -> f64 {
     drag(app, centre(S), [dx, 0.0], mods);
     shape_bounds(app, s)[0]
 }
@@ -185,7 +185,7 @@ fn the_dragged_shape_is_no_target_of_its_own_drag() {
 #[test]
 fn a_drag_snapped_back_to_its_start_leaves_no_history_step() {
     let (mut app, s) = ellipse_app();
-    let steps = |app: &PhotocraftApp| app.session.active().unwrap().history.entries().len();
+    let steps = |app: &StillroomApp| app.session.active().unwrap().history.entries().len();
     // B hidden, so nothing pulls S's centre down to B's bottom.
     let b = app.session.active().unwrap().doc.walk().into_iter().find(|(_, _, l)| l.name == "B").unwrap().2.id;
     app.run("layer.hideLayers", json!({"layer": b.0})).unwrap();

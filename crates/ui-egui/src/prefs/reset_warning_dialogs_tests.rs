@@ -9,7 +9,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::prefs::{RESET_WARNING_DIALOGS, WARNING_DIALOG_KEYS, WARNING_DIALOG_RESTORED};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::alerts;
 
 const LABEL: &str = "Reset All Warning Dialogs";
@@ -18,9 +18,9 @@ const UNRELATED: &str = "file.print";
 const DELETE_LAYER: &str = "layer.delete.confirmation";
 const ASK: &str = "Show previously dismissed warning dialogs again?";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn seed(app: &mut PhotocraftApp) {
+fn seed(app: &mut StillroomApp) {
     app.session.edit_prefs(|prefs| {
         for key in WARNING_DIALOG_KEYS.iter().copied() {
             prefs.dialogs.insert(key.into(), json!({"skip": true}));
@@ -32,8 +32,8 @@ fn seed(app: &mut PhotocraftApp) {
 fn harness(files: &Arc<MemoryFiles>, page: Option<&'static str>) -> H {
     let files = Arc::clone(files);
     let mut h = Harness::builder().with_size(vec2(1280.0, 1000.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::testing::services_over(&files));
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::testing::services_over(&files));
         if let Some(page) = page {
             super::open_preferences(&mut app, page);
         }
@@ -43,7 +43,7 @@ fn harness(files: &Arc<MemoryFiles>, page: Option<&'static str>) -> H {
     h
 }
 
-fn assert_restored(app: &PhotocraftApp) {
+fn assert_restored(app: &StillroomApp) {
     for key in WARNING_DIALOG_KEYS {
         assert!(!alerts::dismissed(app, key), "{key} is no longer silenced");
         assert_eq!(app.session.prefs().dialogs.get(*key).and_then(|v| v.get(WARNING_DIALOG_RESTORED)), Some(&Value::Bool(true)));
@@ -116,7 +116,7 @@ fn confirmation_resets_only_known_warnings_and_persists_even_if_preferences_is_c
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn automation_can_reset_warnings_without_opening_a_dialog_or_recording_an_action_step() -> Result<(), String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     seed(&mut app);
     assert!(app.run(RESET_WARNING_DIALOGS, json!({"allPreferences": true})).is_err());
     assert!(WARNING_DIALOG_KEYS.iter().all(|key| alerts::dismissed(&app, key)));
@@ -165,7 +165,7 @@ fn closing_preferences_does_not_consume_the_pending_reset_confirmation() {
 #[test]
 fn reset_restores_dismissals_from_object_selection_quick_mask_and_content_aware_fill() -> Result<(), String> {
     let keys = ["objectSelection.notFound", "quickMask.noPixelsSelected", "contentAwareFill.customSampling"];
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.edit_prefs(|prefs| {
         for key in keys {
             prefs.dialogs.insert(key.into(), json!({"skip": true}));

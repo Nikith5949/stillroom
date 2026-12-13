@@ -6,8 +6,8 @@ use craft::draw::ui::transform::{TransformChoice, TransformMenuWords};
 use craft::ui::runtime::env::Words;
 use serde_json::json;
 
-fn app(kind: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(kind: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     match kind {
         "shape" => {
@@ -33,7 +33,7 @@ fn app(kind: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn assert_menu(app: &PhotocraftApp, label: &str) {
+fn assert_menu(app: &StillroomApp, label: &str) {
     let t = app.ui.transform.as_ref().unwrap();
     let pv = app.transform_preview.as_ref().unwrap();
     let inherited = Words::english();

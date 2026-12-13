@@ -1,4 +1,4 @@
-use super::{PhotocraftApp, Value, mask_thumbs_ui};
+use super::{StillroomApp, Value, mask_thumbs_ui};
 
 #[cfg(test)]
 #[path = "quick_mask_undo_mask_target_tests.rs"]
@@ -11,7 +11,7 @@ pub(crate) fn adjustment_layer_active(st: &photocraft_engine::DocState) -> bool 
     st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Adjustment(_)))
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// The visible Quick Mask's document-space frame, using the live channel rather than the
     /// selection that was transferred into it on entry.
     pub(crate) fn quick_mask_transform_bounds(&self) -> Option<photocraft_geom::Rect> {

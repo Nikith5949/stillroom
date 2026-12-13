@@ -1,5 +1,5 @@
 //! Edit › Keyboard Shortcuts and Menus: the framework's Keyboard Shortcuts dialog over a draft
-//! keymap, with PhotoCraft's Menus tab beside it.
+//! keymap, with Stillroom's Menus tab beside it.
 //!
 //! The session holds everything the dialog edits: the draft keymap, the shortcut sets, the Menus
 //! draft and the text of a set waiting to be reviewed. Cancel drops it and the runtime never saw
@@ -32,7 +32,7 @@ use photocraft_engine::prefs::{MENU_COLORS, MenuCustomization, Preferences};
 use photocraft_engine::shortcut_sets::DEFAULTS_NAME;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The id of the `.kys` format in the dialog's import and export lists.
 const KYS_FORMAT: &str = "kys";
@@ -51,7 +51,7 @@ fn is_tool(b: &craft::keymap::CommandDef) -> bool {
     matches!(b.kind, craft::keymap::CommandKind::Tool { .. })
 }
 
-/// The commands of the panels' own flyout menus, and the keys used inside a workspace: PhotoCraft has
+/// The commands of the panels' own flyout menus, and the keys used inside a workspace: Stillroom has
 /// no rows for either yet (#14447 brings the flyout rows, the taskspace rows of #14315 the keys used
 /// inside a workspace), so these two categories are empty. The panel toggles and the commands that
 /// open a workspace stay under Application Menus, in the menu that lists them.
@@ -88,7 +88,7 @@ pub(crate) fn category_of(b: &craft::keymap::CommandDef) -> &'static str {
     } else if is_taskspace(b) {
         TASKSPACES_AREA
     } else {
-        // The application menus, and everything PhotoCraft has no menu row for.
+        // The application menus, and everything Stillroom has no menu row for.
         MENU_AREA
     }
 }
@@ -147,7 +147,7 @@ impl MenusDraft {
     }
 }
 
-/// The built-in sets: PhotoCraft's defaults.
+/// The built-in sets: Stillroom's defaults.
 fn builtins() -> [(&'static str, Overrides); 1] {
     [(DEFAULTS_NAME, Overrides::new())]
 }
@@ -161,7 +161,7 @@ pub(crate) fn profiles_of(prefs: &Preferences) -> Profiles {
 
 /// The keymap the dialog and the offer edit: the rows the runtime catalog binds, the platform the
 /// runtime's keymap is built for, and the preferences' bindings as overrides.
-pub(crate) fn draft_keymap(app: &PhotocraftApp) -> Keymap {
+pub(crate) fn draft_keymap(app: &StillroomApp) -> Keymap {
     let platform = windows::os_of(app.ctx());
     // The runtime catalog's held rows while they are current; built here before the first frame holds them.
     let rows = match app.framework.catalog_rows_at(app.session.actions().list.revision(), app.session.prefs.catalog_rev()) {
@@ -192,7 +192,7 @@ pub(crate) fn kys_text(name: &str, bytes: &[u8]) -> Result<String, String> {
 }
 
 /// Opens the dialog (when it is not open) on tab `tab`: 0 Keyboard Shortcuts, 1 Menus.
-pub fn open(app: &mut PhotocraftApp, tab: u64) {
+pub fn open(app: &mut StillroomApp, tab: u64) {
     if app.prefs_rt.shortcuts.is_some() {
         return;
     }
@@ -212,7 +212,7 @@ pub fn open(app: &mut PhotocraftApp, tab: u64) {
 }
 
 /// Whether the dialog is open: the runtime's keys step aside for its modal.
-pub fn shortcuts_open(app: &PhotocraftApp) -> bool {
+pub fn shortcuts_open(app: &StillroomApp) -> bool {
     app.prefs_rt.shortcuts.is_some()
 }
 
@@ -227,24 +227,24 @@ pub(crate) fn control_reply() -> Value {
 }
 
 /// The dialog as `ui.inspect` lists it among the dialogs while it is open, in the host's entry shape.
-pub(crate) fn inspect(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn inspect(app: &StillroomApp) -> Option<Value> {
     shortcuts_open(app).then(|| json!({"id": CONTROL_ID, "key": "edit.keyboardShortcuts", "parent": null, "fields": {}}))
 }
 
 /// Cancel for a control client, as the dialog's Cancel: the session goes and nothing it edited is saved. False with
 /// the dialog closed.
-pub(crate) fn cancel(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn cancel(app: &mut StillroomApp) -> bool {
     app.prefs_rt.shortcuts.take().is_some()
 }
 
 /// Whether the dialog is recording a chord: the key goes to the recorder and runs nothing, and the
 /// native menu bar pauses its key equivalents.
-pub fn recording(app: &PhotocraftApp) -> bool {
+pub fn recording(app: &StillroomApp) -> bool {
     app.prefs_rt.shortcuts.as_ref().is_some_and(|session| session.state.is_recording())
 }
 
 /// Queues the text of a set for review on the dialog's next pass.
-pub(crate) fn queue_import(app: &mut PhotocraftApp, text: String) {
+pub(crate) fn queue_import(app: &mut StillroomApp, text: String) {
     open(app, 0);
     if let Some(session) = app.prefs_rt.shortcuts.as_mut() {
         session.pending_import = Some(text);
@@ -260,7 +260,7 @@ fn options() -> Options {
     Options::default().with(|o| {
         o.title = Some(tl!("Keyboard Shortcuts and Menus").to_string());
         o.areas = shortcuts_for();
-        // The Shortcuts For dropdown offers PhotoCraft's four categories and nothing else, and opens
+        // The Shortcuts For dropdown offers Stillroom's four categories and nothing else, and opens
         // on the first of them.
         o.own_areas = true;
         o.conflicts = ConflictMode::Ask;
@@ -311,13 +311,13 @@ fn dialog<'a>(keymap: &'a mut Keymap, profiles: &'a mut Profiles, builtins: &'a 
 }
 
 /// One pass of the dialog while it is open.
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StillroomApp, ui: &mut egui::Ui) {
     pass(app, ui, false);
 }
 
 /// One pass; with `press_ok` the pass presses OK first. The session is out of `app.prefs_rt`
 /// during the pass, so nothing in the pass reads it through [`recording`].
-fn pass(app: &mut PhotocraftApp, ui: &mut egui::Ui, press_ok: bool) {
+fn pass(app: &mut StillroomApp, ui: &mut egui::Ui, press_ok: bool) {
     let Some(mut session) = app.prefs_rt.shortcuts.take() else { return };
     let rows = crate::menus::base_rows(app);
     let options = options();
@@ -375,7 +375,7 @@ fn pass(app: &mut PhotocraftApp, ui: &mut egui::Ui, press_ok: bool) {
 }
 
 /// The alert ticking Use Legacy Undo Shortcuts shows.
-pub(crate) const LEGACY_UNDO_NOTE: &str = "This change will take effect the next time you start PhotoCraft.";
+pub(crate) const LEGACY_UNDO_NOTE: &str = "This change will take effect the next time you start Stillroom.";
 
 /// Use Legacy Undo Shortcuts (#14319), under the Set row. The keys of this run were chosen when it started, so the
 /// list and the set don't change.
@@ -396,7 +396,7 @@ fn legacy_channel_row(ui: &mut egui::Ui, on: &mut bool) {
 }
 
 /// OK stores the dialog's Use Legacy Channel Shortcuts; it takes effect at once.
-fn save_legacy_channel(app: &mut PhotocraftApp, on: bool) -> Result<Value, String> {
+fn save_legacy_channel(app: &mut StillroomApp, on: bool) -> Result<Value, String> {
     if app.session.prefs().use_legacy_channel_shortcuts == on {
         return Ok(Value::Null);
     }
@@ -405,7 +405,7 @@ fn save_legacy_channel(app: &mut PhotocraftApp, on: bool) -> Result<Value, Strin
 
 /// Stores Use Legacy Undo Shortcuts at once, outside the dialog's OK and Cancel: it is read at the next launch.
 /// Ticking it says so in an alert with OK; unticking says nothing.
-fn set_legacy_undo(app: &mut PhotocraftApp, on: bool) {
+fn set_legacy_undo(app: &mut StillroomApp, on: bool) {
     if let Err(e) = app.run("prefs.set", json!({"path": "useLegacyUndoShortcuts", "value": on})) {
         app.ui.status = e.to_string();
         app.ui.status_error = true;
@@ -432,7 +432,7 @@ fn review(ui: &egui::Ui, state: &mut DialogState, dialog: ShortcutsDialog<'_>, t
 }
 
 /// Import…: ask for the file; the text is reviewed on the pass after it arrives.
-fn ask_import(app: &mut PhotocraftApp, state: &mut DialogState) {
+fn ask_import(app: &mut StillroomApp, state: &mut DialogState) {
     let picked = app.pick_file_bytes_filtered(&["kys", "psp", "json"], |app, name, bytes| {
         let text = kys_text(&name, &bytes)?;
         queue_import(app, text);
@@ -444,7 +444,7 @@ fn ask_import(app: &mut PhotocraftApp, state: &mut DialogState) {
 }
 
 /// Saves `text` through the save dialog under the suggested file name.
-fn save_text(app: &mut PhotocraftApp, state: &mut DialogState, suggested: &str, text: String) {
+fn save_text(app: &mut StillroomApp, state: &mut DialogState, suggested: &str, text: String) {
     // A set name can hold characters a file name can't.
     let name: String = suggested.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { '_' } else { c }).collect();
     let saved = app.pick_save(&name, move |app, path| {
@@ -460,7 +460,7 @@ fn save_text(app: &mut PhotocraftApp, state: &mut DialogState, suggested: &str, 
 /// Writes the bindings and sets of the dialog (or of an import) to the preferences in one
 /// `edit.keyboardShortcuts` call: the one writer of the shortcut preferences. An action's function
 /// key belongs to the action, not to a set, so the preferences' own stay whatever set was chosen.
-pub(crate) fn save_keys(app: &mut PhotocraftApp, keymap: &Keymap, profiles: &Profiles) -> Result<Value, String> {
+pub(crate) fn save_keys(app: &mut StillroomApp, keymap: &Keymap, profiles: &Profiles) -> Result<Value, String> {
     let (mut set, mut alternates) = keymap_defs::overrides_to_prefs(keymap.overrides());
     let prefs = app.session.prefs();
     let is_action = |id: &String| id.starts_with(photocraft_engine::actions_cmds::PLAY_SHORTCUT_PREFIX);
@@ -489,7 +489,7 @@ pub(crate) fn save_keys(app: &mut PhotocraftApp, keymap: &Keymap, profiles: &Pro
 }
 
 /// Writes the Menus tab's draft to the preferences.
-fn save_menus(app: &mut PhotocraftApp, menus: &MenusDraft) -> Result<Value, String> {
+fn save_menus(app: &mut StillroomApp, menus: &MenusDraft) -> Result<Value, String> {
     let call = json!({"values": {"menus": {"hidden": menus.hidden, "colors": menus.colors}}});
     app.run("prefs.set", call).map_err(|e| e.to_string())
 }
@@ -595,7 +595,7 @@ fn menu_color_swatch(c: &str) -> Option<[u8; 3]> {
 /// Test hook: adds `binding` to `command` in the open dialog's draft keymap, as the dialog's own edit does.
 #[cfg(test)]
 pub(crate) fn assign(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     command: &CommandRef,
     binding: craft::keymap::Binding,
     policy: craft::keymap::Policy,
@@ -608,7 +608,7 @@ pub(crate) fn assign(
 /// key in the dialog does.
 #[cfg(test)]
 pub(crate) fn rebind(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     command: &CommandRef,
     binding: craft::keymap::Binding,
     policy: craft::keymap::Policy,
@@ -620,7 +620,7 @@ pub(crate) fn rebind(
 /// Test hook: sets a dialog field, as the user editing it would: `area` picks the Shortcuts For
 /// category, `search` types in the search field.
 #[cfg(test)]
-pub(crate) fn set_field(app: &mut PhotocraftApp, ctx: &egui::Context, field: &str, value: serde_json::Value) -> Result<(), String> {
+pub(crate) fn set_field(app: &mut StillroomApp, ctx: &egui::Context, field: &str, value: serde_json::Value) -> Result<(), String> {
     let Some(mut session) = app.prefs_rt.shortcuts.take() else { return Err("the dialog is closed".to_owned()) };
     let options = options();
     let builtins = builtins();
@@ -635,18 +635,18 @@ pub(crate) fn set_field(app: &mut PhotocraftApp, ctx: &egui::Context, field: &st
 
 /// Test hook: picks the Shortcuts For category `key`, as the dropdown does.
 #[cfg(test)]
-pub(crate) fn set_area(app: &mut PhotocraftApp, ctx: &egui::Context, key: &str) -> Result<(), String> {
+pub(crate) fn set_area(app: &mut StillroomApp, ctx: &egui::Context, key: &str) -> Result<(), String> {
     set_field(app, ctx, "area", json!(key))
 }
 
 /// Test hook: types `text` in the dialog's search field.
 #[cfg(test)]
-pub(crate) fn search(app: &mut PhotocraftApp, ctx: &egui::Context, text: &str) -> Result<(), String> {
+pub(crate) fn search(app: &mut StillroomApp, ctx: &egui::Context, text: &str) -> Result<(), String> {
     set_field(app, ctx, "search", json!(text))
 }
 
 /// Test hook: presses OK in the open dialog and handles the outcome, in one pass on `ctx`.
 #[cfg(test)]
-pub(crate) fn press_ok(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn press_ok(app: &mut StillroomApp, ctx: &egui::Context) {
     crate::testing::run_ui(ctx, Default::default(), |ui| pass(app, ui, true));
 }

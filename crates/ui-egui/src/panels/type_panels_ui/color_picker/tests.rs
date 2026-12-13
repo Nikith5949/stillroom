@@ -2,8 +2,8 @@ use super::*;
 use crate::canvas;
 use craft::color_ui::ui::PickedColor;
 
-fn fixture(kind: Kind, depth: u32) -> (Box<PhotocraftApp>, u32) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn fixture(kind: Kind, depth: u32) -> (Box<StillroomApp>, u32) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path":"interface.language","value":"en"})).unwrap();
     app.run("file.new", json!({"width":320,"height":160,"depth":depth,"background":"transparent"})).unwrap();
     let layer = app.run("type.create", json!({"x":10,"y":55,"text":"Shared color","size":30})).unwrap()["layer"].as_u64().unwrap();
@@ -14,22 +14,22 @@ fn fixture(kind: Kind, depth: u32) -> (Box<PhotocraftApp>, u32) {
 }
 
 /// The colour the picker opened with, as hex.
-fn fields(app: &PhotocraftApp, id: DialogId) -> String {
+fn fields(app: &StillroomApp, id: DialogId) -> String {
     let opening = app.framework.dialogs.get_by_id::<ColorPickerDialog>(id).unwrap().opening().unwrap();
     color_picker_ui::hex(opening.color.to_rgb_array())
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, color: &str) {
+fn set(app: &mut StillroomApp, id: DialogId, color: &str) {
     let color = Srgba::from_hex(color).unwrap();
     app.framework.dialogs.get_mut_by_id::<ColorPickerDialog>(id).unwrap().set_color(PickedColor::rgb(color));
 }
 
 /// OK, as the dialog's button gives it: the app's taker files the answer with [`answered`].
-fn confirm_picker(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm_picker(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).expect("OK is enabled");
 }
 
-fn cancel_picker(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel_picker(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::cancel(app, id).expect("Cancel is enabled");
 }
 

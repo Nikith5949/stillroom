@@ -40,7 +40,7 @@ use photocraft_engine::presets::styles::StylePreset;
 use serde_json::{Map, Value, json};
 
 use crate::panels::preset_browser::{Folder, StyleLibrary};
-use crate::{PhotocraftApp, color_picker_ui};
+use crate::{StillroomApp, color_picker_ui};
 
 #[cfg(test)]
 mod bevel_reset_angle_tests;
@@ -395,7 +395,7 @@ fn style_params_json(params: &StyleParams) -> Value {
 /// Adds each effect's command parameters (`params`, as [`style_params_json`] gives them) to the open Layer Style dialog's
 /// entry of `dialogs`, the `ui.inspect` listing: the framework's own listing names the effects but not their values, and
 /// an agent reads a gradient's stops or a colour from here.
-pub(crate) fn describe_params(app: &PhotocraftApp, dialogs: &mut Value) {
+pub(crate) fn describe_params(app: &StillroomApp, dialogs: &mut Value) {
     let Some((id, ..)) = app.layer_style_target else { return };
     let Some(dialog) = app.framework.dialogs.get_by_id::<HostedLayerStyle>(id) else { return };
     let key = id.value().to_string();
@@ -505,7 +505,7 @@ fn blending_json(b: &Blending, layer: LayerId) -> Value {
 
 /// Opens the Layer Style dialog on the active layer; `select` is a `KINDS` key, `STYLES_PAGE` or
 /// `BLENDING`. `None` when there is no active layer, or when a Free Transform box refuses to apply.
-pub fn open(app: &mut PhotocraftApp, select: Option<&str>) -> Option<DialogId> {
+pub fn open(app: &mut StillroomApp, select: Option<&str>) -> Option<DialogId> {
     // An open Free Transform box is applied first, as in Photoshop (#4821): the canvas shows the
     // box's preview while it is open, so the dialog's preview would not show until Enter.
     if app.ui.transform.is_some() {
@@ -569,7 +569,7 @@ pub fn open(app: &mut PhotocraftApp, select: Option<&str>) -> Option<DialogId> {
 
 /// Double-click on an effect row of the Layers panel: open Layer Style for that row's layer. A
 /// row of another layer selects it first, as its right-click menu does (Photoshop does the same).
-pub fn open_for_layer(app: &mut PhotocraftApp, layer: LayerId, select: Option<&str>) -> Option<DialogId> {
+pub fn open_for_layer(app: &mut StillroomApp, layer: LayerId, select: Option<&str>) -> Option<DialogId> {
     let active = app.session.active().is_some_and(|s| s.active_layer == Some(layer));
     if !active {
         app.run("layer.select", json!({"layer": layer.0})).ok()?;
@@ -578,7 +578,7 @@ pub fn open_for_layer(app: &mut PhotocraftApp, layer: LayerId, select: Option<&s
 }
 
 /// The layer the open Layer Style dialog edits; `None` when it is closed or another document is active.
-pub(crate) fn open_layer(app: &PhotocraftApp) -> Option<LayerId> {
+pub(crate) fn open_layer(app: &StillroomApp) -> Option<LayerId> {
     let (id, doc, layer) = app.layer_style_target?;
     app.framework.dialogs.get_by_id::<HostedLayerStyle>(id)?;
     (app.session.active()?.doc.id == doc).then_some(layer)
@@ -597,7 +597,7 @@ fn last_committed_key(kind: EffectKind) -> craft::ui::runtime::memory::SaveKey {
 /// A new instance of the [`STARTS_FROM_LAST`] kinds starts from the last committed values over the usual defaults; an
 /// effect lit by the shared light keeps the document's light angle. Reset to Default still writes the Make Default (or
 /// factory) values, which it reads from the engine.
-fn start_from_last_committed(app: &PhotocraftApp, specs: &mut [EffectSpec], light: f32) {
+fn start_from_last_committed(app: &StillroomApp, specs: &mut [EffectSpec], light: f32) {
     for spec in specs.iter_mut().filter(|s| STARTS_FROM_LAST.contains(&s.kind)) {
         let Some(last) = craft::ui::runtime::memory::saved_value::<Option<Value>>(app.ctx(), &last_committed_key(spec.kind)) else { continue };
         let mut values = style_params_json(&spec.defaults);
@@ -612,7 +612,7 @@ fn start_from_last_committed(app: &PhotocraftApp, specs: &mut [EffectSpec], ligh
 }
 
 /// After an OK: keeps the values of the committed style's last instance of each [`STARTS_FROM_LAST`] kind.
-fn keep_last_committed(app: &PhotocraftApp, style: &LayerStyle) {
+fn keep_last_committed(app: &StillroomApp, style: &LayerStyle) {
     for kind in STARTS_FROM_LAST {
         if let Some(e) = style.effects.iter().rev().find(|e| e.kind == *kind) {
             craft::ui::runtime::memory::set_saved_value::<Option<Value>>(app.ctx(), &last_committed_key(*kind), Some(style_params_json(&e.params)));
@@ -625,7 +625,7 @@ const OUTER_GLOW_SESSION: SaveKey = SaveKey::new("photocraft.layerStyle.outerGlo
 
 /// Remember the last enabled glow added or edited by this confirmation, in the units shown by
 /// the page. The original snapshot distinguishes an edit from an unchanged layer effect.
-fn keep_outer_glow(app: &PhotocraftApp, layer: LayerId, style: &LayerStyle) {
+fn keep_outer_glow(app: &StillroomApp, layer: LayerId, style: &LayerStyle) {
     let Some(layer) = app.session.active().and_then(|state| state.doc.layer(layer)) else { return };
     let light = style.global_light;
     let last = style.effects.iter().zip(&layer.effects.items).rev().find_map(|(draft, applied)| {
@@ -700,14 +700,14 @@ fn mode_entries(group: bool, layer: &Layer) -> Vec<Entry<String>> {
     blend_entries(&modes, |mode| Label::from(tl!(mode.key.as_str()).to_string()))
 }
 
-/// English blend-mode name to the app's key: PhotoCraft keys modes by their label.
+/// English blend-mode name to the app's key: Stillroom keys modes by their label.
 fn blend_keys() -> HashMap<String, String> {
     photocraft_color::BlendMode::LAYER_MODES.into_iter().map(|m| (m.label().to_string(), m.label().to_string())).collect()
 }
 
 /// The patterns the Pattern field offers (the document's, then the library's, deduplicated by id), as the session
 /// holds them: a reference, so the same pattern names both its row and its swatch.
-fn picker_patterns(app: &PhotocraftApp) -> Vec<&photocraft_doc::Pattern> {
+fn picker_patterns(app: &StillroomApp) -> Vec<&photocraft_doc::Pattern> {
     let mut seen = HashSet::new();
     let doc_pats = app.session.active().map(|d| d.doc.patterns.as_slice()).unwrap_or_default();
     doc_pats.iter().chain(app.session.patterns.items.iter()).filter(|p| seen.insert(&p.id)).collect()
@@ -749,7 +749,7 @@ fn pattern_face_key(pattern: &photocraft_doc::Pattern) -> u64 {
 /// The presets of the Pattern field, its swatches loaded on `ctx` while the dialog opens (as the Pattern Fill
 /// dialog loads its own): each folder of the library that holds one of those patterns and the patterns it holds, then
 /// the patterns in no folder, in the same order as the list.
-pub(crate) fn pattern_presets(app: &PhotocraftApp, ctx: &egui::Context) -> PatternPresets {
+pub(crate) fn pattern_presets(app: &StillroomApp, ctx: &egui::Context) -> PatternPresets {
     let patterns = picker_patterns(app);
     let groups = &app.session.presets().pattern_groups;
     let shown = |pattern: &&photocraft_doc::Pattern| (pattern.id.clone(), pattern.display_name().to_string());
@@ -814,7 +814,7 @@ fn pattern_row(id: &str, name: &str, depth: usize, inputs: &PatternPresets) -> P
 }
 
 /// The Gradients panel's presets resolved with the tool colours, for the Gradient field's select.
-fn gradient_presets(app: &PhotocraftApp) -> Vec<(String, GradientStops)> {
+fn gradient_presets(app: &StillroomApp) -> Vec<(String, GradientStops)> {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     app.session
         .presets()
@@ -837,7 +837,7 @@ struct StylePresets {
 }
 
 /// The Styles page's presets.
-fn style_presets(app: &mut PhotocraftApp) -> PresetSource<'static, String> {
+fn style_presets(app: &mut StillroomApp) -> PresetSource<'static, String> {
     let groups = app.session.presets().styles.iter().map(|group| (group.name.clone(), group.items.iter().map(|st| st.name.clone()).collect())).collect();
     let inputs = StylePresets { groups, library: StyleLibrary::held(app) };
     PresetSource::new(inputs, PresetFns::new(style_rows).thumb(style_thumb))
@@ -871,7 +871,7 @@ fn swatch_key(draft: &LayerStyleDraft) -> (&'static str, u64, u64) {
 }
 
 /// Paints the preview swatch: the draft's style on a sample square, rebuilt when its render hash changes.
-fn preview_thumb(app: &PhotocraftApp) -> impl Fn(&ContentPainterCx, Rect, &LayerStyleDraft) + Send + Sync + 'static {
+fn preview_thumb(app: &StillroomApp) -> impl Fn(&ContentPainterCx, Rect, &LayerStyleDraft) + Send + Sync + 'static {
     let patterns = app.session.patterns.clone();
     move |cx, rect, draft| {
         paint_picture(cx, rect, swatch_key(draft), || {
@@ -1039,17 +1039,17 @@ pub(crate) enum Child {
 }
 
 /// The child of the Layer Style dialog `parent`.
-fn child_of(app: &PhotocraftApp, parent: DialogId) -> Option<&Child> {
+fn child_of(app: &StillroomApp, parent: DialogId) -> Option<&Child> {
     app.layer_style_child.as_ref().filter(|(p, _)| *p == parent).map(|(_, c)| c)
 }
 
 /// Takes the child record of `parent`.
-fn take_child(app: &mut PhotocraftApp, parent: DialogId) -> Option<Child> {
+fn take_child(app: &mut StillroomApp, parent: DialogId) -> Option<Child> {
     if app.layer_style_child.as_ref().is_some_and(|(p, _)| *p == parent) { app.layer_style_child.take().map(|(_, c)| c) } else { None }
 }
 
 /// The Layer Style dialog `parent` closed: its child goes with it.
-fn discard_child(app: &mut PhotocraftApp, parent: DialogId) {
+fn discard_child(app: &mut StillroomApp, parent: DialogId) {
     match take_child(app, parent) {
         Some(Child::Picker { id, .. }) => {
             drop(app.framework.dialogs.take_by_id::<ColorPickerDialog>(id));
@@ -1060,14 +1060,14 @@ fn discard_child(app: &mut PhotocraftApp, parent: DialogId) {
     }
 }
 
-fn fail(app: &mut PhotocraftApp, error: String) {
+fn fail(app: &mut StillroomApp, error: String) {
     app.ui.status = error;
     app.ui.status_error = true;
 }
 
 /// Once per pass, after the host ran: the dialog's result (OK applies the style) or, while it is
 /// open, its asks and its children's answers.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some((id, doc, layer)) = app.layer_style_target else { return };
     if let Some(result) = app.framework.dialogs.take_by_id::<HostedLayerStyle>(id) {
         app.layer_style_target = None;
@@ -1129,7 +1129,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// OK: replaces the layer's effects with the style's, as one history step.
-fn finish(app: &mut PhotocraftApp, doc: photocraft_doc::DocId, layer: LayerId, style: &LayerStyle) {
+fn finish(app: &mut StillroomApp, doc: photocraft_doc::DocId, layer: LayerId, style: &LayerStyle) {
     let Some((light, anchor)) = app.session.active().filter(|s| s.doc.id == doc).map(|s| (f64::from(s.doc.global_light.angle), pattern_anchor(&s.doc, layer)))
     else {
         return fail(app, "Layer Style target document changed".into());
@@ -1144,7 +1144,7 @@ fn finish(app: &mut PhotocraftApp, doc: photocraft_doc::DocId, layer: LayerId, s
 
 /// Applies a style preset to the draft without touching the document: Cancel leaves the document
 /// untouched, OK commits.
-fn apply_style_preset(app: &mut PhotocraftApp, dialog: DialogId, name: &str) {
+fn apply_style_preset(app: &mut StillroomApp, dialog: DialogId, name: &str) {
     let Ok(style) = photocraft_engine::presets::styles::find_style(&app.session, &json!({"preset": name}), "apply_style_preset") else { return };
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedLayerStyle>(dialog) else { return };
     let light = dialog.draft().style.global_light;
@@ -1164,7 +1164,7 @@ fn apply_style_preset(app: &mut PhotocraftApp, dialog: DialogId, name: &str) {
 }
 
 /// Saves the draft's enabled instances and blending page as a style preset.
-fn save_new_style(app: &mut PhotocraftApp, dialog: DialogId, layer: LayerId) {
+fn save_new_style(app: &mut StillroomApp, dialog: DialogId, layer: LayerId) {
     let Some(style) = app.framework.dialogs.get_by_id::<HostedLayerStyle>(dialog).map(|d| d.draft().style.clone()) else { return };
     // Same Link with Layer conversion as the preview and OK, so the preset keeps the previewed position.
     let style = match app.session.active().and_then(|s| pattern_anchor(&s.doc, layer)) {
@@ -1220,7 +1220,7 @@ fn reanchor_pattern_snapshot(draft: &mut LayerStyleDraft, instance: EffectId, ha
 /// An effect lit by the shared light takes the dialog's light angle, not the default's own `angle`
 /// (120 for the factory): the same seeding [`fresh_params`] and the draft's `add_instance` apply to a
 /// new instance, so Reset to Default leaves a globally lit effect at the shared angle (#14843).
-fn reset_to_default(app: &mut PhotocraftApp, dialog: DialogId, instance: EffectId) {
+fn reset_to_default(app: &mut StillroomApp, dialog: DialogId, instance: EffectId) {
     let Some((kind, light)) = app
         .framework
         .dialogs
@@ -1264,7 +1264,7 @@ fn reset_to_default(app: &mut PhotocraftApp, dialog: DialogId, instance: EffectI
 /// picker's colour laid over it) while Preview is on; `None` for another document, with Preview off
 /// or while the box is held to compare. Documents can share a revision, so the key also includes
 /// the document and the layer the draft is applied to.
-fn preview_source(app: &PhotocraftApp, idx: usize) -> Option<(LayerStyle, LayerId, u64)> {
+fn preview_source(app: &StillroomApp, idx: usize) -> Option<(LayerStyle, LayerId, u64)> {
     let (id, doc, layer) = app.layer_style_target?;
     if app.session.active_index() != Some(idx) {
         return None;
@@ -1286,12 +1286,12 @@ fn preview_source(app: &PhotocraftApp, idx: usize) -> Option<(LayerStyle, LayerI
 
 /// What the canvas shows of the dialog's preview, for its version (`region_versions::canvas`): the draft's key while it
 /// previews on the active document. Edits in the dialog change the draft with no command and no input to the canvas.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<u64> {
     preview_source(app, app.session.active_index()?).map(|(_, _, key)| key)
 }
 
 /// The active document with `style` applied, run on a scratch session (no history).
-fn build_preview(app: &PhotocraftApp, style: &LayerStyle, layer: LayerId) -> Result<Document, String> {
+fn build_preview(app: &StillroomApp, style: &LayerStyle, layer: LayerId) -> Result<Document, String> {
     let st = app.session.active().ok_or("no active document")?;
     let light = f64::from(st.doc.global_light.angle);
     let applied = pattern_anchor(&st.doc, layer).map(|anchor| relinked(style, anchor));
@@ -1304,14 +1304,14 @@ fn build_preview(app: &PhotocraftApp, style: &LayerStyle, layer: LayerId) -> Res
 
 #[cfg(test)]
 /// The preview of the open dialog's style on the active document, built afresh, with its key.
-pub(crate) fn preview_document(app: &PhotocraftApp) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn preview_document(app: &StillroomApp) -> Option<(Arc<Document>, u64)> {
     let (style, layer, key) = preview_source(app, app.session.active_index()?)?;
     build_preview(app, &style, layer).ok().map(|doc| (Arc::new(doc), key))
 }
 
 /// The Layer Style step of `canvas::display_doc`: the preview for document `idx`, built once per
 /// key into `app.style_preview` (the only writer); `None` shows the document.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let Some((style, layer, key)) = preview_source(app, idx) else {
         app.style_preview = None;
         return None;

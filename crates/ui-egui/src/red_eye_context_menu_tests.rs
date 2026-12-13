@@ -6,15 +6,15 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas_tool_menu::count_tests::{call, listed, right_click};
 use crate::canvas_tool_menu::{entry_enabled, rows};
 use crate::state::Tool;
 
 /// A 64 × 48 RGB document with its one Background layer red, after a cleared selection (so
 /// Reselect has one to restore). The Red Eye tool is the tool.
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
     app.run("edit.fill", json!({"contents": "color", "color": "#d01818"})).unwrap();
     app.run("select.rect", json!({"x": 4, "y": 4, "width": 10, "height": 10})).unwrap();
@@ -26,14 +26,14 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// The open menu's rows as `ui.inspect` lists them: (label, enabled), "―" for separators.
-fn entries(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<(String, bool)> {
+fn entries(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<(String, bool)> {
     let inspected = call(app, ctx, "ui.inspect", json!({}));
     let entries = inspected.pointer("/result/canvasToolMenu/entries").and_then(Value::as_array).cloned().unwrap_or_default();
     entries.iter().map(|e| (e["label"].as_str().unwrap_or("―").to_string(), e["enabled"] != false)).collect()
 }
 
 /// The labels of the open menu's greyed rows, sorted.
-fn greyed(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<String> {
+fn greyed(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<String> {
     let rows = entries(app, ctx);
     assert!(!rows.is_empty(), "the menu is open");
     let mut grey: Vec<String> = rows.into_iter().filter(|(label, on)| !on && label != "―").map(|(label, _)| label).collect();
@@ -48,7 +48,7 @@ fn sorted(labels: &[&str]) -> Vec<String> {
 }
 
 /// The document's revision, history depth and journal length.
-fn state(app: &PhotocraftApp) -> (u64, usize, usize) {
+fn state(app: &StillroomApp) -> (u64, usize, usize) {
     let st = app.session.active().unwrap();
     (st.revision, st.history.past_len(), app.session.journal.len())
 }
@@ -58,7 +58,7 @@ fn state(app: &PhotocraftApp) -> (u64, usize, usize) {
 const NO_SELECTION_GREY: [&str; 7] =
     ["Blending Options…", "Group from Layers…", "Convert to Layers", "Rasterize Layer", "Rasterize Layer Style", "Free Transform", "Load Selection…"];
 
-fn select(app: &mut PhotocraftApp) {
+fn select(app: &mut StillroomApp) {
     app.run("select.rect", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
 }
 
@@ -108,7 +108,7 @@ fn the_right_click_corrects_no_red_eye_and_adds_no_history_state() {
 
 #[test]
 fn the_cases_not_measured_keep_opening_nothing() {
-    type Setup = fn(&mut PhotocraftApp);
+    type Setup = fn(&mut StillroomApp);
     let cases: [(&str, Setup); 5] = [
         ("outside the selection", |app| app.run("select.rect", json!({"x": 40, "y": 30, "width": 10, "height": 10})).map(drop).unwrap()),
         ("a second layer", |app| app.run("layer.new.layer", json!({"name": "Ink"})).map(drop).unwrap()),

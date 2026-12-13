@@ -3,11 +3,11 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[test]
 fn control_right_and_shift_right_reach_the_next_word_start() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     app.sync_views();
     let ctx = app.ctx().clone();

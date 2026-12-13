@@ -17,11 +17,11 @@ use super::defaults::{default_style_params, mask_style_from_active_layer, type_s
 use super::editing::begin_edit;
 use super::layout::{hit_layer, offset_at};
 
-use super::{LayerId, PARAGRAPH_PLACEHOLDER, PLACEHOLDER, PhotocraftApp, Point, TextEdit, active_doc_id, json, session_key, text_layer};
+use super::{LayerId, PARAGRAPH_PLACEHOLDER, PLACEHOLDER, StillroomApp, Point, TextEdit, active_doc_id, json, session_key, text_layer};
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::{FamilyTool, ToolScope};
 
-pub(crate) fn box_shape(app: &PhotocraftApp, id: LayerId) -> Option<(f32, f32, f32, f32)> {
+pub(crate) fn box_shape(app: &StillroomApp, id: LayerId) -> Option<(f32, f32, f32, f32)> {
     match app.session.active().and_then(|s| text_layer(&s.doc, id).map(|t| t.shape.clone()))? {
         photocraft_doc::text::TextShape::Box { x, y, width, height } => Some((x, y, width, height)),
         _ => None,
@@ -70,7 +70,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut TypeState, _host
 
 /// Clears what no gesture is left to take: the press of a gesture that ended some other way, and the flag of a
 /// press that never reached the tool.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut TypeState, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut TypeState, _response: &ToolHostResponse) {
     state.began_with_session = false;
     if !crate::canvas::tools::in_gesture(app) {
         state.press = None;
@@ -117,7 +117,7 @@ fn arc_length_to(sub: &photocraft_doc::Subpath, seg: usize, t: f64) -> f64 {
 /// one, area type. The work path's inside counts only while the canvas draws it (selected in the
 /// Paths panel, #6551): a hidden Work Path left after Load as Selection must not turn a plain
 /// click into area type. None while View › Show › Target Path (or Extras) hides paths.
-pub(crate) fn path_target(app: &PhotocraftApp, x: f64, y: f64) -> Option<PathClick> {
+pub(crate) fn path_target(app: &StillroomApp, x: f64, y: f64) -> Option<PathClick> {
     use photocraft_vector::edit::{Hit, hit};
     if !app.ui.view.shows(app.ui.view.show.target_path) {
         return None;
@@ -169,7 +169,7 @@ pub(crate) fn path_target(app: &PhotocraftApp, x: f64, y: f64) -> Option<PathCli
 /// hover elsewhere lays out nothing. Nothing while a type edit is open (a click then commits rather
 /// than starting new type). While the button is held (`press` is where it went down) it is what the
 /// release makes: nothing once the drag is a text box, else the path click at the press.
-pub(crate) fn hover_path_target(app: &mut PhotocraftApp, x: f64, y: f64, shift: bool, press: Option<[f64; 2]>) -> Option<PathClick> {
+pub(crate) fn hover_path_target(app: &mut StillroomApp, x: f64, y: f64, shift: bool, press: Option<[f64; 2]>) -> Option<PathClick> {
     if app.ui.text_edit.is_some() {
         return None;
     }
@@ -183,26 +183,26 @@ pub(crate) fn hover_path_target(app: &mut PhotocraftApp, x: f64, y: f64, shift: 
 
 /// Whether a press at `start` released at `end` drags out a paragraph box rather than clicking
 /// (at least 4 screen pixels both ways).
-fn makes_box(app: &PhotocraftApp, start: [f64; 2], end: [f64; 2]) -> bool {
+fn makes_box(app: &StillroomApp, start: [f64; 2], end: [f64; 2]) -> bool {
     let (w, h) = ((end[0] - start[0]).abs(), (end[1] - start[1]).abs());
     let min = box_min(app);
     w >= min && h >= min
 }
 
 /// The least drag on each axis, in document units, that makes a box: 4 screen points.
-fn box_min(app: &PhotocraftApp) -> f64 {
+fn box_min(app: &StillroomApp) -> f64 {
     4.0 / app.point_zoom().max(0.01) as f64
 }
 
 /// Whether the pointer moved from `start` to `end` by a box's least size on either axis: a drag, flat or thin too.
-fn moved(app: &PhotocraftApp, start: [f64; 2], end: [f64; 2]) -> bool {
+fn moved(app: &StillroomApp, start: [f64; 2], end: [f64; 2]) -> bool {
     let min = box_min(app);
     (end[0] - start[0]).abs() >= min || (end[1] - start[1]).abs() >= min
 }
 
 /// A press at document `(x, y)`: edits the type under it, or answers `Claimed` for a press that makes new text on
 /// release. With a session open the press is not the tool's (the editor, the frame or the move zone had it first).
-fn press_at(app: &mut PhotocraftApp, ctx: &egui::Context, x: f64, y: f64, mods: Mods) -> ToolAction {
+fn press_at(app: &mut StillroomApp, ctx: &egui::Context, x: f64, y: f64, mods: Mods) -> ToolAction {
     if app.ui.text_edit.is_some() {
         return ToolAction::Done;
     }
@@ -258,7 +258,7 @@ pub(crate) struct TypeSnapshot {
 impl TypeSnapshot {
     /// Read from the app as it stands at this moment: today's live reading, what the plain drag and
     /// the click create with.
-    pub(crate) fn live(app: &PhotocraftApp) -> Self {
+    pub(crate) fn live(app: &StillroomApp) -> Self {
         Self { tool: app.ui.tool, options: (*app.ui.tool_options).clone(), placeholder: app.session.prefs().type_.fill_new_type_layers_with_placeholder }
     }
 }
@@ -268,7 +268,7 @@ impl TypeSnapshot {
 /// (`box` for a dragged paragraph, `x`/`y` for point text), and [`create_layer`] adds the session's
 /// `coalesce` key. `is_box` says whether the gesture that ends was a paragraph drag, which #12077's
 /// mask style applies only to a click; `s` names the tool and settings to create with.
-pub(crate) fn create_params(app: &PhotocraftApp, is_box: bool, s: &TypeSnapshot) -> serde_json::Value {
+pub(crate) fn create_params(app: &StillroomApp, is_box: bool, s: &TypeSnapshot) -> serde_json::Value {
     let mask = s.tool.is_type_mask();
     // Preferences ▸ Type: "Fill new type layers with placeholder text" (on by default). The
     // Horizontal Type Mask gets the Type tool's placeholder, as Photoshop's does (#12072); the
@@ -307,8 +307,8 @@ pub(crate) fn create_params(app: &PhotocraftApp, is_box: bool, s: &TypeSnapshot)
 /// layer, and the edit session with the placeholder selected. `s` is the snapshot `p` was built
 /// from, so the antialiasing and the Type Mask handling follow those settings and not the live ones.
 /// The id of the new layer, or why creating it failed (the status bar already says so, since
-/// [`PhotocraftApp::run`] reported it).
-pub(crate) fn create_layer(app: &mut PhotocraftApp, mut p: serde_json::Value, target: Option<PathClick>, s: &TypeSnapshot) -> Result<u64, String> {
+/// [`StillroomApp::run`] reported it).
+pub(crate) fn create_layer(app: &mut StillroomApp, mut p: serde_json::Value, target: Option<PathClick>, s: &TypeSnapshot) -> Result<u64, String> {
     let o = &s.options;
     let mask = s.tool.is_type_mask();
     let n = p.get("text").and_then(serde_json::Value::as_str).unwrap_or("").chars().count();
@@ -353,7 +353,7 @@ pub(crate) fn create_layer(app: &mut PhotocraftApp, mut p: serde_json::Value, ta
 /// A release that makes new text: from `start` to `end` in document units. A drag of at least 4 screen pixels both
 /// ways makes a paragraph box; anything less is a click, which makes point text, or text on or in the path under it.
 /// `alt_at_press` is ⌥ held at the press of the gesture.
-fn create_text(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2], alt_at_press: bool, shift_at_press: bool) {
+fn create_text(app: &mut StillroomApp, start: [f64; 2], end: [f64; 2], alt_at_press: bool, shift_at_press: bool) {
     let (w, h) = ((end[0] - start[0]).abs(), (end[1] - start[1]).abs());
     let is_box = makes_box(app, start, end);
     // Photoshop (#12044): Alt+drag with the Type tool sizes the new paragraph box in the

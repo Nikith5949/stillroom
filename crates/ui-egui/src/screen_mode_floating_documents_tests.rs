@@ -14,22 +14,22 @@ use super::document_area::single_canvas_document;
 use super::document_display::CanvasHost;
 use super::document_windows::full_screen_shows_active;
 use super::testing;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type AppHarness = Harness<'static, (Box<PhotocraftApp>, bool)>;
+type AppHarness = Harness<'static, (Box<StillroomApp>, bool)>;
 
 /// The measured start: a 1200 x 800 document and a 400 x 300 one, the small one active, each floated into its own
 /// window by Window › Arrange › Float All in Windows; then the document area and the floating windows drawn in one
 /// window (the windows on the fallback layer, where they have no OS window of their own).
 fn floating_pair() -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1200, "height": 800, "name": "big"})).unwrap();
     app.run("file.new", json!({"width": 400, "height": 300, "name": "small"})).unwrap();
     app.sync_views();
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, "window.arrange.floatAllInWindows", json!({})).expect("both documents float");
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_context(ctx).build_ui_state(
-        |ui, (app, ready): &mut (Box<PhotocraftApp>, bool)| {
+        |ui, (app, ready): &mut (Box<StillroomApp>, bool)| {
             if *ready {
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| testing::document_area(app, ui));
                 crate::canvas::extra_windows(app, ui);
@@ -37,13 +37,13 @@ fn floating_pair() -> AppHarness {
         },
         (app, false),
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.state_mut().1 = true;
     h.run_steps(3);
     h
 }
 
-fn app(h: &AppHarness) -> &PhotocraftApp {
+fn app(h: &AppHarness) -> &StillroomApp {
     &h.state().0
 }
 
@@ -58,12 +58,12 @@ fn windows_shown(h: &AppHarness) -> Vec<String> {
     h.query_all_by_role(egui::accesskit::Role::Group).filter_map(|n| n.accesskit_node().label()).filter(|label| label.contains("— window")).collect()
 }
 
-fn index_of(app: &PhotocraftApp, name: &str) -> usize {
+fn index_of(app: &StillroomApp, name: &str) -> usize {
     app.session.documents().iter().position(|st| st.doc.name == name).expect("the document is open")
 }
 
 /// The rect the main area's canvas of document `idx` showed in its last pass, `None` before its first.
-fn main_canvas_rect(app: &PhotocraftApp, idx: usize) -> Option<Rect> {
+fn main_canvas_rect(app: &StillroomApp, idx: usize) -> Option<Rect> {
     ToolHost::shown_space(app.ctx(), CanvasHost::main(idx).canvas_id()).map(|space| space.view.rect)
 }
 

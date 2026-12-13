@@ -5,7 +5,7 @@
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::canvas_tool_menu::{self, EYEDROPPER_COPY_HEX, EYEDROPPER_COPY_HTML, EYEDROPPER_MENU};
 use crate::canvas::testing;
 use crate::state::Tool;
@@ -16,8 +16,8 @@ const WHITE: [f64; 2] = [48.0, 32.0];
 
 /// A 64 × 64 image with an orange left half, the Brush as the tool, and the `target` picker open: its Eyedropper is
 /// armed and has replaced the Brush.
-fn open_picker(target: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn open_picker(target: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).expect("create the image");
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 64})).expect("select the left half");
     app.run("edit.fill", json!({"contents": "color", "color": "#ff8000"})).expect("fill it orange");
@@ -34,19 +34,19 @@ fn open_picker(target: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn picker_color(app: &mut PhotocraftApp) -> Value {
+fn picker_color(app: &mut StillroomApp) -> Value {
     let report = testing::control(app, "ui.inspect", json!({}));
     let dialogs = report["result"]["dialogs"].as_array().expect("inspect reports the open dialog stack");
     dialogs.last().expect("the Color Picker is still open")["fields"]["color"].clone()
 }
 
-fn right_click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn right_click(app: &mut StillroomApp, at: [f64; 2]) {
     testing::clear_of_dialogs(app, at);
     testing::secondary_click(app, at, Modifiers::NONE);
 }
 
 /// Picks `command` in the open menu and returns what it put on the clipboard.
-fn choose(app: &mut PhotocraftApp, command: &str) -> Vec<String> {
+fn choose(app: &mut StillroomApp, command: &str) -> Vec<String> {
     let ctx = app.ctx().clone();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| canvas_tool_menu::choose(app, ui.ctx(), command));
     out.textures_delta.clear();

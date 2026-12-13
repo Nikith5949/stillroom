@@ -15,11 +15,11 @@ use photocraft_engine::Session;
 use serde_json::json;
 
 use super::{CropRows, CropThumbs};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::row_drawn;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const ORANGE: &str = "#ff8000";
 const BLUE: &str = "#0000ff";
@@ -47,8 +47,8 @@ fn document(background: bool) -> Session {
 /// The app with `s` open, the Layers panel showing and the Crop tool picked with its default frame.
 fn harness(s: Session) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));

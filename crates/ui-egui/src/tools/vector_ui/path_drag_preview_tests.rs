@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::overlay::overlay_paths;
 use super::path_ops::{MovedPath, path_selection_preview};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::direct_select::PathRef;
@@ -16,8 +16,8 @@ use crate::state::Tool;
 
 const NAME: &str = "Path 1";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -29,25 +29,25 @@ fn square(x: f64, y: f64, w: f64) -> serde_json::Value {
     json!({"closed": true, "knots": [[x, y], [x + w, y], [x + w, y + w], [x, y + w]]})
 }
 
-fn work(app: &PhotocraftApp) -> Path {
+fn work(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.work_path.clone().unwrap()
 }
 
-fn revision(app: &PhotocraftApp) -> u64 {
+fn revision(app: &StillroomApp) -> u64 {
     app.session.active().unwrap().revision
 }
 
-fn preview(app: &PhotocraftApp) -> Option<(MovedPath, Path)> {
+fn preview(app: &StillroomApp) -> Option<(MovedPath, Path)> {
     path_selection_preview(app, &app.session.active().unwrap().doc)
 }
 
-fn press_and_move(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn press_and_move(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     assert!(testing::in_gesture(app));
 }
 
-fn release(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn release(app: &mut StillroomApp, at: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, Modifiers::NONE);
 }
 
@@ -56,7 +56,7 @@ fn anchors(p: &Path) -> Vec<Point> {
 }
 
 /// The anchors of the Work Path entry the overlay builds for the active document, as the canvas shows them.
-fn drawn_anchors(app: &PhotocraftApp) -> Vec<(f64, f64)> {
+fn drawn_anchors(app: &StillroomApp) -> Vec<(f64, f64)> {
     let doc = app.session.active().unwrap().doc.id;
     overlay_paths(app, doc)
         .into_iter()
@@ -122,7 +122,7 @@ fn the_selected_saved_path_previews_too() {
     let mut app = app();
     app.run("path.set", json!({"name": NAME, "path": {"subpaths": [square(40.0, 40.0, 80.0)]}})).unwrap();
     app.ui.selected_path = Some(NAME.into());
-    let saved = |app: &PhotocraftApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == NAME).unwrap().path.clone();
+    let saved = |app: &StillroomApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == NAME).unwrap().path.clone();
     let before = saved(&app);
     press_and_move(&mut app, [40.0, 80.0], [52.0, 71.0]);
     let (which, shown) = preview(&app).expect("the drag previews the saved path");

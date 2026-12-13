@@ -10,7 +10,7 @@ use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
@@ -18,12 +18,12 @@ use crate::state::Tool;
 const AT: [f32; 2] = [100.0, 150.0];
 
 /// The cursor the tool host was asked for at `AT` with `mods` held.
-fn cursor_with(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor_with(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> Option<Cursor> {
     hover(h, AT[0], AT[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 
-fn pixel(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 3] {
+fn pixel(app: &StillroomApp, x: i32, y: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let c = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y);
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)

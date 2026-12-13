@@ -56,7 +56,7 @@ use egui::RichText;
 use photocraft_engine::prefs::{ToolbarCustomization, ToolbarLayout};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use crate::theme::Tokens;
 
@@ -262,7 +262,7 @@ fn in_use(letter: char, command: &str) -> String {
 
 /// The plain letters that commands other than tools hold, each with the first such command's name: the letters a tool
 /// cannot take here. Read from the keymap the Keyboard Shortcuts dialog edits.
-fn taken_letters(app: &PhotocraftApp) -> HashMap<char, String> {
+fn taken_letters(app: &StillroomApp) -> HashMap<char, String> {
     let keymap = super::shortcuts::draft_keymap(app);
     ('A'..='Z')
         .filter_map(|letter| {
@@ -950,7 +950,7 @@ impl StackDialog for CustomizeToolbarDialog {
 }
 
 /// Opens the dialog on the stored layout. It needs no document.
-pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open(app: &mut StillroomApp) -> DialogId {
     let lists = ToolLists::of(&app.session.prefs().toolbar);
     // The reference lists the bare names ("Rectangular Marquee"), without " Tool".
     let rows = Tool::ALL.into_iter().map(|tool| (tool, tl!(tool.label()).trim_end_matches(" Tool").to_string())).collect();
@@ -967,7 +967,7 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
 /// the toolbar's layout and writes the four Show flags as the Show row shows them (all on after Restore Defaults); the
 /// single-tool `hidden` list is cleared, so the lists say everything (a tool it held is already in Extra Tools here).
 /// The changed letters go through `edit.keyboardShortcuts`; a letter back at the tool's default drops the override, so the tool keeps its group's Shift cycling. No history state.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     if let Some(dialog) = app.framework.dialogs.get_mut::<CustomizeToolbarDialog>()
         && let Some(message) = dialog.alert.take()
     {

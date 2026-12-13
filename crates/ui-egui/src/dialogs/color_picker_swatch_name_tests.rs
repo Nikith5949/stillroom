@@ -13,19 +13,19 @@ use super::*;
 use crate::control::{ControlRequest, Reply, handle};
 
 /// A harness running the app's dialog pass, so clicks and keys reach the hosted dialogs.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(900.0, 640.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(2);
     h
 }
 
 /// Opens the foreground picker on #336699 and clicks its Add to Swatches; returns the picker's id.
-fn add_to_swatches(h: &mut Harness<'static, Box<PhotocraftApp>>) -> DialogId {
+fn add_to_swatches(h: &mut Harness<'static, Box<StillroomApp>>) -> DialogId {
     let picker = open(h.state_mut(), "foreground");
     testing::set_color(h.state_mut(), picker, "#336699");
     h.run_steps(4);
@@ -35,7 +35,7 @@ fn add_to_swatches(h: &mut Harness<'static, Box<PhotocraftApp>>) -> DialogId {
 }
 
 /// Every swatch as (name, hex).
-fn swatches(app: &mut PhotocraftApp) -> Vec<(String, String)> {
+fn swatches(app: &mut StillroomApp) -> Vec<(String, String)> {
     let listed = app.session.execute("swatches.list", json!({})).unwrap();
     let groups = listed["groups"].as_array().cloned().unwrap_or_default();
     groups
@@ -46,21 +46,21 @@ fn swatches(app: &mut PhotocraftApp) -> Vec<(String, String)> {
 }
 
 /// The top hosted dialog as `ui.inspect` lists it.
-fn top(app: &mut PhotocraftApp) -> Value {
+fn top(app: &mut StillroomApp) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.inspect", json!({}));
     let Reply::Done(reply) = handle(app, &ctx, &req) else { panic!("ui.inspect replies at once") };
     reply["result"]["dialogs"].as_array().and_then(|d| d.last().cloned()).unwrap_or(Value::Null)
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, &ctx, &req) else { panic!("{method} replies at once") };
     reply
 }
 
-fn picker_open(h: &Harness<'static, Box<PhotocraftApp>>, picker: DialogId) -> bool {
+fn picker_open(h: &Harness<'static, Box<StillroomApp>>, picker: DialogId) -> bool {
     h.state().framework.dialogs.get_by_id::<ColorPickerDialog>(picker).is_some()
 }
 

@@ -5,17 +5,17 @@ use craft::ui::canvas::OpacityDigit;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::Move;
     app
 }
 
-fn assert_history(app: &PhotocraftApp, before: usize, name: &str) {
+fn assert_history(app: &StillroomApp, before: usize, name: &str) {
     let history = &app.session.active().unwrap().history;
     assert_eq!(history.past_len(), before + 1, "one edit adds one state");
     assert_eq!(history.entries().last().map(String::as_str), Some(name));
@@ -59,7 +59,7 @@ fn move_tool_number_keys_use_the_same_opacity_and_fill_names() {
     }
 }
 
-fn cached_undo(app: &mut PhotocraftApp) -> String {
+fn cached_undo(app: &mut StillroomApp) -> String {
     let ctx = app.ctx().clone();
     crate::menus::model(app, &ctx).rows().iter().find(|row| row.command.id == "edit.undo").unwrap().label.clone()
 }

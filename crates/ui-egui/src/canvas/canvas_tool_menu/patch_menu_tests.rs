@@ -7,11 +7,11 @@ use serde_json::{Value, json};
 
 use super::tests::{any_dialog, app, harness, open_here, pick, right_click, screen_of};
 use super::{NO_SELECTION_MENU, PATCH_DESTINATION, PATCH_SOURCE, PATCH_USE_PATTERN, SELECTION_MENU, available};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A 32 × 32 document with the selection 4..20 square and `tool` selected.
-fn selected(tool: Tool) -> Box<PhotocraftApp> {
+fn selected(tool: Tool) -> Box<StillroomApp> {
     let mut app = app();
     app.run("select.rect", json!({"x": 4, "y": 4, "width": 16, "height": 16})).unwrap();
     app.ui.tool = tool;
@@ -19,7 +19,7 @@ fn selected(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// Right-click document point `doc` with `tool`: the open menu's entries as `ui.inspect` lists them.
-fn entries_at(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
+fn entries_at(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
     h.state_mut().ui.canvas_tool_menu = None;
     h.state_mut().ui.tool = tool;
     let at = screen_of(h.state(), doc);

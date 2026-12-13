@@ -3,25 +3,25 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::{Tool, ToolOptions};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
     app.sync_views();
 }
 
-fn answer_dialog(app: &mut PhotocraftApp, method: &str, dialog: &str) -> Value {
+fn answer_dialog(app: &mut StillroomApp, method: &str, dialog: &str) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, json!({"dialog": dialog}));
     let out = match handle(app, &ctx, &req) {

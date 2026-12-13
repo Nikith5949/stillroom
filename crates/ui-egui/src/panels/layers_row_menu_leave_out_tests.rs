@@ -8,7 +8,7 @@ use photocraft_engine::Session;
 use serde_json::json;
 
 use super::{PhotoLayers, row_menu};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const BLENDING: &str = "layer.layerStyle.blendingOptions";
 const SELECT_LINKED: &str = "layer.selectLinkedLayers";
@@ -16,8 +16,8 @@ const FLATTEN: &str = "layer.flattenImage";
 const MERGE_VISIBLE: &str = "layer.mergeVisible";
 const FRAME: &str = "layer.new.frameFromLayers";
 
-fn fixture() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+fn fixture() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     let background = active_layer(&app);
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
@@ -26,7 +26,7 @@ fn fixture() -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, pixel, background)
 }
 
-fn active_layer(app: &PhotocraftApp) -> LayerId {
+fn active_layer(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
@@ -34,7 +34,7 @@ fn target(layer: LayerId) -> MenuTarget<LayerId> {
     MenuTarget::new(Some(LayerRowKey::Layer(layer)))
 }
 
-fn menu(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> (Vec<Entry<String>>, bool) {
+fn menu(app: &StillroomApp, target: &MenuTarget<LayerId>) -> (Vec<Entry<String>>, bool) {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     (row_menu(app, &tree, target), tree.label_colors_in_menu(target))

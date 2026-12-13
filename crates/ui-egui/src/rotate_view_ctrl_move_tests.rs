@@ -4,11 +4,11 @@ use craft::behavior::PointerGlyph;
 
 use super::*;
 
-fn rotation(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
+fn rotation(h: &Harness<'static, Box<StillroomApp>>) -> f64 {
     testing::view(h.state()).unwrap().rotation
 }
 
-fn cursor(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn cursor(h: &Harness<'static, Box<StillroomApp>>) -> Option<Cursor> {
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 

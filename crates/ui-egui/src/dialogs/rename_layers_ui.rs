@@ -10,7 +10,7 @@ use craft::ui::runtime::env::Label;
 use photocraft_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The dialog's key.
@@ -22,7 +22,7 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// The selected layers of the active document, top to bottom as the Layers panel lists them.
-fn selected_top_down(app: &PhotocraftApp) -> Vec<u64> {
+fn selected_top_down(app: &StillroomApp) -> Vec<u64> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let selected = st.selected_layers();
     let mut rows: Vec<_> = st.doc.walk().into_iter().filter(|(_, _, l)| selected.contains(&l.id)).collect();
@@ -32,7 +32,7 @@ fn selected_top_down(app: &PhotocraftApp) -> Vec<u64> {
 }
 
 /// Opens the dialog when two or more layers are selected, pre-filled with the active layer's name; `None` otherwise.
-pub fn open(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub fn open(app: &mut StillroomApp) -> Option<DialogId> {
     let layers = selected_top_down(app);
     if layers.len() < 2 {
         return None;
@@ -58,7 +58,7 @@ pub(crate) fn document(captured: &Value) -> Option<DocId> {
 }
 
 /// Refuses OK once another document has been activated since the dialog opened.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     let captured = params::captured(app, &result.key);
     if captured.get("gen").and_then(Value::as_u64) != Some(app.session.active_generation()) {
         return Err(Label::from(tl!("The document changed. Open Rename Layers again.")));
@@ -78,7 +78,7 @@ pub(crate) fn command(captured: &Value, fields: &DialogFields) -> Value {
 }
 
 /// OK: runs the command; an engine refusal goes to the status line.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let params = command(&params::captured(app, &result.key), &result.fields);
     let outcome = app.run("layer.renameLayer", params);
     crate::dialogs::alerts::report(app, outcome);

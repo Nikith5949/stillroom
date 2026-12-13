@@ -2,14 +2,14 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 use crate::panels::{channels_panel, toolbar};
 
 /// A white document with a transparent layer whose mask (all white) is the target, as after
 /// clicking its thumbnail.
-fn mask_targeted() -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn mask_targeted() -> Result<Box<StillroomApp>, String> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"}))?;
     app.run("layer.new.layer", json!({}))?;
     app.run("layer.layerMask.revealAll", json!({}))?;
@@ -18,7 +18,7 @@ fn mask_targeted() -> Result<Box<PhotocraftApp>, String> {
 }
 
 /// Runs `id` as the menu does, or over automation (`engine.execute`).
-fn step(app: &mut PhotocraftApp, id: &str, via_control: bool) -> Result<(), String> {
+fn step(app: &mut StillroomApp, id: &str, via_control: bool) -> Result<(), String> {
     if via_control {
         let ctx = app.ctx().clone();
         let (request, _reply) = ControlRequest::new("engine.execute", json!({"command": id}));
@@ -32,20 +32,20 @@ fn step(app: &mut PhotocraftApp, id: &str, via_control: bool) -> Result<(), Stri
     Ok(())
 }
 
-fn in_quick_mask(app: &PhotocraftApp) -> bool {
+fn in_quick_mask(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.quick_mask.is_some())
 }
 
-fn mask_row_targeted(app: &PhotocraftApp) -> bool {
+fn mask_row_targeted(app: &StillroomApp) -> bool {
     channels_panel::rows(app).iter().any(|row| row.key == channels_panel::Row::LayerMask && row.targeted)
 }
 
-fn history(app: &PhotocraftApp) -> Vec<String> {
+fn history(app: &StillroomApp) -> Vec<String> {
     app.session.active().map(|st| st.history.entries()).unwrap_or_default()
 }
 
 /// Fill with black and report whether it reached the mask and whether it reached the pixels.
-fn fill_black_hits(app: &mut PhotocraftApp) -> Result<(bool, bool), String> {
+fn fill_black_hits(app: &mut StillroomApp) -> Result<(bool, bool), String> {
     app.run("edit.fill", json!({"color": "#000000"}))?;
     let st = app.session.active().ok_or("no document")?;
     let layer = st.doc.layer(st.active_layer.ok_or("no active layer")?).ok_or("missing layer")?;

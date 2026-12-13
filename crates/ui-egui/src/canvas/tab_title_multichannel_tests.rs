@@ -3,12 +3,12 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use super::tab_title_at;
 
-fn multichannel(from: &str, depth: u8) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn multichannel(from: &str, depth: u8) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "name": "oracle", "depth": depth})).unwrap();
     if from != "rgb" {
         app.run(&format!("image.mode.{from}"), json!({})).unwrap();
@@ -17,11 +17,11 @@ fn multichannel(from: &str, depth: u8) -> Box<PhotocraftApp> {
     app
 }
 
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &StillroomApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 
-fn quick_mask(app: &mut PhotocraftApp, on: bool) {
+fn quick_mask(app: &mut StillroomApp, on: bool) {
     app.run("select.editInQuickMaskMode", json!({"on": on})).unwrap();
 }
 
@@ -62,7 +62,7 @@ fn quick_mask_keeps_its_title() {
 #[test]
 fn other_modes_keep_their_titles() {
     for (command, label) in [("image.mode.grayscale", "Gray"), ("image.mode.cmyk", "CMYK"), ("image.mode.lab", "Lab")] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 100, "name": "oracle", "depth": 8})).unwrap();
         app.run(command, json!({})).unwrap();
         assert_eq!(title(&app), format!("oracle @ 100% ({label}/8)"), "{command}");

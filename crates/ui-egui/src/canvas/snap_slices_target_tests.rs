@@ -17,8 +17,8 @@ const NEAR: f64 = 4.0;
 
 /// A 1000 x 800 document at 100 % with layer "b" over `B`, the Move tool on, View › Snap on with only
 /// Snap To › Slices checked, and View › Show › Slices on.
-fn app_with_b() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_b() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": WIDTH as i64, "height": 800})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -37,14 +37,14 @@ fn app_with_b() -> Box<PhotocraftApp> {
     app
 }
 
-fn add_user_slice(app: &mut PhotocraftApp) {
+fn add_user_slice(app: &mut StillroomApp) {
     let [x0, y0, x1, y1] = SLICE;
     app.run("slice.new", json!({"rect": [x0 as i64, y0 as i64, (x1 - x0) as i64, (y1 - y0) as i64]})).unwrap();
 }
 
 /// Drag layer "b" by `(dx, dy)` with the Move tool and release; its bounds afterwards. The press is
 /// the point of B nearest the view's centre, so the pointer stays well inside the canvas window.
-fn drag_b(app: &mut PhotocraftApp, dx: f64, dy: f64) -> photocraft_geom::Rect {
+fn drag_b(app: &mut StillroomApp, dx: f64, dy: f64) -> photocraft_geom::Rect {
     let m = egui::Modifiers::NONE;
     let at = [500.0_f64.clamp(B[0] + 1.0, B[2] - 1.0), 400.0_f64.clamp(B[1] + 1.0, B[3] - 1.0)];
     let to = [at[0] + dx, at[1] + dy];

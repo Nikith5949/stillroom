@@ -19,16 +19,16 @@ fn session_with_doc() -> photocraft_engine::Session {
     s
 }
 
-fn app_with_doc() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(session_with_doc(), crate::Services::default())
+fn app_with_doc() -> Box<StillroomApp> {
+    StillroomApp::new(session_with_doc(), crate::Services::default())
 }
 
-fn coverage(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn coverage(app: &StillroomApp, x: i32, y: i32) -> f32 {
     app.session.active().unwrap().doc.selection.as_ref().map_or(0.0, |s| s.sample_channel(x, y, 0))
 }
 
 /// The app's UI on its own context: the menu bar and the dialog host, as a frame orders them.
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).with_context(app.ctx().clone()).build_ui_state(
         |ui, app| {
             crate::menus::menu_bar(app, ui);
@@ -36,39 +36,39 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(2);
     h
 }
 
-fn hosted(app: &PhotocraftApp) -> &HostedColorRange {
+fn hosted(app: &StillroomApp) -> &HostedColorRange {
     app.framework.dialogs.get::<HostedColorRange>().expect("Color Range dialog open")
 }
 
-fn dialog_id(app: &PhotocraftApp) -> DialogId {
+fn dialog_id(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.stack().top().expect("Color Range dialog open")
 }
 
 /// Sets the dialog's field `key` through the host, as a script or a click on its control does.
-fn set_field(app: &mut PhotocraftApp, key: &str, v: Value) {
+fn set_field(app: &mut StillroomApp, key: &str, v: Value) {
     let id = dialog_id(app);
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, v).unwrap_or_else(|e| panic!("the dialog takes `{key}`: {e}"));
 }
 
-fn set(h: &mut Harness<'static, Box<PhotocraftApp>>, key: &str, v: Value) {
+fn set(h: &mut Harness<'static, Box<StillroomApp>>, key: &str, v: Value) {
     set_field(h.state_mut(), key, v);
     h.run_steps(3);
 }
 
 /// OK through the host, then the frames in which the dialog's answer is taken.
-fn ok(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn ok(h: &mut Harness<'static, Box<StillroomApp>>) {
     let id = dialog_id(h.state());
     let _ = crate::dialogs::testing::confirm(h.state_mut(), id);
     h.run_steps(3);
 }
 
-fn press_release(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn press_release(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     // The dialog opens centred over the canvas and refits the view; the press needs a point it neither covers nor moves.
     crate::canvas::testing::clear_of_dialogs(app, at);
     crate::canvas::testing::press(app, at, mods);
@@ -151,7 +151,7 @@ fn untagged_strip_session() -> photocraft_engine::Session {
 /// dialog keeps showing the old Out of Gamut mask after the setting moves.
 #[test]
 fn preview_cache_refreshes_after_a_working_space_change() {
-    let mut app = PhotocraftApp::new(untagged_strip_session(), crate::Services::default());
+    let mut app = StillroomApp::new(untagged_strip_session(), crate::Services::default());
     app.run("view.proofSetup", json!({"profile": "coated-cmyk", "intent": "perceptual"})).unwrap();
     let p = json!({"select": "outOfGamut"});
     let doc = app.session.active().unwrap().doc.clone();
@@ -172,7 +172,7 @@ fn eyedropper_hover_reuses_preview_textures_without_sampling() {
     crate::canvas::testing::move_to(&mut app, [4.5, 15.5], Modifiers::NONE);
     set_field(&mut app, "selectionPreview", json!(PreviewMode::QuickMask.id()));
     crate::canvas::testing::move_to(&mut app, [4.5, 15.5], Modifiers::NONE);
-    let cached = |app: &mut PhotocraftApp| {
+    let cached = |app: &mut StillroomApp| {
         let revision = selection_preview(app, &ctx).expect("Quick Mask shows a preview").mask.revision();
         let p = app.color_range.as_ref().unwrap();
         (p.mask_key, Arc::as_ptr(p.mask.as_ref().unwrap()) as *const () as usize, Arc::as_ptr(&p.proxy) as usize, revision)
@@ -245,7 +245,7 @@ fn reduced_preview_matches_the_original_eyedropper_sample() {
     surface.fill_rect(GRect::new(101, 0, 102, 4), &[0.0, 0.0, 1.0, 1.0]);
     let mut session = photocraft_engine::Session::new();
     session.add_document(doc, None);
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     open(&mut app).unwrap();
     press_release(&mut app, [101.5, 1.5], Modifiers::NONE);
     set_field(&mut app, "fuzziness", json!(0.0));
@@ -350,9 +350,9 @@ fn params_send_only_what_the_mode_uses() {
 #[test]
 fn opens_and_previews_in_the_full_app_without_a_gpu() {
     let mut h = Harness::builder().with_size(egui::vec2(1024.0, 600.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         assert!(cc.wgpu_render_state.is_none(), "this test covers the no-GPU path");
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session_with_doc(), crate::Services::default())
+        StillroomApp::with_context(cc.egui_ctx.clone(), session_with_doc(), crate::Services::default())
     });
     h.run_steps(6);
     assert!(h.state().gpu.is_none(), "the CPU canvas");

@@ -34,7 +34,7 @@ fn blend_hover_multiple_layers_tracks_visible_canvas() {
 fn blend_hover_pattern_tiles_and_multiple_views_reuse_current_pixels() {
     let _guard = photocraft_testkit::gpu_lock();
     let Some(rs) = render_state() else { return };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.set_wgpu(rs);
     // One view crosses the right edge; the other sits apart from it. The
     // intervening pixels still have to be refreshed when Pattern Preview opens.
@@ -79,7 +79,7 @@ fn blend_hover_pattern_tiles_and_multiple_views_reuse_current_pixels() {
 fn blend_hover_during_background_redraw_restores_committed_pixels() {
     let _guard = photocraft_testkit::gpu_lock();
     let Some(rs) = render_state() else { return };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.set_wgpu(rs);
     app.background_jobs = true;
     app.run("file.new", json!({"width":2600,"height":1700,"background":"#336699"})).unwrap();
@@ -104,7 +104,7 @@ fn blend_hover_during_background_redraw_restores_committed_pixels() {
     assert_visible_pixels(&mut app, &[bounds]);
 }
 
-fn settle_redraw(app: &mut PhotocraftApp) {
+fn settle_redraw(app: &mut StillroomApp) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
     let gpu = app.gpu.clone().unwrap();
     let id = app.session.active().unwrap().doc.id;
@@ -115,7 +115,7 @@ fn settle_redraw(app: &mut PhotocraftApp) {
     }
 }
 
-fn assert_visible_pixels(app: &mut PhotocraftApp, regions: &[DRect]) {
+fn assert_visible_pixels(app: &mut StillroomApp, regions: &[DRect]) {
     let (doc, _) = display_doc(app, 0);
     let gpu = app.gpu.clone().unwrap();
     let (display, _) = canvas_display(app, &doc, None);
@@ -150,7 +150,7 @@ fn assert_visible_pixels(app: &mut PhotocraftApp, regions: &[DRect]) {
 fn check_blend_viewport(cpu_fallback: bool, multiple_layers: bool) {
     let _guard = photocraft_testkit::gpu_lock();
     let Some(rs) = render_state() else { return };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.set_wgpu(rs);
     // View clipping and catch-up use rectangles at any size. The visible,
     // expanded and disjoint views below still require different refreshes.

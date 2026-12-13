@@ -3,7 +3,7 @@ use craft::text::ui::character::FontPickerSource;
 use craft::ui::contract::Bind;
 use photocraft_engine::prefs::FontPreview;
 
-use super::{Arc, PhotocraftApp, PoisonError, json};
+use super::{Arc, StillroomApp, PoisonError, json};
 
 /// Font families: the catalog's (bundled and installed) and those the host serves
 /// (`photocraft_text::served`, fetched when picked). Cached until the catalog or the served list changes.
@@ -81,7 +81,7 @@ pub fn warm_fonts() {
 /// The text the font menu's preview sets: the selected characters while typing, else the type
 /// target's whole text, on one line and at most 60 characters. `None` without a type target or
 /// with blank text (the preview then shows its sample).
-pub(super) fn preview_text(app: &PhotocraftApp) -> Option<String> {
+pub(super) fn preview_text(app: &StillroomApp) -> Option<String> {
     let (layer, range) = defaults::target(app)?;
     let text = &crate::type_tool::text_layer(&app.session.active()?.doc, crate::type_tool::LayerId(layer))?.text;
     use crate::type_tool::defaults;
@@ -162,7 +162,7 @@ pub(crate) struct FontSourceState {
 
 /// The state for one pass's pickers: settings from the prefs and `UiState.recent_fonts`, the filters from
 /// `UiState.font_filters`, the preview text and the served families the catalog lacks.
-pub(crate) fn font_state(app: &PhotocraftApp) -> FontSourceState {
+pub(crate) fn font_state(app: &StillroomApp) -> FontSourceState {
     let prefs = app.session.prefs();
     // `FontPickerSettings` is non-exhaustive: start from its default and set every field.
     let mut settings = FontPickerSettings::default();
@@ -201,7 +201,7 @@ impl FontSourceState {
 
 /// Stores what the pass's pickers changed: a changed star as `type.font.favorite {family, on}` (favourites stay
 /// engine prefs), the recent list (capped by the preference at once) and the filters.
-pub(crate) fn finish_font_state(app: &mut PhotocraftApp, state: FontSourceState) {
+pub(crate) fn finish_font_state(app: &mut StillroomApp, state: FontSourceState) {
     let FontSourceState { settings, before, filters, .. } = state;
     let stars = before
         .favorites

@@ -13,8 +13,8 @@ use super::*;
 use crate::canvas::testing;
 
 /// A 200 x 100 white document with the Brush active, a 13 px brush of `hardness` and full opacity.
-fn brush(hardness: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn brush(hardness: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 13, "hardness": hardness, "opacity": 1.0}})).unwrap();
     app.ui.tool = Tool::Brush;
@@ -29,7 +29,7 @@ fn chord() -> Mods {
 }
 
 /// Runs frames until the window host has delivered the queued input.
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -47,7 +47,7 @@ struct Drag {
 
 impl Drag {
     /// Presses the chord over the document point 100,50.
-    fn press(app: &mut PhotocraftApp) -> Self {
+    fn press(app: &mut StillroomApp) -> Self {
         testing::shown(app);
         let host = WindowHost::of(&testing::ctx(app));
         let at = testing::to_screen(app, [100.0, 50.0]);
@@ -57,36 +57,36 @@ impl Drag {
     }
 
     /// One movement of `dx`, `dy` screen points.
-    fn step(&mut self, app: &mut PhotocraftApp, dx: f32, dy: f32) {
+    fn step(&mut self, app: &mut StillroomApp, dx: f32, dy: f32) {
         self.at += egui::vec2(dx, dy);
         self.host.inject_move(egui::ViewportId::ROOT, self.at, chord(), 0.0);
         settle(app, &self.host);
     }
 
     /// `n` movements of `dx`, `dy` each.
-    fn steps(&mut self, app: &mut PhotocraftApp, n: usize, dx: f32, dy: f32) {
+    fn steps(&mut self, app: &mut StillroomApp, n: usize, dx: f32, dy: f32) {
         for _ in 0..n {
             self.step(app, dx, dy);
         }
     }
 
-    fn release(self, app: &mut PhotocraftApp) {
+    fn release(self, app: &mut StillroomApp) {
         self.host.inject_release(egui::ViewportId::ROOT, Some(self.at), Released::Button(PointerButton::Primary));
         settle(app, &self.host);
     }
 }
 
-fn size(app: &PhotocraftApp) -> f32 {
+fn size(app: &StillroomApp) -> f32 {
     app.session.tools.brush.size
 }
 
 /// The brush's hardness as a whole percent.
-fn hardness(app: &PhotocraftApp) -> i32 {
+fn hardness(app: &StillroomApp) -> i32 {
     (app.session.tools.brush.hardness * 100.0).round() as i32
 }
 
 /// The view's zoom: the diameter moves 2 document pixels per screen point over it.
-fn zoom(app: &PhotocraftApp) -> f32 {
+fn zoom(app: &StillroomApp) -> f32 {
     testing::view(app).expect("the canvas shows the document").zoom as f32
 }
 

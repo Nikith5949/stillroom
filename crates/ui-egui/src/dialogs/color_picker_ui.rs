@@ -21,7 +21,7 @@ use photocraft_engine::color_cmds::ColorExt;
 use serde_json::{Value, json};
 use std::hash::Hash;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::{channel_options_ui, params};
 use crate::shape_fill_ui::ShapeTarget;
 
@@ -176,13 +176,13 @@ pub(crate) fn same_inks(a: [f32; 4], b: [f32; 4]) -> bool {
 }
 
 /// The CMYK converter of the document colour settings; the built-in coated one when the profile is unusable.
-fn converter(app: &PhotocraftApp) -> CmykConverter {
+fn converter(app: &StillroomApp) -> CmykConverter {
     CmykConverter::new(app.session.color().working(photocraft_doc::ColorMode::Cmyk)).ok().unwrap_or_else(|| CmykConverter::coated().clone())
 }
 
 /// Opens `dialog` for `target` with the app's picker features, under `parent` when it has one. No screen eyedropper
 /// button: the reference application's picker has none and samples by a click on the canvas (#17017).
-fn launch(app: &mut PhotocraftApp, dialog: ColorPickerDialog, parent: Option<DialogId>, target: PickTarget) -> DialogId {
+fn launch(app: &mut StillroomApp, dialog: ColorPickerDialog, parent: Option<DialogId>, target: PickTarget) -> DialogId {
     let mut dialog = dialog.cmyk(&converter(app)).canvas_samples(true).eyedropper(false).add_to_swatches(true).instance(target.identity());
     // In a Lab document the picker opens on `L:` (#19716) and keeps the Lab values it shows (#19720).
     if lab_document(app) {
@@ -200,7 +200,7 @@ fn launch(app: &mut PhotocraftApp, dialog: ColorPickerDialog, parent: Option<Dia
 
 /// Whether the active document is 8-bit Lab, where the picker works in Lab as the reference application's does. Lab
 /// 16-bit is not measured and keeps the RGB picker.
-pub(crate) fn lab_document(app: &PhotocraftApp) -> bool {
+pub(crate) fn lab_document(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Lab && st.doc.depth == photocraft_doc::SampleType::U8)
 }
 
@@ -209,7 +209,7 @@ pub(crate) fn lab_document(app: &PhotocraftApp) -> bool {
 const TOOL_COLOR_PLACEMENT: SaveKey = SaveKey::new("photocraft.colorPicker.toolColors");
 
 /// Opens the picker for the foreground or background colour.
-pub fn open(app: &mut PhotocraftApp, target: &str) -> DialogId {
+pub fn open(app: &mut StillroomApp, target: &str) -> DialogId {
     let background = target == "background";
     let c = if background { app.session.tools.background } else { app.session.tools.foreground };
     let rgb = [c[0], c[1], c[2]];
@@ -232,7 +232,7 @@ pub fn open(app: &mut PhotocraftApp, target: &str) -> DialogId {
 }
 
 /// Opens the picker on `rgb` titled `label` for `target`, with `kept` inks as the model values it shows.
-pub(crate) fn open_for(app: &mut PhotocraftApp, label: &str, color: Srgba, kept: Option<ModelValues>, target: PickTarget) -> DialogId {
+pub(crate) fn open_for(app: &mut StillroomApp, label: &str, color: Srgba, kept: Option<ModelValues>, target: PickTarget) -> DialogId {
     let mut dialog = ColorPickerDialog::new(target.key(), label.to_owned(), color);
     if let Some(kept) = kept {
         dialog = dialog.kept(kept);
@@ -242,7 +242,7 @@ pub(crate) fn open_for(app: &mut PhotocraftApp, label: &str, color: Srgba, kept:
 
 /// Opens the picker on `rgb` for something other than the tool colours: OK runs `command` with
 /// `params` plus `"color": "#rrggbb"` (e.g. a gradient stop's colour).
-pub(crate) fn open_for_command(app: &mut PhotocraftApp, label: &str, rgb: [f32; 3], command: &str, params: Value) -> DialogId {
+pub(crate) fn open_for_command(app: &mut StillroomApp, label: &str, rgb: [f32; 3], command: &str, params: Value) -> DialogId {
     // The document the picker was opened on: its live canvas preview never shows on another (`color_picker_preview`).
     let document = app.session.active().map(|st| st.doc.id);
     let target = PickTarget::Command { command: command.into(), params, document };
@@ -251,7 +251,7 @@ pub(crate) fn open_for_command(app: &mut PhotocraftApp, label: &str, rgb: [f32; 
 
 /// Opens the picker on `rgb` for a colour the shell keeps itself: `cropShield`, `artboardBackground`,
 /// `noteColor`, `pasteboard` or `removeOverlayColor` (or `foreground`/`background`). Any other name is refused.
-pub(crate) fn open_for_target(app: &mut PhotocraftApp, target: &str, label: &str, rgb: [f32; 3]) -> Result<DialogId, String> {
+pub(crate) fn open_for_target(app: &mut StillroomApp, target: &str, label: &str, rgb: [f32; 3]) -> Result<DialogId, String> {
     let which = match target {
         "foreground" | "background" => return Ok(open(app, target)),
         "cropShield" => PickTarget::CropShield,
@@ -287,7 +287,7 @@ pub(crate) fn request_inks(fields: &DialogFields, key: &str, color: Srgba) -> Op
 }
 
 /// Opens the colour child of `parent`'s `request`; its OK waits for [`answer_for`].
-pub(crate) fn open_for_request(app: &mut PhotocraftApp, parent: DialogId, request: ColorRequest) -> DialogId {
+pub(crate) fn open_for_request(app: &mut StillroomApp, parent: DialogId, request: ColorRequest) -> DialogId {
     let target = PickTarget::Request { parent, key: request.key.clone() };
     let parent_dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(parent);
     let inks = request.color.and_then(|color| request_inks(parent_dialog?.fields(), &request.key, color));
@@ -304,32 +304,32 @@ pub(crate) fn open_for_request(app: &mut PhotocraftApp, parent: DialogId, reques
 
 /// The confirmed colour of the child opened for `parent`, once, with the request's key. The first answer
 /// in push order; a parent has one picker child at a time.
-pub(crate) fn answer_for(app: &mut PhotocraftApp, parent: DialogId) -> Option<(String, Srgba)> {
+pub(crate) fn answer_for(app: &mut StillroomApp, parent: DialogId) -> Option<(String, Srgba)> {
     let i = app.color_answers.iter().position(|(p, ..)| *p == parent)?;
     let (_, key, color) = app.color_answers.remove(i);
     Some((key, color))
 }
 
 /// Opens the picker for a colour row of `window`, which the app holds itself (no parent dialog).
-pub(crate) fn open_for_window(app: &mut PhotocraftApp, window: PickWindow, request: ColorRequest) -> DialogId {
+pub(crate) fn open_for_window(app: &mut StillroomApp, window: PickWindow, request: ColorRequest) -> DialogId {
     let target = PickTarget::Window { window, key: request.key.clone() };
     launch(app, ColorPickerDialog::from_request(titled(request)), None, target)
 }
 
 /// The oldest confirmed colour of `window`'s picker, once.
-pub(crate) fn answer_for_window(app: &mut PhotocraftApp, window: PickWindow) -> Option<(String, Srgba)> {
+pub(crate) fn answer_for_window(app: &mut StillroomApp, window: PickWindow) -> Option<(String, Srgba)> {
     answer_for(app, window.answers())
 }
 
 /// Cancels the picker `window` opened, when it is still open (the window closed over it).
-pub(crate) fn cancel_window_picker(app: &mut PhotocraftApp, ctx: &egui::Context, window: PickWindow) {
+pub(crate) fn cancel_window_picker(app: &mut StillroomApp, ctx: &egui::Context, window: PickWindow) {
     if let Some((id, _)) = find(app, |t| matches!(t, PickTarget::Window { window: w, .. } if *w == window)) {
         app.framework.dialogs.cancel_by_id(ctx, id);
     }
 }
 
 /// Whether `window`'s picker is open, as the dialog host knows it.
-pub(crate) fn window_picker_open(app: &PhotocraftApp, window: PickWindow) -> bool {
+pub(crate) fn window_picker_open(app: &StillroomApp, window: PickWindow) -> bool {
     app.color_targets
         .iter()
         .any(|(id, t)| matches!(t, PickTarget::Window { window: w, .. } if *w == window) && app.framework.dialogs.get_by_id::<ColorPickerDialog>(*id).is_some())
@@ -338,7 +338,7 @@ pub(crate) fn window_picker_open(app: &PhotocraftApp, window: PickWindow) -> boo
 /// What `window` shows of its picker, for the content version of the region that holds it: the colour its open
 /// picker shows (`None` while none is open) and how many of its answers wait. A settled region runs again when either
 /// changes, so it previews the picker's colour and takes its answer without input of its own.
-pub(crate) fn window_picker_state(app: &PhotocraftApp, window: PickWindow) -> (Option<Option<[u32; 4]>>, usize) {
+pub(crate) fn window_picker_state(app: &StillroomApp, window: PickWindow) -> (Option<Option<[u32; 4]>>, usize) {
     let shown = find(app, |t| matches!(t, PickTarget::Window { window: w, .. } if *w == window)).map(|(id, _)| {
         app.framework.dialogs.get_by_id::<ColorPickerDialog>(id).and_then(ColorPickerDialog::current).map(|picked| {
             let c = picked.color;
@@ -354,24 +354,24 @@ pub(crate) type ShownKey = (DialogId, [u32; 4], Option<[u32; 4]>);
 
 /// What picker `id` shows, for the canvas version of a preview that follows it (`region_versions::canvas`): a drag in
 /// the picker changes its colour with no command and no input to the canvas.
-pub(crate) fn shown_key(app: &PhotocraftApp, id: DialogId) -> Option<ShownKey> {
+pub(crate) fn shown_key(app: &StillroomApp, id: DialogId) -> Option<ShownKey> {
     let picked = app.framework.dialogs.get_by_id::<ColorPickerDialog>(id)?.current()?;
     Some((id, picked.color.to_array().map(f32::to_bits), inks_of(&picked).map(|inks| inks.map(f32::to_bits))))
 }
 
 /// The Color Picker, when it is the top dialog (another dialog opened over it takes the input).
-pub(crate) fn top(app: &PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn top(app: &StillroomApp) -> Option<DialogId> {
     let id = app.framework.dialogs.stack().top()?;
     app.framework.dialogs.get_by_id::<ColorPickerDialog>(id).map(|_| id)
 }
 
 /// What picker `id` is for, while it is one of this module's.
-pub(crate) fn target(app: &PhotocraftApp, id: DialogId) -> Option<&PickTarget> {
+pub(crate) fn target(app: &StillroomApp, id: DialogId) -> Option<&PickTarget> {
     app.color_targets.get(&id)
 }
 
 /// The topmost open picker of this module whose target `matches`.
-pub(crate) fn find(app: &PhotocraftApp, matches: impl Fn(&PickTarget) -> bool) -> Option<(DialogId, PickTarget)> {
+pub(crate) fn find(app: &StillroomApp, matches: impl Fn(&PickTarget) -> bool) -> Option<(DialogId, PickTarget)> {
     app.framework
         .dialogs
         .stack()
@@ -383,7 +383,7 @@ pub(crate) fn find(app: &PhotocraftApp, matches: impl Fn(&PickTarget) -> bool) -
 
 /// Opens the "Closest value inserted" alert over every open picker that holds a value typed past its field's range
 /// (#16741, #16739): this module's pickers and the ones other dialogs open on their own (Layer Style, text styles).
-fn show_range_alerts(app: &mut PhotocraftApp) {
+fn show_range_alerts(app: &mut StillroomApp) {
     let dialogs = &app.framework.dialogs;
     let ids: Vec<DialogId> = dialogs.stack().ids().filter(|id| dialogs.get_by_id::<ColorPickerDialog>(*id).is_some()).collect();
     for id in ids {
@@ -396,7 +396,7 @@ fn show_range_alerts(app: &mut PhotocraftApp) {
 /// Once per pass: opens the range alerts of all open pickers, serves each of this module's pickers' Add to Swatches
 /// and canvas eyedropper request, previews the picked colours in their parents, and commits the pickers that
 /// finished. A second pass in one frame finds nothing new: every request is taken from the dialog once.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     show_range_alerts(app);
     if app.color_targets.is_empty() {
         return;
@@ -431,7 +431,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
 }
 
 /// Picker `id` is closed: stops its preview and dropper, and commits `picked` (OK) to its target.
-fn close(app: &mut PhotocraftApp, id: DialogId, picked: Option<PickedColor>) {
+fn close(app: &mut StillroomApp, id: DialogId, picked: Option<PickedColor>) {
     live_preview::end(app, id);
     // The dropper is one app-wide arm; a closing picker releases it.
     crate::dialogs::canvas_input::disarm_dropper(app);
@@ -447,7 +447,7 @@ fn close(app: &mut PhotocraftApp, id: DialogId, picked: Option<PickedColor>) {
     }
 }
 
-fn set_tool_color(app: &mut PhotocraftApp, which: &str, picked: &PickedColor) -> Result<Value, String> {
+fn set_tool_color(app: &mut StillroomApp, which: &str, picked: &PickedColor) -> Result<Value, String> {
     let mut params = json!({ which: picked.color.to_rgb_array() });
     // The CMYK values the person entered stay the colour's inks: a CMYK document is filled with them (#4196).
     if let Some(inks) = inks_of(picked) {
@@ -469,7 +469,7 @@ fn set_tool_color(app: &mut PhotocraftApp, which: &str, picked: &PickedColor) ->
 }
 
 /// OK: apply `picked` to what picker `id` was opened for.
-fn commit(app: &mut PhotocraftApp, _id: DialogId, target: PickTarget, picked: &PickedColor) -> Result<Value, String> {
+fn commit(app: &mut StillroomApp, _id: DialogId, target: PickTarget, picked: &PickedColor) -> Result<Value, String> {
     let color = rgb_hex(picked.color);
     match &target {
         PickTarget::Foreground => set_tool_color(app, "foreground", picked),
@@ -542,7 +542,7 @@ pub(crate) mod testing {
     use super::*;
 
     /// Sets picker `id`'s colour to `hex` (`#rrggbb`), as an edit would; the opacity stays what the picker shows.
-    pub fn set_color(app: &mut PhotocraftApp, id: DialogId, hex: &str) {
+    pub fn set_color(app: &mut StillroomApp, id: DialogId, hex: &str) {
         let rgb = parse_hex(hex).expect("a colour");
         let picker = app.framework.dialogs.get_mut_by_id::<ColorPickerDialog>(id).expect("the picker is open");
         let alpha = picker.current().map_or(1.0, |c| c.color.a);
@@ -550,7 +550,7 @@ pub(crate) mod testing {
     }
 
     /// The colour picker `id` shows now.
-    pub fn current(app: &PhotocraftApp, id: DialogId) -> Option<PickedColor> {
+    pub fn current(app: &StillroomApp, id: DialogId) -> Option<PickedColor> {
         app.framework.dialogs.get_by_id::<ColorPickerDialog>(id)?.current()
     }
 }

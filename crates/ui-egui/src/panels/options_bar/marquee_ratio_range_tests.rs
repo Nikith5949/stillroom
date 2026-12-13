@@ -13,15 +13,15 @@ use craft::ui::testing::{Fixture, Target};
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-type App = Rc<RefCell<Box<PhotocraftApp>>>;
+type App = Rc<RefCell<Box<StillroomApp>>>;
 
 /// The Rectangular Marquee's options bar in Fixed Ratio 1 : 1, under an English format so "." is the decimal symbol
 /// whatever the machine's settings.
 fn rig() -> (Fixture, App) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":64,"height":48})).unwrap();
     app.ui.tool = Tool::RectMarquee;
     app.ui.tool_options.marquee_style = "fixedRatio".into();
@@ -29,7 +29,7 @@ fn rig() -> (Fixture, App) {
     let shown = Rc::clone(&app);
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_region(&Region::from_tag("en-US"), Digits::Latin);
-    let host = Host::builder(AppInfo { id: "photocraft-ratio-range-test", name: "PhotoCraft", version: "0" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft-ratio-range-test", name: "Stillroom", version: "0" }).i18n(Arc::new(i18n)).build();
     let mut f = Fixture::new(move |ui| {
         crate::i18n::with_language(crate::i18n::Lang::EN, || {
             let mut app = shown.borrow_mut();
@@ -93,7 +93,7 @@ fn the_lower_clamp_stays() {
 /// `ui.set marqueeSize` takes the same range and keeps the same 3 decimals as the fields.
 #[test]
 fn automation_takes_the_same_range_and_rounding() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     let mut call = |params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("ui.set", params);

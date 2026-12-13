@@ -15,7 +15,7 @@ use craft::ui::patterns::presets::{PresetBrowser, PresetEvent, PresetFns, Preset
 use craft::ui::popover::Popover;
 use craft::ui::runtime::overlay::CloseReason;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::preset_browser::{PresetKey, tool_preset_rows};
 use crate::panels::preset_panels::{current_tool_only, remember_current_tool_only, tool_presets};
 
@@ -37,7 +37,7 @@ pub(super) struct PickerProps {
 
 impl PickerProps {
     /// The picker's inputs from `app`.
-    pub(super) fn of(app: &PhotocraftApp) -> Self {
+    pub(super) fn of(app: &StillroomApp) -> Self {
         PickerProps {
             open: app.ui.tool_preset_picker,
             only: current_tool_only(app),
@@ -126,7 +126,7 @@ pub(super) fn show(ui: &mut egui::Ui, opener: &egui::Response, props: &PickerPro
 }
 
 /// Applies `event` from a run of the picker.
-pub(super) fn apply(app: &mut PhotocraftApp, event: PickerEvent) {
+pub(super) fn apply(app: &mut StillroomApp, event: PickerEvent) {
     match event {
         PickerEvent::Open(open) => app.ui.tool_preset_picker = open,
         PickerEvent::Apply(name) => tool_presets::pick(app, &name),

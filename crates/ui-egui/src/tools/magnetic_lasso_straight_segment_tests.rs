@@ -6,13 +6,13 @@ use egui::Modifiers;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A black square from (50, 40) to (130, 110) on a white 200 x 150 document, the Magnetic Lasso, 100 % zoom.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.session
@@ -27,25 +27,25 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn down(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn down(app: &mut StillroomApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
 }
 
-fn to(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn to(app: &mut StillroomApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, m);
 }
 
-fn up(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn up(app: &mut StillroomApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn click(app: &mut PhotocraftApp, at: (f64, f64), m: Modifiers) {
+fn click(app: &mut StillroomApp, at: (f64, f64), m: Modifiers) {
     down(app, at, m);
     up(app, at, m);
 }
 
 /// The live segment and the outline's last point.
-fn live_and_last(app: &PhotocraftApp) -> (Vec<Point>, Point) {
+fn live_and_last(app: &StillroomApp) -> (Vec<Point>, Point) {
     let o = app.canvas_tools.selection.magnetic.outline().expect("an outline is open");
     (o.live.to_vec(), *o.path.last().expect("a first point"))
 }
@@ -55,7 +55,7 @@ fn near(a: Point, (x, y): (f64, f64)) -> bool {
 }
 
 /// An outline begun just above the square's top edge, traced along it to (90, 37).
-fn along_the_top() -> Box<PhotocraftApp> {
+fn along_the_top() -> Box<StillroomApp> {
     let mut app = app();
     click(&mut app, (52.0, 37.0), Modifiers::NONE);
     for x in [60.0, 70.0, 80.0, 90.0] {
@@ -68,7 +68,7 @@ fn along_the_top() -> Box<PhotocraftApp> {
 const RIGHT: (f64, f64) = (133.0, 80.0);
 
 /// The live segment is the straight line from `from` to `pointer`.
-fn assert_straight(app: &PhotocraftApp, from: (f64, f64), pointer: (f64, f64), case: &str) {
+fn assert_straight(app: &StillroomApp, from: (f64, f64), pointer: (f64, f64), case: &str) {
     let (live, _) = live_and_last(app);
     assert!(live.len() == 2 && near(live[0], from) && near(live[1], pointer), "{case}: a straight line from {from:?} to {pointer:?}, got {live:?}");
 }

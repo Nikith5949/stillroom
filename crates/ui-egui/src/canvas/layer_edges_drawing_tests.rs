@@ -5,8 +5,8 @@ use super::*;
 
 const BLUE: Color32 = Color32::from_rgb(0, 0, 255);
 
-fn paint_app() -> (Box<PhotocraftApp>, u64, u64, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn paint_app() -> (Box<StillroomApp>, u64, u64, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1200, "height": 800, "background": "white"})).unwrap();
     let background = app.session.active().unwrap().doc.background().unwrap().id.0;
     let mut paint = |name, x| {
@@ -61,7 +61,7 @@ fn canvas_draws_one_blue_device_pixel_inside_each_targeted_layer() {
 
     for ppp in [1.0, 2.0] {
         let ctx = egui::Context::default();
-        PhotocraftApp::setup_context(&ctx, crate::theme::AppTheme::pro());
+        StillroomApp::setup_context(&ctx, crate::theme::AppTheme::pro());
         ctx.set_pixels_per_point(ppp);
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(650.0, 450.0));
         let view = View { zoom: 2.0 / 3.0, center: [600.0, 400.0], doc_size: [1200, 800], ..Default::default() };

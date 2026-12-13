@@ -1,10 +1,10 @@
 use super::{ControlsPress, begin_controls, box_start, frame, quick_mask_frame};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use craft::behavior::{geometry::quad::BoxState, kurbo::Rect};
 use serde_json::json;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::Move;
     app.ui.tool_options.move_show_transform = true;
@@ -12,11 +12,11 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn quick_mask(app: &mut PhotocraftApp, on: bool) {
+fn quick_mask(app: &mut StillroomApp, on: bool) {
     assert_eq!(app.run("select.editInQuickMaskMode", json!({"on": on})).unwrap()["quickMask"], on);
 }
 
-fn frame_for_mask(app: &mut PhotocraftApp) -> Option<Rect> {
+fn frame_for_mask(app: &mut StillroomApp) -> Option<Rect> {
     let layer = frame(app).map(|bounds| box_start(app, bounds).1);
     quick_mask_frame(app, 0, layer.as_ref())
 }
@@ -76,7 +76,7 @@ fn quick_mask_frame_does_not_start_free_transform_on_the_background() {
     assert!(frame_for_mask(&mut app).is_some());
     let ctx = app.ctx().clone();
     let mut h = egui_kittest::Harness::builder().with_context(ctx).with_size(egui::vec2(900.0, 600.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,

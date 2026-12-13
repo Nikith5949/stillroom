@@ -1,4 +1,4 @@
-//! What the Layers panel's events do: each `LayersEvent` becomes the `(command, params)` PhotoCraft's
+//! What the Layers panel's events do: each `LayersEvent` becomes the `(command, params)` Stillroom's
 //! own commands take, run through one tail (a type session commits before a select, the target
 //! switches, `Value::Null` params run as the menu item does).
 
@@ -13,7 +13,7 @@ use photocraft_doc::{Layer, LayerContent, LayerId, VideoSource};
 use serde_json::{Value, json};
 
 use super::layers_tree::{self, PhotoLayers};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::mask_thumbs_ui::MaskKind;
 
 type Action = (String, Value);
@@ -75,7 +75,7 @@ fn landed<T>(edit: EditEvent<T>) -> Option<T> {
 }
 
 /// Applies the panel's events of this pass.
-pub(crate) fn apply_layers_events(app: &mut PhotocraftApp, ctx: &egui::Context, events: Vec<LayersEvent<LayerId>>) {
+pub(crate) fn apply_layers_events(app: &mut StillroomApp, ctx: &egui::Context, events: Vec<LayersEvent<LayerId>>) {
     let mut actions: Vec<Action> = Vec::new();
     for event in events {
         map_event(app, ctx, event, &mut actions);
@@ -196,7 +196,7 @@ fn add_frame_content_selection(frame: Option<&Layer>, selection: &[LayerId], act
     }
 }
 
-fn map_event(app: &mut PhotocraftApp, ctx: &egui::Context, event: LayersEvent<LayerId>, actions: &mut Vec<Action>) {
+fn map_event(app: &mut StillroomApp, ctx: &egui::Context, event: LayersEvent<LayerId>, actions: &mut Vec<Action>) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.clone();
     let active = st.active_layer;
@@ -405,7 +405,7 @@ fn new_layer_drop(layers: &[LayerId], selection: &[LayerId], alt: bool, actions:
 
 /// A click that selected `l` alone: the thumbnail it landed on becomes the target, as the old
 /// thumbnail clicks did; a frame's click picks the frame tool target.
-fn target_on_click(app: &mut PhotocraftApp, l: &Layer, was_active: bool, part: Option<LayerPart>, actions: &mut Vec<Action>) {
+fn target_on_click(app: &mut StillroomApp, l: &Layer, was_active: bool, part: Option<LayerPart>, actions: &mut Vec<Action>) {
     if l.frame.is_some() {
         let target = match part {
             Some(LayerPart::FrameShape) => crate::frame_tool::Target::Frame,
@@ -455,7 +455,7 @@ fn target_on_click(app: &mut PhotocraftApp, l: &Layer, was_active: bool, part: O
 
 /// A double click or Enter that isn't a rename.
 fn activate(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     doc: &photocraft_doc::Document,
     row: LayerRowKey<LayerId>,
@@ -538,7 +538,7 @@ fn activate(
     }
 }
 
-fn properties(app: &mut PhotocraftApp, targets: &[LayerId], edit: LayerPropertyEdit, actions: &mut Vec<Action>) {
+fn properties(app: &mut StillroomApp, targets: &[LayerId], edit: LayerPropertyEdit, actions: &mut Vec<Action>) {
     if targets.is_empty() {
         return;
     }
@@ -599,7 +599,7 @@ fn properties(app: &mut PhotocraftApp, targets: &[LayerId], edit: LayerPropertyE
 }
 
 /// A pick in the footer.
-fn footer(app: &mut PhotocraftApp, picked: Option<crate::smart_ui::FilterDrag>, action: LayersFooterAction, actions: &mut Vec<Action>) {
+fn footer(app: &mut StillroomApp, picked: Option<crate::smart_ui::FilterDrag>, action: LayersFooterAction, actions: &mut Vec<Action>) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.clone();
     let active = st.active_layer.and_then(|id| doc.layer(id));
@@ -670,7 +670,7 @@ fn footer(app: &mut PhotocraftApp, picked: Option<crate::smart_ui::FilterDrag>, 
 }
 
 /// A pick in a row menu.
-fn menu_pick(app: &mut PhotocraftApp, ctx: &egui::Context, target: &MenuTarget<LayerId>, command: &str, actions: &mut Vec<Action>) {
+fn menu_pick(app: &mut StillroomApp, ctx: &egui::Context, target: &MenuTarget<LayerId>, command: &str, actions: &mut Vec<Action>) {
     let layer = target.row.as_ref().map(|r| *r.layer());
     // Lock Layers… in a layer or multi-selection menu opens the Lock Layers dialog, as the panel menu's entry does;
     // only a lone group's Lock Group locks at once. Cmd+/ and the Layer menu keep the direct command.
@@ -801,7 +801,7 @@ fn select_param_ids(p: &Value) -> Vec<u64> {
 
 /// Runs the actions in order: a type session commits before a select, the mask targets switch,
 /// `Value::Null` params (and the fill layers that open a dialog) run as the menu item does.
-pub(crate) fn run_actions(app: &mut PhotocraftApp, ctx: &egui::Context, actions: Vec<Action>) {
+pub(crate) fn run_actions(app: &mut StillroomApp, ctx: &egui::Context, actions: Vec<Action>) {
     for (id, mut p) in actions {
         // A row click commits even when it selects the layer already being edited (#5584); a
         // multi-row selection that leaves the edited layer out is a layer switch (#6483).

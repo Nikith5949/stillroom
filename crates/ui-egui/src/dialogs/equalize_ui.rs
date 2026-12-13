@@ -17,7 +17,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use craft::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 pub const COMMAND: &str = "image.adjustments.equalize";
@@ -31,7 +31,7 @@ pub fn owns(key: &str) -> bool {
 }
 
 /// Whether Equalize asks first: the active document has a selection and Equalize can run.
-pub fn asks(app: &PhotocraftApp) -> bool {
+pub fn asks(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.selection.is_some()) && app.session.is_enabled(COMMAND)
 }
 
@@ -47,7 +47,7 @@ fn build() -> impl for<'b> Fn(&'b mut DialogFields) -> ParamDialog<'b> + Send + 
 }
 
 /// Opens the dialog, capturing the document, layer and selection it asks about.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut StillroomApp) -> DialogId {
     let st = app.session.active();
     let captured = json!({
         "document": st.map(|s| json!(s.doc.id)).unwrap_or(Value::Null),
@@ -81,7 +81,7 @@ fn selection_fingerprint(st: &photocraft_engine::DocState) -> Option<String> {
 
 /// The held OK's check: OK runs only while the document, layer and selection the dialog was opened
 /// for are still the active ones; otherwise the dialog stays open with the reason.
-pub fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     let captured = params::captured(app, &result.key);
     let st = app.session.active().ok_or_else(|| Label::from("no document"))?;
     if captured.get("document") != Some(&json!(st.doc.id)) {
@@ -100,7 +100,7 @@ pub fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label>
 }
 
 /// OK: equalizes with the chosen scope.
-pub fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let only = result.fields.text(KEY) != Some(ENTIRE);
     if let Err(e) = app.run(COMMAND, json!({ KEY: only })) {
         crate::dialogs::alerts::report_error(app, e);

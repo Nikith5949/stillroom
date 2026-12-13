@@ -7,14 +7,14 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
-fn bar() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
     app.ui.tool = Tool::Frame;
     let mut h =
-        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| StillroomApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 ui.horizontal(|ui| super::options_bar(app, ui, Tool::Frame));
@@ -25,18 +25,18 @@ fn bar() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn shape(h: &mut Harness<'static, Box<PhotocraftApp>>, shape: &str) {
+fn shape(h: &mut Harness<'static, Box<StillroomApp>>, shape: &str) {
     h.state_mut().ui.frame_tool.shape = shape.into();
     h.state_mut().ui.frame_tool.ellipse = shape == "ellipse";
     h.run_steps(4);
 }
 
-fn has_field(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> bool {
+fn has_field(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> bool {
     h.query_all_by_role(Role::SpinButton).any(|n| n.accesskit_node().label().as_deref() == Some(label))
 }
 
 /// Clicks into the field named `label`, selects its text, types `text` and presses Enter.
-fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &str) {
+fn enter(h: &mut Harness<'static, Box<StillroomApp>>, label: &str, text: &str) {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some(label)).expect("the field").click();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -46,12 +46,12 @@ fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &str) 
     h.run_steps(4);
 }
 
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     crate::dialogs::alerts::alerts(h.state()).len()
 }
 
 /// Draws a 180 x 130 frame from `at` and returns its outline's anchor count.
-fn drawn_anchors(app: &mut PhotocraftApp, at: [f64; 2]) -> usize {
+fn drawn_anchors(app: &mut StillroomApp, at: [f64; 2]) -> usize {
     let m = egui::Modifiers::NONE;
     let [x, y] = at;
     crate::canvas::testing::frame(app);

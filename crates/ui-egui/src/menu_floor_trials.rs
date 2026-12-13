@@ -1,4 +1,4 @@
-//! PhotoCraft's frame floor (frame-design-v2 2.2, 2.3): an idle frame keys the same bytes whatever the size of the
+//! Stillroom's frame floor (frame-design-v2 2.2, 2.3): an idle frame keys the same bytes whatever the size of the
 //! documents, presets and recent files, and builds no derived value; a status message runs the status region and its body view;
 //! the menu model is built only when a fact it shows changed, never for a tool option or a button release, and the
 //! held model always equals a fresh build.
@@ -10,17 +10,17 @@ use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use photocraft_engine::presets::PresetsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::chrome_settle_trials::{ShellSlot, slot_runs};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The app with `documents` open documents, `recent` recent files and `swatches` extra swatches, the panels not
 /// ported to memoized views closed, settled.
 fn harness(documents: usize, recent: usize, swatches: usize) -> H {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         for _ in 0..documents {
             s.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -32,7 +32,7 @@ fn harness(documents: usize, recent: usize, swatches: usize) -> H {
                 group.entries.extend((0..swatches).map(|i| craft::color_ui::palette::SwatchEntry { name: format!("Swatch {i}"), ..entry.clone() }));
             }
         });
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.ui.recent_files.edit(|files| files.extend((0..recent).map(|i| format!("/tmp/recent-{i}.psd"))));
         app.ui.tool = Tool::Brush;
         app

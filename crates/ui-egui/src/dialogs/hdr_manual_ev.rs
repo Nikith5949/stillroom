@@ -26,7 +26,7 @@ use craft::ui::runtime::env::Label;
 use photocraft_engine::photo_cmds::hdr_sources::{HdrSource, ev_of};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The dialog's key (not a command of its own).
@@ -210,7 +210,7 @@ struct Shown {
 }
 
 /// Opens Manually Set EV for `sources` (in list order) of the files `paths`, with `align` for the merge after it.
-pub fn open(app: &mut PhotocraftApp, paths: &[String], align: bool, sources: &[HdrSource]) -> DialogId {
+pub fn open(app: &mut StillroomApp, paths: &[String], align: bool, sources: &[HdrSource]) -> DialogId {
     let order = brightest_first(sources);
     let shown = Arc::new(Shown {
         names: order.iter().filter_map(|&i| sources.get(i)).map(|s| s.name.clone()).collect(),
@@ -327,7 +327,7 @@ fn preview(ui: &mut egui::Ui, shown: &Shown, index: usize) {
 }
 
 /// OK: the EVs in list order go to the merge's settings as `exposures`.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let captured = params::captured(app, KEY);
     let paths: Vec<String> = captured["paths"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect()).unwrap_or_default();
     let order: Vec<usize> =

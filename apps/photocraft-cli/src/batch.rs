@@ -64,7 +64,7 @@ pub(crate) fn batch(a: &BatchArgs, out: &mut dyn Write, err: &mut dyn Write) -> 
         return Err(CliError::OutIsIn(out_dir.to_path_buf()));
     }
     let inputs: Vec<photocraft_engine::file_cmds::BatchInput> = if a.recursive {
-        photocraft_engine::file_cmds::list_images_tree(&in_dir.to_string_lossy(), &out_dir.to_string_lossy(), "photocraft-cli batch")?
+        photocraft_engine::file_cmds::list_images_tree(&in_dir.to_string_lossy(), &out_dir.to_string_lossy(), "stillroom-cli batch")?
             .into_iter()
             .filter(|input| is_input(Path::new(&input.path)))
             .collect()
@@ -123,7 +123,7 @@ pub(crate) fn batch(a: &BatchArgs, out: &mut dyn Write, err: &mut dyn Write) -> 
     for (input, target) in inputs.iter().zip(targets) {
         let input = Path::new(&input.path);
         // The selected format encodes the bytes, whatever extension `--naming` gives the file.
-        // Without --format, a file PhotoCraft only opens (.kra, raw, …) is saved as PSD, the
+        // Without --format, a file Stillroom only opens (.kra, raw, …) is saved as PSD, the
         // same format `--naming`'s {ext} plans.
         let ext = format.map_or_else(|| photocraft_engine::file_cmds::batch_same_format(&input.to_string_lossy()), str::to_owned);
         let mut h = Headless::trusted_local();
@@ -259,7 +259,7 @@ mod batch_action_set_tests {
     /// up by `batch`, and each one is written in the format asked for.
     #[test]
     fn batch_picks_up_tx_textures_and_writes_the_chosen_format() {
-        let dir = std::env::temp_dir().join(format!("photocraft-cli-tx-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("stillroom-cli-tx-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |name: &str| dir.join(name).to_string_lossy().to_string();
         std::fs::create_dir_all(dir.join("in")).unwrap();
@@ -271,7 +271,7 @@ mod batch_action_set_tests {
             invoke(&["batch", "--actions", &path("steps.json"), "--in", &path("in"), "--out", &path("out"), "--format", "png"]);
         assert_eq!(code, 0, "{stdout}{stderr}");
         assert!(dir.join("out/wall.png").is_file(), "{stdout}{stderr}");
-        // Without `--format` a texture is saved as PSD, as other formats PhotoCraft only reads.
+        // Without `--format` a texture is saved as PSD, as other formats Stillroom only reads.
         let Invoke { code, stdout, stderr } = invoke(&["batch", "--actions", &path("steps.json"), "--in", &path("in"), "--out", &path("same")]);
         assert_eq!(code, 0, "{stdout}{stderr}");
         assert!(dir.join("same/wall.psd").is_file(), "{stdout}{stderr}");
@@ -282,7 +282,7 @@ mod batch_action_set_tests {
     /// failure inside the called action fails the file, and a self-call stops instead of looping.
     #[test]
     fn batch_plays_an_action_that_calls_another_action_of_its_set() {
-        let dir = std::env::temp_dir().join(format!("photocraft-cli-action-set-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("stillroom-cli-action-set-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |name: &str| dir.join(name).to_string_lossy().to_string();
         std::fs::create_dir_all(dir.join("in")).unwrap();
@@ -321,7 +321,7 @@ mod batch_action_set_tests {
     /// action, and unchecked steps stay unchecked once they are gone (#6860).
     #[test]
     fn batch_skips_save_and_view_steps_inside_an_action_set() {
-        let dir = std::env::temp_dir().join(format!("photocraft-cli-action-set-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("stillroom-cli-action-set-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |name: &str| dir.join(name).to_string_lossy().to_string();
         std::fs::create_dir_all(dir.join("in")).unwrap();

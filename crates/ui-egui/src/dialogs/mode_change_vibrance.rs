@@ -7,7 +7,7 @@ use photocraft_engine::image_cmds::mode_change_warns_about_vibrance;
 use serde_json::json;
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 struct ModeChange {
     document: DocId,
@@ -15,13 +15,13 @@ struct ModeChange {
     command: String,
 }
 
-pub(crate) fn ask(app: &mut PhotocraftApp, command: &str) -> Option<Result<DialogId, String>> {
+pub(crate) fn ask(app: &mut StillroomApp, command: &str) -> Option<Result<DialogId, String>> {
     let state = app.session.active()?;
     if !mode_change_warns_about_vibrance(&state.doc, command) {
         return None;
     }
     let prompt = StandardPrompt::custom(tl!("Changing modes will discard an adjustment layer; change mode anyway?"))
-        .title(tl!("PhotoCraft"))
+        .title(tl!("Stillroom"))
         .icon(IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK"))
         .button(PromptChoice::Cancel, tl!("Cancel"))
@@ -30,7 +30,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp, command: &str) -> Option<Result<Dialo
     Some(alerts::open_prompt(app, prompt).map_err(|_| tl!("Close the current confirmation before changing modes.").into()))
 }
 
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(change) = answer.take_tag::<ModeChange>() else { return false };
     let params = match answer.choice {
         PromptChoice::Proceed => json!({}),
@@ -79,7 +79,7 @@ mod tests {
         (doc, id)
     }
 
-    fn choose_mode(h: &mut Harness<'_, Box<PhotocraftApp>>, command: &str) {
+    fn choose_mode(h: &mut Harness<'_, Box<StillroomApp>>, command: &str) {
         let ctx = h.ctx.clone();
         crate::menus::invoke(h.state_mut(), &ctx, command, json!({})).unwrap();
         h.run_steps(4);
@@ -95,13 +95,13 @@ mod tests {
         let other = session.add_document(second.clone(), None);
         assert!(session.set_active(original));
 
-        let app = PhotocraftApp::new(session, crate::Services::default());
+        let app = StillroomApp::new(session, crate::Services::default());
         let mut h = Harness::builder()
             .with_size(egui::vec2(1200.0, 800.0))
             .with_max_steps(64)
             .with_context(app.ctx().clone())
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, Default::default());
+            .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+        StillroomApp::setup_context(&h.ctx, Default::default());
 
         let before = h.state().session.active().unwrap().history.past_len();
         choose_mode(&mut h, "image.mode.grayscale");

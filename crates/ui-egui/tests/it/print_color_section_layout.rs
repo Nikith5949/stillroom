@@ -10,9 +10,9 @@ use photocraft_engine::print_cmds::PrintExt;
 use serde_json::{Value, json};
 
 use super::super::custom_paper_tests::{app_with_document, assert_no_system_listing, fields, harness, set_fields};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const ENABLE: &str = "Remember to enable the printer's color management in the print settings dialog box.";
 const DISABLE: &str = "Remember to disable the printer's color management in the print settings dialog box.";
@@ -63,7 +63,7 @@ fn print_params(h: &mut H, id: DialogId) -> Result<Value, &'static str> {
 
 #[test]
 fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_printer() -> Result<(), &'static str> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.printer_source_mut() = Some(Arc::new(Vec::new));
     app.run("file.new", json!({"width": 120, "height": 80, "profile": "srgb"})).map_err(|_| "could not create the sRGB fixture")?;
     let id = photocraft_engine::print_cmds::with_spooler(|| super::open_print(&mut app));
@@ -87,7 +87,7 @@ fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_print
         assert!(params.get(key).is_none(), "{key} is presentation only");
     }
 
-    choose_handling(&mut h, "PhotoCraft Manages Colors");
+    choose_handling(&mut h, "Stillroom Manages Colors");
     assert_eq!(fields(&h, id)["colorHandling"], "photocraftManages");
     assert_layout(&h, DISABLE)?;
     assert!(text_y(&h, ENABLE).is_none());
@@ -103,7 +103,7 @@ fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_print
     }
     assert_eq!(print_params(&mut h, id)?["bpc"], false);
 
-    choose_handling(&mut h, "PhotoCraft Manages Colors");
+    choose_handling(&mut h, "Stillroom Manages Colors");
     assert_controls(&h, false, Toggled::False);
     Ok(())
 }

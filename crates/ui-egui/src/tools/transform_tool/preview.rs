@@ -6,7 +6,7 @@ use craft::ui::canvas::{PixelRect, RasterSource};
 use craft::ui::primitives::Revision;
 
 use super::begin::{Entry, selected_now};
-use super::{Arc, Color32, Document, Follow, LayerContent, LayerId, OpenPreview, PhotocraftApp, Several, cancel, json};
+use super::{Arc, Color32, Document, Follow, LayerContent, LayerId, OpenPreview, StillroomApp, Several, cancel, json};
 use crate::state::FreeTransform;
 
 /// The two halves of the same snapshot: display the document without the moving pixels only
@@ -24,7 +24,7 @@ pub(crate) struct Prepared {
 }
 
 impl Prepared {
-    pub(super) fn install(self, app: &mut PhotocraftApp, session: u64, revision: u64, selected: Option<Vec<LayerId>>) {
+    pub(super) fn install(self, app: &mut StillroomApp, session: u64, revision: u64, selected: Option<Vec<LayerId>>) {
         app.transform_area = self.area.map(|area| super::OpenArea { doc: self.doc.id, key: super::preview_key(session), revision, area });
         let textures = PreviewTextures::new(&mut app.texture_serials, format!("transform-{session}"), self.pixels);
         let mut preview = match app.transform_preview.take().filter(|p| p.session == session) {
@@ -65,7 +65,7 @@ pub(super) struct PendingPreview {
 }
 
 impl PendingPreview {
-    fn new(app: &PhotocraftApp, ctx: &egui::Context, revision: u64, prepare: impl FnOnce(&dyn Fn() -> bool) -> PreviewResult + Send + 'static) -> Self {
+    fn new(app: &StillroomApp, ctx: &egui::Context, revision: u64, prepare: impl FnOnce(&dyn Fn() -> bool) -> PreviewResult + Send + 'static) -> Self {
         let (tx, result) = std::sync::mpsc::sync_channel(1);
         let cancel = craft::host::queue::Cancel::new();
         let token = cancel.clone();
@@ -117,7 +117,7 @@ impl Drop for PendingPreview {
 /// Open the controls' session before its first gesture update. Commands that need their
 /// prepared preview immediately use the same snapshot builder inline.
 pub(super) fn open_preview(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     entry: Entry,
     transform: FreeTransform,
@@ -145,13 +145,13 @@ pub(super) fn open_preview(
     Ok(())
 }
 
-pub(crate) fn poll_preview(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_preview(app: &mut StillroomApp, ctx: &egui::Context) {
     finish_preview(app, ctx, false);
 }
 
 /// Publish the prepared snapshot and its moving pixels together. An explicit switch to Warp
 /// needs the original texels before it can replace them with their unwarped version.
-pub(super) fn finish_preview(app: &mut PhotocraftApp, ctx: &egui::Context, wait: bool) {
+pub(super) fn finish_preview(app: &mut StillroomApp, ctx: &egui::Context, wait: bool) {
     let Some(pv) = app.transform_preview.as_mut() else { return };
     let Preparation::Pending(pending) = &mut pv.preparation else { return };
     let Some(result) = pending.take(ctx, wait) else { return };

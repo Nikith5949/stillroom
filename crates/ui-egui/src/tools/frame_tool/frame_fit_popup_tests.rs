@@ -5,9 +5,9 @@ use photocraft_geom::Rect;
 use serde_json::json;
 
 use crate::shortcut_dispatch::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services, state::Tool};
+use crate::{StillroomApp, Services, state::Tool};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 const TIP: &str = "Decide how the frame and its content fit in relation to each other";
 const ROWS: [&str; 3] = ["Fill Frame Proportionally", "Fit Frame to Content", "Center Content in Frame"];
 
@@ -30,7 +30,7 @@ fn open_fit_menu(h: &mut AppHarness) {
 #[test]
 fn frame_fit_popup_can_cancel_and_apply_to_the_selected_frame() {
     let _language = crate::i18n::language_scope(crate::i18n::Lang::EN);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     let image = app
         .session

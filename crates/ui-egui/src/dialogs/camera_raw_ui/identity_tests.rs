@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use craft::imaging::raw::RawDevelopSettings as CameraRaw;
 
 use super::open::{RawOpen, commit_open_raw, finish_redevelop, queue_open_dialog, replace_raw_document};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn synthetic_raw() -> Vec<u8> {
     use photocraft_raw::testgen::{DngSpec, mosaic, scene};
@@ -25,7 +25,7 @@ struct Control {
 }
 
 impl Control {
-    fn assert_untouched(&self, app: &PhotocraftApp) {
+    fn assert_untouched(&self, app: &StillroomApp) {
         let state = app.session.documents().iter().find(|state| state.doc.id == self.doc.id).expect("the accepted control remains open");
         assert!(Arc::ptr_eq(&state.doc, &self.doc), "the RAW completion must not filter another document");
         assert_eq!(state.path, self.path);
@@ -34,7 +34,7 @@ impl Control {
     }
 }
 
-fn identity_app() -> (Box<PhotocraftApp>, RawOpen, Control) {
+fn identity_app() -> (Box<StillroomApp>, RawOpen, Control) {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 8, "height": 6})).unwrap();
     session.execute("layer.new.layer", json!({})).unwrap();
@@ -63,14 +63,14 @@ fn identity_app() -> (Box<PhotocraftApp>, RawOpen, Control) {
         marks: Default::default(),
         trash: false,
     };
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     app.sync_views();
     (app, raw, control)
 }
 
 /// Run the real DNG worker and apply its replacement, holding the UI completion until after
 /// another event changes the tab list. No sleeps, timing races or fake decoder are needed.
-fn completed_redevelop(app: &mut PhotocraftApp, raw: &RawOpen) -> (CameraRaw, Value, photocraft_doc::DocId) {
+fn completed_redevelop(app: &mut StillroomApp, raw: &RawOpen) -> (CameraRaw, Value, photocraft_doc::DocId) {
     app.background_jobs = true;
     let params = cr!(exposure: 1.0, contrast: 20.0);
     let started = commit_open_raw(app, &params, raw, None).unwrap();

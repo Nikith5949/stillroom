@@ -10,9 +10,9 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use super::custom_paper_tests::{app_with_document, click, enter_length, fields, harness, set_fields};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The Print dialog over the measured document, with `settings` set as its fields.
 fn measured(settings: Value) -> (H, DialogId) {

@@ -6,12 +6,12 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use super::probe;
-use crate::{PhotocraftApp, state::Tool, theme::AppTheme};
+use crate::{StillroomApp, state::Tool, theme::AppTheme};
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).unwrap();
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.ui.tool = Tool::Move;
@@ -21,14 +21,14 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn press_tab(h: &mut Harness<'_, Box<PhotocraftApp>>, modifiers: Modifiers) {
+fn press_tab(h: &mut Harness<'_, Box<StillroomApp>>, modifiers: Modifiers) {
     h.hover_at(h.state().last_canvas_rect.center());
     h.run_steps(2);
     h.key_press_modifiers(modifiers, Key::Tab);
     h.run_steps(4);
 }
 
-fn toolbar_shown(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn toolbar_shown(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     // The front tool of the Lasso slot, which the Selection Brush leads.
     h.query_all_by_label("Selection Brush Tool").next().is_some()
 }

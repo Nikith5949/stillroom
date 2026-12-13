@@ -9,19 +9,19 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
 /// A point away from the harness's guide at x = 200.
 const AT: [f32; 2] = [100.0, 150.0];
 
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<StillroomApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
     hover(h, at[0], at[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 
-fn cursor_with(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor_with(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> Option<Cursor> {
     cursor_at(h, AT, mods)
 }
 

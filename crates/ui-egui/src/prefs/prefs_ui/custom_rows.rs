@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 use super::fields::{PrefPages, RECENT_FONTS, RESET_WARNING_DIALOGS_ROW, choice_label};
-use super::{PhotocraftApp, prefs};
+use super::{StillroomApp, prefs};
 use craft::ui::patterns::preferences::{CustomSettings, PreferencesWords, SettingsDraft};
 use photocraft_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
 
@@ -88,7 +88,7 @@ impl PrefsCustom {
 
     /// The rows for the next pass. `picker_open` is the dialog host's answer: whether a Color Picker opened from the
     /// window is open.
-    pub(super) fn new(app: &PhotocraftApp, picker_open: bool) -> Self {
+    pub(super) fn new(app: &StillroomApp, picker_open: bool) -> Self {
         let mut gpu_info = app.perf.gpu_info.lines();
         gpu_info.extend(gpu_memory_lines(app));
         PrefsCustom {
@@ -162,7 +162,7 @@ pub(super) fn reset_warning_dialogs_id() -> egui::Id {
 }
 
 /// The GPU memory budget lines of Performance › Graphics.
-fn gpu_memory_lines(app: &PhotocraftApp) -> Vec<String> {
+fn gpu_memory_lines(app: &StillroomApp) -> Vec<String> {
     let mut v = Vec::new();
     if app.perf.gpu_budget_mb > 0 {
         let budget = crate::chrome_ui::fmt_bytes(app.perf.gpu_budget_mb.saturating_mul(1 << 20));
@@ -317,7 +317,7 @@ fn raw_resolution_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         // The sentence of a value with a unit: the reference words this field's alert with "A value".
         let (low, high) = (env.units().number(lo, 0..=0), env.units().number(hi, 0..=0));
         let message = env.words::<TextWords>().range_value.fill(&[("low", low.as_str()), ("high", high.as_str())]);
-        ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "PhotoCraft".into(), message, ..Default::default() }));
+        ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "Stillroom".into(), message, ..Default::default() }));
     }
 }
 
@@ -688,7 +688,7 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         let dir = scratch.dir.as_deref().map(|p| p.display().to_string()).unwrap_or_else(|| tl!("Unknown").into());
         let warning = crate::i18n::fmt(
             tl!(
-                "The current scratch directory ({path}) doesn't report its free space, so PhotoCraft can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
+                "The current scratch directory ({path}) doesn't report its free space, so Stillroom can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
             ),
             &[("path", &dir)],
         );

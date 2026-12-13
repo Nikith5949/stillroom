@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// JetBrains Mono renamed to `family` in its name table (ASCII and UTF-16BE records; `family` has the same length).
 fn renamed_font(family: &str) -> Vec<u8> {
@@ -23,7 +23,7 @@ fn renamed_font(family: &str) -> Vec<u8> {
 }
 
 /// A pointer press and release at the centre of the row labelled `label`, as a mouse click.
-fn click_row(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str) {
+fn click_row(h: &mut Harness<'static, Box<StillroomApp>>, label: &str) {
     let at = h.get_by_role_and_label(Role::TreeItem, label).rect().center();
     h.hover_at(at);
     h.run();
@@ -34,7 +34,7 @@ fn click_row(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str) {
     h.run();
 }
 
-fn layer_font(app: &PhotocraftApp) -> String {
+fn layer_font(app: &StillroomApp) -> String {
     let st = app.session.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
         photocraft_doc::LayerContent::Text(t) => t.font_family.clone(),
@@ -45,13 +45,13 @@ fn layer_font(app: &PhotocraftApp) -> String {
 #[test]
 fn a_family_installed_while_the_menu_is_open_is_picked_on_the_first_click() {
     let family = "Zetbrains Pick";
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("type.create", json!({"text": "Sample", "font": "Inter", "size": 18})).unwrap();
     app.ui.tool = crate::state::Tool::Type;
     app.sync_views();
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
         app
     });
     h.run_steps(4);

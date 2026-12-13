@@ -18,7 +18,7 @@ use craft::ui::runtime::windows::WindowHost;
 use photocraft_doc::{DocId, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::move_tool::MoveLayerDrag;
 
@@ -52,7 +52,7 @@ fn clear(ctx: &egui::Context) {
 }
 
 /// The transfer under way: the Move tool's, else the Layers panel drag the runtime holds.
-fn transfer(app: &PhotocraftApp, ctx: &egui::Context) -> Option<Transfer> {
+fn transfer(app: &StillroomApp, ctx: &egui::Context) -> Option<Transfer> {
     get(ctx).or_else(|| panel_transfer(app, ctx))
 }
 
@@ -67,7 +67,7 @@ fn label_of(doc: &photocraft_doc::Document, layers: &[LayerId]) -> String {
 /// The transfer of a Layers panel row drag: the layers it carries, from the document it started in
 /// (`LayersDrag::document`, the hash the panel was given with `.document(doc_id)`). A drag that
 /// carries effects, filters or a mask is no transfer.
-fn panel_transfer(app: &PhotocraftApp, ctx: &egui::Context) -> Option<Transfer> {
+fn panel_transfer(app: &StillroomApp, ctx: &egui::Context) -> Option<Transfer> {
     let payload = drag::active::<LayersDrag<LayerId>>(ctx)?;
     let layers: Vec<LayerId> = payload.layers().into_iter().copied().collect();
     if layers.is_empty() {
@@ -87,7 +87,7 @@ fn panel_transfer(app: &PhotocraftApp, ctx: &egui::Context) -> Option<Transfer> 
 
 /// Starts a Move-tool transfer of `layers` from the active document; `grab` is the document point
 /// the drag grabbed.
-fn begin(app: &PhotocraftApp, ctx: &egui::Context, layers: Vec<LayerId>, grab: [f64; 2]) -> bool {
+fn begin(app: &StillroomApp, ctx: &egui::Context, layers: Vec<LayerId>, grab: [f64; 2]) -> bool {
     let Some(st) = app.session.active() else { return false };
     // Several selected layers move whole; the engine's selected-pixel copy intentionally accepts
     // exactly one raster layer.
@@ -105,18 +105,18 @@ fn begin(app: &PhotocraftApp, ctx: &egui::Context, layers: Vec<LayerId>, grab: [
 }
 
 /// The document a transfer under way started in.
-pub fn source(app: &PhotocraftApp, ctx: &egui::Context) -> Option<DocId> {
+pub fn source(app: &StillroomApp, ctx: &egui::Context) -> Option<DocId> {
     transfer(app, ctx).map(|t| t.source)
 }
 
 /// The Move tool's drag, if it moves whole layers.
-fn layer_drag(app: &PhotocraftApp) -> Option<MoveLayerDrag> {
+fn layer_drag(app: &StillroomApp) -> Option<MoveLayerDrag> {
     app.canvas_tools.mover.layer_drag()
 }
 
 /// A Move-tool drag of whole layers (not a selection or a floating piece) under way: the document
 /// point it grabbed.
-fn move_drag(app: &PhotocraftApp, ctx: &egui::Context) -> Option<[f64; 2]> {
+fn move_drag(app: &StillroomApp, ctx: &egui::Context) -> Option<[f64; 2]> {
     let d = layer_drag(app)?;
     let st = app.session.active()?;
     let canvas = CanvasHost::primary(app, app.session.active_index()?).canvas_id();
@@ -152,7 +152,7 @@ fn release_info(i: &egui::InputState) -> Option<(Option<egui::Pos2>, bool)> {
 
 /// Records any floating viewport whose `primary_released()` flag is currently set alongside its pass
 /// number so an un-repainted viewport's stale release cannot fire on a later drag.
-fn retire_released_viewports(app: &PhotocraftApp, ctx: &egui::Context) {
+fn retire_released_viewports(app: &StillroomApp, ctx: &egui::Context) {
     let mut retired = Vec::new();
     for (group, _) in &app.ui.document_windows.floating {
         let key = egui::Id::unique(("floating document viewport", group.id));
@@ -171,7 +171,7 @@ fn retire_released_viewports(app: &PhotocraftApp, ctx: &egui::Context) {
 /// The latest pointer position (in root window coordinates), whether primary was released this
 /// frame, and whether the primary button is held, checked across the root window and all floating
 /// document viewports.
-fn pointer_status(app: &PhotocraftApp, ctx: &egui::Context) -> PointerStatus {
+fn pointer_status(app: &StillroomApp, ctx: &egui::Context) -> PointerStatus {
     let host = WindowHost::of(ctx);
     let main_facts = host.facts(egui::ViewportId::ROOT);
     let retired = ctx.data(|d| d.get_temp::<Vec<(egui::ViewportId, u64)>>(retired_releases_key())).unwrap_or_default();
@@ -247,7 +247,7 @@ fn pointer_status(app: &PhotocraftApp, ctx: &egui::Context) -> PointerStatus {
 
 /// The pointer, while layers are dragged (or a Move drag could become a transfer): tabs only
 /// hit-test it then.
-pub fn pointer_if_armed(app: &PhotocraftApp, ctx: &egui::Context) -> Option<egui::Pos2> {
+pub fn pointer_if_armed(app: &StillroomApp, ctx: &egui::Context) -> Option<egui::Pos2> {
     if transfer(app, ctx).is_none() && move_drag(app, ctx).is_none() {
         return None;
     }
@@ -257,7 +257,7 @@ pub fn pointer_if_armed(app: &PhotocraftApp, ctx: &egui::Context) -> Option<egui
 /// The pointer is over document tab `index` while layers are dragged: a Move drag becomes a
 /// transfer (the source layers stay where they were), the tab's document is shown, and a release
 /// right here drops the layers into it.
-fn arm_move_transfer(app: &mut PhotocraftApp, ctx: &egui::Context, index: usize) -> bool {
+fn arm_move_transfer(app: &mut StillroomApp, ctx: &egui::Context, index: usize) -> bool {
     if transfer(app, ctx).is_none() {
         let Some(grab) = move_drag(app, ctx) else { return false };
         let Some(active) = app.session.active().and_then(|st| st.active_layer) else { return false };
@@ -305,7 +305,7 @@ fn arm_move_transfer(app: &mut PhotocraftApp, ctx: &egui::Context, index: usize)
     true
 }
 
-pub fn over_tab(app: &mut PhotocraftApp, ctx: &egui::Context, index: usize) {
+pub fn over_tab(app: &mut StillroomApp, ctx: &egui::Context, index: usize) {
     if !arm_move_transfer(app, ctx, index) {
         return;
     }
@@ -325,7 +325,7 @@ pub fn over_tab(app: &mut PhotocraftApp, ctx: &egui::Context, index: usize) {
 ///
 /// A second pass of a frame gets no release event (egui gives a frame's input events to its
 /// first pass), so a release drops once; the first pass also clears the Move-tool transfer.
-pub fn finish(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn finish(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(t) = transfer(app, ctx) else {
         if move_drag(app, ctx).is_none() {
             retire_released_viewports(app, ctx);
@@ -362,7 +362,7 @@ pub fn finish(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Run before canvases process release: a tiled destination must take over the
 /// drag before the source can commit it as an ordinary move.
-pub(crate) fn prepare(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn prepare(app: &mut StillroomApp, ctx: &egui::Context) {
     if transfer(app, ctx).is_some() {
         return;
     }
@@ -396,7 +396,7 @@ pub(crate) fn prepare(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Hit-test the main canvas (arranged tiles or single docked document) at root screen point `p`.
-fn main_canvas_target_at(app: &PhotocraftApp, p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
+fn main_canvas_target_at(app: &StillroomApp, p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
     if crate::jobs_ui::batch_preview_key(app).is_some() || !app.last_canvas_rect.contains(p) {
         return None;
     }
@@ -416,7 +416,7 @@ fn main_canvas_target_at(app: &PhotocraftApp, p: egui::Pos2) -> Option<(usize, O
 }
 
 /// Hit-test a native OS floating window `idx` at desktop point `desktop_p`.
-fn native_floating_target_at(app: &PhotocraftApp, idx: usize, desktop_p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
+fn native_floating_target_at(app: &StillroomApp, idx: usize, desktop_p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
     let (group, _) = app.ui.document_windows.floating.get(idx)?;
     if crate::canvas::document_windows::is_minimized(app.ctx(), group.id) {
         return None;
@@ -443,14 +443,14 @@ fn native_floating_target_at(app: &PhotocraftApp, idx: usize, desktop_p: egui::P
 /// windows use their own view transform, so selected pixels and plain layers both land at the
 /// visible drop point.
 #[cfg(test)]
-fn target_at(app: &PhotocraftApp, p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
+fn target_at(app: &StillroomApp, p: egui::Pos2) -> Option<(usize, Option<[f64; 2]>)> {
     target_at_with_viewport(app, p, None)
 }
 
 /// Like [`target_at`], preferring the native floating window that directly received a pointer
 /// release (`release_vp`), since the OS already determined it is frontmost under the pointer even
 /// when the main window still holds keyboard focus during a drag.
-fn target_at_with_viewport(app: &PhotocraftApp, p: egui::Pos2, release_vp: Option<egui::ViewportId>) -> Option<(usize, Option<[f64; 2]>)> {
+fn target_at_with_viewport(app: &StillroomApp, p: egui::Pos2, release_vp: Option<egui::ViewportId>) -> Option<(usize, Option<[f64; 2]>)> {
     let desktop_p = WindowHost::of(app.ctx()).facts(egui::ViewportId::ROOT).map_or(p, |main| p + main.inner.min.to_vec2());
     // Full-screen modes put floating document windows away and show the active document in the main canvas.
     if crate::canvas::document_windows::full_screen_shows_active(app) {
@@ -522,7 +522,7 @@ pub(crate) enum DropTarget {
 }
 
 /// Copy the dragged layers into document `dest`, at target `target` (see the module docs).
-pub(crate) fn drop(app: &mut PhotocraftApp, ctx: &egui::Context, dest: usize, target: DropTarget, shift: bool) {
+pub(crate) fn drop(app: &mut StillroomApp, ctx: &egui::Context, dest: usize, target: DropTarget, shift: bool) {
     let Some(t) = transfer(app, ctx) else { return };
     clear(ctx);
     let docs = app.session.documents();

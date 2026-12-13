@@ -1,13 +1,13 @@
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 const MODES: [&str; 6] =
     ["edit.freeTransform", "edit.transform.scale", "edit.transform.rotate", "edit.transform.skew", "edit.transform.distort", "edit.transform.perspective"];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
@@ -17,12 +17,12 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn choose(app: &mut PhotocraftApp, id: &str) {
+fn choose(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
 }
 
-fn assert_checked(app: &mut PhotocraftApp, wanted: Option<&str>) {
+fn assert_checked(app: &mut StillroomApp, wanted: Option<&str>) {
     let rows = crate::menus::menu_rows(app);
     for id in MODES {
         let row = crate::menus::row(&rows, id).unwrap();
@@ -112,7 +112,7 @@ fn menu_cache_follows_a_cancelled_mode_and_move_controls() {
     assert_ne!(crate::menus::facts::key(&app), before);
 }
 
-fn add_painted_document(app: &mut PhotocraftApp, name: &str) {
+fn add_painted_document(app: &mut StillroomApp, name: &str) {
     app.run("file.new", json!({"name":name,"width":64,"height":64,"background":"white"})).unwrap();
     app.run("layer.new.layer", json!({"name":"Paint"})).unwrap();
     app.run("select.rect", json!({"x":8,"y":8,"width":24,"height":24})).unwrap();
@@ -120,7 +120,7 @@ fn add_painted_document(app: &mut PhotocraftApp, name: &str) {
     app.run("select.deselect", json!({})).unwrap();
 }
 
-fn remembered_count(app: &PhotocraftApp) -> usize {
+fn remembered_count(app: &StillroomApp) -> usize {
     app.ctx().data(|data| data.get_temp::<super::TransformModeMemory>(super::transform_modes_id()).map_or(0, |modes| modes.len()))
 }
 

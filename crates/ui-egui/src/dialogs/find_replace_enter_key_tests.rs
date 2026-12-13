@@ -9,22 +9,22 @@ use photocraft_engine::Session;
 use super::*;
 use crate::Services;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn type_layer(app: &mut PhotocraftApp, text: &str) -> LayerId {
+fn type_layer(app: &mut StillroomApp, text: &str) -> LayerId {
     LayerId(app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap())
 }
 
-fn text(app: &PhotocraftApp, layer: LayerId) -> &str {
+fn text(app: &StillroomApp, layer: LayerId) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(layer).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }
 
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(960.0, 660.0)).build_ui_state(
         |ui, app| {
             super::show(app, ui.ctx());
@@ -32,7 +32,7 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("cat")).unwrap();
     set_field(h.state_mut(), "replace", json!("dog")).unwrap();
@@ -40,16 +40,16 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn enter(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.key_press(Key::Enter);
     h.run_steps(4);
 }
 
-fn focused(h: &Harness<'static, Box<PhotocraftApp>>) -> String {
+fn focused(h: &Harness<'static, Box<StillroomApp>>) -> String {
     h.query_by(|node| node.is_focused()).and_then(|node| node.accesskit_node().label()).unwrap_or_default()
 }
 
-fn selected(h: &Harness<'static, Box<PhotocraftApp>>) -> (LayerId, usize) {
+fn selected(h: &Harness<'static, Box<StillroomApp>>) -> (LayerId, usize) {
     let edit = h.state().ui.text_edit.as_ref().expect("a match is selected");
     assert_eq!(inspect(h.state()).unwrap()["hasMatch"], true);
     (LayerId(edit.layer), edit.anchor.min(edit.caret))

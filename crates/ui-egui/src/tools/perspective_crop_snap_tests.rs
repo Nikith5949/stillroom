@@ -12,8 +12,8 @@ use crate::canvas::testing::{ToolEvent, tool_event};
 
 /// A small document, so the canvas shows it at 100 % with pasteboard all round; the Perspective
 /// Crop tool with Snap and Document Bounds as given.
-fn app(snap: bool, document_bounds: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(snap: bool, document_bounds: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PerspectiveCrop;
@@ -22,25 +22,25 @@ fn app(snap: bool, document_bounds: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn press_and_move(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn press_and_move(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     tool_event(app, ToolEvent::Move { x: mid[0], y: mid[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     press_and_move(app, from, to);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, Modifiers::NONE);
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2]) {
+fn click(app: &mut StillroomApp, p: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, Modifiers::NONE);
 }
 
 /// Whether the quad's corners are `want` (the drag maps through the view, a fraction of a pixel off).
-fn quad_is(app: &PhotocraftApp, want: [[f64; 2]; 4]) -> bool {
+fn quad_is(app: &StillroomApp, want: [[f64; 2]; 4]) -> bool {
     quad(app).is_some_and(|q| q.iter().flatten().zip(want.iter().flatten()).all(|(got, want)| (got - want).abs() < 1e-2))
 }
 

@@ -8,16 +8,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::{CanvasHost, active_view, shown_camera};
 
 /// The app with a 200 × 100 document at 100 % and the Navigator shown, in 60 fps steps.
-fn whole_app(animated_zoom: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn whole_app(animated_zoom: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut session = photocraft_engine::Session::new();
         session.edit_prefs(|p| p.general.auto_show_home_screen = false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("prefs.set", json!({"values": {"general.animatedZoom": animated_zoom}})).unwrap();
         crate::panel_docking::show_panel(&mut app, "navigator", Some(true)).unwrap();
@@ -38,7 +38,7 @@ fn whole_app(animated_zoom: bool) -> Harness<'static, Box<PhotocraftApp>> {
 /// The percentages the fields named Zoom show.
 // PLAN: assumes the Navigator's zoom field and the status bar's carry the accessible name "Zoom" and show the
 // percentage as their value (the framework's `NavigatorZoomRow` words are not in this tree).
-fn percents(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<f32> {
+fn percents(h: &Harness<'static, Box<StillroomApp>>) -> Vec<f32> {
     h.get_all_by_label("Zoom")
         .filter_map(|node| node.accesskit_node().value())
         .filter_map(|value| value.trim().trim_end_matches('%').trim().parse::<f32>().ok())
@@ -89,7 +89,7 @@ fn navigator_zoom_slider_follows_a_held_drag_with_animated_zoom_on_or_off() {
 #[test]
 fn navigator_preview_press_freezes_an_easing_camera_before_dragging() {
     let mut h = whole_app(true);
-    let camera = |h: &Harness<'static, Box<PhotocraftApp>>| {
+    let camera = |h: &Harness<'static, Box<StillroomApp>>| {
         let app = h.state();
         shown_camera(&h.ctx, CanvasHost::primary(app, 0), &app.ui.views[0], app.canvas_ppp())
     };

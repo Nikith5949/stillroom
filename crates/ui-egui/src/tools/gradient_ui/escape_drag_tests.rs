@@ -7,7 +7,7 @@ use egui::{Key, Modifiers};
 use photocraft_doc::{Layer, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{key, move_to, press, release};
 use crate::state::Tool;
 
@@ -19,8 +19,8 @@ const B: [f64; 2] = [160.0, 100.0];
 const C: [f64; 2] = [180.0, 30.0];
 
 /// A 200×150 document with the Gradient tool in Classic or Gradient (fill layer) mode.
-fn app(classic: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(classic: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;
@@ -30,7 +30,7 @@ fn app(classic: bool) -> Box<PhotocraftApp> {
 }
 
 /// [`app`] in Gradient mode with a Gradient Fill layer drawn from `[20, 20]` to `[60, 20]` and active.
-fn app_with_fill() -> Box<PhotocraftApp> {
+fn app_with_fill() -> Box<StillroomApp> {
     let mut app = app(false);
     let made = app.session.execute("gradient.fill.create", json!({"from": [20, 20], "to": [60, 20]})).unwrap();
     app.session.select_layer(LayerId(made["layer"].as_u64().unwrap())).unwrap();
@@ -38,17 +38,17 @@ fn app_with_fill() -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn newest(app: &PhotocraftApp) -> Option<String> {
+fn newest(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.entries().pop()
 }
 
 /// The document's layers, top to bottom, with their ids left out: ids are numbered across the process, so two
 /// documents made the same way get different ones.
-fn layers(app: &PhotocraftApp) -> Vec<Layer> {
+fn layers(app: &StillroomApp) -> Vec<Layer> {
     let mut layers: Vec<Layer> = app.session.active().unwrap().doc.layers.iter().cloned().collect();
     for layer in &mut layers {
         layer.id = LayerId(0);
@@ -57,7 +57,7 @@ fn layers(app: &PhotocraftApp) -> Vec<Layer> {
 }
 
 /// The left button down at `from`, moved through `path`, still held.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], path: &[[f64; 2]]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], path: &[[f64; 2]]) {
     press(app, from, Modifiers::NONE);
     for &at in path {
         move_to(app, at, Modifiers::NONE);
@@ -65,14 +65,14 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], path: &[[f64; 2]]) {
 }
 
 /// Escape, then the pointer moved on to C and released there.
-fn escape_then_release_at_c(app: &mut PhotocraftApp) {
+fn escape_then_release_at_c(app: &mut StillroomApp) {
     key(app, Key::Escape, Modifiers::NONE);
     move_to(app, C, Modifiers::NONE);
     release(app, C, Modifiers::NONE);
 }
 
 /// The layers and newest step that a plain drag `from` through `path`, released at its last point, makes on `fresh`.
-fn released(mut fresh: Box<PhotocraftApp>, from: [f64; 2], path: &[[f64; 2]]) -> (Vec<Layer>, Option<String>) {
+fn released(mut fresh: Box<StillroomApp>, from: [f64; 2], path: &[[f64; 2]]) -> (Vec<Layer>, Option<String>) {
     drag(&mut fresh, from, path);
     release(&mut fresh, *path.last().unwrap(), Modifiers::NONE);
     (layers(&fresh), newest(&fresh))

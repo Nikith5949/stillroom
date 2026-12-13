@@ -5,12 +5,12 @@ use craft::layers::ui::tree::LayerTree;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::PhotoLayers;
 
 const MISSING: &str = "NoSuchFamily18326";
 
-fn type_layer(app: &mut PhotocraftApp, font: Option<&str>) -> LayerId {
+fn type_layer(app: &mut StillroomApp, font: Option<&str>) -> LayerId {
     let mut p = json!({"text": "Hi", "x": 2, "y": 12, "size": 10});
     if let Some(font) = font {
         p["font"] = json!(font);
@@ -20,13 +20,13 @@ fn type_layer(app: &mut PhotocraftApp, font: Option<&str>) -> LayerId {
 }
 
 /// The warning the Layers panel shows on `id`'s row now.
-fn warning(app: &PhotocraftApp, id: LayerId) -> Option<String> {
+fn warning(app: &StillroomApp, id: LayerId) -> Option<String> {
     PhotoLayers::new(app, app.session.active().unwrap(), &Default::default(), false, None).info(&id).warning
 }
 
 #[test]
 fn only_a_type_layer_with_a_missing_font_warns_until_the_font_is_replaced() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     let pixels = app.session.active().unwrap().active_layer().unwrap();
     let installed = type_layer(&mut app, None);

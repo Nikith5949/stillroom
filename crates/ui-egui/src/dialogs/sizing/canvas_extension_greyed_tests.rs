@@ -10,8 +10,8 @@ use super::*;
 
 const LABEL: &str = "Canvas extension color";
 
-fn app_with(background: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(background: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 400, "height": 300, "background": background})).unwrap();
     app
 }
@@ -19,8 +19,8 @@ fn app_with(background: &str) -> Box<PhotocraftApp> {
 /// Opens Canvas Size in a rendered app and returns whether every extension colour control is disabled.
 fn extension_disabled(background: &str) -> bool {
     let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_max_steps(8).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).unwrap();
         app.session.execute("file.new", json!({"width": 400, "height": 300, "background": background})).unwrap();
         app
@@ -34,7 +34,7 @@ fn extension_disabled(background: &str) -> bool {
 }
 
 /// Writes the extension colour as `ui.dialog.set` does.
-fn set_extension(app: &mut PhotocraftApp, id: DialogId) -> Result<(), String> {
+fn set_extension(app: &mut StillroomApp, id: DialogId) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "extension", json!("white")).map(|_| ()).map_err(|e| e.to_string())
 }

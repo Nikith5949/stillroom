@@ -6,15 +6,15 @@ use egui::ColorImage;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::imaging::ui::transform_preview::StylePlan;
 
 /// A 200 × 160 document: a 40 × 40 red base at (60, 60) and, clipped to it, a layer of blue over
 /// `clip` (x, y, width, height). Returns the base's and the clipped layer's ids.
-fn app(clip: [u32; 4]) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(clip: [u32; 4]) -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "mode": "rgb", "depth": 8})).unwrap();
-    let fill = |app: &mut PhotocraftApp, name: &str, [x, y, w, h]: [u32; 4], color: &str| {
+    let fill = |app: &mut StillroomApp, name: &str, [x, y, w, h]: [u32; 4], color: &str| {
         app.run("layer.new.layer", json!({ "name": name })).unwrap();
         app.run("select.rect", json!({"x": x, "y": y, "width": w, "height": h})).unwrap();
         app.run("edit.fill", json!({ "color": color })).unwrap();
@@ -29,18 +29,18 @@ fn app(clip: [u32; 4]) -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, base, clipped)
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
-fn begin_on(app: &mut PhotocraftApp, id: LayerId) {
+fn begin_on(app: &mut StillroomApp, id: LayerId) {
     app.run("layer.select", json!({ "layer": id.0 })).unwrap();
     let ctx = app.ctx().clone();
     crate::transform_tool::begin(app, &ctx).unwrap();
 }
 
 /// Move the box by `(dx, dy)`.
-fn shift(app: &mut PhotocraftApp, dx: f64, dy: f64) {
+fn shift(app: &mut StillroomApp, dx: f64, dy: f64) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| {
         for p in &mut b.quad {
             p.x += dx;
@@ -50,7 +50,7 @@ fn shift(app: &mut PhotocraftApp, dx: f64, dy: f64) {
 }
 
 /// What the box draws for the moving layer.
-fn composite(app: &PhotocraftApp) -> (ColorImage, StylePlan) {
+fn composite(app: &StillroomApp) -> (ColorImage, StylePlan) {
     crate::transform_tool::styled_composite(app, 1.0).expect("the moving layer is composited with its clipping group")
 }
 
@@ -74,7 +74,7 @@ fn is_red(p: [f32; 4]) -> bool {
 }
 
 /// The document under the box at a point, as unmultiplied `[r, g, b, a]`.
-fn under(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 4] {
+fn under(app: &StillroomApp, x: i32, y: i32) -> [f32; 4] {
     let doc = &app.transform_preview.as_ref().unwrap().doc;
     photocraft_compose::render(doc, photocraft_geom::Rect::new(x, y, x + 1, y + 1)).px[0]
 }
@@ -176,7 +176,7 @@ fn clipping_the_layer_under_the_box_clips_its_preview() {
 /// the mask reveals it, as after the commit.
 #[test]
 fn a_masked_adjustment_clipped_to_a_moving_base_keeps_its_mask() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "mode": "rgb", "depth": 8})).unwrap();
     app.run("layer.new.layer", json!({ "name": "base" })).unwrap();
     app.run("select.rect", json!({"x": 60, "y": 60, "width": 40, "height": 40})).unwrap();
@@ -201,7 +201,7 @@ fn a_masked_adjustment_clipped_to_a_moving_base_keeps_its_mask() {
 /// commit: an adjustment has no pixels of its own to cut it to.
 #[test]
 fn a_moving_layer_clipped_to_an_adjustment_stays_visible() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "mode": "rgb", "depth": 8})).unwrap();
     app.run("layer.new.layer", json!({ "name": "base" })).unwrap();
     app.run("select.rect", json!({"x": 60, "y": 60, "width": 40, "height": 40})).unwrap();
@@ -258,7 +258,7 @@ fn clipping_a_flattened_layer_under_the_box_keeps_its_opacity() {
 /// base that shows only its dark results still turns the base black where the mask reveals it.
 #[test]
 fn a_clipped_adjustment_with_blend_if_shows_its_result() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "mode": "rgb", "depth": 8})).unwrap();
     app.run("layer.new.layer", json!({ "name": "base" })).unwrap();
     app.run("select.rect", json!({"x": 60, "y": 60, "width": 40, "height": 40})).unwrap();
@@ -294,7 +294,7 @@ fn a_layer_clipped_while_hidden_under_the_box_shows_when_shown() {
     let fill = active(&app);
     begin_on(&mut app, fill);
     shift(&mut app, 30.0, 30.0);
-    let visible = |app: &mut PhotocraftApp, on: bool| {
+    let visible = |app: &mut StillroomApp, on: bool| {
         app.session
             .edit("visibility", |doc, _| {
                 doc.layer_mut(fill).unwrap().visible = on;
@@ -371,7 +371,7 @@ fn a_layer_clipped_while_its_group_is_hidden_shows_when_shown() {
     let group = doc.path_of(fill).filter(|p| p.len() == 2).and_then(|p| doc.layer_at(&p[..1])).map(|g| g.id).expect("the fill layer is in the group");
     begin_on(&mut app, fill);
     shift(&mut app, 30.0, 30.0);
-    let visible = |app: &mut PhotocraftApp, on: bool| {
+    let visible = |app: &mut StillroomApp, on: bool| {
         app.session
             .edit("visibility", |doc, _| {
                 doc.layer_mut(group).unwrap().visible = on;
@@ -427,7 +427,7 @@ fn a_group_made_opaque_under_the_box_shows_the_moving_clipped_layer() {
     app.run("select.deselect", json!({})).unwrap();
     app.run("layer.createClippingMask", json!({})).unwrap();
     let blue = active(&app);
-    let opacity = |app: &mut PhotocraftApp, o: f32| {
+    let opacity = |app: &mut StillroomApp, o: f32| {
         app.session
             .edit("opacity", |doc, _| {
                 doc.layer_mut(group).unwrap().opacity = o;
@@ -447,7 +447,7 @@ fn a_group_made_opaque_under_the_box_shows_the_moving_clipped_layer() {
 /// it to where the box takes it, with its mask applied once.
 #[test]
 fn a_moving_fill_layer_base_carries_its_clipped_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "mode": "rgb", "depth": 8})).unwrap();
     app.run("select.rect", json!({"x": 60, "y": 60, "width": 40, "height": 40})).unwrap();
     app.run("layer.newFillLayer.solidColor", json!({"color": "#ff0000"})).unwrap();

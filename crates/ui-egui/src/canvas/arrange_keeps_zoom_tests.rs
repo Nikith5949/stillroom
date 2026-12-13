@@ -4,9 +4,9 @@
 use egui_kittest::Harness;
 use serde_json::json;
 
-use super::{PhotocraftApp, document_area};
+use super::{StillroomApp, document_area};
 
-type Area = Harness<'static, (Box<PhotocraftApp>, bool)>;
+type Area = Harness<'static, (Box<StillroomApp>, bool)>;
 
 /// Documents of different sizes, each larger than any pane, so fitting them would give each a zoom of its own below
 /// 100 %.
@@ -14,13 +14,13 @@ const SIZES: [(u32, u32); 6] = [(1600, 1200), (1200, 1600), (2000, 900), (900, 9
 
 /// The document area showing `count` documents, after their first passes placed their views.
 fn area(count: usize) -> Area {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     for (i, (width, height)) in SIZES.iter().take(count).enumerate() {
         app.run("file.new", json!({"width": width, "height": height, "name": format!("doc {i}")})).unwrap();
     }
     app.sync_views();
     let mut h = Harness::builder().with_size(egui::vec2(900.0, 700.0)).with_context(app.ctx().clone()).build_ui_state(
-        |ui, (app, ready): &mut (Box<PhotocraftApp>, bool)| {
+        |ui, (app, ready): &mut (Box<StillroomApp>, bool)| {
             if *ready {
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| document_area(app, ui));
             }

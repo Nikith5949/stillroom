@@ -7,7 +7,7 @@ use photocraft_doc::{Document, Effect};
 
 use super::tests::{app_with_layer, first_of, harness, ok};
 use super::{blend_keys, open, preview_document, specs};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 fn dither_of(doc: &Document) -> Option<bool> {
     let layer = doc.layers.iter().last()?;
@@ -17,7 +17,7 @@ fn dither_of(doc: &Document) -> Option<bool> {
     })
 }
 
-fn document(app: &PhotocraftApp) -> Document {
+fn document(app: &StillroomApp) -> Document {
     (*app.session.active().unwrap().doc).clone()
 }
 
@@ -40,7 +40,7 @@ fn a_click_on_dither_shows_in_the_preview_and_ok_keeps_it() {
     first_of(&app, id, EffectKind::GradientOverlay);
     let mut h = harness(app);
     h.run_steps(3);
-    let toggled = |h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>| h.get_by_role_and_label(Role::CheckBox, "Dither").accesskit_node().toggled();
+    let toggled = |h: &egui_kittest::Harness<'static, Box<StillroomApp>>| h.get_by_role_and_label(Role::CheckBox, "Dither").accesskit_node().toggled();
     assert_eq!(toggled(&h), Some(Toggled::False), "Dither starts off");
     h.get_by_role_and_label(Role::CheckBox, "Dither").click();
     h.run_steps(3);

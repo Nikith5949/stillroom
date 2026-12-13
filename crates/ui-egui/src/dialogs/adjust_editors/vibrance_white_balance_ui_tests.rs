@@ -8,11 +8,11 @@ use super::*;
 
 const BUTTON: &str = "White balance";
 
-fn toggled(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<Toggled> {
+fn toggled(h: &Harness<'_, Box<StillroomApp>>) -> Option<Toggled> {
     h.get_by_label(BUTTON).accesskit_node().toggled()
 }
 
-fn pixel(h: &mut Harness<'_, Box<PhotocraftApp>>) -> Vec<f32> {
+fn pixel(h: &mut Harness<'_, Box<StillroomApp>>) -> Vec<f32> {
     serde_json::from_value(h.state_mut().run("document.pixel", json!({"x": 10, "y": 10})).unwrap()).unwrap()
 }
 

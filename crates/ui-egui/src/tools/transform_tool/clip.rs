@@ -23,7 +23,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 
 use super::preview::{composite_image, solo_layer};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::transform_fx;
 
 /// The clipping group of a layer that moves whole, kept up to date with edits made while the box
@@ -337,7 +337,7 @@ pub struct ClipSource<'a> {
 impl<'a> ClipSource<'a> {
     /// The source of the open session's moving layer. `None` for a layer in no clipping group or
     /// a hidden one.
-    pub fn new(app: &'a PhotocraftApp) -> Option<Self> {
+    pub fn new(app: &'a StillroomApp) -> Option<Self> {
         let (t, pv) = (app.ui.transform.as_ref()?, app.transform_preview.as_ref()?);
         let clip = pv.clip.as_ref()?.group.as_ref()?;
         let st = app.session.active().filter(|st| st.doc.id == pv.doc.id)?;

@@ -5,13 +5,13 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// The epic's test document: 1000 x 800, white Background, A red (100,100)-(300,260), C green (400,100)-(500,200)
 /// and B blue (600,400)-(750,520) on top and active; the Move tool without Auto-Select, View > Snap and Smart Guides
 /// on, the view at `zoom` centred on `center`.
-fn test_document(zoom: f32, center: [f32; 2]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn test_document(zoom: f32, center: [f32; 2]) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, rect, color) in [("A", [100, 100, 200, 160], "#ff0000"), ("C", [400, 100, 100, 100], "#00ff00"), ("B", [600, 400, 150, 120], "#0000ff")] {
@@ -32,7 +32,7 @@ fn test_document(zoom: f32, center: [f32; 2]) -> Box<PhotocraftApp> {
 }
 
 /// B's left edge.
-fn b_left(app: &PhotocraftApp) -> i32 {
+fn b_left(app: &StillroomApp) -> i32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().content_bounds().x0
 }

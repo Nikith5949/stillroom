@@ -13,7 +13,7 @@
 
 use craft::ui::canvas::ViewPan;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::View;
 
 /// The view a Hand drag moves itself: a document's view in the main window, or a document window
@@ -26,7 +26,7 @@ pub enum Source {
 
 /// Whether the main window shows the Home screen or an open-file card instead of a document
 /// canvas, as `tabs::documents` draws it.
-fn main_canvas_hidden(app: &mut PhotocraftApp) -> bool {
+fn main_canvas_hidden(app: &mut StillroomApp) -> bool {
     let n = app.session.documents().len();
     let opening = !app.jobs.opens.is_empty();
     (!opening && app.ui.chrome.shows_home(n, app.session.prefs().general.auto_show_home_screen)) || app.jobs.focus.is_some()
@@ -35,7 +35,7 @@ fn main_canvas_hidden(app: &mut PhotocraftApp) -> bool {
 /// Move every shown view except `source` by the distance of `pan`, in document pixels: each view's
 /// center moves by the same number of its own document's pixels. Does nothing unless the press chose
 /// Scroll All Windows.
-pub fn follow(app: &mut PhotocraftApp, source: Source, pan: ViewPan) {
+pub fn follow(app: &mut StillroomApp, source: Source, pan: ViewPan) {
     if !pan.scroll_all {
         return;
     }
@@ -59,7 +59,7 @@ pub fn follow(app: &mut PhotocraftApp, source: Source, pan: ViewPan) {
 /// document or its Arrange tiles, unless Home or an open-file card hides them, and the document
 /// windows unless full screen puts them away. Documents in hidden tabs are left out. Shared by
 /// Scroll All Windows and the Zoom tool's Zoom All Windows (`zoom_all_windows.rs`).
-pub(crate) fn each_other_view(app: &mut PhotocraftApp, source: Source, mut place: impl FnMut(Option<usize>, &mut View)) {
+pub(crate) fn each_other_view(app: &mut StillroomApp, source: Source, mut place: impl FnMut(Option<usize>, &mut View)) {
     // The documents whose own view is the source's or has been placed: each is placed once.
     let mut moved = Vec::new();
     if let Source::Main(d) = source {
@@ -148,8 +148,8 @@ mod tests {
     }
 
     /// The app with the views at known centers and the windows of `layout`.
-    fn app_with(layout: Layout) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with(layout: Layout) -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         for (w, h) in [(400, 300), (800, 600), (200, 100)] {
             app.run("file.new", json!({"width": w, "height": h})).unwrap();
         }
@@ -193,7 +193,7 @@ mod tests {
         app
     }
 
-    fn center(app: &PhotocraftApp, at: Spot) -> [f32; 2] {
+    fn center(app: &StillroomApp, at: Spot) -> [f32; 2] {
         match at {
             Spot::Doc(d) => app.ui.views[d].center,
             Spot::Window(id) => app.ui.window_views[&id].center,

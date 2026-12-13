@@ -1,6 +1,6 @@
 //! #13649: the Artboards to PDF dialog has the radio pair Multi-Page Document / Document Per
 //! Artboard, Multi-Page Document selected on first open, and the choice reaches the command.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
@@ -9,11 +9,11 @@ use serde_json::json;
 
 const COMMAND: &str = "file.export.artboardsToPdf";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A document named `abpdf-test` with two artboards.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"name": "abpdf-test", "width": 400, "height": 200})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 200, 150], "name": "Red Board"})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [250, 0, 100, 100], "name": "Blue Board"})).unwrap();
@@ -22,8 +22,8 @@ fn harness() -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 

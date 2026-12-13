@@ -8,9 +8,9 @@ use serde_json::json;
 
 use super::open;
 use super::tests::{app_with_layer, draft, first_of, harness};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The dialog open on the page of `kind`, which the layer already has.
 fn page(command: &str, kind: EffectKind) -> (H, craft::ui::dialog::DialogId) {

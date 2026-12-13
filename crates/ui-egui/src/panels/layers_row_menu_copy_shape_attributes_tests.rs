@@ -9,14 +9,14 @@ use photocraft_doc::{Layer, LayerContent, LayerId, ShapeLayer};
 use photocraft_engine::Session;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const COPY: &str = "layer.copyShapeAttributes";
 const PASTE: &str = "layer.pasteShapeAttributes";
 
 struct Doc {
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
     /// Red, with a dashed black stroke outside the path.
     stroked: LayerId,
     /// Green, no stroke, layer opacity 50 %.
@@ -30,7 +30,7 @@ fn made(v: Value) -> LayerId {
 }
 
 fn setup() -> Doc {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Pixels"})).unwrap();
     let pixel = app.session.active().unwrap().active_layer.unwrap();
@@ -42,12 +42,12 @@ fn setup() -> Doc {
     Doc { app, stroked, plain, pixel, text }
 }
 
-fn select(app: &mut PhotocraftApp, ids: &[LayerId]) {
+fn select(app: &mut StillroomApp, ids: &[LayerId]) {
     app.run("layer.select", json!({"layers": ids.iter().map(|id| id.0).collect::<Vec<_>>()})).unwrap();
 }
 
 /// The menu a right-click on `on` opens with `selected` selected.
-fn menu(app: &mut PhotocraftApp, selected: &[LayerId], on: LayerId) -> Vec<Entry<String>> {
+fn menu(app: &mut StillroomApp, selected: &[LayerId], on: LayerId) -> Vec<Entry<String>> {
     select(app, selected);
     let mut target = MenuTarget::new(Some(LayerRowKey::Layer(on)));
     target.on_selection = selected.len() > 1;
@@ -60,23 +60,23 @@ fn entry<'a>(menu: &'a [Entry<String>], id: &str) -> Option<&'a Entry<String>> {
     menu.iter().find(|e| e.value().is_some_and(|v| v == id))
 }
 
-fn layer(app: &PhotocraftApp, id: LayerId) -> Layer {
+fn layer(app: &StillroomApp, id: LayerId) -> Layer {
     app.session.active().unwrap().doc.layer(id).unwrap().clone()
 }
 
-fn shape(app: &PhotocraftApp, id: LayerId) -> ShapeLayer {
+fn shape(app: &StillroomApp, id: LayerId) -> ShapeLayer {
     match layer(app, id).content {
         LayerContent::Shape(shape) => shape,
         _ => panic!("layer {} is not a shape layer", id.0),
     }
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// Runs the entry `id` of the row menu at `on` as the panel does, failing when the menu lacks it or greys it.
-fn click(app: &mut PhotocraftApp, selected: &[LayerId], on: LayerId, id: &str) {
+fn click(app: &mut StillroomApp, selected: &[LayerId], on: LayerId, id: &str) {
     let m = menu(app, selected, on);
     let e = entry(&m, id).unwrap_or_else(|| panic!("{id} is in the menu"));
     assert!(e.is_enabled(), "{id} is live");
@@ -269,7 +269,7 @@ fn the_enabled_query_checks_the_named_layer() {
 
 /// Puts a 4 x 4 "Dots" pattern fill on `id` and the pattern into the document; `by_name` stores the fill as a
 /// fill made by name does, with no id.
-fn give_pattern_fill(app: &mut PhotocraftApp, id: LayerId, by_name: bool) -> photocraft_doc::Pattern {
+fn give_pattern_fill(app: &mut StillroomApp, id: LayerId, by_name: bool) -> photocraft_doc::Pattern {
     let mut pattern = None;
     app.session
         .edit("pattern", |doc, _| {
@@ -287,7 +287,7 @@ fn give_pattern_fill(app: &mut PhotocraftApp, id: LayerId, by_name: bool) -> pho
     pattern.unwrap()
 }
 
-fn fill_pattern_id(app: &PhotocraftApp, id: LayerId) -> String {
+fn fill_pattern_id(app: &StillroomApp, id: LayerId) -> String {
     match shape(app, id).fill {
         Some(photocraft_doc::Fill::Pattern { id, .. }) => id,
         other => panic!("layer {} has no pattern fill: {other:?}", id.0),

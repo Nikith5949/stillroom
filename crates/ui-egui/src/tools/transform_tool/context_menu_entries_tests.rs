@@ -4,13 +4,13 @@ use egui::Modifiers;
 use egui_kittest::kittest::NodeT;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::to_screen;
 use crate::canvas_tool_menu::tests::{harness, menu_row, right_click};
 
 #[test]
 fn free_transform_box_lists_puppet_warp_disabled() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#c03020"})).unwrap();

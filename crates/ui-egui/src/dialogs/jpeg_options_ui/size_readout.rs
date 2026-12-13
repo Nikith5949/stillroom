@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use photocraft_codecs::JpegFormat;
 use photocraft_doc::{DocId, Document};
 
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, StillroomApp};
 
 /// The largest document, in pixels, whose size is worked out. Flattening and encoding 40 MP takes
 /// a second or two on a worker and about 160 MB at 8 bits, as Export As's exact size does (#6595).
@@ -133,7 +133,7 @@ pub(super) struct Source {
 impl Source {
     /// For the parked JPEG save, if any, as its document is now; `None` when the document is
     /// gone.
-    pub(super) fn of(app: &mut PhotocraftApp) -> Option<Self> {
+    pub(super) fn of(app: &mut StillroomApp) -> Option<Self> {
         // Out of the app while its settings are read, which activates the document for a moment.
         let save = app.parked_save.take()?;
         let source = Self::from_save(app, &save);
@@ -141,7 +141,7 @@ impl Source {
         source
     }
 
-    fn from_save(app: &mut PhotocraftApp, save: &crate::format_prompts::ParkedSave) -> Option<Self> {
+    fn from_save(app: &mut StillroomApp, save: &crate::format_prompts::ParkedSave) -> Option<Self> {
         let crate::format_prompts::ParkedFormat::Jpeg(parked) = &save.format else { return None };
         let st = app.session.documents().iter().find(|st| st.doc.id == save.doc)?;
         let (doc, revision) = (Arc::clone(&st.doc), st.revision);

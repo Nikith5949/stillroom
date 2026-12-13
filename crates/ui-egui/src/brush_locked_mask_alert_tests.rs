@@ -5,9 +5,9 @@ use serde_json::json;
 
 use super::brush_refusal_alert_tests::{alerts, app, steps};
 use crate::canvas::{ToolEvent, tool_event};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
-fn scene(lock: &str) -> Result<Box<PhotocraftApp>, String> {
+fn scene(lock: &str) -> Result<Box<StillroomApp>, String> {
     let mut app = app(Tool::Brush);
     app.background_jobs = false;
     app.run("layer.layerMask.revealAll", json!({}))?;
@@ -20,12 +20,12 @@ fn scene(lock: &str) -> Result<Box<PhotocraftApp>, String> {
     Ok(app)
 }
 
-fn click(app: &mut PhotocraftApp) {
+fn click(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 32.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 32.0, y: 32.0 }, Modifiers::NONE);
 }
 
-fn mask_level(app: &PhotocraftApp) -> Result<f32, String> {
+fn mask_level(app: &StillroomApp) -> Result<f32, String> {
     let st = app.session.active().ok_or("missing test document")?;
     let layer = st.active_layer.and_then(|id| st.doc.layer(id)).ok_or("missing test layer")?;
     let mask = layer.mask.as_ref().ok_or("missing test mask")?;

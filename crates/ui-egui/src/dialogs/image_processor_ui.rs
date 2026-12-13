@@ -11,7 +11,7 @@ use craft::ui::patterns::form_dialogs::{HostedParamDialog, ParamDialog, ParamRes
 use craft::ui::runtime::env::Label;
 use serde_json::{Map, Value};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The command id of the dialog.
 pub(crate) const COMMAND: &str = "file.scripts.imageProcessor";
@@ -39,7 +39,7 @@ pub(crate) fn nest(map: &mut Map<String, Value>) {
 /// Whether the Image Processor on the source `source` waits for the open Free Transform: document sources read
 /// committed pixels, not the pending preview; Folder processing stays usable. The command (`run_command_at_depth`)
 /// and the dialog's OK ([`check`]) both refuse by it.
-pub(crate) fn waits_for_transform(app: &PhotocraftApp, source: Option<&str>) -> bool {
+pub(crate) fn waits_for_transform(app: &StillroomApp, source: Option<&str>) -> bool {
     app.ui.transform.is_some()
         && match source {
             Some("open") => true,
@@ -50,7 +50,7 @@ pub(crate) fn waits_for_transform(app: &PhotocraftApp, source: Option<&str>) -> 
 
 /// The `ParamFamily::check` of the dialog: OK is refused, and the dialog stays open, while a document source waits for
 /// the open Free Transform or no file type is ticked.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     if waits_for_transform(app, result.fields.text("source")) {
         return Err(Label::from(tl!("Commit or cancel the transform first")));
     }
@@ -100,7 +100,7 @@ pub(crate) fn settings_opened(ctx: &egui::Context) {
     });
 }
 
-pub(crate) fn take_settings_action(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+pub(crate) fn take_settings_action(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) {
     let action = ctx.data_mut(|data| {
         let id = settings_action_id();
         let action = data.get_temp::<SettingsAction>(id)?;
@@ -116,7 +116,7 @@ pub(crate) fn take_settings_action(app: &mut PhotocraftApp, ctx: &egui::Context,
     }
 }
 
-fn pick_settings(app: &mut PhotocraftApp, id: DialogId, action: SettingsAction) -> Result<Value, String> {
+fn pick_settings(app: &mut StillroomApp, id: DialogId, action: SettingsAction) -> Result<Value, String> {
     const PURPOSE: &str = "imageProcessorSettings";
     let generation = app.ctx().data(|data| data.get_temp::<u64>(generation_id()));
     let (request, bytes) = match action {
@@ -143,7 +143,7 @@ fn pick_settings(app: &mut PhotocraftApp, id: DialogId, action: SettingsAction) 
     })
 }
 
-fn load_settings(app: &mut PhotocraftApp, id: DialogId, picked: Picked) -> Result<Value, String> {
+fn load_settings(app: &mut StillroomApp, id: DialogId, picked: Picked) -> Result<Value, String> {
     let bytes = match picked {
         Picked::Contents(files) => files.into_iter().next().map(|(_, bytes)| bytes).ok_or(crate::file_dialog::CANCELLED)?,
         #[cfg(not(target_arch = "wasm32"))]
@@ -162,7 +162,7 @@ fn load_settings(app: &mut PhotocraftApp, id: DialogId, picked: Picked) -> Resul
     Ok(Value::Null)
 }
 
-fn write_settings(app: &mut PhotocraftApp, picked: Picked, bytes: &[u8]) -> Result<Value, String> {
+fn write_settings(app: &mut StillroomApp, picked: Picked, bytes: &[u8]) -> Result<Value, String> {
     let path = picked.first_path().ok_or(crate::file_dialog::CANCELLED)?;
     let path = path.to_str().ok_or(tl!("The settings file name is not valid text."))?;
     let write = app.services.write.as_mut().ok_or(tl!("Saving Image Processor settings is unavailable."))?;

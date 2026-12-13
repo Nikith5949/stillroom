@@ -5,9 +5,9 @@ use serde_json::{Value, json};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{alerts, app, steps};
-use crate::{PhotocraftApp, Tool};
+use crate::{StillroomApp, Tool};
 
-fn assert_canvas_alert(app: &mut PhotocraftApp, expected: &str) {
+fn assert_canvas_alert(app: &mut StillroomApp, expected: &str) {
     let before = steps(app);
     tool_event(app, ToolEvent::Down { x: 24.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 24.0, y: 32.0 }, Modifiers::NONE);

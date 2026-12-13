@@ -14,7 +14,7 @@ use serde_json::json;
 use super::facts::MenuFacts;
 use super::invoke::{panel_alias, proof_preset, workspace_id};
 use super::state::{checked, is_enabled, reveal_label, translated_menu_label};
-use super::{DOCUMENT_ITEM, PhotocraftApp, TOP_MENUS, UI_COMMANDS};
+use super::{DOCUMENT_ITEM, StillroomApp, TOP_MENUS, UI_COMMANDS};
 
 /// Is `id` implemented by the engine or the shell (a live menu item)? Shared by the menus and
 /// the parity report ([`crate::parity`]). The command gate asks this for every command a pass
@@ -112,7 +112,7 @@ pub(crate) fn model_id() -> egui::Id {
 
 /// The model for the app's current state: derived from its [`MenuFacts`], so it is built again only when one of them
 /// changed. The held bar is replaced only when the new build lays out different menus.
-pub fn model<'a>(app: &'a mut PhotocraftApp, ctx: &egui::Context) -> &'a MenuModel {
+pub fn model<'a>(app: &'a mut StillroomApp, ctx: &egui::Context) -> &'a MenuModel {
     let built = {
         let app = &*app;
         derived(ctx, model_id(), &MenuFacts::of(app), || build(app))
@@ -140,7 +140,7 @@ fn find<'a>(rows: &'a mut [Row], id: &str) -> Option<&'a mut Row> {
 /// anchor Direct Selection has selected, even one that spans no area and so still transforms the whole path today, is
 /// the Free Transform Points case (#13209, #19684), and the paths of shape layers and vector masks keep the plain
 /// label: the reference wasn't measured there.
-pub(super) fn free_transform_reads_path(app: &PhotocraftApp) -> bool {
+pub(super) fn free_transform_reads_path(app: &StillroomApp) -> bool {
     let ds = &app.ui.direct_selection;
     let anchors_selected = app.ui.tool == crate::state::Tool::DirectSelection && !ds.anchors.is_empty() && crate::direct_select::still_valid(app, ds);
     !anchors_selected && crate::vector_ui::free_transform_path(app).is_some_and(|(params, _)| params["name"] != "layer" && params.get("anchors").is_none())
@@ -148,7 +148,7 @@ pub(super) fn free_transform_reads_path(app: &PhotocraftApp) -> bool {
 
 /// A live row shows the chord the runtime's keymap runs its command for (`commands::chord`: overrides included, a
 /// key another command wins left out); a catalogue row shows its text.
-fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
+fn shortcut_of(app: &StillroomApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
     // Quick Mask has a key binding without a hint in the Select menu.
     if id == crate::panels::QUICK_MASK {
         return None;
@@ -170,7 +170,7 @@ fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option
     }
 }
 
-fn with_state(app: &PhotocraftApp, id: &str, mut row: Row) -> Row {
+fn with_state(app: &StillroomApp, id: &str, mut row: Row) -> Row {
     if let Some(on) = checked(app, id) {
         row = row.kind(ItemKind::Check(on));
     }
@@ -195,7 +195,7 @@ fn decorate(row: &mut Row) {
 
 /// The rows before Edit › Menus customization: every command with its label, shortcut and state.
 /// The Keyboard Shortcuts Menus tab reads these, so hidden rows can be unhidden.
-pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn base_rows(app: &StillroomApp) -> Vec<Row> {
     // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
     let perspective_crop = crate::perspective_crop_ui::menu_document(app).is_some();
     let mut rows: Vec<Row> = crate::menu_catalog::CATALOG
@@ -388,7 +388,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
 
 /// [`base_rows`] as the menus show them: Layer › New's two Background entries narrowed to the one that applies, then
 /// Edit › Menus applied (hidden rows dropped and the chosen colours set).
-pub fn menu_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn menu_rows(app: &StillroomApp) -> Vec<Row> {
     let mut rows = base_rows(app);
     // Layer › New lists Layer from Background… while the document has a Background (or none is open) and Background
     // from Layer while it has none, in the same slot (#16761). The Keyboard Shortcuts dialog keeps both.
@@ -467,7 +467,7 @@ fn put_in_window(bar: &mut MenuBar, node: Node) {
 
 /// The bar a build from `app`'s state lays out now, for trials that check the held model is never stale.
 #[cfg(test)]
-pub(crate) fn fresh_bar(app: &PhotocraftApp) -> MenuBar {
+pub(crate) fn fresh_bar(app: &StillroomApp) -> MenuBar {
     build(app).bar
 }
 
@@ -504,7 +504,7 @@ fn set_scale_submenu_availability(bar: &mut MenuBar) {
 /// or closed, so the title bar's version holds this while no menu is open, in place of the model's whole input
 /// ([`MenuFacts`]), which moves with every layer click and command. A rule there that adds, drops or swaps a row on
 /// other state joins this key; a label or an enabled state does not (a closed menu shows neither).
-pub(crate) fn holdings(app: &PhotocraftApp) -> u64 {
+pub(crate) fn holdings(app: &StillroomApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     // The Window menu's document rows target tab positions.
@@ -520,7 +520,7 @@ pub(crate) fn holdings(app: &PhotocraftApp) -> u64 {
     hasher.finish()
 }
 
-fn build(app: &PhotocraftApp) -> Built {
+fn build(app: &StillroomApp) -> Built {
     let lang = crate::i18n::current();
     let mut rows = menu_rows(app);
     for row in &mut rows {

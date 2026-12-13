@@ -5,15 +5,15 @@
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{double_click, frame, key, move_to, press, release};
 use crate::state::Tool;
 use photocraft_doc::LayerId;
 use photocraft_engine::gradient_fill_cmds as cmds;
 
 /// A document of `size` with a Gradient Fill layer drawn from `from` to `to`.
-fn app_with_fill_layer(size: (i32, i32), from: [f64; 2], to: [f64; 2]) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_fill_layer(size: (i32, i32), from: [f64; 2], to: [f64; 2]) -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": size.0, "height": size.1})).unwrap();
     app.ui.tool = Tool::Gradient;
     press(&mut app, from, Modifiers::NONE);
@@ -23,36 +23,36 @@ fn app_with_fill_layer(size: (i32, i32), from: [f64; 2], to: [f64; 2]) -> (Box<P
 }
 
 /// A 200×120 document with a Gradient Fill layer drawn from (20, 60) to (180, 60).
-fn small_document() -> (Box<PhotocraftApp>, LayerId) {
+fn small_document() -> (Box<StillroomApp>, LayerId) {
     app_with_fill_layer((200, 120), [20.0, 60.0], [180.0, 60.0])
 }
 
-fn get(app: &mut PhotocraftApp) -> Value {
+fn get(app: &mut StillroomApp) -> Value {
     app.run(cmds::GET, json!({})).unwrap()
 }
 
 /// The document point `t` of the way along the gradient's line.
-fn along(app: &mut PhotocraftApp, t: f64) -> [f64; 2] {
+fn along(app: &mut StillroomApp, t: f64) -> [f64; 2] {
     let g = get(app);
     let coordinate = |key: &str, i: usize| g[key][i].as_f64().unwrap();
     [coordinate("from", 0) + t * (coordinate("to", 0) - coordinate("from", 0)), coordinate("from", 1) + t * (coordinate("to", 1) - coordinate("from", 1))]
 }
 
-fn stops(app: &mut PhotocraftApp) -> usize {
+fn stops(app: &mut StillroomApp) -> usize {
     get(app)["stops"].as_array().unwrap().len()
 }
 
-fn states(app: &PhotocraftApp) -> usize {
+fn states(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn label(app: &PhotocraftApp) -> Option<String> {
+fn label(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_string)
 }
 
 /// Runs `gesture`: the History gains exactly one state, named `name`, whose undo gives the gradient before it back and
 /// whose redo the one after.
-fn records(app: &mut PhotocraftApp, name: &str, gesture: impl FnOnce(&mut PhotocraftApp)) {
+fn records(app: &mut StillroomApp, name: &str, gesture: impl FnOnce(&mut StillroomApp)) {
     let (before, count) = (get(app), states(app));
     gesture(app);
     let after = get(app);
@@ -65,14 +65,14 @@ fn records(app: &mut PhotocraftApp, name: &str, gesture: impl FnOnce(&mut Photoc
 }
 
 /// Runs frames past the double-click time, so the next press is a fresh click.
-fn past_double_click(app: &mut PhotocraftApp) {
+fn past_double_click(app: &mut StillroomApp) {
     for _ in 0..60 {
         frame(app);
     }
 }
 
 /// Drags the part under `from` to `to`.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     press(app, from, Modifiers::NONE);
     move_to(app, to, Modifiers::NONE);
     release(app, to, Modifiers::NONE);

@@ -12,7 +12,7 @@ use craft::ui::patterns::form_dialogs::Param;
 use craft::ui::runtime::env::{Env, Label};
 use craft::ui::text::RangeAlert;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const KEY: &str = "opacity";
 const DEFAULT: f64 = 100.0;
@@ -51,7 +51,7 @@ fn alert_id() -> egui::Id {
 
 /// Opens the Opacity field's range alert, titled as the dialog: "An integer between 0 and 100 is required. Closest
 /// value inserted.", the ends written as plain whole numbers.
-pub(crate) fn show_alert(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn show_alert(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some((mut alert, env)) = ctx.data_mut(|d| d.remove_temp::<Option<(RangeAlert, Env)>>(alert_id())).flatten() else { return };
     alert.whole = true;
     alert.unit = None;

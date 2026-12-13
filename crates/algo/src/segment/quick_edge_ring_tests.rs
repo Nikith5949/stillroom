@@ -74,7 +74,7 @@ fn a_click_on_red_2_ends_at_its_edge_with_the_rim_inside() {
 
 #[test]
 fn a_click_on_the_ramp_takes_it_whole_with_the_rim_inside() {
-    // On the composite PhotoCraft already grows over the whole ramp (#12921 is the layer case).
+    // On the composite Stillroom already grows over the whole ramp (#12921 is the layer case).
     let got = summary(&click(&document(), 120.0, 400.0));
     assert_eq!(got, ((100, 350, 500, 450), 39004, BTreeMap::from([(143, 4), (191, 992)])));
 }

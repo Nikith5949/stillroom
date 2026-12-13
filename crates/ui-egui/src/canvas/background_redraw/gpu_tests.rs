@@ -5,7 +5,7 @@ use photocraft_engine::color_cmds::ColorExt;
 use serde_json::json;
 
 struct Gpu {
-    harness: egui_kittest::Harness<'static, Box<PhotocraftApp>>,
+    harness: egui_kittest::Harness<'static, Box<StillroomApp>>,
     observer: GpuCanvas,
 }
 
@@ -20,8 +20,8 @@ fn gpu_app() -> Option<Gpu> {
             .with_max_steps(64)
             .wgpu_setup(crate::gpu_canvas::wgpu_setup())
             .build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+                let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
                 if let Some(rs) = cc.wgpu_render_state.as_ref() {
                     *observer_out.lock().expect("observer") = Some(GpuCanvas::new(rs));
                     app.set_wgpu(rs.clone());
@@ -40,7 +40,7 @@ fn gpu_app() -> Option<Gpu> {
 
 /// A document the wgpu compositor leaves to the CPU: its top layer has a Stroke and a Stroke Emboss
 /// effect, and also Blend If.
-fn cpu_only_document(app: &mut PhotocraftApp, w: u32, h: u32) -> DocId {
+fn cpu_only_document(app: &mut StillroomApp, w: u32, h: u32) -> DocId {
     app.run("file.new", json!({"width": w, "height": h, "background": "#336699"})).expect("new");
     app.run("layer.new.layer", json!({})).expect("layer");
     app.run("edit.fill", json!({"color": "#cc8844"})).expect("fill");

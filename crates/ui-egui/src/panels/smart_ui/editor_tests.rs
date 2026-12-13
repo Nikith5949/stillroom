@@ -4,17 +4,17 @@ use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
 use crate::{
-    PhotocraftApp,
+    StillroomApp,
     smart_filter_dialog::tests::{app, smart},
 };
 
 /// The app with a recorded Smart Object, in a `width`-point dock and the given theme, ready to click.
-fn harness(width: f32, scale: f32, theme: crate::theme::AppTheme) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(width: f32, scale: f32, theme: crate::theme::AppTheme) -> Harness<'static, Box<StillroomApp>> {
     let (app, _) = app(8, "rgb");
     let id = theme.id().clone();
     let mut h =
         Harness::builder().with_size(vec2(1200.0, 850.0)).with_pixels_per_point(scale).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, theme);
+            StillroomApp::setup_context(&cc.egui_ctx, theme);
             app
         });
     let ctx = h.ctx.clone();
@@ -27,20 +27,20 @@ fn harness(width: f32, scale: f32, theme: crate::theme::AppTheme) -> Harness<'st
 
 /// Click `at` with the primary button, hovering first so the row reacts.
 /// Whether the open adjustment dialog has a tone picker armed.
-fn picker_armed(app: &PhotocraftApp) -> bool {
+fn picker_armed(app: &StillroomApp) -> bool {
     crate::adjust_dialog::open_value(app).and_then(|open| crate::adjust_dialog::hosted(app, open.id)).is_some_and(|dialog| dialog.picker().is_some())
 }
 
 /// The Curves graph of channel `channel`: the smallest group the dialog labels with it (the editor around it carries
 /// the same label).
-fn curve_graph(h: &Harness<'_, Box<PhotocraftApp>>, channel: &str) -> egui::Rect {
+fn curve_graph(h: &Harness<'_, Box<StillroomApp>>, channel: &str) -> egui::Rect {
     h.query_all_by_role_and_label(egui::accesskit::Role::Group, channel)
         .map(|node| node.rect())
         .min_by(|a, b| a.area().total_cmp(&b.area()))
         .expect("the Curves graph is shown")
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: egui::Pos2) {
+fn click(h: &mut Harness<'_, Box<StillroomApp>>, at: egui::Pos2) {
     h.hover_at(at);
     h.run_steps(1);
     h.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -51,7 +51,7 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: egui::Pos2) {
 
 /// The fields of the newest open dialog, whatever its type. An adjustment dialog shows its engine parameters, the form
 /// its command takes (its framework fields are the editor's own value).
-fn fields(app: &PhotocraftApp) -> serde_json::Value {
+fn fields(app: &StillroomApp) -> serde_json::Value {
     let open = app.framework.dialogs.open_dialogs().pop().expect("an open dialog");
     if crate::adjust_dialog::hosted(app, open.id).is_some() {
         return crate::adjust_dialog::command_params(app, open.id);
@@ -60,7 +60,7 @@ fn fields(app: &PhotocraftApp) -> serde_json::Value {
 }
 
 /// Sets `field` of the newest open dialog; an adjustment dialog takes it as an engine parameter.
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, field: &str, value: serde_json::Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, field: &str, value: serde_json::Value) {
     let id = app.framework.dialogs.open_dialogs().pop().expect("an open dialog").id;
     if crate::adjust_dialog::hosted(app, id).is_some() {
         let mut params = crate::adjust_dialog::command_params(app, id);
@@ -72,19 +72,19 @@ fn set(app: &mut PhotocraftApp, ctx: &egui::Context, field: &str, value: serde_j
 }
 
 /// OK on the newest open dialog.
-fn confirm(app: &mut PhotocraftApp) {
+fn confirm(app: &mut StillroomApp) {
     let id = app.framework.dialogs.open_dialogs().pop().expect("an open dialog").id;
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
 /// OK on the newest open dialog, which refuses it; the refusal is the error text.
-fn confirm_refused(app: &mut PhotocraftApp) -> String {
+fn confirm_refused(app: &mut StillroomApp) -> String {
     let id = app.framework.dialogs.open_dialogs().pop().expect("an open dialog").id;
     crate::dialogs::testing::confirm(app, id).expect_err("the dialog refuses OK")
 }
 
 /// Cancel on the newest open dialog.
-fn cancel(app: &mut PhotocraftApp) {
+fn cancel(app: &mut StillroomApp) {
     let id = app.framework.dialogs.open_dialogs().pop().expect("an open dialog").id;
     crate::dialogs::testing::cancel(app, id).unwrap();
 }
@@ -128,8 +128,8 @@ fn stored_after_confirming_unedited(mode: &str, command: &str, recorded: &serde_
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 900.0))
-        .build_app(|ui, app: &mut PhotocraftApp| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_app(|ui, app: &mut StillroomApp| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     let ctx = h.ctx.clone();
     super::open_editor(h.state_mut(), &ctx, layer.0, &sm, index);
     h.run_steps(2);
@@ -266,8 +266,8 @@ fn filter_editor_starts_missing_parameters_from_defaults_not_remembered_values()
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 900.0))
-        .build_app(|ui, app: &mut PhotocraftApp| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_app(|ui, app: &mut StillroomApp| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     let ctx = h.ctx.clone();
     super::open_editor(h.state_mut(), &ctx, layer.0, &sm, index);
     h.run_steps(2);
@@ -286,7 +286,7 @@ fn filter_editor_starts_missing_parameters_from_defaults_not_remembered_values()
 }
 
 /// A captured tone filter must visibly affect its CPU preview, not merely retain parameters.
-fn assert_tone_preview_is_non_neutral(app: &mut PhotocraftApp, ctx: &egui::Context, kind: &str) {
+fn assert_tone_preview_is_non_neutral(app: &mut StillroomApp, ctx: &egui::Context, kind: &str) {
     let idx = app.session.active_index().unwrap();
     let saved = fields(app);
     let mode = app.session.active().unwrap().doc.mode;
@@ -363,7 +363,7 @@ fn tone_filter_case(mode: &str, kind: &str, view: usize) {
     let before = app.session.active().unwrap().doc.clone();
     let filters = smart(&app, layer).clone();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 900.0)).build_app(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     let ctx = h.ctx.clone();
     super::open_editor(h.state_mut(), &ctx, layer.0, &filters, 2);
     h.run_steps(2);
@@ -453,7 +453,7 @@ fn rabbit_stale_tone_filter_dialog_hides_controls_until_the_original_document_re
         let other = app.session.active().unwrap().doc.clone();
         assert!(app.session.set_active(0));
         let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 900.0)).build_app(|ui, app| crate::dialogs::run(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, Default::default());
+        StillroomApp::setup_context(&h.ctx, Default::default());
         let ctx = h.ctx.clone();
         super::open_editor(h.state_mut(), &ctx, layer.0, &filters, 2);
         h.run_steps(2);
@@ -530,20 +530,20 @@ fn rabbit_whole_image_levels_alias_is_visible_and_editable() {
 }
 
 /// A smart object in a `mode` document with `command` recorded as its one smart filter, and its layer id.
-fn adjustment_filter(mode: &str, command: &str, params: serde_json::Value) -> (Box<PhotocraftApp>, u64) {
+fn adjustment_filter(mode: &str, command: &str, params: serde_json::Value) -> (Box<StillroomApp>, u64) {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "mode": mode})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
     s.execute("edit.fill", json!({"contents": "black"})).unwrap();
     let id = s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap()["layer"].as_u64().unwrap();
     s.execute(command, params).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.background_jobs = false;
     (app, id)
 }
 
 /// The smart object on layer `id`.
-fn recorded(app: &PhotocraftApp, id: u64) -> photocraft_doc::SmartObject {
+fn recorded(app: &StillroomApp, id: u64) -> photocraft_doc::SmartObject {
     match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
         photocraft_doc::LayerContent::Smart(sm) => sm.clone(),
         other => panic!("expected a smart object, got {}", other.kind_name()),
@@ -551,13 +551,13 @@ fn recorded(app: &PhotocraftApp, id: u64) -> photocraft_doc::SmartObject {
 }
 
 /// The app in a harness with the editor of the layer's first smart filter open.
-fn edit_first_filter(app: Box<PhotocraftApp>, id: u64) -> Harness<'static, Box<PhotocraftApp>> {
+fn edit_first_filter(app: Box<StillroomApp>, id: u64) -> Harness<'static, Box<StillroomApp>> {
     let sm = recorded(&app, id);
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 900.0))
-        .build_app(|ui, app: &mut PhotocraftApp| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_app(|ui, app: &mut StillroomApp| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     let ctx = h.ctx.clone();
     super::open_editor(h.state_mut(), &ctx, id, &sm, 0);
     h.run_steps(2);

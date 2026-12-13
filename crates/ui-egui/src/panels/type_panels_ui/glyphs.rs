@@ -1,4 +1,4 @@
-//! The Glyphs panel body: the framework's `GlyphsPanel` over PhotoCraft's text engine.
+//! The Glyphs panel body: the framework's `GlyphsPanel` over Stillroom's text engine.
 
 use std::hash::{Hash, Hasher};
 
@@ -7,7 +7,7 @@ use craft::ui::contract::Bind;
 use serde_json::json;
 
 use super::run;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::type_tool;
 
 /// The glyph cells of the shared text engine. It holds no lock between calls.
@@ -68,12 +68,12 @@ impl GlyphSource for PhotoGlyphs {
 
 /// What the panel shows of the document: the font of the type being edited or of the active type layer, and whether
 /// a glyph has somewhere to go.
-pub(crate) fn panel_key(app: &PhotocraftApp) -> ((String, String), bool) {
+pub(crate) fn panel_key(app: &StillroomApp) -> ((String, String), bool) {
     (face(app), can_insert(app))
 }
 
 /// Font family and style the panel shows: its own choice, else the type selection's font.
-fn face(app: &PhotocraftApp) -> (String, String) {
+fn face(app: &StillroomApp) -> (String, String) {
     // PLAN: assumed `TypePanelsUi.glyph_face: Option<(String, String)>` (panels-w42), the panel's own pick.
     if let Some((family, style)) = &app.ui.type_panels.glyph_face {
         return (family.clone(), if style.is_empty() { tl!("Regular").into() } else { style.clone() });
@@ -91,7 +91,7 @@ fn face(app: &PhotocraftApp) -> (String, String) {
 }
 
 /// Whether a glyph has somewhere to go: a text edit, or an active type layer.
-fn can_insert(app: &PhotocraftApp) -> bool {
+fn can_insert(app: &StillroomApp) -> bool {
     app.ui.text_edit.is_some()
         || app
             .session
@@ -101,7 +101,7 @@ fn can_insert(app: &PhotocraftApp) -> bool {
 }
 
 /// The `glyphs` registry body.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let (mut family, mut style) = face(app);
     let can = can_insert(app);
     let families = type_tool::families();
@@ -127,7 +127,7 @@ pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Inserts `g` into the type being edited (replacing the selection), else at the end of the active type layer.
 /// Returns whether it was inserted.
-pub(crate) fn insert(app: &mut PhotocraftApp, g: &str) -> bool {
+pub(crate) fn insert(app: &mut StillroomApp, g: &str) -> bool {
     let p = if let Some(ed) = app.ui.text_edit.clone() {
         let (a, b) = (ed.caret.min(ed.anchor), ed.caret.max(ed.anchor));
         json!({ "layer": ed.layer, "text": g, "range": [a, b], "coalesce": ed.session })
@@ -146,7 +146,7 @@ pub(crate) fn insert(app: &mut PhotocraftApp, g: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn text_of_active(app: &PhotocraftApp) -> String {
+    fn text_of_active(app: &StillroomApp) -> String {
         let st = app.session.active().unwrap();
         let Some(photocraft_doc::LayerContent::Text(t)) = st.active_layer.and_then(|id| st.doc.layer(id)).map(|l| &l.content) else { panic!("not text") };
         t.text.clone()
@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn glyph_insertion_and_recent() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 300, "height": 120, "background": "white"})).unwrap();
         app.run("type.create", json!({"x": 10, "y": 60, "text": "ab"})).unwrap();
         app.sync_views();

@@ -5,7 +5,7 @@
 use craft::imaging::ui::live_preview::ProxyPlan;
 use photocraft_doc::Document;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Target pixel count for previews (fast enough to composite every frame on CPU).
 pub const PREVIEW_PIXELS: u64 = 2_500_000;
@@ -24,7 +24,7 @@ fn factor_for_area(px: u64) -> u32 {
 
 /// Whether live previews may run on a reduced copy (Preferences › Performance › Low Resolution
 /// Previews, on by default). Off, every live preview renders at full resolution.
-pub fn reduced_previews(app: &PhotocraftApp) -> bool {
+pub fn reduced_previews(app: &StillroomApp) -> bool {
     app.session.prefs().performance.low_resolution_previews
 }
 
@@ -35,14 +35,14 @@ pub fn preview_factor(doc: &Document, reduced: bool) -> u32 {
 
 /// Pixel count for choosing preview resolution. Tests can scale the decision's input
 /// while the fixture's real dimensions still govern rendering and allocation.
-pub(crate) fn planning_area(_app: &PhotocraftApp, doc: &Document) -> u64 {
+pub(crate) fn planning_area(_app: &StillroomApp, doc: &Document) -> u64 {
     let area = doc.size.area();
     #[cfg(test)]
     let area = area.saturating_mul(_app.preview_test_area_multiplier);
     area
 }
 
-pub(crate) fn app_factor(app: &PhotocraftApp, doc: &Document) -> u32 {
+pub(crate) fn app_factor(app: &StillroomApp, doc: &Document) -> u32 {
     if reduced_previews(app) { factor_for_area(planning_area(app, doc)) } else { 1 }
 }
 

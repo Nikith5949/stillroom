@@ -1,25 +1,25 @@
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, Services, new_doc_remember_tests as new_doc};
+use crate::{StillroomApp, Services, new_doc_remember_tests as new_doc};
 use photocraft_engine::{Session, prefs::SavedPrefsExt};
 
-fn menu(app: &mut PhotocraftApp, id: &str) -> Value {
+fn menu(app: &mut StillroomApp, id: &str) -> Value {
     let ctx = app.ctx().clone();
     super::invoke(app, &ctx, id, json!({})).unwrap()
 }
 
-fn create(app: &mut PhotocraftApp, name: &str) {
+fn create(app: &mut StillroomApp, name: &str) {
     app.run("file.new", json!({"name": name, "width": 48, "height": 32, "background": "white"})).unwrap();
 }
 
-fn checked(app: &PhotocraftApp) -> bool {
+fn checked(app: &StillroomApp) -> bool {
     let rows = super::menu_rows(app);
     let row = super::row(&rows, "view.snap").expect("the View > Snap row");
     let craft::menu::ItemKind::Check(on) = row.kind else { panic!("Snap must be a check row") };
     on
 }
 
-fn canvas_snap(app: &PhotocraftApp, idx: usize) -> bool {
+fn canvas_snap(app: &StillroomApp, idx: usize) -> bool {
     crate::snap_ui::snap(app, idx).options().on
 }
 
@@ -138,7 +138,7 @@ fn without_documents_snap_uses_the_last_actual_toggle_across_restart() {
 
     let mut session = Session::new();
     session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
-    let mut restarted = PhotocraftApp::new(session, Services::default());
+    let mut restarted = StillroomApp::new(session, Services::default());
     assert!(!checked(&restarted), "the last toggle was restored on an empty launch");
     create(&mut restarted, "After restart");
     assert!(!checked(&restarted));

@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::i18n::Lang;
 use crate::state::Tool;
 
@@ -18,12 +18,12 @@ const SHAPES: [(&str, &str); 5] = [
     ("custom", "Use the mouse to create a new custom Frame"),
 ];
 
-fn bar() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn bar() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
     app.ui.tool = Tool::Frame;
     let mut h =
-        Harness::builder().with_size(egui::vec2(900.0, 180.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(900.0, 180.0)).with_context_setup(|ctx| StillroomApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 ui.horizontal(|ui| super::options_bar(app, ui, Tool::Frame));

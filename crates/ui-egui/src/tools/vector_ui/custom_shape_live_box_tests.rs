@@ -9,7 +9,7 @@ use egui::Modifiers;
 use photocraft_doc::LayerContent;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -20,8 +20,8 @@ const NONE: Modifiers = Modifiers::NONE;
 const SQUARE: [f64; 4] = [400.0, 300.0, 600.0, 500.0];
 
 /// A 1000 × 700 document, the Custom Shape tool active with the built-in Star picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 700, "background": "white"})).unwrap();
     app.ui.presets_ui.custom_shape = "Star".into();
     app.ui.tool = Tool::CustomShape;
@@ -32,7 +32,7 @@ fn app() -> Box<PhotocraftApp> {
 
 /// The Custom Shape tool's own drag from `[x0, y0]` to `[x1, y1]`: it places the preset as a path shape layer
 /// and makes it the active layer. The id of that layer comes back.
-fn place(app: &mut PhotocraftApp, [x0, y0, x1, y1]: [f64; 4]) -> u64 {
+fn place(app: &mut StillroomApp, [x0, y0, x1, y1]: [f64; 4]) -> u64 {
     let before = layer_count(app);
     testing::press(app, [x0, y0], NONE);
     testing::move_to(app, [(x0 + x1) / 2.0, (y0 + y1) / 2.0], NONE);
@@ -44,11 +44,11 @@ fn place(app: &mut PhotocraftApp, [x0, y0, x1, y1]: [f64; 4]) -> u64 {
     id
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
-fn bounds(app: &PhotocraftApp, id: u64) -> (f64, f64, f64, f64) {
+fn bounds(app: &StillroomApp, id: u64) -> (f64, f64, f64, f64) {
     let st = app.session.active().unwrap();
     let LayerContent::Shape(sh) = &st.doc.layer(photocraft_doc::LayerId(id)).unwrap().content else { panic!("a shape layer") };
     sh.path.control_bounds().unwrap()
@@ -59,16 +59,16 @@ fn near(got: (f64, f64, f64, f64), want: [f64; 4]) {
     assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() <= 1.0), "{got:?} vs {want:?}");
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.entries().last().cloned()
 }
 
 /// A press at `from`, two moves and a release at `to`, as a mouse does it.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     testing::press(app, from, NONE);
     testing::move_to(app, [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0], NONE);
     testing::move_to(app, to, NONE);
@@ -79,7 +79,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
 /// never takes it), and the cursor moves `delta` from there. A corner keeps the grab offset — it moves by the
 /// cursor's delta rather than to the cursor (craft-libs `4a52a22e7`, on main since `35b60e9341`) — so the box
 /// moves exactly `delta`.
-fn drag_handle(app: &mut PhotocraftApp, at: [f64; 2], press: [f64; 2], delta: [f64; 2]) {
+fn drag_handle(app: &mut StillroomApp, at: [f64; 2], press: [f64; 2], delta: [f64; 2]) {
     drag(app, [at[0] + press[0], at[1] + press[1]], [at[0] + press[0] + delta[0], at[1] + press[1] + delta[1]]);
 }
 
@@ -153,7 +153,7 @@ fn expected_box(mut r: [f64; 4], n: usize) -> [f64; 4] {
 
 /// The whole app in a kittest window on its own context, as the guide-cursor tests drive one: the input
 /// above ran on that same context, and the pointer now reaches the canvas controls through window events.
-fn harness(app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let ctx = app.ctx().clone();
     let mut h = egui_kittest::Harness::builder().with_context(ctx).with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |_cc| app);
     h.run_steps(4);
@@ -161,7 +161,7 @@ fn harness(app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<Photoc
 }
 
 /// The window's cursor icon after resting the pointer at document point `[x, y]`.
-fn hover_cursor(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> egui::CursorIcon {
+fn hover_cursor(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>, x: f64, y: f64) -> egui::CursorIcon {
     let p = testing::to_screen(h.state(), [x, y]);
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(2);
@@ -172,7 +172,7 @@ const HANDLE_ARROW: [egui::CursorIcon; 2] = [egui::CursorIcon::ResizeNwSe, egui:
 
 /// The Background layer: `layer.select` never leaves the selection empty, so a test leaves the placed shape
 /// by selecting this one.
-fn background(app: &PhotocraftApp) -> u64 {
+fn background(app: &StillroomApp) -> u64 {
     app.session.active().unwrap().doc.layers.iter().find(|l| !matches!(l.content, LayerContent::Shape(_))).expect("the Background layer").id.0
 }
 
@@ -344,7 +344,7 @@ fn a_make_shape_layer_keeps_todays_look_with_the_custom_shape_tool() {
     assert_no_box_with_custom_shape_tool(&mut app, id);
 }
 
-fn assert_no_box_with_custom_shape_tool(app: &mut PhotocraftApp, id: u64) {
+fn assert_no_box_with_custom_shape_tool(app: &mut StillroomApp, id: u64) {
     let (x0, y0, x1, y1) = bounds(app, id);
     let steps = past(app);
     let layers = layer_count(app);

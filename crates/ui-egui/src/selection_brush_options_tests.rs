@@ -9,15 +9,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// The desktop shell on an 800 x 600 white document with the Selection Brush picked.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
         app.ui.tool = Tool::SelectionBrush;
         app
@@ -27,8 +27,8 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The same document without a window, the Selection Brush's brush swapped in as a frame does.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.ui.tool = Tool::SelectionBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -36,7 +36,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: (f64, f64), to: (f64, f64), mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from.0, y: from.1, pressure: 1.0 }, mods);
     if from != to {
         tool_event(app, ToolEvent::Move { x: to.0, y: to.1, pressure: 1.0 }, mods);
@@ -45,18 +45,18 @@ fn drag(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), mods: Modifie
     app.sync_views();
 }
 
-fn at(app: &PhotocraftApp, x: i32, y: i32) -> i32 {
+fn at(app: &StillroomApp, x: i32, y: i32) -> i32 {
     app.session.active().unwrap().doc.selection.as_ref().map_or(0, |m| (m.sample_channel(x, y, 0) * 255.0).round() as i32)
 }
 
 /// The `mode` the last `select.brush` ran with.
-fn last_mode(app: &PhotocraftApp) -> Value {
+fn last_mode(app: &StillroomApp) -> Value {
     let (id, p) = app.session.journal.last().expect("a command ran");
     assert_eq!(id, "select.brush");
     p["mode"].clone()
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = crate::control::ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &req) {
@@ -65,17 +65,17 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     }
 }
 
-fn inspect(app: &mut PhotocraftApp) -> Value {
+fn inspect(app: &mut StillroomApp) -> Value {
     control(app, "ui.inspect", json!({}))["result"]["selectionBrush"].clone()
 }
 
 /// The topmost node named `name` (the options bar sits above the panels), its rect and whether it is
 /// disabled.
-fn named(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Option<(Rect, bool)> {
+fn named(h: &Harness<'_, Box<StillroomApp>>, name: &str) -> Option<(Rect, bool)> {
     h.query_all_by_label(name).map(|n| (n.rect(), n.accesskit_node().is_disabled())).min_by(|a, b| a.0.top().total_cmp(&b.0.top()))
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, name: &str) {
     let (rect, _) = named(h, name).unwrap_or_else(|| panic!("{name} shows"));
     let at = rect.center();
     h.event(Event::PointerMoved(at));
@@ -87,7 +87,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str) {
 }
 
 /// Types `text` into the topmost spin field whose name starts with `name`, then Tab.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, name: &str, text: &str) {
     let field = h
         .get_all_by_role(Role::SpinButton)
         .filter(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with(name)))
@@ -106,11 +106,11 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &st
     h.run_steps(3);
 }
 
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &StillroomApp) -> usize {
     app.framework.dialogs.open_dialogs().len()
 }
 
-fn close_alerts(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn close_alerts(h: &mut Harness<'static, Box<StillroomApp>>) {
     while alerts(h.state()) > 0 {
         h.get_by_label("OK").click();
         h.run_steps(4);
@@ -193,7 +193,7 @@ fn subtract_sends_subtract_and_alt_does_the_other_without_changing_the_bar() {
     drag(&mut app, (600.0, 300.0), (600.0, 300.0), Modifiers::ALT);
     assert_eq!(last_mode(&app), "add", "Alt on Subtract adds");
     assert!(app.ui.tool_options.selection_brush_subtract, "Alt leaves the bar on Subtract");
-    let badge = |app: &PhotocraftApp, mods| crate::canvas::cursor_policy::quick_selection_badge(app, mods);
+    let badge = |app: &StillroomApp, mods| crate::canvas::cursor_policy::quick_selection_badge(app, mods);
     assert_eq!(badge(&app, craft::keymap::Mods::NONE), Some(craft::behavior::CursorBadge::Subtract), "the ring shows the bar's Subtract");
     assert_eq!(badge(&app, craft::keymap::Mods::ALT), Some(craft::behavior::CursorBadge::Add), "and Alt's Add");
 }
@@ -271,7 +271,7 @@ fn its_brush_is_kept_across_a_restart() {
     crate::paint_mouse::sync_tool_brush(&mut app);
     let ctx = app.ctx().clone();
     crate::tool_memory::persist(&mut app, &ctx);
-    let mut restored = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut restored = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let saved = app.session.prefs().clone();
     restored.session.prefs.edit(|p| (p.tool_options, p.tool_brushes) = (saved.tool_options.clone(), saved.tool_brushes.clone()));
     crate::tool_memory::restore(&mut restored);

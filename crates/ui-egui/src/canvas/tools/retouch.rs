@@ -17,7 +17,7 @@ use craft::ui::runtime::env::Label;
 use super::dialog::doc_point;
 use super::selection::{InsideSelectionDrag, PcSelection, drag_delta};
 use super::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tool_feedback;
 use crate::retouch_ui::{self, PatchPress};
@@ -87,7 +87,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut RetouchTools, _h
 
 /// A Red Eye click. CMYK, Grayscale and Indexed Color documents get the reference's alert (#12575); the alert host
 /// shows one alert per message, so more clicks while it is open add nothing.
-fn red_eye_click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn red_eye_click(app: &mut StillroomApp, at: [f64; 2]) {
     use photocraft_engine::redeye_cmds::MODE_REFUSAL;
     let o = app.ui.tool_options.clone();
     let result = app.run(
@@ -114,7 +114,7 @@ pub(crate) fn source_tool<'a>(scope: &'a ToolScope<'a>, _state: &'a mut RetouchT
 
 /// Applies what the lasso outline and Object Selection's outline drag reported. A Patch or Content-Aware Move press
 /// that dragged the selection applied itself on release.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut RetouchTools, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut RetouchTools, _response: &ToolHostResponse) {
     state.drag.drain(app, Tool::ObjectSelection);
     for event in state.lasso.take_events() {
         // A press inside the selection is routed to the selection drag, so the lasso's own inside drag and

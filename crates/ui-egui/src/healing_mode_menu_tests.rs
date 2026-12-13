@@ -13,7 +13,7 @@ use super::fill::mode_entries;
 use crate::blend_keys::{fired, test_fired};
 use crate::brush_mode_menu::{Item, current, items, labels};
 use crate::state::Tool;
-use crate::{PhotocraftApp, brush_mode_menu};
+use crate::{StillroomApp, brush_mode_menu};
 
 /// The measured row order of the canvas Shift+right-click menu, separators in place.
 const MENU_ROWS: [Item; 10] = [
@@ -60,8 +60,8 @@ fn both_healing_mode_lists_show_replace_and_the_two_separators() {
 }
 
 /// A Healing Brush app with a document, a set clone source and the tool active.
-fn app() -> Box<PhotocraftApp> {
-    let mut a = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut a = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     a.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     a.ui.tool = Tool::Healing;
     crate::retouch_ui::set_source(&mut a, 8.0, 8.0);
@@ -69,11 +69,11 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The mode the next stroke would carry in its params.
-fn stroke_mode(a: &PhotocraftApp) -> String {
+fn stroke_mode(a: &StillroomApp) -> String {
     crate::retouch_ui::clone_params(a).expect("a source is set")["mode"].as_str().unwrap_or_default().to_owned()
 }
 
-fn steps(a: &PhotocraftApp) -> usize {
+fn steps(a: &StillroomApp) -> usize {
     a.session.active().unwrap().history.past_len()
 }
 
@@ -107,7 +107,7 @@ fn the_options_bar_dropdown_replaces_and_picking_a_blend_mode_leaves_it() {
     use egui_kittest::kittest::{NodeT, Queryable};
 
     // The options bar alone, like the other bar tests: open the Mode dropdown, click a row.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.ui.tool = Tool::Healing;
     crate::retouch_ui::set_source(&mut app, 8.0, 8.0);

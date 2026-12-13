@@ -1,6 +1,6 @@
-use super::{PhotocraftApp, gpu_canvas, gpu_status};
+use super::{StillroomApp, gpu_canvas, gpu_status};
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Draw the document canvas on the GPU (custom WGSL shader) instead of via egui textures.
     /// Call from the app creator with `cc.wgpu_render_state`; without it the CPU path is used.
     pub fn set_wgpu(&mut self, rs: eframe::egui_wgpu::RenderState) {
@@ -138,7 +138,7 @@ impl PhotocraftApp {
 
     /// Run `hook` once the app has rendered its first frames (and a document opened at launch
     /// has drawn): the desktop app clears its crash-safe GPU startup marker there.
-    pub fn on_started(&mut self, hook: impl FnOnce(&mut PhotocraftApp) + 'static) {
+    pub fn on_started(&mut self, hook: impl FnOnce(&mut StillroomApp) + 'static) {
         self.started = Some(Box::new(hook));
     }
 

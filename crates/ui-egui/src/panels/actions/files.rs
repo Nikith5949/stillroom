@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use craft::host::{PickRequest, Picked};
 
 use super::ActionSelection;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panel_docking::show_panel;
 
 /// Command params for a picked file: a real path keeps the journal small; browser files arrive
@@ -21,7 +21,7 @@ pub(super) fn source(name: &str, bytes: &[u8]) -> Value {
 }
 
 /// Import one set and reveal its first action, for both native paths and browser contents.
-pub(super) fn load_source(app: &mut PhotocraftApp, name: &str, params: Value) -> Result<Value, String> {
+pub(super) fn load_source(app: &mut StillroomApp, name: &str, params: Value) -> Result<Value, String> {
     let r = app.run("actions.load", params)?;
     let n = r["actions"].as_array().map_or(0, Vec::len) as u64;
     let unsupported = r["unsupported"].as_array().map_or(0, Vec::len);
@@ -33,8 +33,8 @@ pub(super) fn load_source(app: &mut PhotocraftApp, name: &str, params: Value) ->
         let note = crate::i18n::trn(
             crate::i18n::current(),
             unsupported as u64,
-            "{n} step has no PhotoCraft equivalent yet",
-            "{n} steps have no PhotoCraft equivalent yet",
+            "{n} step has no Stillroom equivalent yet",
+            "{n} steps have no Stillroom equivalent yet",
         );
         let template = "{message} ({note})";
         crate::i18n::fmt(tl!(template), &[("message", &loaded), ("note", &note)])
@@ -56,7 +56,7 @@ pub(super) fn load_source(app: &mut PhotocraftApp, name: &str, params: Value) ->
 }
 
 /// Load every chosen action file in order, retaining failures and unsupported-step warnings.
-pub(super) fn load_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn load_dialog(app: &mut StillroomApp) -> Result<Value, String> {
     // The panel menu greys this row while a recording or a paced playback holds the library (see
     // [`super::menu::states`]); a keyboard, shortcut or control-channel route says so before the
     // picker opens, since `actions.load` only refuses after it has read the chosen file.
@@ -125,7 +125,7 @@ pub(super) fn load_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
         let files = crate::i18n::trn(lang, loaded as u64, "{n} action file loaded", "{n} action files loaded");
         let mut notes = vec![crate::i18n::trn(lang, actions as u64, "{n} action", "{n} actions")];
         if unsupported > 0 {
-            notes.push(crate::i18n::trn(lang, unsupported as u64, "{n} step has no PhotoCraft equivalent yet", "{n} steps have no PhotoCraft equivalent yet"));
+            notes.push(crate::i18n::trn(lang, unsupported as u64, "{n} step has no Stillroom equivalent yet", "{n} steps have no Stillroom equivalent yet"));
         }
         notes.extend(replaced);
         if !errors.is_empty() {
@@ -145,7 +145,7 @@ pub(super) fn load_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
 
 /// Save Actions…: the given set, else the selected set folder, else the selected action's set,
 /// else every action, as a `.atn` file Photoshop loads. An empty set still saves.
-pub(super) fn save_dialog(app: &mut PhotocraftApp, set: Option<String>) -> Result<Value, String> {
+pub(super) fn save_dialog(app: &mut StillroomApp, set: Option<String>) -> Result<Value, String> {
     let set = set.or_else(|| super::selected_set(app).map(str::to_string)).or_else(|| super::selected_action(app).and_then(|a| a.set.clone()));
     let params = match &set {
         Some(set) => json!({"set": set, "skipUnsupported": true}),

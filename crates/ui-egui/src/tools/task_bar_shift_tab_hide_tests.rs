@@ -7,9 +7,9 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn invoke(h: &mut AppHarness, command: &str) {
     let ctx = h.ctx.clone();
@@ -18,7 +18,7 @@ fn invoke(h: &mut AppHarness, command: &str) {
 }
 
 fn open_transform() -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     for (command, params) in [
         ("file.new", json!({"width": 400, "height": 300})),
         ("layer.new.layer", json!({})),

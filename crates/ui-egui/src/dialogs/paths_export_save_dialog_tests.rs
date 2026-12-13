@@ -12,17 +12,17 @@ use std::sync::Arc;
 const COMMAND: &str = "file.export.pathsToIllustrator";
 
 /// A document `name` with the saved path `Rect A`, whose file dialogs stay open until the test answers them.
-fn app(name: &str) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app(name: &str) -> (Box<StillroomApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 300, "height": 200, "name": name})).unwrap();
     app.run("path.set", json!({"name": "Rect A", "path": {"subpaths": [{"closed": true, "knots": [[10.0, 10.0], [60.0, 10.0], [60.0, 40.0]]}]}})).unwrap();
     (app, files)
 }
 
 /// Opens the dialog as the menu item does and lets it show once.
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let r = crate::dialogs::file_ui::invoke(app, &ctx, COMMAND, &json!({})).unwrap().unwrap();
     let id = serde_json::from_value(r["dialog"].clone()).expect("the menu opened the dialog");
@@ -31,7 +31,7 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
 }
 
 /// Presses OK on the open dialog `id`.
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
@@ -43,7 +43,7 @@ fn asked(files: &ScriptedFiles) -> PickRequest {
     request
 }
 
-fn answer(app: &mut PhotocraftApp, files: &ScriptedFiles, picked: Picked) {
+fn answer(app: &mut StillroomApp, files: &ScriptedFiles, picked: Picked) {
     files.answer(picked).expect("a dialog is open");
     app.poll_file_dialog();
 }

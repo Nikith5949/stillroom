@@ -8,11 +8,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::smart_filter_dialog::tests::{cancel, confirm, newest, open_count, pass, set};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 20, "height": 30})).unwrap();
     app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -23,7 +23,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Opens Fill with the probe pattern and Symmetry Fill chosen, and presses OK: the Symmetry Fill dialog opens.
-fn open_symmetry(app: &mut PhotocraftApp) {
+fn open_symmetry(app: &mut StillroomApp) {
     let id = super::super::fill_ui::open(app);
     set(app, id, "contents", json!("pattern"));
     let probe = app.session.patterns.items.iter().find(|p| p.name == "probe").map(|p| p.id.clone());
@@ -34,16 +34,16 @@ fn open_symmetry(app: &mut PhotocraftApp) {
     pass(app);
 }
 
-fn text(app: &PhotocraftApp, key: &str) -> Option<String> {
+fn text(app: &StillroomApp, key: &str) -> Option<String> {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(newest(app))?.fields().text(key).map(str::to_string)
 }
 
-fn painted(app: &PhotocraftApp, x: i32, y: i32) -> bool {
+fn painted(app: &StillroomApp, x: i32, y: i32) -> bool {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3] > 0.0
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -56,7 +56,7 @@ fn the_symmetry_type_is_a_list_that_opens_on_p6m() {
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(1400.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     let list =
         h.query_all_by_role(Role::ComboBox).find(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with("Symmetry type"))).expect("a Symmetry type list");

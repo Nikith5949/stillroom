@@ -92,7 +92,7 @@ fn the_gradients_panel_renders_square_cells_and_keeps_named_selection() {
     use egui_kittest::kittest::Queryable;
 
     let name = "Diagonal panel test";
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.session.presets_mut().gradients.clear();
     app.run("gradient.presets.new", json!({"name": name, "group": "Test", "stops": [[0.0, "#ff0000"], [1.0, "#0000ff"]]})).unwrap();

@@ -10,13 +10,13 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::to_screen;
 use crate::canvas_tool_menu::tests::{harness, right_click};
 
 /// A document with a filled pixel layer and Content-Aware Scale open on it.
-fn cas_box() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn cas_box() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -28,7 +28,7 @@ fn cas_box() -> Box<PhotocraftApp> {
 }
 
 /// Labels of the open box's greyed-menu helper, and which of them are enabled.
-fn menu_state(app: &PhotocraftApp) -> (Vec<String>, Vec<bool>) {
+fn menu_state(app: &StillroomApp) -> (Vec<String>, Vec<bool>) {
     let t = app.ui.transform.as_ref().expect("Content-Aware Scale box");
     let words = TransformMenuWords::english();
     let entries = context_menu(&t.session, &words);

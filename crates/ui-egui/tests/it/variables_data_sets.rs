@@ -1,14 +1,14 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             photocraft_ui_egui::dialogs::run(app, ui);
         },
         app,
@@ -92,7 +92,7 @@ fn pixel_replacement_harness() -> (tempfile::TempDir, H, String) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     photocraft_raster::spill::use_test_volume_space();
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     // The alert assertions use English text; don't follow the system locale.
     app.session.prefs.edit(|p| p.interface.language = "en".into());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();

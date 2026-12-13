@@ -6,16 +6,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::i18n::Lang;
 use crate::state::Tool;
 
-type Bar = Harness<'static, Box<PhotocraftApp>>;
+type Bar = Harness<'static, Box<StillroomApp>>;
 
 /// The Patch options bar over a grey 80x80 document with a black 40x40 spot at 20,20 —
 /// selected when `selection` — with the first library pattern as the current pattern.
 fn bar(selection: bool, content_aware: bool) -> Bar {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.run("select.all", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#808080"})).unwrap();
@@ -29,7 +29,7 @@ fn bar(selection: bool, content_aware: bool) -> Bar {
     app.ui.tool = Tool::Patch;
     app.ui.tool_options.patch_content_aware = content_aware;
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 520.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(1700.0, 520.0)).with_context_setup(|ctx| StillroomApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 crate::panels::options_bar(app, ui);
@@ -41,12 +41,12 @@ fn bar(selection: bool, content_aware: bool) -> Bar {
     h
 }
 
-fn centre(app: &PhotocraftApp) -> [f32; 4] {
+fn centre(app: &StillroomApp) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(40, 40)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

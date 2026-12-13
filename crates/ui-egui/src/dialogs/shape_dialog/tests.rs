@@ -9,21 +9,21 @@ use crate::canvas::testing;
 use crate::state::Tool;
 
 /// A 400 × 300 white document with red and blue as the foreground and background colours.
-pub(super) fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+pub(super) fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
     app
 }
 
 /// A click with `tool` at `at`, through the canvas pass.
-pub(super) fn click(app: &mut PhotocraftApp, tool: Tool, at: [f64; 2]) {
+pub(super) fn click(app: &mut StillroomApp, tool: Tool, at: [f64; 2]) {
     app.ui.tool = tool;
     testing::click(app, at, egui::Modifiers::NONE);
 }
 
 /// A drag with `tool` from `start` to `end`, through the canvas pass.
-fn drag(app: &mut PhotocraftApp, tool: Tool, start: [f64; 2], end: [f64; 2]) {
+fn drag(app: &mut StillroomApp, tool: Tool, start: [f64; 2], end: [f64; 2]) {
     app.ui.tool = tool;
     testing::press(app, start, egui::Modifiers::NONE);
     testing::move_to(app, end, egui::Modifiers::NONE);
@@ -31,12 +31,12 @@ fn drag(app: &mut PhotocraftApp, tool: Tool, start: [f64; 2], end: [f64; 2]) {
 }
 
 /// The active document's layer count.
-pub(super) fn layers(app: &PhotocraftApp) -> usize {
+pub(super) fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// The active layer's live shape.
-pub(super) fn live(app: &PhotocraftApp) -> LiveShape {
+pub(super) fn live(app: &StillroomApp) -> LiveShape {
     let st = app.session.active().unwrap();
     let l = st.doc.layer(st.active_layer.unwrap()).unwrap();
     let LayerContent::Shape(sh) = &l.content else { panic!("not a shape layer") };
@@ -44,7 +44,7 @@ pub(super) fn live(app: &PhotocraftApp) -> LiveShape {
 }
 
 /// Writes fields of the hosted dialog `id`, as `ui.dialog.set` does.
-pub(super) fn set(app: &mut PhotocraftApp, id: DialogId, fields: Value) {
+pub(super) fn set(app: &mut StillroomApp, id: DialogId, fields: Value) {
     let ctx = app.ctx().clone();
     for (k, v) in fields.as_object().unwrap() {
         app.framework.dialogs.set_json_field(&ctx, id, k, v.clone()).unwrap_or_else(|e| panic!("{k}: {e}"));
@@ -52,12 +52,12 @@ pub(super) fn set(app: &mut PhotocraftApp, id: DialogId, fields: Value) {
 }
 
 /// OK on dialog `id` through the app's dialog path.
-pub(super) fn confirm_by_id(app: &mut PhotocraftApp, id: DialogId) {
+pub(super) fn confirm_by_id(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
 /// The one open dialog, a Create Shape dialog.
-pub(super) fn only_dialog(app: &PhotocraftApp) -> DialogId {
+pub(super) fn only_dialog(app: &StillroomApp) -> DialogId {
     assert_eq!(app.framework.dialogs.stack().ids().count(), 1, "a click opens one dialog");
     app.framework.dialogs.get::<CreateShapeDialog>().expect("it is a Create Shape dialog").id()
 }
@@ -141,7 +141,7 @@ fn click_dialogs_and_drags_keep_complete_stroke_defaults() {
 fn agents_click_set_and_confirm_over_the_control_channel() {
     let mut app = app();
     let ctx = app.ctx().clone();
-    let call = |app: &mut PhotocraftApp, method: &str, params: Value| {
+    let call = |app: &mut StillroomApp, method: &str, params: Value| {
         let (req, _rx) = crate::control::ControlRequest::new(method, params);
         match crate::control::handle(app, &ctx, &req) {
             crate::control::Reply::Done(v) => v,
@@ -177,7 +177,7 @@ fn a_path_mode_click_opens_no_create_dialog() {
 /// nothing to the work path either. Its box would round to a 1 × 1 px outline.
 #[test]
 fn a_path_mode_click_that_moved_a_little_adds_no_subpath() {
-    let work = |app: &PhotocraftApp| app.session.active().unwrap().doc.work_path.as_ref().map_or(0, |p| p.subpaths.len());
+    let work = |app: &StillroomApp| app.session.active().unwrap().doc.work_path.as_ref().map_or(0, |p| p.subpaths.len());
     for tool in [Tool::Rectangle, Tool::EllipseShape, Tool::Triangle, Tool::Polygon, Tool::Line] {
         for end in [[20.8, 30.8], [21.0, 31.0]] {
             let mut app = app();

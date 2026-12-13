@@ -6,7 +6,7 @@ use egui::Modifiers;
 use photocraft_raster::Surface;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -14,8 +14,8 @@ const COMBOS: [Modifiers; 4] = [Modifiers::NONE, Modifiers::SHIFT, Modifiers::AL
 
 /// A document with a selection away from the text, so Add, Subtract and Intersect would each
 /// leave something other than the text outline.
-pub(super) fn new_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn new_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 400})).unwrap();
     app.run("select.rect", json!({"x": 600, "y": 250, "width": 100, "height": 100})).unwrap();
     app.sync_views();
@@ -25,24 +25,24 @@ pub(super) fn new_app() -> Box<PhotocraftApp> {
     app
 }
 
-pub(super) fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+pub(super) fn click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
 /// Start a mask with a click at `at` and type `s`.
-fn mask(app: &mut PhotocraftApp, at: (f64, f64), s: &str) {
+fn mask(app: &mut StillroomApp, at: (f64, f64), s: &str) {
     mask_with(app, at, s, Modifiers::NONE);
 }
 
 /// [`mask`] started by a click holding `mods`.
-fn mask_with(app: &mut PhotocraftApp, at: (f64, f64), s: &str, mods: Modifiers) {
+fn mask_with(app: &mut StillroomApp, at: (f64, f64), s: &str, mods: Modifiers) {
     click(app, at.0, at.1, mods);
     assert!(app.ui.text_edit.as_ref().is_some_and(|ed| ed.mask), "typing a mask");
     super::host::type_text(app, s);
 }
 
-pub(super) fn selection(app: &PhotocraftApp) -> Option<Surface> {
+pub(super) fn selection(app: &StillroomApp) -> Option<Surface> {
     app.session.active().unwrap().doc.selection.clone()
 }
 

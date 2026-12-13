@@ -1,4 +1,4 @@
-//! What the Layers panel rows read from the document that only PhotoCraft knows: the adjustments it keeps as imported
+//! What the Layers panel rows read from the document that only Stillroom knows: the adjustments it keeps as imported
 //! but cannot render ([`unsupported_key`]), and the rows a pending crop shows in place of the layers ([`CropRows`]).
 
 use craft::layers::ui::filter::LayerFilter;
@@ -8,9 +8,9 @@ use craft::ui::contract::{Entry, PlainData};
 use craft::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
 use photocraft_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-/// The PSD key of the adjustment `l` holds when PhotoCraft keeps it as imported but cannot
+/// The PSD key of the adjustment `l` holds when Stillroom keeps it as imported but cannot
 /// render it.
 pub fn unsupported_key(l: &Layer) -> Option<&str> {
     match &l.content {
@@ -41,7 +41,7 @@ pub(crate) struct CropRows {
 impl CropRows {
     /// The rows while a crop is pending on the active document in default mode; `None` in Classic Mode, with the
     /// untouched default frame and with any other tool, where the panel lists the layers.
-    pub(crate) fn of(app: &PhotocraftApp) -> Option<Self> {
+    pub(crate) fn of(app: &StillroomApp) -> Option<Self> {
         if !crate::crop_ui::pending(app) || !app.ui.tool_options.crop.image_mode() {
             return None;
         }

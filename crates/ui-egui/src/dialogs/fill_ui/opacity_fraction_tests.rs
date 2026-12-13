@@ -10,20 +10,20 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A white document with a selection, the app's state before the dialog `open` opens.
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("select.rect", json!({"x": 5, "y": 5, "width": 10, "height": 10})).unwrap();
     app
 }
 
 /// The document with the dialog `open` opens, hosted with its alerts.
-fn dialog(open: fn(&mut PhotocraftApp)) -> H {
+fn dialog(open: fn(&mut StillroomApp)) -> H {
     let mut app = document();
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
@@ -32,16 +32,16 @@ fn dialog(open: fn(&mut PhotocraftApp)) -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
 
-fn fill(app: &mut PhotocraftApp) {
+fn fill(app: &mut StillroomApp) {
     super::open(app);
 }
 
-fn stroke(app: &mut PhotocraftApp) {
+fn stroke(app: &mut StillroomApp) {
     crate::dialogs::stroke_ui::open(app);
 }
 
@@ -101,7 +101,7 @@ fn titles(h: &H) -> Vec<Option<String>> {
     h.query_all_by_role(Role::Dialog).chain(h.query_all_by_role(Role::AlertDialog)).map(|n| n.accesskit_node().label()).collect()
 }
 
-fn check(open: fn(&mut PhotocraftApp), command: &str, title: &str) {
+fn check(open: fn(&mut StillroomApp), command: &str, title: &str) {
     let mut h = dialog(open);
     let rounded = [
         (("12", "3"), 12.0),
@@ -145,7 +145,7 @@ fn stroke_opacity_rounds_a_typed_fraction_with_the_integer_alert() {
 }
 
 /// The red of a pixel inside the selection.
-fn red(app: &PhotocraftApp) -> f32 {
+fn red(app: &StillroomApp) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(7, 7)[0]
 }

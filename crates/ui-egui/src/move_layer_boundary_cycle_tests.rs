@@ -8,12 +8,12 @@ use photocraft_doc::LayerId;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::shortcut_dispatch::tests::tap;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 struct Stack {
     background: LayerId,
@@ -22,7 +22,7 @@ struct Stack {
     green: LayerId,
 }
 
-fn paint(app: &mut PhotocraftApp, name: &str, bounds: Rect) -> LayerId {
+fn paint(app: &mut StillroomApp, name: &str, bounds: Rect) -> LayerId {
     let layer = LayerId(app.run("layer.new.layer", json!({"name": name})).unwrap()["layer"].as_u64().unwrap());
     app.session
         .edit("Paint fixture", |doc, _| {

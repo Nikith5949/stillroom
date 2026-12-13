@@ -3,7 +3,7 @@
 //! The canvas runs `tool`/`drain` for `Family::Frame`. The Frame-target box is a framework `TransformBox`
 //! shown by `show`; a Content press opens Free Transform and drives its box, a Both press moves the image alone.
 use crate::{
-    PhotocraftApp,
+    StillroomApp,
     canvas::{
         document_display::CanvasHost,
         tools::{FamilyTool, ToolScope},
@@ -226,7 +226,7 @@ impl FrameTool {
 #[cfg(test)]
 mod placeholder_tests;
 
-pub fn selected(app: &PhotocraftApp) -> Option<&Layer> {
+pub fn selected(app: &StillroomApp) -> Option<&Layer> {
     let st = app.session.active()?;
     let id = photocraft_engine::frame_cmds::frame_of(&st.doc, st.active_layer?)?;
     st.doc.layer(id)
@@ -234,10 +234,10 @@ pub fn selected(app: &PhotocraftApp) -> Option<&Layer> {
 fn path_visible(doc: &photocraft_doc::Document, path: &[usize]) -> bool {
     (1..=path.len()).all(|n| path.get(..n).and_then(|p| doc.layer_at(p)).is_some_and(|l| l.visible))
 }
-fn visible(app: &PhotocraftApp, id: LayerId) -> bool {
+fn visible(app: &StillroomApp, id: LayerId) -> bool {
     app.session.active().is_some_and(|st| st.doc.path_of(id).is_some_and(|p| path_visible(&st.doc, &p)))
 }
-fn content_layer(app: &PhotocraftApp, r: [i64; 4]) -> Option<u64> {
+fn content_layer(app: &StillroomApp, r: [i64; 4]) -> Option<u64> {
     let st = app.session.active()?;
     st.doc.walk().into_iter().rev().find_map(|(path, _, l)| {
         if !matches!(l.content, LayerContent::Raster(_) | LayerContent::Smart(_)) || st.doc.is_background(l.id) || !path_visible(&st.doc, &path) {
@@ -254,19 +254,19 @@ fn content_layer(app: &PhotocraftApp, r: [i64; 4]) -> Option<u64> {
 #[cfg(test)]
 mod content_pick_tests;
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = true;
     }
 }
-pub(crate) fn select(app: &mut PhotocraftApp, id: LayerId, target: Target) {
+pub(crate) fn select(app: &mut StillroomApp, id: LayerId, target: Target) {
     let r = select_result(app, id, target);
     if let Err(e) = r {
         report(app, Err(e));
     }
 }
-pub(crate) fn select_result(app: &mut PhotocraftApp, id: LayerId, target: Target) -> Result<(), String> {
+pub(crate) fn select_result(app: &mut StillroomApp, id: LayerId, target: Target) -> Result<(), String> {
     let child = app.session.active().and_then(|st| st.doc.layer(id)).and_then(|l| l.children()).and_then(|c| c.first()).map(|l| l.id);
     let layer = if target == Target::Content { child.unwrap_or(id) } else { id };
     app.run("layer.select", json!({"layer":layer.0}))?;
@@ -277,7 +277,7 @@ pub(crate) fn select_result(app: &mut PhotocraftApp, id: LayerId, target: Target
     app.ui.selected_path = None;
     Ok(())
 }
-pub(crate) fn target(app: &PhotocraftApp, l: &Layer) -> Target {
+pub(crate) fn target(app: &StillroomApp, l: &Layer) -> Target {
     let active = app.session.active().and_then(|st| st.active_layer);
     if active.is_some_and(|id| l.children().is_some_and(|children| children.iter().any(|child| child.id == id))) {
         Target::Content
@@ -306,7 +306,7 @@ fn kind_of(shape: &str) -> ShapeKind {
         _ => ShapeKind::Rectangle,
     }
 }
-fn shape_params(app: &PhotocraftApp, r: [i64; 4]) -> Value {
+fn shape_params(app: &StillroomApp, r: [i64; 4]) -> Value {
     let [x, y, x1, y1] = r;
     let shape = current_shape(&app.ui.frame_tool);
     let mut p = json!({"x":x,"y":y,"width":x1.saturating_sub(x),"height":y1.saturating_sub(y),"shape":shape,"sides":app.ui.frame_tool.sides.clamp(3,100)});
@@ -354,7 +354,7 @@ fn inside(f: &Frame, p: [f64; 2]) -> bool {
     let (Some(x1), Some(y1)) = (x.checked_add(1), y.checked_add(1)) else { return false };
     photocraft_vector::path_coverage(&f.outline(), Rect::new(x, y, x1, y1)).first().is_some_and(|v| *v > 0.0)
 }
-pub(crate) fn frame_at(app: &PhotocraftApp, p: [f64; 2]) -> Option<LayerId> {
+pub(crate) fn frame_at(app: &StillroomApp, p: [f64; 2]) -> Option<LayerId> {
     let st = app.session.active()?;
     let zoom = f64::from(app.point_zoom());
     st.doc
@@ -389,7 +389,7 @@ fn frame_affine(b: &BoxState) -> Affine {
     Affine { m: [q1.x - q0.x, q1.y - q0.y, q3.x - q0.x, q3.y - q0.y, q0.x, q0.y] }
 }
 /// The frame's first child's bounds as a box.
-fn child_box(app: &PhotocraftApp, id: LayerId) -> Option<BoxState> {
+fn child_box(app: &StillroomApp, id: LayerId) -> Option<BoxState> {
     let st = app.session.active()?;
     let child = st.doc.layer(id)?.children()?.first()?;
     let b = photocraft_engine::transform_cmds::transform_frame(&st.doc, child);
@@ -397,13 +397,13 @@ fn child_box(app: &PhotocraftApp, id: LayerId) -> Option<BoxState> {
 }
 
 /// The preview's transform of frame `id`, while a gesture shows one for the current revision.
-fn shown_transform(app: &PhotocraftApp, id: LayerId) -> Option<Affine> {
+fn shown_transform(app: &StillroomApp, id: LayerId) -> Option<Affine> {
     let st = app.session.active()?;
     let p = app.frame_preview.as_ref().filter(|p| p.doc.id == st.doc.id && p.revision == st.revision)?;
     p.doc.layer(id)?.frame.as_ref().map(|f| f.transform)
 }
 
-fn update_preview(app: &mut PhotocraftApp, layer: LayerId, proposed: Affine) {
+fn update_preview(app: &mut StillroomApp, layer: LayerId, proposed: Affine) {
     let Some(st) = app.session.active() else {
         app.frame_preview = None;
         return;
@@ -423,7 +423,7 @@ fn update_preview(app: &mut PhotocraftApp, layer: LayerId, proposed: Affine) {
     let key = app.frame_preview.as_ref().map_or(1, |p| p.key.wrapping_add(1));
     app.frame_preview = Some(Preview { doc: Arc::new(shown), revision, key });
 }
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<photocraft_doc::Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<photocraft_doc::Document>, u64)> {
     let live = app.ui.transform.as_ref().filter(|t| frame_transform(t)).map(|t| (t.id, t.layer, transformed_frame(app, t)));
     if let Some((id, layer, transform)) = live {
         let transform = transform.ok()?;
@@ -451,7 +451,7 @@ pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<ph
     (app.ui.tool == Tool::Frame && st.doc.id == p.doc.id && st.revision == p.revision).then(|| (p.doc.clone(), (1 << 57) | p.key))
 }
 /// Drops the live preview (a tool change, a reset).
-pub fn clear(app: &mut PhotocraftApp) {
+pub fn clear(app: &mut StillroomApp) {
     app.frame_preview = None;
 }
 
@@ -469,7 +469,7 @@ enum Pressed {
 }
 
 /// The Frame tool's press rules: the double-click toggle, target selection, and what each target does.
-fn press_rule(app: &mut PhotocraftApp, at: KPoint, clicks: u32, reach: f64, style: &ConstrainStyle, mods: Mods) -> Pressed {
+fn press_rule(app: &mut StillroomApp, at: KPoint, clicks: u32, reach: f64, style: &ConstrainStyle, mods: Mods) -> Pressed {
     app.frame_preview = None;
     if !at.x.is_finite() || !at.y.is_finite() || at.x.abs() > 600_000.0 || at.y.abs() > 600_000.0 {
         app.ui.status = tl!("Frame coordinates must be finite and within 600000 pixels").into();
@@ -569,7 +569,7 @@ fn content_part(state: &BoxState, at: KPoint, reach: f64, reference_point: bool)
 /// The cursor icon over document point `p`, with `reach` document units of handle slop (#13883):
 /// a selected Frame-target frame's handles resize, the frame itself is the arrow, and empty canvas
 /// has no icon (the tool's crosshair).
-fn cursor_icon(app: &PhotocraftApp, p: [f64; 2], reach: f64) -> Option<CursorIcon> {
+fn cursor_icon(app: &StillroomApp, p: [f64; 2], reach: f64) -> Option<CursorIcon> {
     if let Some(l) = selected(app)
         && visible(app, l.id)
         && let Some(f) = &l.frame
@@ -600,7 +600,7 @@ fn cursor_icon(app: &PhotocraftApp, p: [f64; 2], reach: f64) -> Option<CursorIco
 }
 
 /// A drag of the open Free Transform's box, as the box's own gesture: Begin at the first move, then Updates.
-fn drag_content(app: &mut PhotocraftApp, c: &mut ContentPress, to: KPoint, mods: Mods, time: f64) {
+fn drag_content(app: &mut StillroomApp, c: &mut ContentPress, to: KPoint, mods: Mods, time: f64) {
     let Some(t) = app.ui.transform.as_mut() else { return };
     let next = box_drag(&c.origin, &c.last, c.part, c.start, to, mods, &BoxRules::default());
     if !c.begun {
@@ -613,7 +613,7 @@ fn drag_content(app: &mut PhotocraftApp, c: &mut ContentPress, to: KPoint, mods:
 }
 
 /// The release of a content press: the box's Commit (when it moved) and the automatic commit of the session.
-fn release_content(app: &mut PhotocraftApp, c: &ContentPress, to: KPoint, mods: Mods) {
+fn release_content(app: &mut StillroomApp, c: &ContentPress, to: KPoint, mods: Mods) {
     if !c.begun {
         // A click moved nothing: the session its press opened ends with the press, as the release of any press that
         // opened one. The untouched box closes without a step.
@@ -629,7 +629,7 @@ fn release_content(app: &mut PhotocraftApp, c: &ContentPress, to: KPoint, mods: 
 }
 
 /// The live view of the image moved by `delta`, as the Move tool's drag shows it (#13878).
-fn preview_image(app: &mut PhotocraftApp, image: LayerId, delta: craft::behavior::kurbo::Vec2) {
+fn preview_image(app: &mut StillroomApp, image: LayerId, delta: craft::behavior::kurbo::Vec2) {
     let (dx, dy) = ImageMove::offset(delta);
     let shown = app.session.active().and_then(|st| photocraft_engine::layer_multi_cmds::moved(&st.doc, &[image], dx, dy).ok().map(|doc| (doc, st.revision)));
     app.frame_preview = shown.map(|(doc, revision)| {
@@ -640,7 +640,7 @@ fn preview_image(app: &mut PhotocraftApp, image: LayerId, delta: craft::behavior
 
 /// The release of an image press: a drag past the click distance moves the image with `layer.translate`, the "Move"
 /// step, and leaves it the active layer; a click moves nothing.
-fn release_image(app: &mut PhotocraftApp, m: ImageMove, at: KPoint, mods: Mods, zoom: f64) {
+fn release_image(app: &mut StillroomApp, m: ImageMove, at: KPoint, mods: Mods, zoom: f64) {
     app.frame_preview = None;
     let ImageMove { frame, image, gesture, dragged } = m;
     let (dx, dy) = ImageMove::offset(gesture.release(at, mods, zoom).delta);
@@ -652,7 +652,7 @@ fn release_image(app: &mut PhotocraftApp, m: ImageMove, at: KPoint, mods: Mods, 
     report(app, r);
 }
 
-fn cancel_content(app: &mut PhotocraftApp, c: &ContentPress, reason: CancelReason, time: f64) {
+fn cancel_content(app: &mut StillroomApp, c: &ContentPress, reason: CancelReason, time: f64) {
     if c.begun
         && let Some(t) = app.ui.transform.as_mut()
     {
@@ -663,7 +663,7 @@ fn cancel_content(app: &mut PhotocraftApp, c: &ContentPress, reason: CancelReaso
 }
 
 /// Arrow keys respect which thumbnail is selected; Shift moves ten document pixels. A run is one step.
-fn nudge(app: &mut PhotocraftApp, dx: f64, dy: f64, mods: Mods, now: f64) -> bool {
+fn nudge(app: &mut StillroomApp, dx: f64, dy: f64, mods: Mods, now: f64) -> bool {
     if app.ui.tool != Tool::Frame || app.ui.transform.is_some() || mods.cmd || mods.ctrl || mods.alt {
         return false;
     }
@@ -711,7 +711,7 @@ fn drag_options(f: &FrameToolUi) -> ShapeDragOptions {
 }
 
 /// Makes the frames the shape drag committed this pass.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut FrameTool, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut FrameTool, _response: &ToolHostResponse) {
     for event in state.draw.take_events() {
         let ShapeDragEvent::Draw(EditEvent::Commit { after, .. }) = event else { continue };
         make_frame(app, after.bounds());
@@ -719,7 +719,7 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut FrameTool, _response: &
 }
 
 /// Makes a frame in the drawn box, around the active layer's image when the box overlaps it, and selects it.
-fn make_frame(app: &mut PhotocraftApp, b: KRect) {
+fn make_frame(app: &mut StillroomApp, b: KRect) {
     let r = [b.x0, b.y0, b.x1, b.y1].map(|v| v.round() as i64);
     if r[2] <= r[0] || r[3] <= r[1] {
         return;
@@ -913,7 +913,7 @@ fn paint_handle(p: &egui::Painter, at: Pos2, t: &Tokens) {
 
 /// Shows the Frame tool's marks in the canvas body: placeholders of empty frames for every tool, and for the Frame
 /// tool the selected frame's outline with its box (Frame target), its image's bounds (Content) or its outline (Both).
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let Some(view) = crate::canvas::document_display::active_view(app) else { return };
     let t = Tokens::get(ui.ctx());
     let painter = ui.painter().clone();
@@ -992,7 +992,7 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect)
 
 // ---- the options bar ----
 
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub fn options_bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if tool != Tool::Frame {
         return false;
     }
@@ -1070,7 +1070,7 @@ pub(crate) fn stroke_after_swatch(style: &photocraft_doc::ShapeStroke, paint: &P
 }
 
 /// Commits a full picker color to the next frame's stroke, just like a swatch.
-pub(crate) fn confirm_stroke_color(app: &mut PhotocraftApp, color: craft::theme::Srgba) {
+pub(crate) fn confirm_stroke_color(app: &mut StillroomApp, color: craft::theme::Srgba) {
     let tool = &mut app.ui.frame_tool;
     let style = tool.stroke.as_ref().unwrap_or(&tool.stroke_style);
     if let Some(Some(stroke)) = stroke_after_swatch(style, &Paint::Solid(color)) {
@@ -1083,7 +1083,7 @@ pub(crate) fn confirm_stroke_color(app: &mut PhotocraftApp, color: craft::theme:
 /// the swatches, the width (0 to 288 px, decimals kept) and the alignment, always shown. The tool's stroke is the one
 /// shown; its width, alignment and colour are kept in `stroke_style` while it is off. Returns the new stroke when it
 /// changed.
-fn options_stroke(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> Option<Option<photocraft_doc::ShapeStroke>> {
+fn options_stroke(app: &mut StillroomApp, ui: &mut egui::Ui) -> Option<Option<photocraft_doc::ShapeStroke>> {
     let stroke = app.ui.frame_tool.stroke.clone();
     let mut style = stroke.clone().unwrap_or_else(|| app.ui.frame_tool.stroke_style.clone());
     let mut changed: Option<Option<photocraft_doc::ShapeStroke>> = None;
@@ -1150,7 +1150,7 @@ mod tests;
 pub(crate) fn frame_transform(t: &FreeTransform) -> bool {
     t.target.as_ref().and_then(|v| v.get("frame")).and_then(Value::as_u64) == Some(t.layer)
 }
-pub(crate) fn transformed_frame(app: &PhotocraftApp, t: &FreeTransform) -> Result<Affine, String> {
+pub(crate) fn transformed_frame(app: &StillroomApp, t: &FreeTransform) -> Result<Affine, String> {
     if t.session.warp().is_some() {
         return Err(tl!("A frame supports affine transforms; select its image to warp it").into());
     }

@@ -10,7 +10,7 @@ use photocraft_doc::{Document, Layer, LayerContent, LayerId};
 use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
 use photocraft_raster::Surface;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Whether `l` is a pixel layer with no visible pixels; an empty group isn't listed. Stored pixels
 /// past the canvas count (they are the layer's, Reveal All brings them back); `canvas` only bounds
@@ -94,7 +94,7 @@ type EmptyCache = (Weak<Document>, Arc<HashSet<LayerId>>);
 /// once per document: a layer erased to nothing has every pixel read, too much for every repaint
 /// of the Layers panel. Keyed by the document itself rather than its revision, which also moves
 /// when only the selection does.
-pub fn empty_layers(app: &PhotocraftApp) -> Option<Arc<HashSet<LayerId>>> {
+pub fn empty_layers(app: &StillroomApp) -> Option<Arc<HashSet<LayerId>>> {
     let d = app.session.active()?;
     let mut cache = EMPTY.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some((doc, set)) = cache.as_ref()

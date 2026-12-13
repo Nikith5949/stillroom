@@ -4,14 +4,14 @@ use craft::layers::ui::tree::{LayerPart, LayerTree};
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply};
 use crate::panels::{channels_panel, layers_tree::PhotoLayers, toolbar};
 use crate::state::Tool;
 
-fn app() -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Result<Box<StillroomApp>, String> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48, "background": "transparent"}))?;
     app.ui.tool = Tool::Pencil;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -20,21 +20,21 @@ fn app() -> Result<Box<PhotocraftApp>, String> {
     Ok(app)
 }
 
-fn swatches(app: &PhotocraftApp) -> [[f32; 4]; 2] {
+fn swatches(app: &StillroomApp) -> [[f32; 4]; 2] {
     [app.session.tools.foreground, app.session.tools.background]
 }
 
-fn pencil_click(app: &mut PhotocraftApp) {
+fn pencil_click(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 20.5, y: 20.5, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 20.5, y: 20.5 }, Modifiers::NONE);
 }
 
-fn active_layer(app: &PhotocraftApp) -> Option<&photocraft_doc::Layer> {
+fn active_layer(app: &StillroomApp) -> Option<&photocraft_doc::Layer> {
     let st = app.session.active()?;
     st.doc.layer(st.active_layer?)
 }
 
-fn toggle(app: &mut PhotocraftApp, expected: bool, via_control: bool) -> Result<(), String> {
+fn toggle(app: &mut StillroomApp, expected: bool, via_control: bool) -> Result<(), String> {
     if via_control {
         let ctx = app.ctx().clone();
         let (request, _reply) = ControlRequest::new("engine.execute", json!({"command": toolbar::QUICK_MASK}));

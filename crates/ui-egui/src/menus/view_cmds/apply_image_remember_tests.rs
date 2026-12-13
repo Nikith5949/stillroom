@@ -10,21 +10,21 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const APPLY: &str = "image.applyImage";
 const SOURCE: &str = "__sourceDocument";
 
-fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn run(app: &mut StillroomApp, id: &str, params: Value) {
     app.run(id, params).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
-fn new_doc(app: &mut PhotocraftApp, name: &str) {
+fn new_doc(app: &mut StillroomApp, name: &str) {
     run(app, "file.new", json!({"width": 40, "height": 30, "background": "#808080", "name": name}));
 }
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     new_doc(&mut app, "first");
     new_doc(&mut app, "source");
     new_doc(&mut app, "target");
@@ -37,27 +37,27 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn index_of(app: &PhotocraftApp, name: &str) -> usize {
+fn index_of(app: &StillroomApp, name: &str) -> usize {
     app.session.documents().iter().position(|st| st.doc.name == name).unwrap_or_else(|| panic!("no document {name}"))
 }
 
-fn activate(app: &mut PhotocraftApp, name: &str) {
+fn activate(app: &mut StillroomApp, name: &str) {
     let i = index_of(app, name);
     run(app, "document.activate", json!({"document": i}));
 }
 
-fn close(app: &mut PhotocraftApp, name: &str) {
+fn close(app: &mut StillroomApp, name: &str) {
     activate(app, name);
     run(app, "file.close", json!({"save": false}));
     activate(app, "target");
 }
 
-fn frame(app: &mut PhotocraftApp) {
+fn frame(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     ctx.run_ui(Default::default(), |ui| crate::dialogs::run(app, ui)).textures_delta.clear();
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, APPLY, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -66,11 +66,11 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
     id
 }
 
-fn shown(app: &PhotocraftApp, id: DialogId) -> Value {
+fn shown(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).unwrap()
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, values: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, values: Value) {
     let ctx = app.ctx().clone();
     for (k, v) in values.as_object().unwrap() {
         app.framework.dialogs.set_json_field(&ctx, id, k, v.clone()).unwrap_or_else(|e| panic!("{k}: {e}"));
@@ -78,12 +78,12 @@ fn set(app: &mut PhotocraftApp, id: DialogId, values: Value) {
     }
 }
 
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::cancel(app, &ctx, id).unwrap();
 }

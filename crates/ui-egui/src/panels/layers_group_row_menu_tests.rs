@@ -10,7 +10,7 @@ use photocraft_doc::{Layer, LayerId};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::painted_layer;
 use crate::panels::layers_events::apply_layers_events;
 use crate::panels::layers_tree::{COLLAPSE_ALL, LAYER_CLEANUP, PhotoLayers, RENAME, row_menu, row_menu_rows};
@@ -66,7 +66,7 @@ const WITH_SHORTCUT: &[&str] = &[
 ];
 
 struct Doc {
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
     /// A top-level group "G" holding the pixel layer "Inner".
     group: LayerId,
     /// A group "Holder" holding the group "Nested", which holds a pixel layer.
@@ -77,16 +77,16 @@ struct Doc {
     shape: LayerId,
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
-fn select(app: &mut PhotocraftApp, id: LayerId) {
+fn select(app: &mut StillroomApp, id: LayerId) {
     app.run("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
 }
 
 fn setup() -> Doc {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 120, "height": 80, "background": "white"})).unwrap();
     painted_layer(&mut app, "Deep");
     app.run("layer.groupLayers", json!({"name": "Nested"})).unwrap();
@@ -113,7 +113,7 @@ fn target(id: LayerId) -> MenuTarget<LayerId> {
 }
 
 /// The row menu a right-click on `id`'s name opens, with `id` the selected layer as the right-click leaves it.
-fn menu_of(app: &mut PhotocraftApp, id: LayerId) -> Vec<Entry<String>> {
+fn menu_of(app: &mut StillroomApp, id: LayerId) -> Vec<Entry<String>> {
     select(app, id);
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
@@ -135,7 +135,7 @@ fn values(menu: &[Entry<String>]) -> Vec<String> {
     menu.iter().filter_map(|e| e.value().cloned()).collect()
 }
 
-fn layer(app: &PhotocraftApp, id: LayerId) -> Option<Layer> {
+fn layer(app: &StillroomApp, id: LayerId) -> Option<Layer> {
     app.session.active().unwrap().doc.layer(id).cloned()
 }
 
@@ -208,7 +208,7 @@ fn the_group_menus_colour_submenu_reads_color() {
     }
 }
 
-fn pick(app: &mut PhotocraftApp, id: LayerId, value: &str) {
+fn pick(app: &mut StillroomApp, id: LayerId, value: &str) {
     select(app, id);
     let ctx = egui::Context::default();
     apply_layers_events(app, &ctx, vec![LayersEvent::menu(target(id), value.to_string())]);

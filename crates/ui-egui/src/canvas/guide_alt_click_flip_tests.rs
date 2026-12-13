@@ -4,14 +4,14 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::guide_select;
 use crate::state::Tool;
 
 /// A 200 × 100 document with the Move tool, a vertical guide at 50 and a horizontal one at 30.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
@@ -20,12 +20,12 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn alt_click(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn alt_click(app: &mut StillroomApp, x: f64, y: f64) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Up { x, y }, Modifiers::ALT);
 }
 
-fn guides(app: &PhotocraftApp) -> (Vec<f64>, Vec<f64>) {
+fn guides(app: &StillroomApp) -> (Vec<f64>, Vec<f64>) {
     let g = &app.session.active().unwrap().doc.guides;
     (g.vertical.clone(), g.horizontal.clone())
 }

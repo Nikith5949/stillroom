@@ -1,7 +1,7 @@
 //! #18147: the app's document-unit ConstraintFields path paints value and unit.
 
 use super::constraint_fields;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::host::{AppInfo, Host};
 use craft::ui::bars::{Bar, BarKind};
 use craft::ui::contract::ShowContainer as _;
@@ -11,8 +11,8 @@ use photocraft_engine::prefs::Unit;
 use serde_json::json;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-fn rig(style: &str, unit: Unit, locale: &str) -> (Fixture, Rc<RefCell<Box<PhotocraftApp>>>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn rig(style: &str, unit: Unit, locale: &str) -> (Fixture, Rc<RefCell<Box<StillroomApp>>>) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     assert_eq!(app.session.active().unwrap().doc.resolution_dpi, 72.0);
     let o = &mut app.ui.tool_options;

@@ -2,7 +2,7 @@
 //! modes (Entropy … Variance) in alphabetical order, with `layer.smartObjects.stackMode.none` in
 //! `CATALOG` so parity counts it.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::menu_catalog::CATALOG;
 use crate::menus::menu_rows;
 
@@ -26,7 +26,7 @@ const EXPECTED: [(&str, &str); 13] = [
 
 #[test]
 fn stack_mode_flyout_lists_none_then_separator_then_eleven_modes() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let rows: Vec<_> = menu_rows(&app).into_iter().filter(|r| r.path == STACK_MODE_PATH).collect();
     let got: Vec<(String, String)> =
         rows.iter().map(|r| if r.label == "---" { ("---".to_string(), "---".to_string()) } else { (r.label.clone(), r.command.id.clone()) }).collect();

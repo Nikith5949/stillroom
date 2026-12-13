@@ -8,11 +8,11 @@ use serde_json::{Value, json};
 
 use super::alerts;
 use super::grayscale_mode_prompt::{PREF, open_question};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A coloured RGB document; with `layers`, a pixel layer above the Background.
-fn app(layers: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(layers: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("edit.fill", json!({"color": "#e03020"})).unwrap();
     if layers {
@@ -21,12 +21,12 @@ fn app(layers: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn menu(app: &mut PhotocraftApp, params: Value) {
+fn menu(app: &mut StillroomApp, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "image.mode.grayscale", params).unwrap();
 }
 
-fn answer(app: &mut PhotocraftApp, id: DialogId, choice: &str, skip: bool) {
+fn answer(app: &mut StillroomApp, id: DialogId, choice: &str, skip: bool) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
     // The flatten question has no "Don't show again" box.
@@ -37,15 +37,15 @@ fn answer(app: &mut PhotocraftApp, id: DialogId, choice: &str, skip: bool) {
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn mode(app: &PhotocraftApp) -> ColorMode {
+fn mode(app: &StillroomApp) -> ColorMode {
     app.session.active().unwrap().doc.mode
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layer_count()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

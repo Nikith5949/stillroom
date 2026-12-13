@@ -6,19 +6,19 @@ use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::alerts::{self, AlertOnce};
 use crate::transform_tool::{SMART_FILTERS_ONE, SMART_FILTERS_PREF, SMART_FILTERS_SEVERAL};
 
 /// A document with a filled pixel layer converted to a smart object, blurred as a smart filter when `filtered`.
-fn smart_app(filtered: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn smart_app(filtered: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32})).unwrap();
     add_smart(&mut app, filtered);
     app
 }
 
-fn add_smart(app: &mut PhotocraftApp, filtered: bool) -> u64 {
+fn add_smart(app: &mut StillroomApp, filtered: bool) -> u64 {
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 6, "y": 4, "width": 20, "height": 14})).unwrap();
     app.run("edit.fill", json!({"color": "#2950b3"})).unwrap();
@@ -37,13 +37,13 @@ fn add_smart(app: &mut PhotocraftApp, filtered: bool) -> u64 {
     id.0
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str) -> Value {
+fn invoke(app: &mut StillroomApp, command: &str) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, json!({})).unwrap()
 }
 
 /// The message of the open notice, if the open prompt is the smart-filter one.
-fn notice(app: &PhotocraftApp) -> Option<String> {
+fn notice(app: &StillroomApp) -> Option<String> {
     alerts::prompt_tagged::<AlertOnce>(app)?;
     let prompt = app.framework.dialogs.get::<StandardPrompt>()?;
     let host = app.framework.host();
@@ -52,14 +52,14 @@ fn notice(app: &PhotocraftApp) -> Option<String> {
     Some(prompt.shown_message(host)).filter(|m| m == SMART_FILTERS_ONE || m == SMART_FILTERS_SEVERAL)
 }
 
-fn confirm(app: &mut PhotocraftApp, skip: bool) {
+fn confirm(app: &mut StillroomApp, skip: bool) {
     let ctx = app.ctx().clone();
     let id = alerts::prompt_tagged::<AlertOnce>(app).unwrap();
     app.framework.dialogs.set_json_field(&ctx, id, "skip", json!(skip)).unwrap();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -145,7 +145,7 @@ fn enter_and_escape_close_the_notice_and_leave_the_box_open() {
             .with_max_steps(64)
             .with_step_dt(1.0 / 60.0)
             .build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
                 app
             });
         h.run_steps(4);
@@ -164,7 +164,7 @@ fn enter_and_escape_close_the_notice_and_leave_the_box_open() {
 }
 
 /// The selected layer, put in a new group: the group's id.
-fn group_active(app: &mut PhotocraftApp) -> u64 {
+fn group_active(app: &mut StillroomApp) -> u64 {
     app.run("layer.groupLayers", json!({})).unwrap();
     let st = app.session.active().unwrap();
     let g = st.active_layer.unwrap();
@@ -216,7 +216,7 @@ fn a_group_of_pixel_layers_and_unfiltered_smart_objects_gets_no_notice() {
 #[test]
 fn a_move_controls_handle_drag_on_a_filtered_smart_object_completes_and_then_shows_the_notice() {
     use crate::canvas::testing::control;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 700, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 700, "height": 400})).unwrap();
@@ -232,11 +232,11 @@ fn a_move_controls_handle_drag_on_a_filtered_smart_object_completes_and_then_sho
     let set = control(&mut app, "ui.set", json!({"tool": "Move", "moveShowTransform": true, "zoom": 1.0, "center": [500, 350]}));
     assert_eq!(set["ok"], true, "{set}");
     let steps = history(&app);
-    let pointer = |app: &mut PhotocraftApp, kind: &str, at: [f64; 2]| {
+    let pointer = |app: &mut StillroomApp, kind: &str, at: [f64; 2]| {
         let reply = control(app, "ui.pointer", json!({"events": [{"kind": kind, "x": at[0], "y": at[1]}]}));
         assert_eq!(reply["ok"], true, "{kind}: {reply}");
     };
-    let quad = |app: &PhotocraftApp| app.ui.transform.as_ref().expect("a Free Transform session is open").session.quad();
+    let quad = |app: &StillroomApp| app.ui.transform.as_ref().expect("a Free Transform session is open").session.quad();
     pointer(&mut app, "down", [800.0, 500.0]);
     pointer(&mut app, "move", [750.0, 470.0]);
     let started = quad(&app);

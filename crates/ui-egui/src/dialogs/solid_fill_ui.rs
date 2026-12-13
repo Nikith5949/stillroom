@@ -13,7 +13,7 @@ use photocraft_engine::solid_fill_cmds as cmds;
 use serde_json::{Value, json};
 
 use crate::color_picker_ui::{PickTarget, hex, inks_model, inks_of, rgb_hex, same_inks};
-use crate::{PhotocraftApp, color_picker_ui};
+use crate::{StillroomApp, color_picker_ui};
 
 pub(crate) struct Preview {
     document: DocId,
@@ -27,7 +27,7 @@ pub(crate) struct Preview {
     key: u64,
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn open(app: &mut StillroomApp) -> Option<DialogId> {
     let st = app.session.active()?;
     let layer = st.active_layer?;
     let LayerContent::Fill(Fill::Solid(color)) = st.doc.layer(layer)?.content else { return None };
@@ -40,7 +40,7 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> Option<DialogId> {
 
 /// Creating a Solid Color fill is transactional: the document is unchanged until OK.
 /// The picker is seeded with the foreground colour, matching the engine's default.
-pub(crate) fn open_new(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn open_new(app: &mut StillroomApp) -> Option<DialogId> {
     let document = app.session.active()?.doc.id;
     let foreground = app.session.tools.foreground;
     let rgb = [foreground[0], foreground[1], foreground[2]];
@@ -50,7 +50,7 @@ pub(crate) fn open_new(app: &mut PhotocraftApp) -> Option<DialogId> {
     Some(color_picker_ui::open_for(app, "Color Picker (Solid Color)", Srgba::from_rgb_array(rgb), kept, PickTarget::NewSolidFill { document }))
 }
 
-pub(crate) fn confirm_new(app: &mut PhotocraftApp, document: DocId, picked: &PickedColor) -> Result<Value, String> {
+pub(crate) fn confirm_new(app: &mut StillroomApp, document: DocId, picked: &PickedColor) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     if st.doc.id != document {
         return Err("the target document is no longer active".into());
@@ -60,7 +60,7 @@ pub(crate) fn confirm_new(app: &mut PhotocraftApp, document: DocId, picked: &Pic
 }
 
 /// The colour the fill `layer` shows: the open picker's pick while one edits it.
-pub(crate) fn thumbnail_color(app: &PhotocraftApp, document: DocId, layer: LayerId, original: Color) -> Color {
+pub(crate) fn thumbnail_color(app: &StillroomApp, document: DocId, layer: LayerId, original: Color) -> Color {
     let found = color_picker_ui::find(app, |t| matches!(t, PickTarget::SolidFill { document: d, layer: l } if *d == document && *l == layer));
     let Some((id, _)) = found else { return original };
     let Some(mode) = app.session.documents().iter().find(|st| st.doc.id == document).map(|st| st.doc.mode) else { return original };
@@ -94,7 +94,7 @@ fn is_edit(picked: &PickedColor, original: Color, mode: photocraft_color::ColorM
 
 /// No-op OK preserves imported high-precision / non-RGB colour values rather than quantising
 /// them to the picker's display hex. A stale document must never receive the edit.
-pub(crate) fn confirm(app: &mut PhotocraftApp, document: DocId, layer: LayerId, picked: &PickedColor) -> Result<Value, String> {
+pub(crate) fn confirm(app: &mut StillroomApp, document: DocId, layer: LayerId, picked: &PickedColor) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     if st.doc.id != document {
         return Err("the target document is no longer active".into());
@@ -113,12 +113,12 @@ pub(crate) fn confirm(app: &mut PhotocraftApp, document: DocId, layer: LayerId, 
 }
 
 /// What the canvas shows of the preview, for its version (`region_versions::canvas`): the open picker's colour.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<color_picker_ui::ShownKey> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<color_picker_ui::ShownKey> {
     let (dialog, _) = color_picker_ui::find(app, |t| matches!(t, PickTarget::SolidFill { .. }))?;
     color_picker_ui::shown_key(app, dialog)
 }
 
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let Some((dialog, PickTarget::SolidFill { document, layer })) = color_picker_ui::find(app, |t| matches!(t, PickTarget::SolidFill { .. })) else {
         app.solid_fill_preview = None;
         return None;

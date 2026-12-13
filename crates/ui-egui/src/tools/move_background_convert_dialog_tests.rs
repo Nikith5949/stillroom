@@ -7,10 +7,10 @@ use super::{BackgroundTarget, MESSAGE, background_target};
 use crate::canvas::{ToolEvent, testing, tool_event, tool_event_response};
 use crate::dialogs::alerts;
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "mode": "rgb", "depth": depth, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
@@ -19,12 +19,12 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag_until_held(app: &mut PhotocraftApp) -> Option<craft::ui::canvas::ToolReadout> {
+fn drag_until_held(app: &mut StillroomApp) -> Option<craft::ui::canvas::ToolReadout> {
     tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event_response(app, ToolEvent::Move { x: 42.0, y: 29.0, pressure: 1.0 }, Modifiers::NONE).readout
 }
 
-fn release(app: &mut PhotocraftApp) {
+fn release(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Up { x: 42.0, y: 29.0 }, Modifiers::NONE);
 }
 
@@ -104,7 +104,7 @@ fn clicking_or_canceling_the_conversion_keeps_the_background_and_history() {
     assert_eq!(state.history.past_len(), before);
 }
 
-fn app_with_background_below_another_layer(zoom: f32) -> Box<PhotocraftApp> {
+fn app_with_background_below_another_layer(zoom: f32) -> Box<StillroomApp> {
     let mut app = app(8);
     let id = app.session.active().unwrap().doc.background().unwrap().id;
     app.run("layer.new.layer", json!({})).unwrap();

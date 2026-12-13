@@ -11,11 +11,11 @@ const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
 const LENS_BLUR: &str = "filter.blur.lensBlur";
 const REPLACE_COLOR: &str = "image.adjustments.replaceColor";
 
-fn new_app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn new_app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn fields_of(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn fields_of(app: &StillroomApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone()
 }
 
@@ -24,32 +24,32 @@ fn params_json(fields: &DialogFields) -> Value {
     serde_json::to_value(fields).expect("fields serialize")
 }
 
-fn field_json(app: &PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field_json(app: &StillroomApp, id: DialogId, key: &str) -> Value {
     params_json(&fields_of(app, id)).get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn try_set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn try_set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value)
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     try_set(app, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
-fn passes(app: &mut PhotocraftApp, n: usize) {
+fn passes(app: &mut StillroomApp, n: usize) {
     let ctx = app.ctx().clone();
     for _ in 0..n {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn is_open(app: &PhotocraftApp, id: DialogId) -> bool {
+fn is_open(app: &StillroomApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some()
 }
 
 /// OK, then the passes in which the family runs (or refuses, for a held OK). True when the dialog closed.
-fn ok(app: &mut PhotocraftApp, id: DialogId) -> bool {
+fn ok(app: &mut StillroomApp, id: DialogId) -> bool {
     let ctx = app.ctx().clone();
     // A refusal comes back as the Err; the dialog staying open is what the callers read.
     let _ = crate::dialogs::confirm(app, &ctx, id);
@@ -57,25 +57,25 @@ fn ok(app: &mut PhotocraftApp, id: DialogId) -> bool {
     !is_open(app, id)
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.cancel_by_id(&ctx, id);
     passes(app, 2);
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The app drawn through `dialogs::run`, as the window shows its dialogs.
-fn harness(app: Box<PhotocraftApp>, size: egui::Vec2) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>, size: egui::Vec2) -> Harness<'static, Box<StillroomApp>> {
     let h =
-        Harness::builder().with_context(app.ctx().clone()).with_size(size).build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        Harness::builder().with_context(app.ctx().clone()).with_size(size).build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 
-fn top_dialog(app: &PhotocraftApp) -> DialogId {
+fn top_dialog(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.stack().top().expect("a dialog is open")
 }
 
@@ -203,7 +203,7 @@ fn indexed_matte_tool_seeds_use_document_encoded_rgb() {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 2, "height": 2, "background": "transparent"})).unwrap();
     session.execute("edit.assignProfile", json!({"profile": "adobe-rgb-compat"})).unwrap();
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     app.run("edit.colorSettings", json!({"workingRgb": "display-p3"})).unwrap();
     // The app holds the tool colours as a preferences section: they are set after it starts.
     app.run("tools.setColors", json!({"foreground": "#3366cc", "background": "#cc6633"})).unwrap();
@@ -267,7 +267,7 @@ fn displace_asks_for_its_map_after_ok() {
     std::fs::write(&map, photocraft_io::export(&m.active().unwrap().doc, "map.png", &Default::default()).unwrap().bytes).unwrap();
     // The first pick is answered with the map; the second has nothing queued, so it is cancelled.
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![map.clone()])]));
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files.clone()), ..Default::default() });
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files.clone()), ..Default::default() });
     app.run("file.new", json!({"width": 16, "height": 16, "background": "white"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 8, "height": 16})).unwrap();
     app.run("edit.fill", json!({"color": "#000000"})).unwrap();
@@ -387,7 +387,7 @@ fn global_light_dialog_reflects_active_document_light() {
     // A document holding only the Background greys Global Light (#14681).
     app.run("layer.new.layer", json!({})).unwrap();
     let doc1_id = app.session.active().unwrap().doc.id;
-    let light = |app: &PhotocraftApp| {
+    let light = |app: &StillroomApp| {
         let gl = app.session.active().unwrap().doc.global_light;
         (gl.angle, gl.altitude)
     };
@@ -697,7 +697,7 @@ fn match_color_source_layer_picker_keeps_references_with_the_source() {
     session.add_document(source, None);
     session.add_document(other, None);
     session.execute("file.new", json!({"width": 16, "height": 16})).unwrap();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = StillroomApp::new(session, Default::default());
     let id = open(&mut app, "image.adjustments.matchColor").unwrap();
     assert_eq!(fields_of(&app, id).text("source"), Some("-1"));
     assert!(field_json(&app, id, "sourceLayer").is_null(), "None starts with no layer reference");
@@ -725,7 +725,7 @@ fn match_color_source_layer_picker_keeps_references_with_the_source() {
 }
 
 /// Send an actual control-protocol request and require its synchronous reply.
-fn match_color_control(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn match_color_control(app: &mut StillroomApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (request, _) = crate::control::ControlRequest::new(method, params);
     let crate::control::Reply::Done(reply) = crate::control::handle(app, ctx, &request) else { panic!("{method} should finish immediately") };
     reply
@@ -748,7 +748,7 @@ fn match_color_refuses_a_changed_destination_without_closing() {
     let forged = json!((app.session.documents()[0].doc.id, app.session.documents()[0].active_layer));
     assert!(try_set(&mut app, id, MATCH_COLOR_DESTINATION, forged).is_err(), "the destination is not a field a caller sets");
 
-    let refuse = |app: &mut PhotocraftApp, index: usize| {
+    let refuse = |app: &mut StillroomApp, index: usize| {
         assert!(crate::canvas::ensure_filter_preview(app, index, &ctx).is_none());
         assert!(!ok(app, id), "refusal leaves the dialog open");
         assert_eq!(app.session.active_index(), Some(index), "refusal does not navigate");
@@ -819,7 +819,7 @@ fn match_color_after_source_change(change: &str) {
     session.add_document(source, None);
     session.select_layer(reference_id).unwrap();
     session.add_document(target, None);
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = StillroomApp::new(session, Default::default());
     app.sync_views();
     let ctx = app.ctx().clone();
     let root = open(&mut app, "image.adjustments.matchColor").unwrap();
@@ -1090,7 +1090,7 @@ fn preview_stays_inside_the_selection_at_every_proxy_factor() {
 fn define_pattern_asks_for_a_name() {
     let mut app = new_app();
     app.run("file.new", json!({"width": 8, "height": 8, "name": "ask.jpg"})).unwrap();
-    let define = |app: &mut PhotocraftApp, name: Option<&str>| {
+    let define = |app: &mut StillroomApp, name: Option<&str>| {
         let id = open(app, "edit.definePattern").expect("Define Pattern opens a dialog");
         let shown = fields_of(app, id).text("name").unwrap().to_string();
         if let Some(n) = name {
@@ -1557,7 +1557,7 @@ fn preview_error(doc: &Document, command: &str, p: &Value, k: u32) -> Option<Pre
 /// The parameter sets to preview `command` with: the dialog's defaults, and each pixel-sized
 /// value at its minimum and at a large value (whole numbers as integers: Tree and Picture
 /// Frame read some ranges as `u32`).
-fn sweep_params(app: &mut PhotocraftApp, command: &str) -> Vec<(String, Value)> {
+fn sweep_params(app: &mut StillroomApp, command: &str) -> Vec<(String, Value)> {
     let Ok(id) = open(app, command) else { return Vec::new() };
     let base = params_json(&fields_of(app, id));
     cancel(app, id);
@@ -1589,7 +1589,7 @@ fn sweep_params(app: &mut PhotocraftApp, command: &str) -> Vec<(String, Value)> 
 
 /// Every previewed command with its parameter sets.
 fn previewed_cases() -> Vec<(&'static str, String, Value)> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ids: Vec<&'static str> =
         photocraft_engine::command_specs().iter().map(|c| c.id).filter(|id| has_dialog(id) && (id.starts_with("filter.") || PREVIEWED.contains(id))).collect();
     ids.into_iter().flat_map(|id| sweep_params(&mut app, id).into_iter().map(move |(label, p)| (id, label, p))).collect()
@@ -1755,7 +1755,7 @@ fn artboard_from_layers_opens_at_the_selected_layers_size() {
 fn replace_color_eyedropper_samples_the_image() {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 16, "height": 16, "background": "#00ff00"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.run("tools.setColors", json!({"foreground": "#ff0000"})).unwrap();
     let id = open(&mut app, REPLACE_COLOR).unwrap();
     passes(&mut app, 2);
@@ -1773,7 +1773,7 @@ fn replace_color_eyedropper_samples_the_image() {
 }
 
 /// A press at the document point `(x, y)` with the dialog's eyedropper armed, as the canvas's pick takes it.
-fn color_eyedropper_sample(app: &mut PhotocraftApp, x: f64, y: f64, mods: egui::Modifiers) -> bool {
+fn color_eyedropper_sample(app: &mut StillroomApp, x: f64, y: f64, mods: egui::Modifiers) -> bool {
     let consumed = crate::dialogs::canvas_input::pick_dropper(app, [x, y], craft::keymap::Mods::from_egui(&mods, craft::keymap::Platform::current()));
     // The host applies the sampled colour on the next pass, as the frame after the press does.
     passes(app, 1);
@@ -1786,7 +1786,7 @@ fn color_eyedropper_sample(app: &mut PhotocraftApp, x: f64, y: f64, mods: egui::
 fn replace_color_reset_forgets_the_click_order() {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 16, "height": 16, "background": "#00ff00"})).unwrap();
-    let app = PhotocraftApp::new(s, crate::Services::default());
+    let app = StillroomApp::new(s, crate::Services::default());
     let mut h = harness(app, egui::vec2(900.0, 800.0));
     let id = open(h.state_mut(), REPLACE_COLOR).unwrap();
     h.run_steps(3);
@@ -1809,7 +1809,7 @@ fn replace_color_reset_forgets_the_click_order() {
 fn replace_color_result_swatch_sets_the_sliders() {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 16, "height": 16})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.run("tools.setColors", json!({"foreground": "#cc3333"})).unwrap();
     let mut h = harness(app, egui::vec2(900.0, 900.0));
     let id = open(h.state_mut(), REPLACE_COLOR).unwrap();
@@ -1842,7 +1842,7 @@ fn replace_color_localized_color_clusters() {
     // Left half red, right half red too: localized on the left point, the right half stays.
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 40, "height": 10, "background": "#ff0000"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     let id = open(&mut app, REPLACE_COLOR).unwrap();
     passes(&mut app, 2);
     assert!(color_eyedropper_sample(&mut app, 2.0, 5.0, egui::Modifiers::NONE));
@@ -1883,7 +1883,7 @@ fn match_color_control_source_changes_reset_layer_even_with_copied_ids() {
         session.add_document(source.clone(), None);
         session.add_document(other.clone(), None);
         session.execute("file.new", json!({"width":8,"height":8,"background":"white"})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = StillroomApp::new(session, Default::default());
         app.sync_views();
         for explicit_layer in [false, true] {
             let id = open(&mut app, "image.adjustments.matchColor").unwrap();
@@ -1941,7 +1941,7 @@ fn match_color_preview_refreshes_when_a_source_job_lands() {
             panic!("native source job");
         };
         session.execute("file.new", json!({"width":8,"height":8,"background":"white"})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = StillroomApp::new(session, Default::default());
         app.sync_views();
         app.background_jobs = false;
         let target = app.session.active().unwrap().doc.clone();
@@ -1951,7 +1951,7 @@ fn match_color_preview_refreshes_when_a_source_job_lands() {
         set(&mut app, id, "source", json!("0"));
         // The Preview box is on from the dialog's first drawn pass.
         passes(&mut app, 2);
-        let preview = |app: &mut PhotocraftApp, blue: bool| {
+        let preview = |app: &mut StillroomApp, blue: bool| {
             crate::canvas::ensure_filter_preview(app, 1, &ctx).expect("inline preview");
             let pixel = app.filter_preview.as_ref().unwrap().result.as_ref().unwrap().layers[0].surface().unwrap().rgba(4, 4);
             assert_eq!(pixel[2] > pixel[0], blue, "preview follows current source pixels: {pixel:?}");
@@ -2018,7 +2018,7 @@ fn indexed_matte_dropdown_and_picker_change_the_applied_edge_color() {
                 Ok(())
             })
             .unwrap();
-        let app = PhotocraftApp::new(session, crate::Services::default());
+        let app = StillroomApp::new(session, crate::Services::default());
         let mut harness = harness(app, egui::vec2(900.0, 1000.0));
         let id = open(harness.state_mut(), "image.mode.indexedColor").unwrap();
         set(harness.state_mut(), id, "palette", json!("exact"));
@@ -2051,7 +2051,7 @@ fn indexed_matte_other_shows_the_color_row_and_none_hides_it() {
 
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 2, "height": 1, "depth": 32, "background": "transparent"})).unwrap();
-    let app = PhotocraftApp::new(session, crate::Services::default());
+    let app = StillroomApp::new(session, crate::Services::default());
     let mut harness = harness(app, egui::vec2(900.0, 1000.0));
     let id = open(harness.state_mut(), "image.mode.indexedColor").unwrap();
     harness.run_steps(3);
@@ -2145,7 +2145,7 @@ fn trim_checkbox_drag_clears_then_checks_without_touching_the_fourth_side() {
     let mut h = harness(app, egui::vec2(1500.0, 1000.0));
     h.run_steps(4);
     let [top, bottom, left] = checkbox_centers(&h, ["Top", "Bottom", "Left"]);
-    let states = |app: &PhotocraftApp| {
+    let states = |app: &StillroomApp| {
         let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields();
         ["top", "bottom", "left", "right"].map(|key| fields.bool(key).unwrap())
     };

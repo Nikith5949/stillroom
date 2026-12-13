@@ -6,12 +6,12 @@ use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::json;
 
 use super::NoDataPoints;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const RECORD: &str = "image.analysis.recordMeasurements";
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.run("image.analysis.selectDataPoints", json!({"selection": [], "ruler": ["length", "angle"], "count": []})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 10, "width": 100, "height": 50})).unwrap();
@@ -19,12 +19,12 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn rows(app: &mut PhotocraftApp) -> usize {
+fn rows(app: &mut StillroomApp) -> usize {
     app.run("measurementLog.list", json!({})).unwrap()["rows"].as_array().map_or(0, Vec::len)
 }
 
 /// The open alert: its id, and its message, paragraphs and buttons as shown.
-fn alert(app: &PhotocraftApp) -> Option<(DialogId, String, Vec<String>, Vec<String>)> {
+fn alert(app: &StillroomApp) -> Option<(DialogId, String, Vec<String>, Vec<String>)> {
     let id = crate::dialogs::alerts::prompt_tagged::<NoDataPoints>(app)?;
     let prompt = app.framework.dialogs.get::<StandardPrompt>()?;
     let host = app.framework.host();

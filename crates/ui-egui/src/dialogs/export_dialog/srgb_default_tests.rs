@@ -12,7 +12,7 @@ const CONVERT: &str = "Convert to sRGB";
 const EMBED: &str = "Embed Color Profile";
 type Writes = Rc<RefCell<Vec<Vec<u8>>>>;
 
-fn harness(gpu: bool) -> (Harness<'static, Box<PhotocraftApp>>, Writes) {
+fn harness(gpu: bool) -> (Harness<'static, Box<StillroomApp>>, Writes) {
     let writes = Writes::default();
     let captured = writes.clone();
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([
@@ -30,7 +30,7 @@ fn harness(gpu: bool) -> (Harness<'static, Box<PhotocraftApp>>, Writes) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let mut doc = Document::with_background("Wide gamut", Size::new(200, 150), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let blue = [30.0 / 255.0, 30.0 / 255.0, 200.0 / 255.0, 1.0];
     let surface = doc.layers[0].surface_mut().unwrap();
@@ -43,22 +43,22 @@ fn harness(gpu: bool) -> (Harness<'static, Box<PhotocraftApp>>, Writes) {
     (builder.build_eframe(move |_cc| app), writes)
 }
 
-fn checkbox(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> Toggled {
+fn checkbox(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> Toggled {
     h.get_by_role_and_label(Role::CheckBox, label).accesskit_node().toggled().unwrap()
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, role: Role, label: &str) {
+fn click(h: &mut Harness<'_, Box<StillroomApp>>, role: Role, label: &str) {
     h.get_by_role_and_label(role, label).click();
     h.run_steps(6);
 }
 
-fn open_dialog(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn open_dialog(h: &mut Harness<'_, Box<StillroomApp>>) {
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
     h.run_steps(6);
 }
 
-fn snapshot(h: &mut Harness<'_, Box<PhotocraftApp>>, dir: Option<&Path>, file: &str) {
+fn snapshot(h: &mut Harness<'_, Box<StillroomApp>>, dir: Option<&Path>, file: &str) {
     if let Some(dir) = dir {
         h.render().unwrap().save(dir.join(file)).unwrap();
     }

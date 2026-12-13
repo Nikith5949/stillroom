@@ -11,12 +11,12 @@ use crate::state::Tool;
 use photocraft_doc::vector::LiveShape;
 
 /// The fields the open Create Shape dialog lists, as `ui.dialog.get` reads them.
-fn fields(app: &PhotocraftApp) -> Value {
+fn fields(app: &StillroomApp) -> Value {
     app.framework.dialogs.get::<CreateShapeDialog>().and_then(CreateShapeDialog::json_fields).expect("a Create Shape dialog")
 }
 
 /// The active document's History length.
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -102,7 +102,7 @@ fn height_zero_and_a_width_under_a_pixel_are_still_refused() {
 fn ok_with_width_zero_over_the_control_channel_creates_nothing() {
     let mut app = app();
     let ctx = app.ctx().clone();
-    let call = |app: &mut PhotocraftApp, method: &str, params: Value| {
+    let call = |app: &mut StillroomApp, method: &str, params: Value| {
         let (req, _rx) = crate::control::ControlRequest::new(method, params);
         match crate::control::handle(app, &ctx, &req) {
             crate::control::Reply::Done(v) => v,

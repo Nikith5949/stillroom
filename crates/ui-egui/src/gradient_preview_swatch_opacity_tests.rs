@@ -5,7 +5,7 @@ use egui::{Color32, Pos2, Rect, Shape, vec2};
 use photocraft_engine::presets::{PresetsExt, gradients::GradientPreset};
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
 fn mesh_has_color(shape: &Shape, color: Color32) -> bool {
     match shape {
@@ -18,15 +18,15 @@ fn mesh_has_color(shape: &Shape, color: Color32) -> bool {
 
 #[test]
 fn classic_gradient_opacity_changes_the_painted_swatch_only_in_classic_mode() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 50, "height": 50})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = true;
     app.session.presets_mut().gradient = GradientPreset::new("Swatch test", &["#ff00ff", "#ff00ff"]);
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&ctx, crate::theme::AppTheme::pro());
 
-    let draw = |app: &mut PhotocraftApp, alpha: f32| {
+    let draw = |app: &mut StillroomApp, alpha: f32| {
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 180.0));
         let mut output = ctx.run_ui(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ui| {
             ui.horizontal(|ui| super::bar(app, ui));

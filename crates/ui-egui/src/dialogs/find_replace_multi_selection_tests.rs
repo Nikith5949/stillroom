@@ -4,19 +4,19 @@ use crate::Services;
 use photocraft_doc::LayerContent;
 use photocraft_engine::Session;
 
-fn text(app: &PhotocraftApp, layer: LayerId) -> &str {
+fn text(app: &StillroomApp, layer: LayerId) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(layer).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }
 
-fn selection(app: &PhotocraftApp) -> (Option<LayerId>, Vec<LayerId>) {
+fn selection(app: &StillroomApp) -> (Option<LayerId>, Vec<LayerId>) {
     let st = app.session.active().unwrap();
     (st.active_layer, st.selected_layers().to_vec())
 }
 
 /// Bottom to top: type layers "one cat", "two cat", "three cat"; the first and the last selected.
-fn app() -> (Box<PhotocraftApp>, [LayerId; 3]) {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> (Box<StillroomApp>, [LayerId; 3]) {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let mut add = |text: &str, y: u32| LayerId(app.run("type.create", json!({"text": text, "x": 10, "y": y})).unwrap()["layer"].as_u64().unwrap());
     let layers = [add("one cat", 30), add("two cat", 80), add("three cat", 130)];

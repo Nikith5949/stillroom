@@ -8,10 +8,10 @@ use egui_kittest::Harness;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The tools that drag a selection outline with a plain press inside it.
 const TOOLS: [Tool; 4] = [Tool::RectMarquee, Tool::EllipseMarquee, Tool::Lasso, Tool::MagicWand];
@@ -19,7 +19,7 @@ const TOOLS: [Tool; 4] = [Tool::RectMarquee, Tool::EllipseMarquee, Tool::Lasso, 
 /// A 400 x 300 white document with pixel layer A filled over 100,100 to 300,260 (active), 50 x 40 selected at 150,20
 /// (clear of every snap target), `tool` chosen, 100 % zoom, Snap on.
 fn harness(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 160})).unwrap();
@@ -30,7 +30,7 @@ fn harness(tool: Tool) -> H {
     app.ui.tool = tool;
     assert!(app.ui.extras.snap, "a fresh app snaps");
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1000.0, 700.0)).with_step_dt(0.25).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -39,7 +39,7 @@ fn harness(tool: Tool) -> H {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     // 100 %: one document pixel per point, so drags land on whole pixels.
     let v = &mut h.state_mut().ui.views[0];

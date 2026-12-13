@@ -6,12 +6,12 @@ use photocraft_doc::Document;
 use serde_json::json;
 
 use super::{drag_doc, step};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("paint.pencil", json!({"points": [[55, 55]], "size": 6, "hardness": 100, "color": "#0000ff"})).unwrap();
     app.run("select.rect", json!({"x": 40, "y": 40, "width": 40, "height": 40})).unwrap();
@@ -25,16 +25,16 @@ fn blue(doc: &Document, x: i32, y: i32) -> bool {
     doc.layers[0].surface().unwrap().rgba(x, y)[0] < 0.5
 }
 
-fn doc(app: &PhotocraftApp) -> std::sync::Arc<Document> {
+fn doc(app: &StillroomApp) -> std::sync::Arc<Document> {
     app.session.active().unwrap().doc.clone()
 }
 
-fn press(app: &mut PhotocraftApp) {
+fn press(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 50.0, y: 50.0, pressure: 1.0 }, egui::Modifiers::NONE);
 }
 
 /// The readout rows a drag to (`x`, `y`) shows, `None` without one.
-fn readout(app: &mut PhotocraftApp, x: f64, y: f64) -> Option<Vec<(String, String)>> {
+fn readout(app: &mut StillroomApp, x: f64, y: f64) -> Option<Vec<(String, String)>> {
     let response = tool_event_response(app, ToolEvent::Move { x, y, pressure: 1.0 }, egui::Modifiers::NONE);
     Some(response.readout?.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())
 }

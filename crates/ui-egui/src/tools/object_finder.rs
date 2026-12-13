@@ -36,7 +36,7 @@ use photocraft_algo::selection::Region;
 use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_engine::smartselect_cmds::{click_reports_sampled_pixels_error, find_all_objects, find_object, plain_group_active, sampled_target};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::tools::in_gesture;
 use crate::state::{ObjectFinderMode, OverlayShow, Tool, ToolOptions};
 
@@ -63,7 +63,7 @@ struct AllJob {
     rx: std::sync::mpsc::Receiver<Vec<Region>>,
 }
 
-/// The hover state of the active document (`PhotocraftApp::object_finder`).
+/// The hover state of the active document (`StillroomApp::object_finder`).
 pub(crate) struct Finder {
     doc: DocId,
     revision: u64,
@@ -112,7 +112,7 @@ fn empty_layer_hint() -> &'static str {
 /// Whether the finder runs at all for the active tool: Object Selection with its Object Finder
 /// option, or the Adjustment Brush while its "Choose an object" toggle is on (#17619) — that toggle
 /// does not follow Object Selection's own option.
-pub(crate) fn lets_find(app: &PhotocraftApp) -> bool {
+pub(crate) fn lets_find(app: &StillroomApp) -> bool {
     match app.ui.tool {
         Tool::ObjectSelection => app.ui.tool_options.object_finder,
         Tool::AdjustmentBrush => app.ui.tool_options.adjustment_brush_choose_object,
@@ -122,7 +122,7 @@ pub(crate) fn lets_find(app: &PhotocraftApp) -> bool {
 
 /// Whether the finder samples the composite: Object Selection follows its own Sample All Layers,
 /// while the Adjustment Brush finds the object on the composite whatever layer is active (#17619).
-fn samples_all(app: &PhotocraftApp) -> bool {
+fn samples_all(app: &StillroomApp) -> bool {
     match app.ui.tool {
         Tool::AdjustmentBrush => true,
         _ => app.ui.tool_options.sample_all.object_selection,
@@ -131,12 +131,12 @@ fn samples_all(app: &PhotocraftApp) -> bool {
 
 /// Whether Object Selection's Manual Refresh mode applies: the Adjustment Brush's toggle always
 /// analyses on hover (#17619).
-fn manual_refresh(app: &PhotocraftApp) -> bool {
+fn manual_refresh(app: &StillroomApp) -> bool {
     app.ui.tool == Tool::ObjectSelection && app.ui.tool_options.object_finder_mode == ObjectFinderMode::Manual
 }
 
 /// Whether the preview applies now (`pressed`: a pointer button is down).
-fn active(app: &PhotocraftApp, pressed: bool) -> bool {
+fn active(app: &StillroomApp, pressed: bool) -> bool {
     lets_find(app) && !pressed && !in_gesture(app) && app.ui.transform.is_none() && app.session.active().is_some()
 }
 
@@ -217,7 +217,7 @@ fn mask_of(serials: &mut craft::ui::primitives::Serials, r: &Region) -> HoverMas
 /// at time `now` (seconds). The state it keeps is the finder's own: a second pass in the same
 /// frame finds the finished job already taken and the same object shown, so it changes nothing.
 /// While the rest has not yet lasted [`DEBOUNCE`] it asks `ctx` for one repaint at its end.
-pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: bool, now: f64, ctx: &egui::Context) -> Update {
+pub(crate) fn update(app: &mut StillroomApp, at: Option<[f64; 2]>, pressed: bool, now: f64, ctx: &egui::Context) -> Update {
     let at = at.filter(|p| p[0].is_finite() && p[1].is_finite());
     // Show all objects needs no pointer over the canvas (#18430).
     let show_all = app.ui.tool_options.object_show_all_objects;
@@ -410,7 +410,7 @@ fn mask_of_all(serials: &mut craft::ui::primitives::Serials, all: &[Arc<Region>]
 /// Show all objects lives with the Object Selection tool (#18430): the frame after another tool is
 /// picked (toolbar, key, automation) finds it off, so coming back to the tool finds it off. A
 /// tool held only while its key is down is no switch.
-pub(crate) fn show_all_ends_with_tool(app: &mut PhotocraftApp) {
+pub(crate) fn show_all_ends_with_tool(app: &mut StillroomApp) {
     if app.ui.tool_options.object_show_all_objects && crate::tool_memory::selected(app) != Tool::ObjectSelection {
         app.ui.tool_options.object_show_all_objects = false;
     }
@@ -443,7 +443,7 @@ fn spawn(doc: Arc<Document>, layer: Option<LayerId>, all_layers: bool, px: [i32;
 /// the Adjustment Brush's own finder never replaces Object Selection's (a Manual Refresh analysis
 /// survives brush hovers), and the brush's is never kept. Only a Manual Refresh analysis is put
 /// aside: an Auto Refresh finder is dropped, as a tool switch drops it.
-fn trade(app: &mut PhotocraftApp, brush: bool) {
+fn trade(app: &mut StillroomApp, brush: bool) {
     drop_stale_kept(app);
     if app.object_finder.as_ref().is_some_and(|f| f.brush == brush) {
         return;
@@ -461,7 +461,7 @@ fn trade(app: &mut PhotocraftApp, brush: bool) {
 /// document closed. Runs before [`trade`] could restore it, on every idle pass and when the open
 /// documents change (`sync_views`), so closing the last document, which leaves no canvas to pass
 /// over, drops it too.
-pub(crate) fn drop_stale_kept(app: &mut PhotocraftApp) {
+pub(crate) fn drop_stale_kept(app: &mut StillroomApp) {
     let manual = app.ui.tool_options.object_finder_mode == ObjectFinderMode::Manual;
     if app.object_finder_kept.as_ref().is_some_and(|f| !manual || !app.session.documents().iter().any(|st| st.doc.id == f.doc)) {
         app.object_finder_kept = None;
@@ -470,7 +470,7 @@ pub(crate) fn drop_stale_kept(app: &mut PhotocraftApp) {
 
 /// Drops the preview. Auto Refresh forgets the finder; Manual Refresh keeps the analysed
 /// pixels so the pointer leaving or a tool switch doesn't lose them.
-fn idle(app: &mut PhotocraftApp) {
+fn idle(app: &mut StillroomApp) {
     drop_stale_kept(app);
     // Object Selection's own setting, whatever tool is active now: a switch away from it keeps
     // its Manual Refresh analysis. The Adjustment Brush's finder is never kept.
@@ -487,19 +487,19 @@ fn idle(app: &mut PhotocraftApp) {
 }
 
 /// Clears the preview (a tool switch or an edit made elsewhere is caught by [`update`] too).
-pub(crate) fn clear(app: &mut PhotocraftApp) {
+pub(crate) fn clear(app: &mut StillroomApp) {
     idle(app);
 }
 
 /// The options bar's Refresh button: the next [`update`] analyses the current pixels. Under
 /// Manual Refresh this is the only way a finder starts.
-pub(crate) fn refresh(app: &mut PhotocraftApp) {
+pub(crate) fn refresh(app: &mut StillroomApp) {
     app.object_finder = start(app);
 }
 
 /// A new finder for the active document's current pixels, sampled layer and Sample All Layers.
 /// Its pointer position is unset, so the first hover starts the debounce.
-fn start(app: &PhotocraftApp) -> Option<Finder> {
+fn start(app: &StillroomApp) -> Option<Finder> {
     let st = app.session.active()?;
     let all_layers = samples_all(app);
     Some(Finder {
@@ -523,7 +523,7 @@ fn start(app: &PhotocraftApp) -> Option<Finder> {
 
 /// Updates the preview for this frame and shows the highlight over `rect`, the canvas body. `at` is
 /// the pointer in document units on the active document's canvas, `None` anywhere else.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect, at: Option<Point>) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut StillroomApp, rect: egui::Rect, at: Option<Point>) {
     let ctx = ui.ctx().clone();
     let (pressed, now) = ctx.input(|i| (i.pointer.any_down(), i.time));
     let up = update(app, at.map(|p| [p.x, p.y]), pressed, now, &ctx);
@@ -584,8 +584,8 @@ mod tests {
     use super::*;
 
     /// A 200 × 160 document: a red disc (centre 100, 80, radius 45) on blue.
-    pub(crate) fn disc_app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    pub(crate) fn disc_app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 200, "height": 160})).unwrap();
         app.session
             .edit("paint", |doc, a| {
@@ -607,7 +607,7 @@ mod tests {
     }
 
     /// Hovers at `at` until the lookup settles (time advances past the debounce).
-    pub(crate) fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> Update {
+    pub(crate) fn hover(app: &mut StillroomApp, at: [f64; 2]) -> Update {
         let ctx = app.ctx().clone();
         let mut t = 100.0;
         loop {

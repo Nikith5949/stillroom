@@ -17,7 +17,7 @@ use photocraft_engine::prefs::RightClickPaint;
 use photocraft_engine::preset_store::PresetStoreExt;
 use photocraft_engine::presets::PresetsExt;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas_tool_menu::MenuKind;
 use crate::state::Tool;
 
@@ -30,7 +30,7 @@ use crate::state::Tool;
 /// The foreground and background colours, the erase flag and the stroke seed belong to the
 /// session rather than to the tool, so a swap never carries them between tools: picking a colour
 /// or painting with the Eraser works with any tool's brush.
-pub fn sync_tool_brush(app: &mut PhotocraftApp) {
+pub fn sync_tool_brush(app: &mut StillroomApp) {
     let tool = app.ui.tool;
     initialize_new_brush(app);
     if !has_brush_picker(tool) || app.ui.brush_tool == tool {
@@ -144,7 +144,7 @@ pub fn sync_tool_brush(app: &mut PhotocraftApp) {
 /// A genuinely new Brush already owns the live brush, so the normal tool-swap path would
 /// return before applying its preset. Initialize it only when selected, with no saved brush
 /// or explicit session edits. Other startup owners and user brushes keep their exact settings.
-pub(crate) fn initialize_new_brush(app: &mut PhotocraftApp) {
+pub(crate) fn initialize_new_brush(app: &mut StillroomApp) {
     if app.ui.tool == Tool::Brush && new_brush_pending(app) {
         // Preserve the existing launch tip; only the Brush's measured preset dynamics change.
         brush_pressure_defaults(&mut app.session.tools.brush);
@@ -152,7 +152,7 @@ pub(crate) fn initialize_new_brush(app: &mut PhotocraftApp) {
     }
 }
 
-fn new_brush_pending(app: &PhotocraftApp) -> bool {
+fn new_brush_pending(app: &StillroomApp) -> bool {
     if app.ui.brush_tool != Tool::Brush
         || !app.session.prefs().last_brush.is_null()
         || app.session.tools.current_preset.is_some()
@@ -188,7 +188,7 @@ fn brush_preset_dynamics() -> photocraft_engine::paint::ShapeDynamics {
 }
 
 /// Keep the outgoing brush and its preset when Define Brush Preset will switch to Brush.
-pub(crate) fn brush_before_define(app: &PhotocraftApp) -> Option<(BrushSettings, Option<String>)> {
+pub(crate) fn brush_before_define(app: &StillroomApp) -> Option<(BrushSettings, Option<String>)> {
     if !matches!(app.ui.tool, Tool::Move | Tool::ColorReplacement | Tool::BackgroundEraser | Tool::SpotHealing | Tool::Healing | Tool::QuickSelection) {
         return None;
     }
@@ -207,7 +207,7 @@ pub(crate) fn brush_before_define(app: &PhotocraftApp) -> Option<(BrushSettings,
 }
 
 /// Move a successfully defined preset to Brush, saving the old tool's brush before the switch.
-pub(crate) fn select_defined_brush(app: &mut PhotocraftApp, previous: (BrushSettings, Option<String>)) {
+pub(crate) fn select_defined_brush(app: &mut StillroomApp, previous: (BrushSettings, Option<String>)) {
     let (previous_brush, previous_preset) = previous;
     let brush = std::mem::replace(&mut *app.session.tools.brush, previous_brush);
     let preset = std::mem::replace(&mut app.session.tools.current_preset, previous_preset);
@@ -219,7 +219,7 @@ pub(crate) fn select_defined_brush(app: &mut PhotocraftApp, previous: (BrushSett
 }
 
 /// The brush `tool` had when it was last active.
-fn save_brush(app: &mut PhotocraftApp, tool: Tool, brush: BrushSettings) {
+fn save_brush(app: &mut StillroomApp, tool: Tool, brush: BrushSettings) {
     match app.ui.tool_brushes.iter_mut().find(|(t, _)| *t == tool) {
         Some(e) => e.1 = brush,
         None => app.ui.tool_brushes.push((tool, brush)),
@@ -368,7 +368,7 @@ fn first_smoothing() -> photocraft_engine::paint::brush::Smoothing {
 
 /// Does a stroke with `tool` starting now paint in Photoshop's Clear mode, erasing with its own
 /// brush (#3439)? Clear chosen in its Mode dropdown, or `~` held (`hold_keys::erase_key`).
-pub fn clears(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn clears(app: &StillroomApp, tool: Tool) -> bool {
     let chosen = match tool {
         Tool::Brush => app.ui.tool_options.brush_clear,
         Tool::Pencil => app.ui.tool_options.pencil_clear,
@@ -408,7 +408,7 @@ pub(crate) fn color_hud_press(tool: Tool, button: PointerButton, mods: Mods) -> 
 }
 
 /// Does a right-button drag with `tool` erase (rather than open the picker)?
-pub fn right_erases(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn right_erases(app: &StillroomApp, tool: Tool) -> bool {
     matches!(tool, Tool::Brush | Tool::Eraser) && app.session.prefs().tools.right_click_with_painting_tools == RightClickPaint::Erase
 }
 
@@ -430,7 +430,7 @@ pub(crate) enum SecondaryUse {
 /// (Cmd, or the Move tool) are menus, so neither erases nor resizes; a resize beats the erase; the
 /// HUD is the Shift+Alt press of a tool whose right click is the picker, unless the right button
 /// erases.
-pub(crate) fn secondary_takes(app: &PhotocraftApp, tool: Tool, mods: Mods) -> SecondaryUse {
+pub(crate) fn secondary_takes(app: &StillroomApp, tool: Tool, mods: Mods) -> SecondaryUse {
     // The press has no document point here: a plain bucket press over the pasteboard is no paint
     // press either way (`context_popup` tells the two menus apart).
     if crate::brush_mode_menu::opens_on(app, tool, mods, None) {
@@ -462,13 +462,13 @@ pub(crate) enum ContextPopup {
     BrushPicker,
 }
 
-fn type_background_click_id(app: &PhotocraftApp) -> Option<(egui::Id, egui::Id)> {
+fn type_background_click_id(app: &StillroomApp) -> Option<(egui::Id, egui::Id)> {
     let canvas = super::document_display::CanvasHost::primary(app, app.session.active_index()?).canvas_id();
     Some((canvas, canvas.with(("type background click", app.ctx().viewport_id()))))
 }
 
 /// Carry the Type controls' background release to the context router in this canvas pass (#19576).
-pub(crate) fn note_type_background_release(app: &PhotocraftApp, ui: &egui::Ui) {
+pub(crate) fn note_type_background_release(app: &StillroomApp, ui: &egui::Ui) {
     let Some(input) = tool_pass(&Env::of(ui).view()) else { return };
     let Some((canvas, key)) = type_background_click_id(app) else { return };
     if input.id != canvas {
@@ -484,7 +484,7 @@ pub(crate) fn note_type_background_release(app: &PhotocraftApp, ui: &egui::Ui) {
     ui.ctx().data_mut(|data| data.insert_temp(key, (pass, [at.x, at.y])));
 }
 
-fn take_type_background_release(app: &PhotocraftApp, doc: [f64; 2]) -> bool {
+fn take_type_background_release(app: &StillroomApp, doc: [f64; 2]) -> bool {
     let Some((_, key)) = type_background_click_id(app) else { return false };
     let pass = app.ctx().cumulative_pass_nr();
     app.ctx().data_mut(|data| {
@@ -502,7 +502,7 @@ fn take_type_background_release(app: &PhotocraftApp, doc: [f64; 2]) -> bool {
 /// image; the pasteboard menu; the view menu of the Zoom and Hand tools; the Brush Preset picker of
 /// the painting tools; and the tool's own menu, the type edit menu or the type layer menu. Guide
 /// menus come from the guides' own output and transform menus from the transform box.
-pub(crate) fn context_popup(app: &mut PhotocraftApp, tool: Tool, mods: Mods, doc: [f64; 2], source: ContextSource) -> Option<ContextPopup> {
+pub(crate) fn context_popup(app: &mut StillroomApp, tool: Tool, mods: Mods, doc: [f64; 2], source: ContextSource) -> Option<ContextPopup> {
     use crate::canvas_tool_menu as menu;
     // Puppet Warp's pin menu, opened earlier in the pass, takes the right-click (#16734).
     if crate::puppet_ui::menu_open(app) {

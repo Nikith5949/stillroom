@@ -15,8 +15,8 @@ const GREEN: [f32; 3] = [0x33 as f32 / 255.0, 0xcc as f32 / 255.0, 0x66 as f32 /
 const BLUE: [f32; 3] = [0.0, 0.0, 1.0];
 
 /// A 40×30 document with a pixel layer, after a dialog Color fill with #33cc66.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#ffffff"})).unwrap();
@@ -29,7 +29,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The Contents and Color the Fill dialog opens with (the colour its picker starts on), closing it again.
-fn shown(app: &mut PhotocraftApp) -> (String, [f32; 3]) {
+fn shown(app: &mut StillroomApp) -> (String, [f32; 3]) {
     let id = open(app);
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("the Fill dialog").fields().clone();
     cancel(app, id);
@@ -41,7 +41,7 @@ fn close(a: [f32; 3], b: [f32; 3]) -> bool {
 }
 
 /// `edit.fill` with `params` through the control channel, as a script sends it.
-fn control_fill(app: &mut PhotocraftApp, params: Value) -> Value {
+fn control_fill(app: &mut StillroomApp, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": "edit.fill", "params": params}));
     match crate::control::handle(app, &ctx, &req) {
@@ -120,7 +120,7 @@ fn the_scripted_color_and_its_inks_outlive_a_restart() {
     app.run("edit.fill", json!({"contents": "color", "color": "#0000ff", "colorCmyk": inks})).unwrap();
     let prefs = app.session.prefs().clone();
 
-    let mut restarted = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut restarted = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     restarted.session.edit_prefs(|p| *p = prefs);
     restarted.framework.move_memories(&mut restarted.session);
     restarted.run("file.new", json!({"width": 8, "height": 8})).unwrap();
@@ -135,7 +135,7 @@ fn the_scripted_color_and_its_inks_outlive_a_restart() {
 #[test]
 fn an_rgb_only_scripted_fill_drops_the_inks_an_earlier_fill_of_that_rgb_kept() {
     use craft::theme::Srgba;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 4, "height": 4, "mode": "cmyk"})).unwrap();
     let inks = [0.5, 0.5, 0.5, 1.0];
     app.run("tools.setColors", json!({"foreground": "#000000", "foregroundCmyk": inks})).unwrap();
@@ -144,7 +144,7 @@ fn an_rgb_only_scripted_fill_drops_the_inks_an_earlier_fill_of_that_rgb_kept() {
     set(&mut app, id, "contents", json!("color"));
     confirm(&mut app, id);
     app.run("tools.setColors", json!({"foreground": "#ffffff"})).unwrap();
-    let ink_request = |app: &mut PhotocraftApp| {
+    let ink_request = |app: &mut StillroomApp| {
         let id = open(app);
         let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone();
         cancel(app, id);
@@ -158,7 +158,7 @@ fn an_rgb_only_scripted_fill_drops_the_inks_an_earlier_fill_of_that_rgb_kept() {
 
 #[test]
 fn a_grayscale_color_fill_remembers_the_picked_color_not_its_grey() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20, "mode": "grayscale", "background": "white"})).unwrap();
     let red = [200.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0];
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();

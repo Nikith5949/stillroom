@@ -3,14 +3,14 @@
 use craft::behavior::{canvas::ZoomScheme, kurbo::Size};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-pub(super) fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+pub(super) fn invoke(app: &mut StillroomApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let physical_ppi = display_ppi(ctx);
     apply(app, physical_ppi, params)
 }
 
-pub(super) fn apply(app: &mut PhotocraftApp, physical_ppi: Option<f64>, params: &Value) -> Result<Value, String> {
+pub(super) fn apply(app: &mut StillroomApp, physical_ppi: Option<f64>, params: &Value) -> Result<Value, String> {
     if !params.as_object().is_some_and(|object| object.is_empty()) {
         return Err("Actual Size takes an empty parameter object".into());
     }

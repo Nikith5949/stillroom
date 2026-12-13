@@ -12,7 +12,7 @@ use photocraft_doc::{DocId, Document};
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// Cells of the preview's coarse solve: a 128² solve takes about 5 ms (`bench_retouch`), whatever
@@ -32,7 +32,7 @@ pub(crate) struct PatchPreview {
 }
 
 /// The offset of the current Patch drag, if one is dragging the patch (not drawing a lasso).
-pub(crate) fn drag_offset(app: &mut PhotocraftApp) -> Option<[i32; 2]> {
+pub(crate) fn drag_offset(app: &mut StillroomApp) -> Option<[i32; 2]> {
     // Content-Aware patches are background jobs: the canvas shows the result when it is done.
     if app.ui.tool_options.patch_content_aware {
         return None;
@@ -52,7 +52,7 @@ pub(crate) fn drag_offset(app: &mut PhotocraftApp) -> Option<[i32; 2]> {
 
 /// The document to show while the patch is dragged on document `idx`: healed at the pointer.
 /// `None` without such a drag, at offset (0, 0), or when the patch can't be applied there.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
@@ -109,7 +109,7 @@ pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Do
 /// What changed between preview (or document) key `seen` and `now` of the current Patch drag on
 /// document `doc` at `revision`: the areas both healed. `None` when either key isn't one of this
 /// drag's (the canvas then recomposites everything).
-pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
     let p = app.patch_preview.as_ref().filter(|p| p.doc == doc && p.revision == revision)?;
     // The same key twice is the next rule's to decide (`textures::damage_since`); `changed` would damage the key's
     // own area on every pass.
@@ -121,21 +121,21 @@ pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: u64, 
 }
 
 /// Whether the canvas shows a Patch drag's healed preview.
-pub(crate) fn showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn showing(app: &StillroomApp) -> bool {
     app.patch_preview.as_ref().is_some_and(|p| p.shown.is_some())
 }
 
 /// Release: after `paint.patch` at `offset` succeeded. If the canvas showed this very offset, its
 /// caches count the preview as the document, so the commit's damage rect (the same healed area,
 /// now solved exactly) refreshes only that area instead of everything.
-pub(crate) fn committed(app: &mut PhotocraftApp, preview: Option<PatchPreview>, offset: [i32; 2]) {
+pub(crate) fn committed(app: &mut StillroomApp, preview: Option<PatchPreview>, offset: [i32; 2]) {
     let Some(p) = preview.filter(|p| p.shown.is_some() && p.offsets.last().map(|o| o.0) == Some(offset)) else { return };
     let live = &p.live;
     crate::canvas::shown_as_document(app, p.doc, |k| k != 0 && live.owns(PreviewKey::from_raw(k)));
 }
 
 /// Take the preview off the app (at release, before the commit changes the document).
-pub(crate) fn take(app: &mut PhotocraftApp) -> Option<PatchPreview> {
+pub(crate) fn take(app: &mut StillroomApp) -> Option<PatchPreview> {
     app.patch_preview.take()
 }
 
@@ -150,13 +150,13 @@ mod tests {
 
     #[test]
     fn dragging_the_patch_previews_the_heal_and_release_commits_it() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[68, 30], [74, 30]], "size": 6, "color": "#ff0000"})).unwrap();
         app.run("select.lasso", json!({"points": [[60, 20], [84, 20], [84, 40], [60, 40]]})).unwrap();
         app.ui.tool = Tool::Patch;
         let m = egui::Modifiers::NONE;
-        let doc = |app: &PhotocraftApp| app.session.documents()[0].doc.clone();
+        let doc = |app: &StillroomApp| app.session.documents()[0].doc.clone();
         let (id, rev) = (doc(&app).id, app.session.documents()[0].revision);
 
         // Nothing to preview before the patch moves, or while a lasso is drawn.
@@ -164,7 +164,7 @@ mod tests {
         assert!(display_doc(&mut app, 0).is_none());
         tool_event(&mut app, ToolEvent::Move { x: 50.0, y: 30.0, pressure: 1.0 }, m);
         let (shown, k1) = display_doc(&mut app, 0).expect("a preview while dragging");
-        let owns = |app: &PhotocraftApp, k: u64| app.patch_preview.as_ref().is_some_and(|p| p.live.owns(PreviewKey::from_raw(k)));
+        let owns = |app: &StillroomApp, k: u64| app.patch_preview.as_ref().is_some_and(|p| p.live.owns(PreviewKey::from_raw(k)));
         assert!(k1 != 0 && owns(&app, k1) && showing(&app));
         assert!(!red_at(&shown, 71, 30), "the preview shows the blemish healed");
         assert!(red_at(&doc(&app), 71, 30), "the document is untouched until release");

@@ -4,11 +4,11 @@
 use serde_json::json;
 
 use super::{legacy_shortcut_labels, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The key each row shows, as the text after the modifier (`~`, `1`, …), for a `mode` document with one alpha channel.
 fn keys(mode: &str, on: bool) -> Option<Vec<(String, Option<String>)>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 20, "height": 10, "mode": mode})).unwrap();
     app.run("channel.new", json!({})).unwrap();
     app.session.prefs.edit(|p| p.use_legacy_channel_shortcuts = on);
@@ -50,7 +50,7 @@ fn with_the_box_off_the_panel_numbers_the_rows_itself() {
 #[test]
 fn a_load_by_key_with_nothing_over_half_selected_warns() {
     for (fill, warns) in [(0.0, true), (1.0, false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 20, "height": 10})).unwrap();
         app.run("channel.new", json!({})).unwrap();
         app.session

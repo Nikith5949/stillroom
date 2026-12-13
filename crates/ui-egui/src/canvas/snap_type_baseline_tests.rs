@@ -1,6 +1,6 @@
 //! Point-type origins and unpadded glyph edges as Smart Guides targets (#19858).
 
-use super::{Axis, PhotocraftApp, SnapKind, targets};
+use super::{Axis, StillroomApp, SnapKind, targets};
 use crate::canvas::{ToolEvent, testing, tool_event, tool_event_response};
 use crate::state::Tool;
 use craft::behavior::kurbo::Rect;
@@ -12,7 +12,7 @@ use serde_json::json;
 
 #[test]
 fn upright_point_type_offers_its_baseline_origin_and_rounded_glyph_edges() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 900, "height": 700})).expect("open the document");
     let created = app.run("type.create", json!({"x": 400.25, "y": 300.25, "text": "Hxg", "font": "Inter", "size": 60})).expect("create upright point type");
     let id = LayerId(created["layer"].as_u64().expect("the created layer id"));
@@ -40,7 +40,7 @@ fn upright_point_type_offers_its_baseline_origin_and_rounded_glyph_edges() {
 #[test]
 fn moving_point_type_can_snap_its_baseline_to_another_layers_edge() {
     for suspended in [false, true] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 900, "height": 700, "resolution": 72, "background": "transparent"})).expect("open a document");
         app.run("layer.new.layer", json!({"name": "Alignment target"})).expect("add the target layer");
         app.run("select.rect", json!({"x": 650, "y": 400, "width": 100, "height": 200})).expect("select the alignment area");
@@ -95,7 +95,7 @@ fn moving_point_type_can_snap_its_baseline_to_another_layers_edge() {
 
 #[test]
 fn moving_point_type_still_snaps_the_previous_layer_center() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 900, "height": 700, "resolution": 72, "background": "transparent"})).expect("open the document");
     let created = app.run("type.create", json!({"x": 400, "y": 300, "text": "Hxg", "font": "Inter", "size": 60})).expect("make the moving text");
     let id = LayerId(created["layer"].as_u64().expect("the moving layer id"));
@@ -130,7 +130,7 @@ fn moving_point_type_still_snaps_the_previous_layer_center() {
 
 #[test]
 fn paragraph_and_vertical_type_keep_the_existing_target_geometry() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 900, "height": 700})).expect("open the document");
     for params in [
         json!({"box": [440, 440, 200, 120], "font": "Inter", "size": 30, "text": "Paragraph"}),

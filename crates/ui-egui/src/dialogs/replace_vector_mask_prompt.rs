@@ -6,7 +6,7 @@ use photocraft_engine::vector_cmds::VectorMaskDropTarget;
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const PREF: &str = "layer.vectorMask.replace";
 const COMMAND: &str = "layer.vectorMask.moveTo";
@@ -30,7 +30,7 @@ fn move_action(from: LayerId, to: LayerId, copy: bool, replace: bool) -> (String
     (COMMAND.into(), json!({"layer": from.0, "to": to.0, "copy": copy, "replace": replace}))
 }
 
-pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: LayerId, copy: bool, target: VectorMaskDropTarget) -> Option<(String, Value)> {
+pub(crate) fn action_or_prompt(app: &mut StillroomApp, from: LayerId, to: LayerId, copy: bool, target: VectorMaskDropTarget) -> Option<(String, Value)> {
     let message = match target {
         VectorMaskDropTarget::ExistingMask if alerts::dismissed(app, PREF) => return Some(move_action(from, to, copy, true)),
         VectorMaskDropTarget::ExistingMask => tl!("Replace Vector Mask?"),
@@ -40,7 +40,7 @@ pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: Layer
     let (document, revision) = app.session.active().map(|state| (state.doc.id.0, state.revision))?;
     let request = ReplaceVectorMask { document, revision, from, to, copy, target };
     let mut prompt = StandardPrompt::custom(message.to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .button(PromptChoice::Proceed, tl!("Yes").to_owned())
         .button(PromptChoice::Cancel, tl!("No").to_owned());
     if request.pref().is_some() {
@@ -50,7 +50,7 @@ pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: Layer
     None
 }
 
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(request) = answer.take_tag::<ReplaceVectorMask>() else { return false };
     if answer.choice != PromptChoice::Proceed {
         return true;

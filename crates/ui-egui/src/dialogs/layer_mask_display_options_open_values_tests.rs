@@ -6,21 +6,21 @@ use egui_kittest::{
 use serde_json::json;
 
 use super::{COMMAND, open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run(COMMAND, json!({"channel": "mask", "color": "#0000ff", "opacity": 80})).unwrap();
     let harness = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 750.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::dialogs::run(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&harness.ctx, Default::default());
+    StillroomApp::setup_context(&harness.ctx, Default::default());
     harness
 }
 

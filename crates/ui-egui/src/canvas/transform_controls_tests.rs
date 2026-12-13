@@ -8,7 +8,7 @@ fn corners(r: craft::behavior::kurbo::Rect) -> [f64; 4] {
 }
 
 /// The messages of the alerts the host has open (`HostedAlert`'s key is "alert", its `message` field the text).
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework
         .dialogs
         .open_dialogs()
@@ -19,7 +19,7 @@ fn alerts(app: &PhotocraftApp) -> Vec<String> {
 }
 
 /// Closes every alert the host has open.
-fn close_alerts(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn close_alerts(app: &mut StillroomApp, ctx: &egui::Context) {
     let ids: Vec<_> = app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).map(|d| d.id).collect();
     for id in ids {
         app.framework.dialogs.cancel_by_id(ctx, id);
@@ -30,7 +30,7 @@ fn close_alerts(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// the pixels themselves, while they float and once dropped.
 #[test]
 fn transform_controls_frame_the_moved_pixels_not_the_marquee() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200, "background": "transparent"})).unwrap();
     app.session.execute("select.rect", json!({"x": 40, "y": 40, "width": 50, "height": 40})).unwrap();
     app.session.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -38,7 +38,7 @@ fn transform_controls_frame_the_moved_pixels_not_the_marquee() {
     app.sync_views();
     app.ui.tool = Tool::Move;
     app.ui.tool_options.move_show_transform = true;
-    let framed = |app: &PhotocraftApp| corners(frame(app).unwrap()).map(|v| v.round() as i32);
+    let framed = |app: &StillroomApp| corners(frame(app).unwrap()).map(|v| v.round() as i32);
     assert_eq!(framed(&app), [20, 20, 120, 110], "the selection, before anything moves");
     app.run("select.float", json!({"dx": 10, "dy": 5})).unwrap();
     assert_eq!(framed(&app), [50, 45, 100, 85], "the floating pixels");
@@ -50,7 +50,7 @@ fn transform_controls_frame_the_moved_pixels_not_the_marquee() {
 /// with them, as in Photoshop: its ants follow the drag and it lands with them in one step.
 #[test]
 fn moving_several_layers_carries_the_selection() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200, "background": "transparent"})).unwrap();
     let a = app.session.active().unwrap().active_layer.unwrap();
     app.session.execute("select.rect", json!({"x": 40, "y": 40, "width": 50, "height": 40})).unwrap();
@@ -97,8 +97,8 @@ fn moving_several_layers_carries_the_selection() {
 
 /// A transparent 200² document: a red square (40..90, 40..80) on its layer, a loose marquee
 /// (20..120, 20..110) round it, cut and floated 10, 5 to the right and down.
-fn floating_square() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn floating_square() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200, "background": "transparent"})).unwrap();
     app.session.execute("select.rect", json!({"x": 40, "y": 40, "width": 50, "height": 40})).unwrap();
     app.session.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -109,7 +109,7 @@ fn floating_square() -> Box<PhotocraftApp> {
 }
 
 /// The float's offset, if a piece floats.
-fn float_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+fn float_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset)
 }
 
@@ -119,7 +119,7 @@ fn float_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
 #[test]
 fn a_press_in_the_margin_of_a_floating_piece_starts_a_new_selection() {
     let none = egui::Modifiers::NONE;
-    let drag = |app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], m: egui::Modifiers| {
+    let drag = |app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], m: egui::Modifiers| {
         tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
@@ -129,7 +129,7 @@ fn a_press_in_the_margin_of_a_floating_piece_starts_a_new_selection() {
         app.ui.tool = tool;
         app.ui.extras.snap = false;
         app.ui.view.show.smart_guides = false;
-        let bounds = |app: &PhotocraftApp| app.session.active().unwrap().doc.selection.as_ref().map(|s| s.content_bounds());
+        let bounds = |app: &StillroomApp| app.session.active().unwrap().doc.selection.as_ref().map(|s| s.content_bounds());
         // The ants outline the moved pixels, at the piece's offset; a press on them drops the piece and drags that outline.
         let (dx, dy) = float_offset(&app).expect("the piece floats");
         let outline = super::tools::selection::floating_outline(&app, 0).expect("the piece's outline").content_bounds().translate(dx, dy);
@@ -178,7 +178,7 @@ fn a_floating_piece_among_several_selected_layers_keeps_the_shared_frame() {
 fn several_selected_layers_share_one_frame_that_transforms_them_all() {
     // As in Photoshop: Show Transform Controls frames every selected layer, and its handles
     // start one Free Transform of all of them (#6501).
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.session.execute("shape.create", json!({"kind": "rect", "rect": [20, 30, 40, 40], "fill": "#ff0000"})).unwrap();
     let a = app.session.active().unwrap().active_layer.unwrap();
@@ -210,7 +210,7 @@ fn several_selected_layers_share_one_frame_that_transforms_them_all() {
 
 #[test]
 fn move_transform_controls_start_free_transform_for_vector_shapes() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.session.execute("shape.create", json!({"kind": "rect", "rect": [20, 30, 80, 40], "fill": "#ff0000"})).unwrap();
     app.sync_views();
@@ -225,7 +225,7 @@ fn move_transform_controls_start_free_transform_for_vector_shapes() {
 
 #[test]
 fn move_transform_controls_follow_floating_selected_pixels() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 100, "height": 60})).unwrap();
@@ -243,7 +243,7 @@ fn move_transform_controls_follow_floating_selected_pixels() {
 /// though the layer fills only part of it, and a press on them opens that box.
 #[test]
 fn move_transform_controls_frame_the_selection() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 100, "height": 60})).unwrap();
@@ -261,7 +261,7 @@ fn move_transform_controls_frame_the_selection() {
 /// press on its corner moves it instead of resizing it (and the selection).
 #[test]
 fn move_transform_controls_hide_on_a_shape_with_a_selection() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [100, 100, 100, 60], "fill": "#ff0000"})).unwrap();
     app.ui.tool = Tool::Move;
@@ -279,7 +279,7 @@ fn move_transform_controls_hide_on_a_shape_with_a_selection() {
 /// no selection the lone Background still shows none (#11101).
 #[test]
 fn move_transform_controls_frame_a_selection_on_the_lone_background() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("image.crop", json!({"x": 20, "y": 10, "width": 300, "height": 250})).unwrap();
     app.ui.tool = Tool::Move;
@@ -299,7 +299,7 @@ fn move_transform_controls_frame_a_selection_on_the_lone_background() {
 /// open, preview every drag and fail only at commit.
 #[test]
 fn free_transform_on_a_locked_layer_is_refused_up_front() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.session.execute("shape.create", json!({"kind": "rect", "rect": [20, 30, 80, 40], "fill": "#ff0000"})).unwrap();
     app.session
@@ -330,7 +330,7 @@ fn free_transform_on_a_locked_layer_is_refused_up_front() {
 fn the_background_among_several_joins_the_frame_and_its_handles_refuse() {
     // Measured in the reference application (#11101): the box frames them all, the Background
     // included, and a handle drag shows its locked alert and changes nothing.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.session.execute("shape.create", json!({"kind": "rect", "rect": [20, 30, 40, 40], "fill": "#ff0000"})).unwrap();
     let a = app.session.active().unwrap().active_layer.unwrap();
@@ -365,7 +365,7 @@ fn the_background_among_several_joins_the_frame_and_its_handles_refuse() {
 /// layer's box stays the upright bounds.
 #[test]
 fn move_transform_controls_follow_a_rotated_smart_object() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200, "background": "transparent"})).unwrap();
     app.session.execute("select.rect", json!({"x": 40, "y": 40, "width": 50, "height": 40})).unwrap();
     app.session.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();

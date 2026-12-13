@@ -11,7 +11,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use craft::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The command id of Load Files into Stack, which is also its dialog's key.
@@ -24,16 +24,16 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// Opens Load Files into Stack… with an empty Files list.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut StillroomApp) -> DialogId {
     open_for(app, COMMAND, tl!("Load Files into Stack…"), false)
 }
 
 /// Opens Image Statistics with an empty Files list.
-pub fn open_statistics(app: &mut PhotocraftApp) -> DialogId {
+pub fn open_statistics(app: &mut StillroomApp) -> DialogId {
     open_for(app, STATISTICS, tl!("Image Statistics"), true)
 }
 
-fn open_for(app: &mut PhotocraftApp, command: &'static str, title: &str, statistics: bool) -> DialogId {
+fn open_for(app: &mut StillroomApp, command: &'static str, title: &str, statistics: bool) -> DialogId {
     let mut rows = Vec::new();
     if statistics {
         let modes = photocraft_doc::StackMode::ALL.iter().map(|m| (m.id().to_string(), Label::from(m.label().to_string()))).collect();
@@ -67,7 +67,7 @@ fn min_files(command: &str) -> usize {
 }
 
 /// The open documents that have a file, in tab order (what Add Open Files adds).
-fn open_files(app: &PhotocraftApp) -> Vec<PathBuf> {
+fn open_files(app: &StillroomApp) -> Vec<PathBuf> {
     app.session.documents().iter().filter_map(|d| d.path.clone()).map(PathBuf::from).collect()
 }
 
@@ -91,7 +91,7 @@ fn paths(fields: &DialogFields, command: &str) -> Option<Value> {
 }
 
 /// OK: loads the list (or the folder) into a new document.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let Some(paths) = paths(&result.fields, &result.key) else {
         app.ui.status = tl!("Add the files to load").to_string();
         app.ui.status_error = true;
@@ -115,7 +115,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
 }
 
 /// The images of `folder`, for the Files row in Folder mode: asked once per folder change.
-pub(crate) fn listing(_app: &PhotocraftApp, folder: &Path) -> Vec<PathBuf> {
+pub(crate) fn listing(_app: &StillroomApp, folder: &Path) -> Vec<PathBuf> {
     photocraft_engine::file_cmds::list_images(&folder.to_string_lossy()).unwrap_or_default().into_iter().map(PathBuf::from).collect()
 }
 

@@ -5,7 +5,7 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -13,8 +13,8 @@ const HIDDEN: &str = "Could not use the gradient tool because the target layer m
 const LOCKED: &str = "Could not use the gradient tool because the layer is locked.";
 
 /// A new pixel layer with a Reveal All mask, the mask targeted, the Gradient tool in Gradient mode.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "LockMask"})).unwrap();
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -25,7 +25,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Drags across the mask; no alert may open before the release.
-fn drag(app: &mut PhotocraftApp) {
+fn drag(app: &mut StillroomApp) {
     let none = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 20.0, y: 60.0, pressure: 1.0 }, none);
     assert!(alerts(app).is_empty(), "no alert on the press: {:?}", alerts(app));
@@ -37,21 +37,21 @@ fn drag(app: &mut PhotocraftApp) {
 }
 
 /// The messages of the open alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn mask_pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn mask_pixels(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     let l = st.doc.layer(st.active_layer.unwrap()).unwrap();
     (0..200).step_by(20).flat_map(|x| l.mask.as_ref().unwrap().surface.pixel(x, 60)).collect()
 }
 
-fn assert_refused(app: &mut PhotocraftApp, message: &str, case: &str) {
+fn assert_refused(app: &mut StillroomApp, message: &str, case: &str) {
     let (steps, before) = (history(app), mask_pixels(app));
     drag(app);
     assert_eq!(alerts(app), [message.to_string()], "{case}: one alert with the reference text");

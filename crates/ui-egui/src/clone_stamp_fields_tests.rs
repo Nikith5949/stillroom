@@ -6,12 +6,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     let mut h = Harness::builder().with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_app(
@@ -25,13 +25,13 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn control<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, role: Role, label: &str) -> egui_kittest::Node<'a> {
+fn control<'a>(h: &'a Harness<'static, Box<StillroomApp>>, role: Role, label: &str) -> egui_kittest::Node<'a> {
     h.query_all_by_role(role)
         .find(|node| node.accesskit_node().label().is_some_and(|name| name.trim_end_matches(':') == label))
         .unwrap_or_else(|| panic!("could not find the {label} control"))
 }
 
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, field: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, field: &str, text: &str) {
     let pos = control(h, Role::SpinButton, field).rect().center();
     h.hover_at(pos);
     h.run_steps(1);
@@ -55,7 +55,7 @@ fn clone_stamp_commits_whole_percents_and_reports_clamps() {
     let range_alert = format!("An integer between {low}% and {high}% is required. Closest value inserted.");
     for field in ["Opacity", "Flow"] {
         for (typed, expected, clamps) in [(fractional.as_str(), 0.34, false), ("150", 1.0, true), ("0", 0.01, true), ("1", 0.01, false), ("100", 1.0, false)] {
-            let pair = |app: &PhotocraftApp| {
+            let pair = |app: &StillroomApp| {
                 let b = &app.session.tools.brush;
                 if field == "Opacity" { (b.opacity, b.flow) } else { (b.flow, b.opacity) }
             };

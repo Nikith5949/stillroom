@@ -4,13 +4,13 @@ use photocraft_engine::color_cmds::ColorExt;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 
 #[test]
 fn dragging_a_layer_larger_than_the_canvas_redraws_what_comes_in_from_beyond_the_edge() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -40,7 +40,7 @@ fn dragging_a_layer_larger_than_the_canvas_redraws_what_comes_in_from_beyond_the
 /// and Free Transform do (#5727): once the pointer moves, until the release.
 #[test]
 fn a_move_drag_reads_out_the_offset_it_will_commit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -69,7 +69,7 @@ fn a_move_drag_reads_out_the_offset_it_will_commit() {
 /// showed, not the raw pointer distance.
 #[test]
 fn a_release_commits_the_offset_the_readout_caps_at() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -86,7 +86,7 @@ fn a_release_commits_the_offset_the_readout_caps_at() {
 /// drag frame must redraw where the rest of it was, or the cut edge stays behind (#3946).
 #[test]
 fn dragging_a_shape_past_the_canvas_edge_leaves_no_trail() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
     app.sync_views();
     let id = app.session.execute("shape.create", json!({"kind": "rect", "rect": [40, 16, 50, 32], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
@@ -119,7 +119,7 @@ fn dragging_a_shape_past_the_canvas_edge_leaves_no_trail() {
 #[test]
 fn dragging_a_masked_adjustment_redraws_the_layers_its_mask_slides_over() {
     for depth in [8, 32] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent", "depth": depth})).unwrap();
         app.sync_views();
         // A small static layer at (8..16)², and an Invert masked to x 24..56, clear of it.
@@ -162,7 +162,7 @@ fn dragging_a_masked_adjustment_redraws_the_layers_its_mask_slides_over() {
 #[test]
 fn dragging_with_an_unlinked_mask_targeted_moves_the_mask_alone() {
     for (linked, mask_target) in [(false, true), (false, false), (true, true)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
         app.sync_views();
         app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -191,7 +191,7 @@ fn dragging_with_an_unlinked_mask_targeted_moves_the_mask_alone() {
 
 /// Mid-drag on a painted layer: is the layer shown at the pointer?
 fn live(outline: bool) -> bool {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -211,7 +211,7 @@ fn live(outline: bool) -> bool {
 /// A layer past the pixel-memory limit isn't copied for each frame of a drag (#6114, #6163).
 #[test]
 fn layers_over_the_limit_are_not_followed_live() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session.execute("select.rect", json!({"x": 8, "y": 8, "width": 16, "height": 16})).unwrap();
@@ -230,7 +230,7 @@ fn layers_over_the_limit_are_not_followed_live() {
 /// the release still moves the layer once (#6114, #6163).
 #[test]
 fn a_drag_over_the_limit_shows_no_live_copy_and_still_commits() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -272,7 +272,7 @@ fn a_drag_over_the_limit_shows_no_live_copy_and_still_commits() {
 /// every layer: a dense photo stays live, isolated tiles (each straddles four) don't (#6114).
 #[test]
 fn the_estimate_counts_reachable_target_tiles_and_what_moved_target_copies() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     let step = photocraft_geom::TILE_SIZE;
@@ -314,7 +314,7 @@ fn the_estimate_counts_reachable_target_tiles_and_what_moved_target_copies() {
 /// A group moves its contents whole; a group's unlinked mask dragged alone leaves them where they are.
 #[test]
 fn the_estimate_follows_a_group_into_its_contents() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     let inner = app.session.active().unwrap().active_layer.unwrap();
@@ -340,8 +340,8 @@ fn the_estimate_follows_a_group_into_its_contents() {
 
 /// A `width` × `height` `depth`-bit document whose new layer covers the canvas, one fill per tile
 /// with its own colour (a photo: no two tiles share pixels), and the Move tool on.
-fn photo(width: u32, height: u32, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn photo(width: u32, height: u32, depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": width, "height": height, "depth": depth})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -364,7 +364,7 @@ fn photo(width: u32, height: u32, depth: u32) -> Box<PhotocraftApp> {
 
 /// Mid-drag by (1000, 500) document pixels, far enough on screen for these large documents (shown at a small zoom)
 /// to pass the press slop: is the layer shown at the pointer?
-fn follows_a_drag(app: &mut PhotocraftApp) -> bool {
+fn follows_a_drag(app: &mut StillroomApp) -> bool {
     let m = egui::Modifiers::NONE;
     crate::canvas::tool_event(app, ToolEvent::Down { x: 100.0, y: 100.0, pressure: 1.0 }, m);
     crate::canvas::tool_event(app, ToolEvent::Move { x: 1100.0, y: 600.0, pressure: 1.0 }, m);
@@ -387,7 +387,7 @@ fn ordinary_photos_follow_the_pointer() {
 /// the edge is written), so a large filled layer drags live as it does without the limit.
 #[test]
 fn a_large_solid_layer_follows_the_pointer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 12000, "height": 12000, "depth": 16})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -415,7 +415,7 @@ fn the_estimate_is_capped_by_what_the_content_reaches() {
 /// `shift_smart` shifts a smart object's filter mask with it: the estimate counts it.
 #[test]
 fn the_estimate_counts_a_smart_filter_mask() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent"})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session.execute("select.rect", json!({"x": 8, "y": 8, "width": 16, "height": 16})).unwrap();
@@ -447,8 +447,8 @@ fn bounding_box_preference_turns_the_live_drag_off() {
 
 /// A `depth`-bit transparent document whose layer holds a red square (8..24)² and a blue one
 /// (40..56)×(8..24), the red one selected; the Move tool with Auto-Select on.
-fn selected_pixels(depth: u32) -> (Box<PhotocraftApp>, photocraft_doc::LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn selected_pixels(depth: u32) -> (Box<StillroomApp>, photocraft_doc::LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64, "background": "transparent", "depth": depth})).unwrap();
     app.sync_views();
     for (x, color) in [(40, "#0000ff"), (8, "#ff0000")] {
@@ -463,22 +463,22 @@ fn selected_pixels(depth: u32) -> (Box<PhotocraftApp>, photocraft_doc::LayerId) 
     (app, id)
 }
 
-fn alpha(app: &PhotocraftApp, id: photocraft_doc::LayerId, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, id: photocraft_doc::LayerId, x: i32, y: i32) -> f32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+fn offset(app: &StillroomApp) -> Option<(i32, i32)> {
     photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], m: egui::Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], m: egui::Modifiers) {
     crate::canvas::tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     crate::canvas::tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, m);
     crate::canvas::tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
 }
 
 /// ↩ through the app's key handling.
-fn enter(app: &mut PhotocraftApp) {
+fn enter(app: &mut StillroomApp) {
     crate::canvas::testing::key(app, egui::Key::Enter, egui::Modifiers::NONE);
 }
 
@@ -605,8 +605,8 @@ fn floating_selection_does_not_snap_to_its_own_starting_outline_or_preview_at_ze
 
 /// Board "A" at (10, 10, 50, 50) holding a red square at (10..30)², and an empty board "B" at
 /// (200, 20, 240, 60); the red layer selected, no selection, the Move tool without Auto-Select.
-fn two_boards() -> (Box<PhotocraftApp>, photocraft_doc::LayerId, photocraft_doc::LayerId, photocraft_doc::LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn two_boards() -> (Box<StillroomApp>, photocraft_doc::LayerId, photocraft_doc::LayerId, photocraft_doc::LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 300, "height": 100, "background": "transparent"})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -632,7 +632,7 @@ fn two_boards() -> (Box<PhotocraftApp>, photocraft_doc::LayerId, photocraft_doc:
 #[test]
 fn move_tool_drag_onto_another_artboard_nests_the_layer_there() {
     let (mut app, red, a, b) = two_boards();
-    let board = |app: &PhotocraftApp, id| app.session.active().unwrap().doc.artboard_of(id);
+    let board = |app: &StillroomApp, id| app.session.active().unwrap().doc.artboard_of(id);
     drag(&mut app, [20.0, 20.0], [210.0, 30.0], egui::Modifiers::NONE);
     assert_eq!(board(&app, red), Some(b), "the layer joined board B");
     // ⌥-drag it back onto A: the copy joins A, the original stays on B.
@@ -645,8 +645,8 @@ fn move_tool_drag_onto_another_artboard_nests_the_layer_there() {
 }
 
 /// A document with at least [`super::MANY_LAYERS`] layers, `side` px square.
-fn many_layers(side: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn many_layers(side: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": side, "height": side})).unwrap();
     app.sync_views();
     while app.session.active().unwrap().doc.walk().len() < super::MANY_LAYERS {
@@ -655,13 +655,13 @@ fn many_layers(side: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn costly(app: &PhotocraftApp, bounds: Option<Rect>) -> bool {
+fn costly(app: &StillroomApp, bounds: Option<Rect>) -> bool {
     super::costly_to_redraw(&app.session.active().unwrap().doc, bounds)
 }
 
 /// A document costly to drag in, the Move tool picked: many layers, and on the active one two
 /// bands, top and bottom, between which the white background shows unless it's hidden.
-fn banded() -> Box<PhotocraftApp> {
+fn banded() -> Box<StillroomApp> {
     let mut app = many_layers(4096);
     app.session
         .edit("paint", |doc, a| {
@@ -678,7 +678,7 @@ fn banded() -> Box<PhotocraftApp> {
 }
 
 /// Starts a costly drag of the band layer.
-fn start_costly_drag(app: &mut PhotocraftApp) {
+fn start_costly_drag(app: &mut StillroomApp) {
     let m = egui::Modifiers::NONE;
     crate::canvas::tool_event(app, ToolEvent::Down { x: 2048.0, y: 64.0, pressure: 1.0 }, m);
     crate::canvas::tool_event(app, ToolEvent::Move { x: 2148.0, y: 94.0, pressure: 1.0 }, m);
@@ -748,7 +748,7 @@ fn a_snapshot_uploads_straight_alpha_the_way_the_canvas_does() {
 /// a storyboard's photo (#12841), not an ordinary photo or a small layer.
 #[test]
 fn only_large_moves_in_documents_with_many_layers_are_too_costly_to_redraw_live() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 4096, "height": 4096})).unwrap();
     app.sync_views();
     let full = Rect::new(0, 0, 4096, 4096);
@@ -814,7 +814,7 @@ fn a_costly_drag_shows_a_snapshot_and_its_drop_redraws_where_the_layers_land() {
 /// the pointer went past both places before coming back.
 #[test]
 fn a_release_after_an_overshooting_preview_redraws_the_move_and_that_preview() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 128, "height": 128})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -855,7 +855,7 @@ fn a_snapshot_is_cut_at_the_canvas() {
 /// and the release commits that wrap (#10293).
 #[test]
 fn pattern_preview_drag_wraps_pixels_across_the_canvas_edge() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 32, "height": 16, "background": "transparent"})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -908,7 +908,7 @@ fn each_display_converts_the_snapshot_itself() {
     tx.send(photocraft_compose::Buffer { rect: Rect::new(0, 0, 1, 1), px }).unwrap();
     let ctx = egui::Context::default();
     let xf = CanvasView::new(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 800.0)), Point::new(2048.0, 2048.0), 0.1);
-    let keys = |app: &PhotocraftApp| {
+    let keys = |app: &StillroomApp| {
         app.move_preview.as_ref().and_then(|p| p.snapshot.as_ref()).map(|s| s.textures.iter().map(|(k, _)| *k).collect::<Vec<_>>()).unwrap()
     };
     let _ = super::snapshot_shapes(&mut app, &ctx, &xf, 0);

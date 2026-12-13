@@ -1,6 +1,6 @@
 use super::convert::{RawStart, apply_raw_conversions, open_pixels, open_raw_pixels, output_sharpening, raw_conversions};
 use super::sidecar::{read_configured_sidecar, write_sidecar};
-use super::{CameraRaw, LayerId, PhotocraftApp, Rect, Value, json};
+use super::{CameraRaw, LayerId, StillroomApp, Rect, Value, json};
 use photocraft_engine::color_cmds::ColorExt;
 
 /// Opens the dialog on the active layer.
@@ -46,7 +46,7 @@ pub struct RawOpen {
 
 /// Should an interactive open of `name` show the open-time Camera Raw dialog? `warnings` are
 /// the import's: only a raw developed from its sensor data qualifies (not a preview fallback).
-pub fn wants_open_dialog(app: &PhotocraftApp, warnings: &[String]) -> bool {
+pub fn wants_open_dialog(app: &StillroomApp, warnings: &[String]) -> bool {
     app.session.prefs().raw_defaults.open_in_camera_raw && warnings.iter().any(|w| w.contains(photocraft_io::raw::DEVELOPED_NOTE))
 }
 
@@ -61,7 +61,7 @@ pub fn without_develop_note(warnings: &[String]) -> Vec<String> {
 /// open. A delayed completion for a closed document must not review another photograph.
 /// `warnings` are the import's: its note says which demosaic method the open developed with.
 pub fn queue_open_dialog(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     document: photocraft_doc::DocId,
     name: &str,
     path: Option<&str>,
@@ -99,13 +99,13 @@ pub fn queue_open_dialog(
 
 /// Opens the open-time dialog on a queued raw's (only) layer.
 #[cfg(test)]
-pub(super) fn open_raw(app: &mut PhotocraftApp, ctx: &egui::Context, raw: RawOpen) -> Result<(), String> {
+pub(super) fn open_raw(app: &mut StillroomApp, ctx: &egui::Context, raw: RawOpen) -> Result<(), String> {
     open_raw_with(app, ctx, raw, None)
 }
 
 /// [`open_raw`], or with `kept` settings and the settings they started from (a filmstrip raw
 /// shown again).
-pub(super) fn open_raw_with(app: &mut PhotocraftApp, ctx: &egui::Context, mut raw: RawOpen, kept: Option<(CameraRaw, CameraRaw)>) -> Result<(), String> {
+pub(super) fn open_raw_with(app: &mut StillroomApp, ctx: &egui::Context, mut raw: RawOpen, kept: Option<(CameraRaw, CameraRaw)>) -> Result<(), String> {
     // A filmstrip entry may have captured its crop before the user changed this preference.
     // Recheck at display time so an ignored sidecar cannot affect the eventual open.
     if app.session.prefs().raw_defaults.ignore_xmp_sidecars {
@@ -160,7 +160,7 @@ fn attach_decode(raw: &mut RawOpen) {
     }
 }
 
-pub(super) fn document_index(app: &PhotocraftApp, id: photocraft_doc::DocId) -> Option<usize> {
+pub(super) fn document_index(app: &StillroomApp, id: photocraft_doc::DocId) -> Option<usize> {
     app.session.documents().iter().position(|st| st.doc.id == id)
 }
 
@@ -212,7 +212,7 @@ pub(super) fn raw_stage(p: &CameraRaw) -> photocraft_io::raw::Tone {
 /// on) it runs as a job like the open itself: the reply is `{"job", "pending": true}`, the
 /// document is locked meanwhile, and [`on_redevelop_event`] finishes when it lands. Elsewhere
 /// (tests, the web) it runs inline.
-pub(super) fn commit_open_raw(app: &mut PhotocraftApp, params: &CameraRaw, raw: &RawOpen, loaded: Option<&CameraRaw>) -> Result<Value, String> {
+pub(super) fn commit_open_raw(app: &mut StillroomApp, params: &CameraRaw, raw: &RawOpen, loaded: Option<&CameraRaw>) -> Result<Value, String> {
     let index = document_index(app, raw.document).ok_or("the raw document was closed")?;
     write_sidecar(app, raw, params, loaded);
     // `open_all` can commit never-shown filmstrip raws whose crop was captured before Ignore
@@ -301,7 +301,7 @@ pub(super) fn commit_open_raw(app: &mut PhotocraftApp, params: &CameraRaw, raw: 
 /// and that fails, the raw comes back to the filmstrip, its settings having started from `original`.
 /// Keeps `params`, the settings of the raw the dialog showed at Open, for Apply Previous Settings
 /// once the open `reply` answered has succeeded: at once, or when its background re-develop lands.
-pub(super) fn remember_on_success(app: &mut PhotocraftApp, params: &CameraRaw, reply: &Value) {
+pub(super) fn remember_on_success(app: &mut StillroomApp, params: &CameraRaw, reply: &Value) {
     let job = reply.get("job").and_then(Value::as_u64);
     match app.raw_redevelop.iter_mut().find(|r| Some(r.job.0) == job && !r.filter_step) {
         Some(pending) => pending.remember = true,
@@ -309,7 +309,7 @@ pub(super) fn remember_on_success(app: &mut PhotocraftApp, params: &CameraRaw, r
     }
 }
 
-pub(super) fn return_on_failure(app: &mut PhotocraftApp, reply: &Value, original: &CameraRaw) {
+pub(super) fn return_on_failure(app: &mut StillroomApp, reply: &Value, original: &CameraRaw) {
     let job = reply.get("job").and_then(Value::as_u64);
     if let Some(pending) = app.raw_redevelop.iter_mut().find(|r| Some(r.job.0) == job && !r.filter_step) {
         pending.back_to_filmstrip = Some(original.clone());
@@ -346,7 +346,7 @@ pub(super) fn replace_raw_document(
 /// After the re-develop: keep the old document's view (zoom, scroll) on the new one, report
 /// the import's notes, then apply the remaining settings.
 pub(super) fn finish_redevelop(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     params: &CameraRaw,
     raw: &RawOpen,
     v: &Value,
@@ -383,7 +383,7 @@ pub(super) fn finish_redevelop(
 /// pixels the dialog previewed, and the conversion to the workflow space comes last, as in
 /// Camera Raw.
 fn finish_open_raw(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     index: usize,
     mut rest: CameraRaw,
     redeveloped: Option<bool>,
@@ -434,7 +434,7 @@ fn finish_open_raw(
 /// A raw that opened without the dialog (Camera Raw Defaults › Open in Camera Raw off): its
 /// sidecar's settings develop it as the dialog's Open would, and the Camera Raw Defaults apply.
 /// `warnings` are the import's; only a developed raw qualifies.
-pub fn opened_without_dialog(app: &mut PhotocraftApp, index: usize, name: &str, path: Option<&str>, warnings: &[String]) {
+pub fn opened_without_dialog(app: &mut StillroomApp, index: usize, name: &str, path: Option<&str>, warnings: &[String]) {
     if !warnings.iter().any(|w| w.contains(photocraft_io::raw::DEVELOPED_NOTE)) {
         return;
     }
@@ -496,7 +496,7 @@ pub(super) fn sample_pixels(surf: &photocraft_raster::Surface, max_side: usize) 
     out
 }
 
-fn mark_unmodified(app: &mut PhotocraftApp, index: usize) {
+fn mark_unmodified(app: &mut StillroomApp, index: usize) {
     let active = app.session.active_index();
     app.session.set_active(index);
     if let Some(st) = app.session.active_mut() {
@@ -510,7 +510,7 @@ fn mark_unmodified(app: &mut PhotocraftApp, index: usize) {
 
 /// A finished background re-develop ([`REDEVELOP_JOB`]) or open-time Camera Raw step. `true`
 /// when the event was one of those (handled here).
-pub fn on_redevelop_event(app: &mut PhotocraftApp, e: &photocraft_engine::jobs::JobEvent) -> bool {
+pub fn on_redevelop_event(app: &mut StillroomApp, e: &photocraft_engine::jobs::JobEvent) -> bool {
     let Some(at) = app.raw_redevelop.iter().position(|r| r.job == e.id) else { return false };
     let pending = app.raw_redevelop.remove(at);
     if pending.filter_step {
@@ -566,7 +566,7 @@ pub fn on_redevelop_event(app: &mut PhotocraftApp, e: &photocraft_engine::jobs::
 
 /// Cancel: closes the dialog; for the open-time dialog also the documents it was opening (every
 /// raw in its filmstrip).
-pub(super) fn cancel(app: &mut PhotocraftApp) {
+pub(super) fn cancel(app: &mut StillroomApp) {
     let Some(d) = app.raw.take() else { return };
     if let (Target::OpenRaw, Some(raw)) = (d.target, &d.raw_open) {
         let mut opening: Vec<_> = std::mem::take(&mut app.raw_shelf).into_iter().map(|h| h.raw.document).collect();
@@ -590,7 +590,7 @@ pub(super) enum Coverage {
     None,
 }
 
-pub fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<(), String> {
+pub fn open(app: &mut StillroomApp, ctx: &egui::Context) -> Result<(), String> {
     if photocraft_engine::color_channels::selected(&app.session).is_some_and(|c| c.len() > 1) {
         return Err("RAW Develop requires the composite or one colour channel".into());
     }
@@ -602,7 +602,7 @@ pub fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<(), String> 
 /// Opens Camera Raw on smart filter `index` of smart layer `layer`, with its stored settings and
 /// the pixels below it; OK updates that filter (`layer.smartFilter.setParams`), as double-clicking
 /// a Camera Raw smart filter does in Photoshop.
-pub fn open_smart_filter(app: &mut PhotocraftApp, ctx: &egui::Context, layer: LayerId, index: usize) -> Result<(), String> {
+pub fn open_smart_filter(app: &mut StillroomApp, ctx: &egui::Context, layer: LayerId, index: usize) -> Result<(), String> {
     use photocraft_engine::lens_cmds::{RAW, raw_params};
     let st = app.session.active().ok_or("no document")?;
     let Some(photocraft_doc::LayerContent::Smart(sm)) = st.doc.layer(layer).map(|l| &l.content) else {

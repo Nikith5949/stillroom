@@ -18,7 +18,7 @@ use craft::ui::runtime::env::UnitKind;
 use craft::ui::style::DataColor;
 use photocraft_engine::paint::MAX_BRUSH_SIZE;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// Screen points of vertical drag that take the hardness from 0 % to 100 %: Photoshop's rate of
@@ -34,7 +34,7 @@ const TOLERANCE_TRAVEL: f32 = 400.0;
 /// The overlay alpha of the preview tint.
 const TINT_ALPHA: u8 = 110;
 
-/// The brush resize drag of the painting tools, kept in `PhotocraftApp::brush_resize`. The painting tool takes it
+/// The brush resize drag of the painting tools, kept in `StillroomApp::brush_resize`. The painting tool takes it
 /// out of the app for each call, so its methods get the app as an argument.
 #[derive(Default)]
 pub(crate) struct PaintResize {
@@ -64,25 +64,25 @@ fn brushlike(tool: Tool) -> bool {
 }
 
 /// Tools the gesture resizes. The Eraser's Block mode has no size or hardness to change (#17696).
-fn applies(app: &PhotocraftApp) -> bool {
+fn applies(app: &StillroomApp) -> bool {
     !crate::eraser_ui::block_mode(app, app.ui.tool) && brushlike(app.ui.tool)
 }
 
 /// Whether the vertical movement takes the hardness, else the opacity: "Vary Round Brush Hardness on HUD" is on and
 /// the tip is round. The Brush's sampled tip has no hardness to vary, so it takes the opacity either way (#17617).
-fn varies_hardness(app: &PhotocraftApp) -> bool {
+fn varies_hardness(app: &StillroomApp) -> bool {
     let sampled_brush = app.ui.tool == Tool::Brush && app.session.tools.brush.tip.bitmap().is_some();
     app.session.prefs().tools.vary_round_brush_hardness_on_hud && !sampled_brush
 }
 
 /// Whether the level row is the Color Replacement Tolerance: the tool has no opacity, and the reference's "Opacity"
 /// row shows and, with "Vary Round Brush Hardness on HUD" off, changes its Tolerance (#17760).
-fn levels_tolerance(app: &PhotocraftApp) -> bool {
+fn levels_tolerance(app: &StillroomApp) -> bool {
     app.ui.tool == Tool::ColorReplacement
 }
 
 /// How a resize behaves for the current preferences.
-fn options(app: &PhotocraftApp) -> BrushResizeOptions {
+fn options(app: &StillroomApp) -> BrushResizeOptions {
     let options = BrushResizeOptions::new(f64::from(MAX_BRUSH_SIZE));
     let options = if varies_hardness(app) {
         options.level(BrushLevel::Hardness).travel(HARDNESS_TRAVEL)
@@ -105,7 +105,7 @@ impl PaintResize {
     /// Whether the current painting tool takes a press of `button` with `mods` held: the gesture's buttons and chords
     /// on a tool it resizes. The Eraser's Block mode still takes the chord so the paint tool claims the press without
     /// resizing, erasing or opening a menu (#17696).
-    pub(crate) fn takes(app: &PhotocraftApp, button: PointerButton, mods: Mods) -> bool {
+    pub(crate) fn takes(app: &StillroomApp, button: PointerButton, mods: Mods) -> bool {
         if crate::eraser_ui::block_mode(app, app.ui.tool) {
             return BrushResize::chord(button, mods);
         }
@@ -126,7 +126,7 @@ impl PaintResize {
 
     /// A press: begins a resize when it is the gesture's chord on a tool it resizes, and says whether it did, so the
     /// tool paints nothing. In the Eraser's Block mode the chord is claimed without beginning a resize (#17696).
-    pub(crate) fn press(&mut self, app: &mut PhotocraftApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) -> bool {
+    pub(crate) fn press(&mut self, app: &mut StillroomApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) -> bool {
         if !BrushResize::chord(pointer.button, pointer.mods) {
             return false;
         }
@@ -173,7 +173,7 @@ impl PaintResize {
     }
 
     /// Ends the resize where its last movement left it, keeping the values reached: the chord was let go.
-    fn end_at_last(&mut self, app: &mut PhotocraftApp, cx: &mut ToolContext<'_>) {
+    fn end_at_last(&mut self, app: &mut StillroomApp, cx: &mut ToolContext<'_>) {
         let Some(space) = cx.space() else { return };
         let step = match self.last.take() {
             Some(at) => self.resize.finish(&space.view, at),
@@ -186,7 +186,7 @@ impl PaintResize {
     /// leaves the click distance the host hands the tool pointer moves only, so a modifier change alone reaches no
     /// `drag` (#17616). A window that lost focus lets go of every key too; the host cancels the press with a lost
     /// pointer later in that pass, and that cancel puts the start values back, so the resize is left to it.
-    pub(crate) fn each_pass(&mut self, app: &mut PhotocraftApp, cx: &mut ToolContext<'_>) {
+    pub(crate) fn each_pass(&mut self, app: &mut StillroomApp, cx: &mut ToolContext<'_>) {
         let focused = app.ctx().input(|input| input.focused);
         if self.resize.active() && focused && !self.chord_held(cx.mods) {
             self.end_at_last(app, cx);
@@ -195,7 +195,7 @@ impl PaintResize {
 
     /// The pointer moved during a resize. Applies only the movement this call carries: a pass without pointer input
     /// does not call it, so a second pass in a frame sets nothing again.
-    pub(crate) fn drag(&mut self, app: &mut PhotocraftApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
+    pub(crate) fn drag(&mut self, app: &mut StillroomApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
         if !self.chord_held(pointer.mods) {
             self.end_at_last(app, cx);
             return;
@@ -208,7 +208,7 @@ impl PaintResize {
     }
 
     /// The button came up: the last values stay.
-    pub(crate) fn release(&mut self, app: &mut PhotocraftApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
+    pub(crate) fn release(&mut self, app: &mut StillroomApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
         if !self.chord_held(pointer.mods) {
             self.end_at_last(app, cx);
             return;
@@ -222,7 +222,7 @@ impl PaintResize {
     /// Ends the resize. Escape keeps the values the drag reached (#17615); a lost pointer (and every
     /// other cancel) puts back the values the resize started from. The drag already wrote each step
     /// into the brush, so Escape only drops the gesture.
-    pub(crate) fn cancel(&mut self, app: &mut PhotocraftApp, reason: CancelReason) {
+    pub(crate) fn cancel(&mut self, app: &mut StillroomApp, reason: CancelReason) {
         self.last = None;
         let step = self.resize.cancel();
         if reason == CancelReason::Escape {
@@ -237,7 +237,7 @@ impl PaintResize {
     /// The round-tip Brush (#16792), the Art History Brush (#18512) and round-tip Mixer Brush (#17736) show their
     /// opacity.
     /// Color Replacement shows its tolerance (#17760).
-    pub(crate) fn hud(&self, app: &PhotocraftApp, cx: &mut ToolContext<'_>) {
+    pub(crate) fn hud(&self, app: &StillroomApp, cx: &mut ToolContext<'_>) {
         if !self.resize.active() {
             return;
         }
@@ -270,7 +270,7 @@ impl PaintResize {
 
     /// The falloff preview at the press point, shown in the canvas body (`brush_feedback::show`). Nothing while no
     /// resize runs.
-    pub(crate) fn show_preview(&self, ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) {
+    pub(crate) fn show_preview(&self, ui: &mut egui::Ui, app: &StillroomApp, rect: egui::Rect) {
         // The brush already holds the resize's current values: each step is applied as it comes.
         let brush = &app.session.tools.brush;
         let (radius, hardness) = (brush.size / 2.0, brush.hardness);
@@ -283,7 +283,7 @@ impl PaintResize {
     }
 
     /// Sets the brush to the step's values: an `Update` or `Commit` that changed them, or a `Cancel`'s start values.
-    fn apply(&mut self, app: &mut PhotocraftApp, step: Option<ResizeStep>) {
+    fn apply(&mut self, app: &mut StillroomApp, step: Option<ResizeStep>) {
         let Some(step) = step else { return };
         let cancel = step.phase == GesturePhase::Cancel;
         // A step back to the start values (`changed` false) puts them back as a cancel does, once the drag has set

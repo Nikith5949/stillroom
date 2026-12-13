@@ -8,11 +8,11 @@ use photocraft_doc::{LayerContent, LiveShape};
 use super::line_menu_tests::{greyed, menu, shown};
 use super::rectangle_menu_tests::{EMPTY, INSIDE, check_pixel_layer_menu, entries_at, opens_nothing, pixel_layer, with_tool, work_path};
 use super::tests::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn star_layer() -> Box<PhotocraftApp> {
+fn star_layer() -> Box<StillroomApp> {
     let mut app = pixel_layer(Tool::Star);
     app.ui.tool_options.shape_fill = true;
     app.ui.tool_options.stroke_width = 2.0;

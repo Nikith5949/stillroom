@@ -1,6 +1,6 @@
 //! RAW Develop's Save Images through `file.rawSaveImages`: each raw developed with its own settings and written under
 //! the name the parts give it, a taken name never replaced, the size, depth and format options applied, and every
-//! option PhotoCraft can't honour refused before anything is written.
+//! option Stillroom can't honour refused before anything is written.
 
 use std::path::{Path, PathBuf};
 

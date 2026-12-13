@@ -3,11 +3,11 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     match handle(app, &ctx, &req) {
@@ -18,13 +18,13 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 
 /// `ui.pointer` through the canvas testing helper: shows the canvas, queues the events, then runs
 /// frames until the host is idle (including an event's `wait` rest).
-fn pointer(app: &mut PhotocraftApp, params: Value) -> Value {
+fn pointer(app: &mut StillroomApp, params: Value) -> Value {
     crate::canvas::testing::control(app, "ui.pointer", params)
 }
 
 /// A 64×64 document at 100 %, Zoom selected; `animated` and Scrubby Zoom match the case.
-fn zoom_app(animated: bool, scrubby: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn zoom_app(animated: bool, scrubby: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("prefs.set", json!({"values": {"general.animatedZoom": animated, "tools.zoomClickedPointToCenter": false}})).unwrap();
     app.ui.tool = Tool::Zoom;
@@ -35,11 +35,11 @@ fn zoom_app(animated: bool, scrubby: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn zoom(app: &PhotocraftApp) -> f32 {
+fn zoom(app: &StillroomApp) -> f32 {
     app.ui.views[0].zoom
 }
 
-fn center(app: &PhotocraftApp) -> [f32; 2] {
+fn center(app: &StillroomApp) -> [f32; 2] {
     app.ui.views[0].center
 }
 

@@ -7,15 +7,15 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-fn other_cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, value: &str) {
+fn other_cursor(h: &mut Harness<'static, Box<StillroomApp>>, value: &str) {
     h.state_mut().run("prefs.set", json!({"path": "cursors.other", "value": value})).unwrap();
 }
 
-fn pointer(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Cursor {
+fn pointer(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> Cursor {
     hover(h, 100.0, 150.0, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone()).expect("the tool cursor over the canvas")
 }

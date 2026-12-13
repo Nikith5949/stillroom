@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -25,8 +25,8 @@ fn command(extra: Modifiers) -> Modifiers {
     Modifiers { command: true, mac_cmd: cfg!(target_os = "macos"), ctrl: cfg!(not(target_os = "macos")), ..extra }
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     app.ui.tool = Tool::Eyedropper;
     for panel in ["navigator", "histogram", "info"] {
@@ -39,7 +39,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn hold(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Vec<&'static str> {
+fn hold(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> Vec<&'static str> {
     h.event(Event::ModifiersChanged(mods));
     h.run_steps(4);
     ALL.into_iter().filter(|text| h.query_by_role_and_label(Role::Label, text).is_some()).collect()

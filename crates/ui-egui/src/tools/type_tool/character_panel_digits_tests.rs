@@ -9,14 +9,14 @@ use photocraft_doc::LayerId;
 use photocraft_doc::text::Digits;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 
 const SELECT: &str = "Digits";
 
 /// One selected type layer with digits in its text.
-fn one_layer() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn one_layer() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -26,11 +26,11 @@ fn one_layer() -> (Box<PhotocraftApp>, LayerId) {
     (app, id)
 }
 
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     // Wait for the font scan: while it runs the panels repaint every 100 ms and `Harness::run` gives up.
     let _ = photocraft_text::shared();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(760.0, 1200.0)).with_max_steps(16).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             ui.set_width(340.0);
             super::character_panel(app, ui, false);
         },
@@ -40,12 +40,12 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn digits(app: &PhotocraftApp, id: LayerId) -> Vec<Digits> {
+fn digits(app: &StillroomApp, id: LayerId) -> Vec<Digits> {
     let text = super::super::text_layer(&app.session.active().unwrap().doc, id).unwrap();
     text.char_runs().into_iter().map(|r| r.style.digits).collect()
 }
 
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>) -> String {
+fn shown(h: &Harness<'static, Box<StillroomApp>>) -> String {
     h.get_by_role_and_label(Role::ComboBox, SELECT).value().unwrap_or_default()
 }
 

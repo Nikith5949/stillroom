@@ -15,7 +15,7 @@ use craft::ui::sections::{DialogRole, FooterButton};
 use photocraft_engine::prefs::Unit;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) const COMMAND: &str = "file.automate.contactSheetII";
 
@@ -38,7 +38,7 @@ const KEPT_TEXT: [&str; 2] = ["input", "font"];
 
 /// The rows of the dialog. They open with the values of the last OK (#13695); a fresh dialog has no folder chosen
 /// (#13692): not the working folder, nor that of the document in front.
-pub(crate) fn rows(app: &PhotocraftApp) -> Vec<Param> {
+pub(crate) fn rows(app: &StillroomApp) -> Vec<Param> {
     let rows = build(&app.session.prefs().dialogs.get(COMMAND).cloned().unwrap_or_default());
     // The caption size row is the dialog's own, which the form's memory leaves out: it opens with the last OK's.
     let Some(size) = app.ctx().data(|data| data.get_temp::<f64>(last_font_size_id())) else { return rows };
@@ -90,7 +90,7 @@ fn build(saved: &Value) -> Vec<Param> {
 
 /// The `ParamFamily::check` of the dialog: OK without a folder shows [`NO_FOLDER_ALERT`] over the dialog, which stays
 /// open with its values. A folder that holds no images or is gone still reaches the command and gets its error.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     if result.fields.text("input").is_some_and(|dir| !dir.is_empty()) {
         return Ok(());
     }
@@ -102,7 +102,7 @@ pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(),
 
 /// The `ParamFamily::run` of the dialog: runs the command and, when it succeeded, keeps [`KEPT_TEXT`] for the next
 /// open and the next launch. Cancel never reaches here, and a failed run keeps the values from before.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let kept: Map<String, Value> = KEPT_TEXT.iter().filter_map(|key| result.fields.text(key).map(|v| ((*key).to_owned(), json!(v)))).collect();
     let size = font_size(&result.fields);
     match crate::filter_dialog::run_command(app, ctx, COMMAND, result) {
@@ -469,7 +469,7 @@ const SETTINGS_FILE_MAX: usize = 1 << 20;
 
 /// The `ParamFamily::footer` of the dialog: Load… and Save… read and write its values as a settings file through the
 /// platform's file dialog; Reset… asks before restoring the defaults.
-pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn footer(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, action: &str) {
     let outcome = match action {
         "load" => {
             let (ctx, asked) = (ctx.clone(), opens(ctx));
@@ -502,7 +502,7 @@ pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId,
 }
 
 /// The values of dialog `id` as a settings file; `None` once it closed.
-fn settings_text(app: &PhotocraftApp, id: DialogId) -> Option<String> {
+fn settings_text(app: &StillroomApp, id: DialogId) -> Option<String> {
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id)?.fields();
     Some(settings_file::write(&file_values(fields), &settings_file::Stamp::now()))
 }
@@ -523,7 +523,7 @@ fn file_values(fields: &DialogFields) -> Map<String, Value> {
 
 /// Load…: the values of the settings file `bytes` (named `name`) the dialog can show go into dialog `id`; the others
 /// keep the dialog's. A file that is not a settings file shows an alert and changes nothing.
-fn load(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, name: &str, bytes: &[u8]) {
+fn load(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, name: &str, bytes: &[u8]) {
     // The dialog may close while the picker is open; then there is nothing to fill.
     let Some(fields) = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).map(|d| d.fields().clone()) else { return };
     let read = if bytes.len() > SETTINGS_FILE_MAX {
@@ -542,7 +542,7 @@ fn load(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, name: &str, 
 /// Sets the values `read` (the settings file's shape) on dialog `id`. A value its row cannot show keeps the current
 /// one. Width and Height come in the file's units, so they are not converted: the units go first and are taken as
 /// shown, as each write below runs [`follow_units`].
-fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, mut read: Map<String, Value>) {
+fn apply(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, mut read: Map<String, Value>) {
     if let Some(units) = read.remove("units") {
         let _ = app.framework.dialogs.set_json_field(ctx, id, "units", units);
         if let Some(d) = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(id)
@@ -569,7 +569,7 @@ fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, mut read: M
 struct ResetQuestion(DialogId, u64);
 
 /// Reset… asks first, as the reference application's script alert does.
-fn ask_reset(app: &mut PhotocraftApp, id: DialogId, asked: u64) {
+fn ask_reset(app: &mut StillroomApp, id: DialogId, asked: u64) {
     let prompt = StandardPrompt::custom(tl!("Restore default settings?"))
         .title(tl!("Script Alert"))
         .button(PromptChoice::Proceed, tl!("Yes"))
@@ -580,7 +580,7 @@ fn ask_reset(app: &mut PhotocraftApp, id: DialogId, asked: u64) {
 
 /// The `PROMPTS` entry of Reset…'s question: Yes shows the defaults, with no folder chosen; No changes nothing. `false`
 /// for another prompt's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ResetQuestion(id, asked)) = answer.take_tag::<ResetQuestion>() else { return false };
     if answer.choice == PromptChoice::Proceed
         && opens(ctx) == asked

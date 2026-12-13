@@ -1,4 +1,4 @@
-use super::{PhotocraftApp, Tool, json};
+use super::{StillroomApp, Tool, json};
 use craft::behavior::IconId;
 use craft::behavior::overlay::{Align, Side};
 use craft::color_ui::ui::{PairWell, SwatchPair, Well};
@@ -169,13 +169,13 @@ fn last_used(slots: &[ToolSlot<Tool>], extras: &ToolSlot<Tool>, group_tools: &[T
 /// The cells of the toolbar's grid: its visible slots and the Edit Toolbar button, the last of them
 /// only while the toolbar's Show flags ask for it (#14622). The dock column's width in steps goes
 /// up to this many content columns.
-pub(crate) fn cells(app: &PhotocraftApp) -> usize {
+pub(crate) fn cells(app: &StillroomApp) -> usize {
     visible_slots(&app.toolbar_slots.get(&app.session.prefs), &[]).len() + usize::from(app.session.prefs().toolbar.show_more)
 }
 
 /// The toolbar's four Show flags (#14622): its "…" slot, then the footer's colour chips, Quick Mask
 /// button and Screen Mode button.
-fn shown(app: &PhotocraftApp) -> (bool, bool, bool, bool) {
+fn shown(app: &StillroomApp) -> (bool, bool, bool, bool) {
     let toolbar = &app.session.prefs().toolbar;
     (toolbar.show_more, toolbar.show_colors, toolbar.show_quick_mask, toolbar.show_screen_mode)
 }
@@ -192,7 +192,7 @@ pub(crate) const QUICK_MASK_NO_PIXELS_PREF: &str = "quickMask.noPixelsSelected";
 /// Edit in Quick Mask Mode as the button, Q and the menu run it: leaving with a mask that selects nothing, after
 /// entering with a selection, warns "No pixels are selected." with OK and "Don't show again", as the reference
 /// application does (#17492). The command channel's `engine.execute` doesn't come here and stays non-modal.
-pub(crate) fn run_quick_mask(app: &mut PhotocraftApp, params: serde_json::Value) -> Result<serde_json::Value, String> {
+pub(crate) fn run_quick_mask(app: &mut StillroomApp, params: serde_json::Value) -> Result<serde_json::Value, String> {
     let reply = app.run(QUICK_MASK, params)?;
     if reply.get("noPixels").and_then(serde_json::Value::as_bool) == Some(true) {
         let _ = crate::dialogs::alerts::alert_once(app, tl!("No pixels are selected."), QUICK_MASK_NO_PIXELS_PREF);
@@ -209,7 +209,7 @@ pub(super) enum QuickMaskState {
 }
 
 impl QuickMaskState {
-    pub(super) fn of(app: &PhotocraftApp) -> Self {
+    pub(super) fn of(app: &StillroomApp) -> Self {
         match app.session.active().and_then(|st| st.doc.quick_mask.as_ref()).map(|mask| mask.indicates) {
             None => Self::Off,
             Some(ColorIndicates::MaskedAreas) => Self::MaskedAreas,
@@ -227,7 +227,7 @@ impl QuickMaskState {
 }
 
 /// The Quick Mask button's accessible description follows the active document's mask.
-pub(super) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+pub(super) fn source_states(app: &StillroomApp, name: &'static str) -> Arc<SourceStates> {
     let state = QuickMaskState::of(app);
     let facts = (state, crate::i18n::current().code());
     derived_states(app, name, &facts, || {
@@ -241,7 +241,7 @@ pub(super) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<Sour
 }
 
 /// A rail button that runs Edit in Quick Mask Mode and shows which areas the active mask marks.
-fn quick_mask_button(app: &PhotocraftApp, ui: &mut egui::Ui) {
+fn quick_mask_button(app: &StillroomApp, ui: &mut egui::Ui) {
     let state = QuickMaskState::of(app);
     let tools = [RailTool::new(0_u8, CommandRef::new(QUICK_MASK)).icon(state.icon())];
     let _ = FlyoutButton::new(&tools, &0).id_salt("quick-mask").selected(state != QuickMaskState::Off).show(ui);
@@ -256,7 +256,7 @@ fn quick_mask_button(app: &PhotocraftApp, ui: &mut egui::Ui) {
 /// `measuring` is the dock's measuring run of the rail. The framework skips sensing there, so the run's button reports
 /// no click; keeping the open flag and the entry out of the run makes that a rule of this view and not an accident of
 /// the pass, so one frame's click opens the flyout once and runs [`PLACE_IMAGE`] once (#16880).
-fn add_image_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, measuring: bool) {
+fn add_image_button(app: &mut StillroomApp, ui: &mut egui::Ui, measuring: bool) {
     let tip = tl!("Add or generate images");
     let button = IconButton::new(IconSpec::svg(IconId::new("image-plus")))
         .label(tip.to_owned())
@@ -328,14 +328,14 @@ struct FooterProps<'a> {
     columns: usize,
     measuring: bool,
     #[memo_props(covered_by = "version", reason = "the footer's version holds everything the footer shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut StillroomApp,
 }
 
 /// The rail's footer, a memoized view: it replays while [`region_versions::toolbar_footer`](super::region_versions::toolbar_footer)
 /// holds and no input reaches it. The rail replays its tool buttons but calls its footer every pass, and running the
 /// chips and the buttons was more than half of the toolbar's time in a frame whose pointer only moved over the
 /// canvas (#15493).
-fn footer(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail: RailFooter, measuring: bool) {
+fn footer(app: &mut StillroomApp, ui: &mut egui::Ui, rail: RailFooter, measuring: bool) {
     let version = super::region_versions::toolbar_footer(app);
     let props = FooterProps { version, columns: rail.columns, measuring, app };
     let _ = MemoView::new("photocraft.toolbar_footer", props, |props: &mut FooterProps<'_>, ui: &mut egui::Ui| {
@@ -347,12 +347,12 @@ fn footer(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail: RailFooter, measurin
 /// The footer's content: the colour chips, then the Quick Mask and Screen Mode buttons, each drawn only while its Show
 /// flag is on (#14622), and the Add or generate images button (#16880). The flags live in the preferences, whose
 /// revision the footer's version holds.
-fn footer_now(app: &mut PhotocraftApp, ui: &mut egui::Ui, columns: usize, measuring: bool) {
+fn footer_now(app: &mut StillroomApp, ui: &mut egui::Ui, columns: usize, measuring: bool) {
     let (_, show_colors, show_quick_mask, show_screen_mode) = shown(app);
     if show_colors {
         color_chips(app, ui);
     }
-    let modes = |ui: &mut egui::Ui, app: &mut PhotocraftApp| {
+    let modes = |ui: &mut egui::Ui, app: &mut StillroomApp| {
         if show_quick_mask {
             quick_mask_button(app, ui);
         }
@@ -407,7 +407,7 @@ impl PartialEq for MeasureKey {
 /// The dock asks for it on every frame before it shows the rail, and a measuring run of the rail (every tool button
 /// and the footer, each resolving its command) was the largest part of the UI pass (#15493). The last height is kept
 /// with what it depends on ([`MeasureKey`]) and measured again only when one of them changes.
-pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+pub(crate) fn measure(app: &mut StillroomApp, ui: &egui::Ui, width: f32) -> f32 {
     thread_local! {
         static LAST: std::cell::RefCell<Option<(MeasureKey, f32)>> = const { std::cell::RefCell::new(None) };
     }
@@ -433,7 +433,7 @@ pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32
 }
 
 /// [`measure`] without the kept height: a measuring run of the rail.
-fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+fn measure_now(app: &mut StillroomApp, ui: &egui::Ui, width: f32) -> f32 {
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let extras = app.toolbar_slots.extras(&app.session.prefs);
     let remembered = app.toolbar_slots.remembered(last_used(&slots, &extras, &app.ui.group_tools));
@@ -449,7 +449,7 @@ fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
 ///
 /// A frame can run this twice. Every outcome comes from the pass's own widgets (a click, a drop), and the slots and
 /// remembered tools are read again at the start of each pass, so a second pass applies only its own input.
-pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn toolbar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let extras = app.toolbar_slots.extras(&app.session.prefs);
@@ -500,7 +500,7 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Photoshop's foreground / background colour chips: `SwatchPair` in host-picker mode, the
 /// foreground in front, Default Colors (D) and Switch Colors (X) over them, centred in the tool
 /// column.
-fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
+fn chip_pair<'a>(app: &StillroomApp, active: &'a mut Well) -> SwatchPair<'a> {
     let [fg, bg] = chip_colors(app);
     let wells = [
         PairWell::new(tl!("Set foreground color"), crate::panels::color::srgba(fg)),
@@ -518,7 +518,7 @@ fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
 /// the stored colours keep their RGB values. Other modes draw the colours as they are (#17605).
 /// In Quick Mask, or with a layer mask or an ordinary alpha channel targeted, every mode draws them in grey (#17490).
 /// With one colour channel of an RGB document targeted they are greys too (#17567).
-pub(crate) fn chip_colors(app: &PhotocraftApp) -> [[f32; 4]; 2] {
+pub(crate) fn chip_colors(app: &StillroomApp) -> [[f32; 4]; 2] {
     let tools = &app.session.tools;
     let colors = [tools.foreground, tools.background];
     // The chips show the tone of the current swatches on a mask or an ordinary alpha channel, and in Quick Mask (#17490).
@@ -575,7 +575,7 @@ fn grey_equivalent(session: &photocraft_engine::Session, c: [f32; 4]) -> Option<
 }
 
 /// The colour chips: a click on a chip opens the Color Picker for that colour (Photoshop).
-pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn color_chips(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let mut active = Well::Primary;
     let Some(out) = Row::new().fill_width().align(RowAlign::Center).show(ui, |ui, _| chip_pair(app, &mut active).show(ui)).inner else { return };
     match out.clicked {
@@ -597,7 +597,7 @@ pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Run Switch Colors or Default Colors from the chips. As in Photoshop, characters highlighted
 /// in the type layer being edited take the new foreground colour, like picking one (#5690).
-fn chip_command(app: &mut PhotocraftApp, id: &str) {
+fn chip_command(app: &mut StillroomApp, id: &str) {
     if app.run(id, json!({})).is_ok() {
         crate::type_tool::foreground_changed(app);
     }

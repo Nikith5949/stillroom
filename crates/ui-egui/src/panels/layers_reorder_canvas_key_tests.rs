@@ -2,12 +2,12 @@
 use serde_json::json;
 
 use super::preview_reorder;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Dropping above or below the same row previews different stacks while the hovered layer stays the same.
 #[test]
 fn the_drop_side_over_one_row_changes_the_canvas_version() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 40})).unwrap();
     for name in ["a", "b", "c"] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();

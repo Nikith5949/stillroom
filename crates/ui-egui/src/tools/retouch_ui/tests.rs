@@ -3,14 +3,14 @@ use crate::canvas::{ToolEvent, tool_event};
 use craft::behavior::CursorBadge;
 use craft::keymap::Mods;
 
-pub(super) fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 16, "hardness": 1.0}})).unwrap();
     app
 }
 
-fn drag(app: &mut PhotocraftApp, tool: Tool) {
+fn drag(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     let m = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 10.0, y: 30.0, pressure: 1.0 }, m);
@@ -20,7 +20,7 @@ fn drag(app: &mut PhotocraftApp, tool: Tool) {
 }
 
 /// Down at the first point, a move through each next one, up at the last.
-fn gesture(app: &mut PhotocraftApp, points: &[[f64; 2]]) {
+fn gesture(app: &mut StillroomApp, points: &[[f64; 2]]) {
     let m = egui::Modifiers::NONE;
     let [x, y] = points[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
@@ -31,12 +31,12 @@ fn gesture(app: &mut PhotocraftApp, points: &[[f64; 2]]) {
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &StillroomApp) -> &photocraft_doc::Layer {
     let st = app.session.active().unwrap();
     st.active_layer.and_then(|id| st.doc.layer(id)).unwrap()
 }
 
-pub(super) fn stripes(app: &mut PhotocraftApp, step: usize, target: &str) {
+pub(super) fn stripes(app: &mut StillroomApp, step: usize, target: &str) {
     for x in (0..100).step_by(step) {
         app.run("paint.pencil", json!({"points": [[x, 0], [x, 60]], "size": 2, "color": "#606060", "target": target})).unwrap();
     }
@@ -120,7 +120,7 @@ fn alt_stroke_runs_the_opposite_tool() {
     }
 }
 
-type Setup = fn(&mut PhotocraftApp);
+type Setup = fn(&mut StillroomApp);
 
 /// One row of the stamp table: the tool's brush edit, an extra setup, the command and the params it sends.
 struct StampRow {
@@ -240,7 +240,7 @@ fn dab_row(name: &'static str, tool: Tool, edit: Edit, key: &'static str, want: 
     DabRow { name, tool, edit, key, want }
 }
 
-fn tool_params(app: &PhotocraftApp, tool: Tool) -> Value {
+fn tool_params(app: &StillroomApp, tool: Tool) -> Value {
     if tool == Tool::ColorReplacement { color_replacement_params(app) } else { dab_params(app, tool).expect("a dab tool").1 }
 }
 
@@ -318,7 +318,7 @@ fn paint_bucket_mode_reaches_the_fill() {
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::PaintBucket;
     app.session.tools.foreground = [0.5, 0.5, 0.5, 1.0];
-    let click = |app: &mut PhotocraftApp| {
+    let click = |app: &mut StillroomApp| {
         let m = egui::Modifiers::NONE;
         tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Up { x: 20.0, y: 20.0 }, m);
@@ -493,7 +493,7 @@ fn clone_marker_shows_only_while_painting() {
 fn patch_tool_lassoes_then_drags_the_patch() {
     let mut app = app();
     app.run("paint.pencil", json!({"points": [[68, 30], [74, 30]], "size": 6, "color": "#ff0000"})).unwrap();
-    let red = |app: &PhotocraftApp| active(app).surface().unwrap().rgba(71, 30)[1] < 0.5;
+    let red = |app: &StillroomApp| active(app).surface().unwrap().rgba(71, 30)[1] < 0.5;
     assert!(red(&app));
     app.ui.tool = Tool::Patch;
     let m = egui::Modifiers::NONE;
@@ -530,7 +530,7 @@ fn patch_cursor_shows_the_selection_mode_badge() {
         let mut app = app();
         app.ui.tool = tool;
 
-        let badge = |app: &PhotocraftApp, at: [f64; 2], mods: Mods| patch_badge(app, at, None, mods);
+        let badge = |app: &StillroomApp, at: [f64; 2], mods: Mods| patch_badge(app, at, None, mods);
         let outside = [80.0, 30.0];
         assert_eq!(badge(&app, outside, shift()), Some(CursorBadge::Add), "{tool:?}");
         assert_eq!(badge(&app, outside, alt), None, "{tool:?}: nothing selected, so ⌥ has nothing to subtract");
@@ -553,7 +553,7 @@ fn content_aware_move_tool_lassoes_then_moves_or_extends() {
     for (mode, keeps) in [("move", false), ("extend", true)] {
         let mut app = app();
         app.run("paint.pencil", json!({"points": [[20, 30], [24, 30]], "size": 6, "color": "#0000ff"})).unwrap();
-        let blue = |app: &PhotocraftApp, x: i32| active(app).surface().unwrap().rgba(x, 30)[0] < 0.5;
+        let blue = |app: &StillroomApp, x: i32| active(app).surface().unwrap().rgba(x, 30)[0] < 0.5;
         app.ui.tool = Tool::ContentAwareMove;
         app.ui.tool_options.cam_transform_on_drop = false;
         app.ui.tool_options.cam_mode = mode.into();
@@ -582,12 +582,12 @@ fn content_aware_move_tool_lassoes_then_moves_or_extends() {
 fn content_aware_move_transform_on_drop_turns_the_patch_on_enter() {
     let mut app = app();
     app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
-    let blue = |app: &PhotocraftApp, x: i32, y: i32| active(app).surface().unwrap().rgba(x, y)[0] < 0.5;
+    let blue = |app: &StillroomApp, x: i32, y: i32| active(app).surface().unwrap().rgba(x, y)[0] < 0.5;
     app.ui.tool = Tool::ContentAwareMove;
     app.ui.tool_options.cam_transform_on_drop = true;
     app.ui.tool_options.cam_structure = 7.0;
     let m = egui::Modifiers::NONE;
-    let drag = |app: &mut PhotocraftApp, path: &[[f64; 2]]| {
+    let drag = |app: &mut StillroomApp, path: &[[f64; 2]]| {
         let ([x, y], rest) = (path[0], &path[1..]);
         tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
         for &[x, y] in rest {
@@ -672,14 +672,14 @@ fn waiting_remove_strokes_keep_their_own_brush() {
     crate::paint_mouse::sync_tool_brush(&mut app);
     app.ui.tool_options.remove_after_each_stroke = false;
     let m = egui::Modifiers::NONE;
-    let stroke = |app: &mut PhotocraftApp, x: f64| {
+    let stroke = |app: &mut StillroomApp, x: f64| {
         tool_event(app, ToolEvent::Down { x, y: 20.0, pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Move { x, y: 40.0, pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Up { x, y: 40.0 }, m);
     };
     app.run("tools.setBrush", json!({"brush": {"size": 20, "hardness": 0.0}})).unwrap();
     stroke(&mut app, 25.0);
-    let tint = |app: &PhotocraftApp| app.remove_trail.as_ref().map(|t| (0..100).filter(|&x| t.coverage(x, 30) > 0).count());
+    let tint = |app: &StillroomApp| app.remove_trail.as_ref().map(|t| (0..100).filter(|&x| t.coverage(x, 30) > 0).count());
     let first = tint(&app);
     app.run("tools.setBrush", json!({"brush": {"size": 4, "hardness": 1.0}})).unwrap();
     stroke(&mut app, 75.0);
@@ -702,7 +702,7 @@ fn remove_after_each_stroke_off_collects_strokes_until_enter_or_escape() {
     app.ui.tool = Tool::Remove;
     app.ui.tool_options.remove_after_each_stroke = false;
     let m = egui::Modifiers::NONE;
-    let collect = |app: &mut PhotocraftApp| {
+    let collect = |app: &mut StillroomApp| {
         for x in [28.0, 32.0] {
             tool_event(app, ToolEvent::Down { x, y: 18.0, pressure: 1.0 }, m);
             tool_event(app, ToolEvent::Move { x, y: 42.0, pressure: 1.0 }, m);
@@ -915,7 +915,7 @@ fn history_source_caption_translates_application_step_names_only() {
 
     let catalog = "\tContent-Aware Move Tool\tOutil Déplacement basé sur le contenu\n";
     let french = crate::i18n::fixture_lang("fr", catalog);
-    let named = |app: &PhotocraftApp| match source_caption(app) {
+    let named = |app: &StillroomApp| match source_caption(app) {
         SourceCaption::Named(name) => name,
         _ => String::new(),
     };
@@ -1036,7 +1036,7 @@ fn an_empty_clone_source_slot_refuses_to_paint() {
 /// no status message, no error, no History state and no pixel change.
 #[test]
 fn a_red_eye_press_outside_the_selection_is_silent() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "mode": "rgb", "depth": 8})).unwrap();
     app.run("edit.fill", json!({"color": "#c08a68"})).unwrap();
     for cx in [200, 500] {
@@ -1050,7 +1050,7 @@ fn a_red_eye_press_outside_the_selection_is_silent() {
     app.ui.tool = Tool::RedEye;
     app.ui.status.clear();
     app.ui.status_error = false;
-    let snapshot = |app: &PhotocraftApp| {
+    let snapshot = |app: &StillroomApp| {
         let st = app.session.active().unwrap();
         (st.history.past_len(), active(app).surface().unwrap().read_region(st.doc.bounds()))
     };

@@ -11,7 +11,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, ViewportId, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Where the floating window opens on the desktop.
 fn window_rect() -> Rect {
@@ -87,7 +87,7 @@ impl Host {
     }
 }
 
-type App = Box<PhotocraftApp>;
+type App = Box<StillroomApp>;
 
 /// The whole app with its one document floated, the frame decided as at launch with the app's own title bar, and
 /// OS windows on the stand-in host.
@@ -102,9 +102,9 @@ fn desktop() -> (Harness<'static, App>, Rc<RefCell<Host>>) {
         let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
         let decision = Decision { frame, overridden: None, desktop };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
+        StillroomApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 200, "height": 150, "name": "floated.png"})).unwrap();
         app.sync_views();

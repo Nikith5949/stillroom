@@ -11,7 +11,7 @@ use crate::menus::is_live;
 /// `headless` is `no` or `partial`; `reach` is `window` (needs a desktop window, dialog or pointer),
 /// `os` (needs an OS service the engine doesn't wrap) or `engine-gap` (could be an engine command,
 /// isn't one yet). `yes` is never written here: an item is `yes` only when
-/// `photocraft_engine::commands::find` has its id, the registry `photocraft-cli` and the MCP server
+/// `photocraft_engine::commands::find` has its id, the registry `stillroom-cli` and the MCP server
 /// load. [`is_live`] also counts a dozen desktop-only sources; those make an item live in the menu,
 /// not headless. Without a mark, an id the desktop serves as a panel, workspace or pointer tool is
 /// `no` with `reach: window` ([`desktop_window`]); any other is `unknown`.
@@ -143,7 +143,7 @@ impl Parity {
             h.partial,
             h.unknown
         ));
-        s.push_str("Live counts the desktop app's own panels, workspaces, tools and view handlers. Headless counts only the engine registry that `photocraft-cli` and the MCP server load: an item is `yes` when its id is an engine command. The rest are listed under [Not headless](#not-headless), with the hand mark from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, `no` (`window`) for a desktop panel, workspace or tool, or `unknown`.\n");
+        s.push_str("Live counts the desktop app's own panels, workspaces, tools and view handlers. Headless counts only the engine registry that `stillroom-cli` and the MCP server load: an item is `yes` when its id is an engine command. The rest are listed under [Not headless](#not-headless), with the hand mark from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, `no` (`window`) for a desktop panel, workspace or tool, or `unknown`.\n");
         s.push_str("\n## Not yet implemented\n");
         for m in self.menus.iter().filter(|m| !m.missing.is_empty()) {
             s.push_str(&format!("\n### {} ({})\n\n", m.menu, m.missing.len()));

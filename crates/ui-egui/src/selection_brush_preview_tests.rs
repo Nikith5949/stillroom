@@ -9,14 +9,14 @@ use photocraft_geom::Rect;
 use serde_json::json;
 
 use super::{live, tint_pixels};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::{SelectionOverlayColor, Tool};
 
 /// A `w` x `h` document with the Selection Brush picked and a `size` px brush of `hardness` (0..1)
 /// and `opacity` (0..1).
-fn app(w: u32, h: u32, size: f32, hardness: f32, opacity: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(w: u32, h: u32, size: f32, hardness: f32, opacity: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": w, "height": h, "background": "white"})).unwrap();
     app.ui.tool = Tool::SelectionBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -25,12 +25,12 @@ fn app(w: u32, h: u32, size: f32, hardness: f32, opacity: f32) -> Box<Photocraft
     app
 }
 
-fn doc_id(app: &PhotocraftApp) -> photocraft_doc::DocId {
+fn doc_id(app: &StillroomApp) -> photocraft_doc::DocId {
     app.session.active().unwrap().doc.id
 }
 
 /// What the preview's display reads over the whole document at `factor` (1: 100 %, 4: 25 %).
-fn preview_image(app: &PhotocraftApp, factor: u32) -> Vec<Color32> {
+fn preview_image(app: &StillroomApp, factor: u32) -> Vec<Color32> {
     let preview = live(app, doc_id(app)).expect("a preview while dragging");
     let source = preview.source(SelectionOverlayColor::Magenta);
     let size = source.size();
@@ -40,22 +40,22 @@ fn preview_image(app: &PhotocraftApp, factor: u32) -> Vec<Color32> {
 }
 
 /// The same display read of the document's committed selection.
-fn committed_image(app: &PhotocraftApp, factor: u32) -> Vec<Color32> {
+fn committed_image(app: &StillroomApp, factor: u32) -> Vec<Color32> {
     let st = app.session.active().unwrap();
     let empty = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
     let sel = st.doc.selection.as_ref().map_or(empty, |s| s.convert(photocraft_color::PixelFormat::GRAY8));
     tint_pixels(&sel, Rect::new(0, 0, st.doc.size.width as i32, st.doc.size.height as i32), factor, SelectionOverlayColor::Magenta.rgb())
 }
 
-fn down(app: &mut PhotocraftApp, p: (f64, f64), mods: Modifiers) {
+fn down(app: &mut StillroomApp, p: (f64, f64), mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: p.0, y: p.1, pressure: 1.0 }, mods);
 }
 
-fn move_to(app: &mut PhotocraftApp, p: (f64, f64), mods: Modifiers) {
+fn move_to(app: &mut StillroomApp, p: (f64, f64), mods: Modifiers) {
     tool_event(app, ToolEvent::Move { x: p.0, y: p.1, pressure: 1.0 }, mods);
 }
 
-fn up(app: &mut PhotocraftApp, p: (f64, f64), mods: Modifiers) {
+fn up(app: &mut StillroomApp, p: (f64, f64), mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x: p.0, y: p.1 }, mods);
     app.sync_views();
 }
@@ -224,7 +224,7 @@ fn the_preview_follows_undo_and_a_canvas_resize_during_the_drag() {
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
     down(&mut app, (200.0, 150.0), Modifiers::NONE);
     move_to(&mut app, (240.0, 150.0), Modifiers::NONE);
-    let sel = |app: &PhotocraftApp, x, y| live(app, doc_id(app)).unwrap().selection().sample_channel(x, y, 0);
+    let sel = |app: &StillroomApp, x, y| live(app, doc_id(app)).unwrap().selection().sample_channel(x, y, 0);
     assert!(sel(&app, 50, 50) > 0.99, "the old selection is part of the preview");
 
     // Undo takes the rectangle away: the next segment shows the stroke over no selection.

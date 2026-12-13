@@ -8,11 +8,11 @@ use photocraft_doc::BlendMode;
 use serde_json::json;
 
 use super::{Item, choose, current, enabled, engine_call, items};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn app(layer: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(layer: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
     if layer {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -55,7 +55,7 @@ fn choosing_behind_sets_the_tools_brush_and_the_stroke_mode() {
 /// each tool's own, and a History Brush Behind survives a trip to another tool.
 #[test]
 fn a_first_history_brush_does_not_inherit_the_brushs_behind() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::Brush;

@@ -1,11 +1,11 @@
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "transparent"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 200, 300], "fill": "#ff0000"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [200, 0, 200, 300], "fill": "#00ff00"})).unwrap();
@@ -66,7 +66,7 @@ fn the_sampling_ring_stays_while_the_button_is_held_still() {
     tool_event(&mut app, ToolEvent::Down { x: 100.0, y: 100.0, pressure: 1.0 }, none);
     let at = crate::canvas::testing::to_screen(&app, [100.0, 100.0]);
     let red = egui::Color32::from_rgb(255, 0, 0);
-    let idle_paint = |app: &mut PhotocraftApp| {
+    let idle_paint = |app: &mut StillroomApp| {
         app.canvas_tools.frames.as_mut().expect("the press ran frames").record_paint();
         crate::canvas::testing::frame(app);
         app.canvas_tools.frames.as_mut().and_then(|f| f.take_paint()).expect("the frame was recorded")

@@ -10,13 +10,13 @@ use serde_json::json;
 
 use photocraft_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::blur_pins::{
     COMMAND, IRIS, SPIN, TILT, document_bounds, initial, kind_of, object_space, pins_of, seed_saved_space, write_pins, write_selected_geometry,
 };
 
-fn app_with(selection: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(selection: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if selection {
         app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
@@ -30,8 +30,8 @@ fn blur_gallery_overlay_draws_and_drags_on_the_canvas() {
     let builder = Harness::builder().with_size(vec2(1500.0, 950.0)).with_pixels_per_point(1.25);
     let builder = if snapshots.is_some() { builder.wgpu() } else { builder };
     let mut h = builder.build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"color": "#20547f"})).unwrap();
@@ -54,7 +54,7 @@ fn blur_gallery_overlay_draws_and_drags_on_the_canvas() {
         let id = h.state().framework.dialogs.stack().top().expect("the filter dialog is open");
         let kind = kind_of(command).unwrap();
         let bounds = [0.0, 0.0, 400.0, 300.0];
-        let fields = |app: &PhotocraftApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone();
+        let fields = |app: &StillroomApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone();
         let before = pins_of(&fields(h.state()), kind, bounds);
         let pin = before.pins.first().expect("the dialog seeds its first pin");
         let centre = before.to_document(pin);
@@ -204,7 +204,7 @@ fn each_kind_writes_the_engines_pin_payload() {
 }
 
 /// A smart object over the (100,50)-(300,150) block of a 400x300 document, left as the active layer.
-fn make_object(app: &mut PhotocraftApp) {
+fn make_object(app: &mut StillroomApp) {
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
     app.run("edit.fill", json!({"contents": "black"})).unwrap();
@@ -256,7 +256,7 @@ fn the_object_bounds_follow_the_object_after_an_edit() {
 }
 
 /// Changes the smart object of the active layer, as an earlier version left its filter or its source.
-fn edit_smart<T>(app: &mut PhotocraftApp, change: impl FnOnce(&mut photocraft_doc::SmartObject) -> T) -> T {
+fn edit_smart<T>(app: &mut StillroomApp, change: impl FnOnce(&mut photocraft_doc::SmartObject) -> T) -> T {
     app.session
         .edit("test setup", |doc, active| match &mut doc.layer_mut(active.unwrap()).unwrap().content {
             photocraft_doc::LayerContent::Smart(sm) => Ok(change(sm)),
@@ -336,7 +336,7 @@ fn bounds_of_a_transparent_object_are_kept_for_the_revision() {
 }
 
 /// The canvas of the active document, as the dialog's bounds name it.
-fn rect_of(app: &mut PhotocraftApp) -> [f64; 4] {
+fn rect_of(app: &mut StillroomApp) -> [f64; 4] {
     let b = app.session.active().unwrap().doc.bounds();
     [f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)]
 }

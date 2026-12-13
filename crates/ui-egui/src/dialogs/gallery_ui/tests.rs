@@ -1,7 +1,7 @@
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 90, "height": 60, "depth": 16})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -21,18 +21,18 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Sends one `ui` object to the open Filter Gallery, as `ui.menu.invoke {"ui": …}` does.
-fn ui(app: &mut PhotocraftApp, v: Value) -> Result<Value, String> {
+fn ui(app: &mut StillroomApp, v: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
 
     crate::control::dialogs::workspace_ui(app, &ctx, KEY, &v)
 }
 
 /// The open gallery's stack as the workspace holds it.
-fn effects_of(app: &PhotocraftApp) -> Vec<EffectLayer> {
+fn effects_of(app: &StillroomApp) -> Vec<EffectLayer> {
     serde_json::from_value(describe(app).unwrap()["effects"].clone()).unwrap()
 }
 
-fn source_of(app: &PhotocraftApp) -> Arc<PcGallerySource> {
+fn source_of(app: &StillroomApp) -> Arc<PcGallerySource> {
     app.gallery.as_ref().unwrap().source.clone()
 }
 
@@ -84,7 +84,7 @@ fn smart_filter_double_click_edits_the_stored_gallery_stack() {
     app.run(KEY, stack).unwrap();
     app.run("filter.blur.gaussianBlur", json!({"radius": 2.0})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap();
-    let smart = |app: &PhotocraftApp| match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
+    let smart = |app: &StillroomApp| match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
         photocraft_doc::LayerContent::Smart(sm) => sm.clone(),
         _ => panic!("not a smart object"),
     };
@@ -151,7 +151,7 @@ fn preview_and_thumbnails_render() {
 
 #[test]
 fn gallery_on_a_transparent_layer_shows_fixed_filter_samples() {
-    let mut empty = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut empty = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     empty.session.execute("file.new", json!({"width": 90, "height": 60})).unwrap();
     empty.session.execute("layer.new.layer", json!({})).unwrap();
     empty.sync_views();
@@ -226,9 +226,9 @@ fn native_component_gallery_previews_match_commit_and_capture_the_target() {
 
 /// A 240×160 layer with gradients, edges and fine detail, so every gallery filter has
 /// something to draw.
-fn photo_app() -> Box<PhotocraftApp> {
+fn photo_app() -> Box<StillroomApp> {
     let (w, h) = (240, 160);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": w, "height": h, "depth": 16})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -250,7 +250,7 @@ fn photo_app() -> Box<PhotocraftApp> {
 }
 
 /// What OK applies: `filter.filterGallery` with `params` on a copy of the document.
-fn applied(app: &PhotocraftApp, layer: LayerId, params: &Value) -> Surface {
+fn applied(app: &StillroomApp, layer: LayerId, params: &Value) -> Surface {
     let mut s2 = photocraft_engine::Session::new();
     s2.add_document(app.session.active().unwrap().doc.as_ref().clone(), None);
     s2.select_layer(layer).unwrap();
@@ -407,13 +407,13 @@ fn glow_color_keeps_exact_floats_until_a_new_pick_and_stores_linear() {
     ui(&mut app, json!({"params": {"glowColor": [0.123456, 0.234567, 0.345678]}})).unwrap();
     let ctx = app.ctx().clone();
     let mut h = egui_kittest::Harness::builder().with_context(ctx.clone()).with_size(egui::vec2(1200.0, 800.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             app.framework.dialogs.run(ui);
             take(app, ui.ctx());
         },
         app,
     );
-    let glow = |app: &PhotocraftApp| -> Vec<f64> {
+    let glow = |app: &StillroomApp| -> Vec<f64> {
         describe(app).unwrap()["effects"][0]["params"]["glowColor"].as_array().unwrap().iter().filter_map(Value::as_f64).collect()
     };
     let exact = [0.123456, 0.234567, 0.345678];
@@ -423,7 +423,7 @@ fn glow_color_keeps_exact_floats_until_a_new_pick_and_stores_linear() {
     h.get_by_role_and_label(egui::accesskit::Role::ColorWell, "Glow Color").click();
     h.run_steps(3);
     assert_eq!(h.state().framework.dialogs.stack().ids().count(), 2, "the swatch opens the colour picker as a child");
-    let picker = |app: &PhotocraftApp| app.framework.dialogs.stack().top().expect("the colour picker is on top");
+    let picker = |app: &StillroomApp| app.framework.dialogs.stack().top().expect("the colour picker is on top");
     let id = picker(h.state());
     crate::dialogs::testing::confirm(h.state_mut(), id).unwrap();
     h.run_steps(3);
@@ -442,7 +442,7 @@ fn glow_color_keeps_exact_floats_until_a_new_pick_and_stores_linear() {
     crate::color_picker_ui::testing::set_color(h.state_mut(), id, "#8040ff");
     crate::dialogs::testing::confirm(h.state_mut(), id).unwrap();
     h.run_steps(3);
-    let recorded = |app: &PhotocraftApp| -> Vec<f64> {
+    let recorded = |app: &StillroomApp| -> Vec<f64> {
         let g = app.gallery.as_ref().expect("the gallery is open");
         let hosted = app.framework.dialogs.get_by_id::<Hosted>(g.id).expect("the gallery dialog");
         g.source.command_params(&hosted.workspace().session().effects)["effects"][0]["params"]["glowColor"]
@@ -455,13 +455,13 @@ fn glow_color_keeps_exact_floats_until_a_new_pick_and_stores_linear() {
     assert!(near(&recorded(h.state())[..3], &[0.21586, 0.05127, 1.0], 1e-3), "{:?}", recorded(h.state()));
 }
 
-type GalleryHarness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type GalleryHarness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
-fn open_gallery(mut app: Box<PhotocraftApp>) -> GalleryHarness {
+fn open_gallery(mut app: Box<StillroomApp>) -> GalleryHarness {
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, KEY, json!({})).unwrap();
     let mut gallery = egui_kittest::Harness::builder().with_context(ctx).with_size(egui::vec2(1500.0, 950.0)).with_pixels_per_point(1.25).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             app.framework.dialogs.run(ui);
         },
         app,
@@ -498,7 +498,7 @@ fn painted_thumbnails(gallery: &GalleryHarness) -> Vec<[usize; 2]> {
     drawn.iter().map(|(id, _)| textures.meta(*id).unwrap().size).collect()
 }
 
-fn uploaded_thumbnails(app: &mut PhotocraftApp, ctx: &egui::Context, expected: usize) -> Vec<Arc<egui::ColorImage>> {
+fn uploaded_thumbnails(app: &mut StillroomApp, ctx: &egui::Context, expected: usize) -> Vec<Arc<egui::ColorImage>> {
     let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1500.0, 950.0))), ..Default::default() };
     input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().native_pixels_per_point = Some(1.25);
     // Read FullOutput directly: the harness renderer takes its texture deltas before output() sees them.

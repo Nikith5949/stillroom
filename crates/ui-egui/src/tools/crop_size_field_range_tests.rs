@@ -8,7 +8,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The measured range, in inches.
@@ -16,11 +16,11 @@ const INCHES: std::ops::RangeInclusive<f64> = 0.003..=1000.0;
 
 /// A 200 x 100 document with the Crop tool in W x H x Resolution mode, W and H set to 2 x 1 of `unit`; the harness
 /// draws the options bar.
-fn harness(unit: UnitKind) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(unit: UnitKind) -> Harness<'static, Box<StillroomApp>> {
     let doc = Document::with_background("crop", Size::new(200, 100), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let mut session = photocraft_engine::Session::new();
     session.add_document(doc, None);
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     app.sync_views();
     app.ui.tool = Tool::Crop;
     let crop = &mut app.ui.tool_options.crop;
@@ -29,7 +29,7 @@ fn harness(unit: UnitKind) -> Harness<'static, Box<PhotocraftApp>> {
     crop.size.height = Some(CropLength::new(1.0, unit));
     crop.size.resolution = "300".into();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 120.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -37,13 +37,13 @@ fn harness(unit: UnitKind) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
 
 /// Types `text` into the field whose label starts with `field`, then Tabs out of it.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, field: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, field: &str, text: &str) {
     h.query_all_by_role(egui::accesskit::Role::SpinButton)
         .find(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with(field)))
         .unwrap_or_else(|| panic!("the {field} field"))
@@ -57,7 +57,7 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, field: &str, text: &s
 }
 
 /// The kept length of `field` ("Width" or "Height").
-fn kept(h: &Harness<'static, Box<PhotocraftApp>>, field: &str) -> CropLength {
+fn kept(h: &Harness<'static, Box<StillroomApp>>, field: &str) -> CropLength {
     let size = &h.state().ui.tool_options.crop.size;
     let length = if field == "Width" { size.width } else { size.height };
     length.expect("the field keeps a length")

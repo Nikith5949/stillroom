@@ -9,11 +9,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::theme::AppTheme;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 const SIZE: egui::Vec2 = egui::vec2(1440.0, 900.0);
 /// One harness step, in seconds.
@@ -27,8 +27,8 @@ fn app_window() -> AppHarness {
     s.execute("file.new", json!({"width": 400, "height": 300, "name": "reveal check.png"})).unwrap();
     let theme = AppTheme::pro();
     let mut h = Harness::builder().with_size(SIZE).with_step_dt(STEP).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.save_theme(&theme).unwrap();
         app
     });

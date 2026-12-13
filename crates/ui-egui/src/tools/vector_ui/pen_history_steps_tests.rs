@@ -10,8 +10,8 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::{NodeT, Queryable};
 
 /// A 200 by 200 document with the Pen in Path mode: the issue's measured configuration.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Pen;
@@ -19,38 +19,38 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut StillroomApp, at: [f64; 2]) {
     testing::click(app, at, Modifiers::NONE);
 }
 
 /// A press at `from`, a drag to `to` and the release there, with `mods` held throughout.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     testing::move_to(app, to, mods);
     testing::release(app, to, mods);
 }
 
-fn key(app: &mut PhotocraftApp, key: Key) {
+fn key(app: &mut StillroomApp, key: Key) {
     testing::key(app, key, Modifiers::NONE);
 }
 
 /// Edit › Undo and Redo as the menu, the shortcut and the control channel run them.
-fn menu(app: &mut PhotocraftApp, id: &str) {
+fn menu(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
 }
 
 /// The History step names, oldest first.
-fn steps(app: &PhotocraftApp) -> Vec<String> {
+fn steps(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
 /// The step names added since the `before` of [`steps`].
-fn added(app: &PhotocraftApp, before: usize) -> Vec<String> {
+fn added(app: &StillroomApp, before: usize) -> Vec<String> {
     steps(app).split_off(before)
 }
 
-fn work(app: &PhotocraftApp) -> Option<Path> {
+fn work(app: &StillroomApp) -> Option<Path> {
     app.session.active().unwrap().doc.work_path.clone()
 }
 
@@ -59,14 +59,14 @@ fn subpaths(path: &Path) -> Vec<(bool, Vec<[f64; 2]>)> {
     path.subpaths.iter().map(|s| (s.closed, s.knots.iter().map(|k| [k.anchor.x, k.anchor.y]).collect())).collect()
 }
 
-fn draft_len(app: &PhotocraftApp) -> Option<usize> {
+fn draft_len(app: &StillroomApp) -> Option<usize> {
     app.ui.pen.as_ref().map(|p| p.draft.knots.len())
 }
 
 /// Three anchors, as the issue's Path-mode gesture: two corners and a third anchor.
 const TRIANGLE: [[f64; 2]; 3] = [[20.0, 20.0], [120.0, 20.0], [120.0, 120.0]];
 
-fn triangle(app: &mut PhotocraftApp) {
+fn triangle(app: &mut StillroomApp) {
     for at in TRIANGLE {
         click(app, at);
     }
@@ -335,7 +335,7 @@ fn a_selected_saved_path_still_becomes_one_step_at_the_finish() {
     app.run("path.set", json!({"name": "Side", "path": {"subpaths": [{"closed": false, "knots": [[10.0, 10.0], [10.0, 90.0]]}]}})).unwrap();
     app.ui.selected_path = Some("Side".into());
     let before = steps(&app).len();
-    let saved = |app: &PhotocraftApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Side").map(|p| p.path.subpaths.len());
+    let saved = |app: &StillroomApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Side").map(|p| p.path.subpaths.len());
     triangle(&mut app);
     assert_eq!(saved(&app), Some(1), "not measured: the saved path is not written click by click");
     assert_eq!(steps(&app).len(), before, "and no step while drawing");
@@ -369,7 +369,7 @@ fn the_options_bar_row_follows_each_path_ingredient_on_its_own() {
     app.run("path.set", two("Side", [10.0, 90.0])).unwrap();
     let steps = app.session.active().unwrap().history.past_len();
     let enabled =
-        |h: &egui_kittest::Harness<'_, Box<PhotocraftApp>>| ["Selection…", "Shape"].map(|label| !h.get_by_label(label).accesskit_node().is_disabled());
+        |h: &egui_kittest::Harness<'_, Box<StillroomApp>>| ["Selection…", "Shape"].map(|label| !h.get_by_label(label).accesskit_node().is_disabled());
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 300.0)).with_context(app.ctx().clone()).build_ui_state(
         |ui, app| {
             // The bar in the shell's options slot, keyed by its version as in the app's window.

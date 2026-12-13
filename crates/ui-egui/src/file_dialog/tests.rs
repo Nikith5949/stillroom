@@ -17,12 +17,12 @@ type Written = Rc<RefCell<Vec<String>>>;
 
 /// An app with an untitled document, whose file dialogs stay open until the test answers them
 /// (`answer`), and whose writer records the paths it wrote.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn app() -> (Box<StillroomApp>, Arc<ScriptedFiles>, Written) {
     app_with(Arc::new(ScriptedFiles::held()))
 }
 
 /// [`app`] over `files`, for a test whose dialogs answer themselves.
-fn app_with(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn app_with(files: Arc<ScriptedFiles>) -> (Box<StillroomApp>, Arc<ScriptedFiles>, Written) {
     let written: Written = Default::default();
     let w = written.clone();
     let services = Services {
@@ -34,7 +34,7 @@ fn app_with(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles
         files: Some(files.clone()),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     (app, files, written)
 }
@@ -93,7 +93,7 @@ fn pdn_save_requests_a_native_copy_without_overwriting_the_source() {
 
 /// A real flat JPEG import, optionally edited to contain another layer. A filename without a
 /// path is the web/download case; desktop opens also retain their source location.
-fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<StillroomApp>, Arc<ScriptedFiles>, Written) {
     let (mut app, files, written) = app();
     let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "My image.JPEG", &Default::default()).unwrap().bytes;
     let doc = photocraft_io::import("My image.JPEG", &bytes).unwrap().document;
@@ -107,38 +107,38 @@ fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<PhotocraftApp>, Arc<Scrip
 // PLAN: assumed dialogs-w59: `app.parked_save: Option<ParkedSave>` with `path`, `copy` and `record` as the old `jpeg_options` had, and JPEG Options hosted as `format_prompts::HostedFormatOptions` with `quality` and `format` fields.
 /// What the open JPEG Options asks about: the file, whether the save is a copy, and the command
 /// it records as.
-fn parked(app: &PhotocraftApp) -> Option<(String, bool, &'static str)> {
+fn parked(app: &StillroomApp) -> Option<(String, bool, &'static str)> {
     app.parked_save.as_ref().map(|p| (p.path.clone(), p.copy, p.record))
 }
 
 /// The id of the open JPEG Options dialog.
-fn options_dialog(app: &PhotocraftApp) -> Option<DialogId> {
+fn options_dialog(app: &StillroomApp) -> Option<DialogId> {
     let host = &app.framework.dialogs;
     host.stack().ids().find(|id| host.get_by_id::<craft::ui::patterns::form_dialogs::HostedFormatOptions>(*id).is_some())
 }
 
 /// The value of a field of the open JPEG Options dialog.
-fn option_field(app: &PhotocraftApp, field: &str) -> Value {
+fn option_field(app: &StillroomApp, field: &str) -> Value {
     let id = options_dialog(app).expect("JPEG Options is open");
     let dialog = app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).expect("listed");
     dialog.fields.expect("the dialog reports its fields")[field].clone()
 }
 
 /// The user sets a field of the open JPEG Options dialog.
-fn set_option(app: &mut PhotocraftApp, field: &str, value: Value) {
+fn set_option(app: &mut StillroomApp, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     let id = options_dialog(app).expect("JPEG Options is open");
     app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap_or_else(|e| panic!("JPEG Options takes `{field}`: {e}"));
 }
 
 /// The user answers OK in the open JPEG Options.
-fn confirm_options(app: &mut PhotocraftApp) {
+fn confirm_options(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::format_prompts::confirm(app, &ctx);
 }
 
 /// The user cancels the open JPEG Options: the save it held is dropped.
-fn cancel_options(app: &mut PhotocraftApp) {
+fn cancel_options(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let id = options_dialog(app).expect("JPEG Options is open");
     app.framework.dialogs.cancel_by_id(&ctx, id);
@@ -574,7 +574,7 @@ fn scripts_browse_extendscript_picks_report_the_error() {
 fn save_and_export_dialogs_start_beside_the_document() {
     let (mut app, files, _) = app();
     let ctx = app.ctx().clone();
-    let dir = std::env::temp_dir().join("PhotoCraft projects").join("图像");
+    let dir = std::env::temp_dir().join("Stillroom projects").join("图像");
     let source = dir.join("original.psd");
     app.session.active_mut().unwrap().path = Some(source.to_string_lossy().into_owned());
     for command in ["file.saveAs", "file.export.exportAs", "file.export.saveForWebLegacy"] {
@@ -747,7 +747,7 @@ fn an_answer_of_the_wrong_kind_is_an_error_not_a_crash() {
 }
 
 /// The app with a painted layer converted to a smart object and a duplicate instance of it.
-fn smart_app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written, [u64; 2]) {
+fn smart_app() -> (Box<StillroomApp>, Arc<ScriptedFiles>, Written, [u64; 2]) {
     let (mut app, files, written) = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.session
@@ -762,7 +762,7 @@ fn smart_app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written, [u64; 2]) {
     (app, files, written, [a, b])
 }
 
-fn smart_source(app: &PhotocraftApp, id: u64) -> photocraft_doc::SmartSource {
+fn smart_source(app: &StillroomApp, id: u64) -> photocraft_doc::SmartSource {
     match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
         photocraft_doc::LayerContent::Smart(sm) => sm.source.clone(),
         other => panic!("not a smart object: {}", other.kind_name()),
@@ -1040,7 +1040,7 @@ fn saving_over_the_file_of_another_open_document_detaches_it() {
     let dir = std::env::temp_dir().join(format!("photocraft-save-over-tab-{}", std::process::id()));
     let (a, d) = (dir.join("a.psd").to_string_lossy().into_owned(), dir.join("d.psd").to_string_lossy().into_owned());
     let (mut app, files, written) = app();
-    let saved_as = |app: &mut PhotocraftApp, path: &str| {
+    let saved_as = |app: &mut StillroomApp, path: &str| {
         let st = app.session.active_mut().unwrap();
         st.path = Some(path.to_string());
         st.saved_revision = st.revision;
@@ -1195,7 +1195,7 @@ fn render_video_menu_asks_for_directory_and_writes_frames_only_after_confirmatio
 type Disk = Rc<RefCell<std::collections::HashMap<String, u64>>>;
 
 /// Gives `app` file stamps from a fake disk that its own writes update too.
-fn on_disk(app: &mut PhotocraftApp) -> Disk {
+fn on_disk(app: &mut StillroomApp) -> Disk {
     let disk = Disk::default();
     let (read, wrote) = (disk.clone(), disk.clone());
     app.services.file_stamp = Some(Box::new(move |path| read.borrow().get(path).map(|&n| crate::FileStamp { len: n, modified: None })));
@@ -1213,7 +1213,7 @@ fn changed_by_another_app(disk: &Disk, path: &str) {
 }
 
 /// The changed-on-disk question of a Save, when one is open.
-fn disk_prompt(app: &PhotocraftApp) -> Option<DialogId> {
+fn disk_prompt(app: &StillroomApp) -> Option<DialogId> {
     crate::dialogs::alerts::prompt_tagged::<crate::disk_change_prompt::HeldSave>(app)
 }
 
@@ -1319,7 +1319,7 @@ type Qualities = Rc<RefCell<Vec<Option<u8>>>>;
 
 /// [`jpeg_app`] opened from `path` and edited, whose exporter records the JPEG quality of each
 /// save (#2223).
-fn flat_jpeg_app(path: &str) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written, Qualities) {
+fn flat_jpeg_app(path: &str) -> (Box<StillroomApp>, Arc<ScriptedFiles>, Written, Qualities) {
     let (mut app, files, written) = jpeg_app(Some(path), false);
     let qualities = Qualities::default();
     let q = qualities.clone();
@@ -1383,7 +1383,7 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
 }
 
 /// Adds another flat JPEG, opened from `path`, and makes it active.
-fn add_flat_jpeg(app: &mut PhotocraftApp, path: &str) {
+fn add_flat_jpeg(app: &mut StillroomApp, path: &str) {
     let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "other.jpg", &Default::default()).unwrap().bytes;
     let doc = photocraft_io::import("other.jpg", &bytes).unwrap().document;
     let index = app.session.add_document(doc, Some(path.to_string()));
@@ -1541,7 +1541,7 @@ fn exports_start_in_the_last_exported_folder() {
     std::fs::create_dir(&renders).unwrap();
     let renders_text = renders.to_string_lossy().into_owned();
     app.session.active_mut().unwrap().path = Some("/proj/original.psd".into());
-    let remembered = |app: &PhotocraftApp| app.session.prefs().export.last_folder.clone();
+    let remembered = |app: &StillroomApp| app.session.prefs().export.last_folder.clone();
     // No export yet: beside the document. Cancelled, nothing is remembered.
     app.pick_export("a.png", |_, _| Ok(Value::Null)).unwrap();
     assert_eq!(asked_save(&files), joined("/proj", "a.png"));
@@ -1610,7 +1610,7 @@ fn a_picked_path_that_is_not_valid_unicode_is_an_error() {
     let good = std::env::temp_dir().join("ok.png");
     let (mut app, files, _) = app();
     let reached = Rc::new(Cell::new(false));
-    let ask_save = |app: &mut PhotocraftApp| {
+    let ask_save = |app: &mut StillroomApp| {
         let seen = reached.clone();
         app.pick_save("x.png", move |_, path| {
             seen.set(true);
@@ -1666,7 +1666,7 @@ fn save_types(suggested: &str) -> Vec<(String, Vec<String>)> {
     save_request("document", suggested, None).filters.into_iter().map(|f| (f.name, f.extensions)).collect()
 }
 
-/// Every flat format Save As offers is one PhotoCraft writes, and ICO is among them (#4357).
+/// Every flat format Save As offers is one Stillroom writes, and ICO is among them (#4357).
 #[test]
 fn save_as_offers_only_writable_formats_including_ico() {
     // Layered formats, and PDF, are written by `photocraft-io`, not a codec.
@@ -1748,11 +1748,11 @@ fn psb_is_its_own_save_type() {
 #[test]
 fn save_types_list_the_document_formats_then_the_rest_by_name() {
     let names: Vec<&str> = filters::SAVE_FILTERS.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names[..3], ["PSD Document", "PSB Large Document", "PhotoCraft"]);
+    assert_eq!(names[..3], ["PSD Document", "PSB Large Document", "Stillroom"]);
     let key = |name: &&str| name.to_ascii_lowercase();
     assert!(names[3..].is_sorted_by_key(key), "{:?}", &names[3..]);
     let names: Vec<&str> = filters::OPEN_FILTERS.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names[..3], ["Photoshop", "Large Document Format", "PhotoCraft"]);
+    assert_eq!(names[..3], ["Photoshop", "Large Document Format", "Stillroom"]);
     let formats = names.iter().position(|name| *name == "Brushes").expect("the app's own resources");
     assert!(names[3..formats].is_sorted_by_key(key), "{:?}", &names[3..formats]);
 }
@@ -1763,7 +1763,7 @@ fn save_types_list_the_document_formats_then_the_rest_by_name() {
 fn psb_is_its_own_open_type_after_the_layered_format() {
     let types = open_filters(PickRequest::open("document"), &[]).filters;
     let names: Vec<&str> = types.iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names[1..4], ["Photoshop", "Large Document Format", "PhotoCraft"]);
+    assert_eq!(names[1..4], ["Photoshop", "Large Document Format", "Stillroom"]);
     assert_eq!(types[2], FileFilter::new("Large Document Format", &["psb"]));
     assert!(!types[1].extensions.iter().any(|e| e == "psb"), "{:?}", types[1]);
     assert!(types[0].extensions.iter().any(|e| e == "psb"), "All Formats lost .psb");

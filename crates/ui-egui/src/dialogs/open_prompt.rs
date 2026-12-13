@@ -15,7 +15,7 @@ use photocraft_doc::{ColorMode, Document};
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Tags the damaged-file prompt: the front of `held_opens` is the damaged file.
 pub(crate) struct DamageTag;
@@ -85,19 +85,19 @@ pub struct MemoryPrompt {
 }
 
 /// Whether a file that just finished reading has to wait: one earlier in the queue does.
-pub fn waiting(app: &PhotocraftApp) -> bool {
+pub fn waiting(app: &StillroomApp) -> bool {
     !app.held_opens.is_empty() || !app.held_memory_prompts.is_empty()
 }
 
 /// Opens `held` now, or queues it behind the file whose prompt is up.
-pub fn arrive(app: &mut PhotocraftApp, held: Held) {
+pub fn arrive(app: &mut StillroomApp, held: Held) {
     app.held_opens.push_back(held);
     app.prompt_order.push_back(PromptKind::Open);
     advance(app);
 }
 
 /// Whether any open prompt (damage, profile or high-memory) is currently on screen.
-pub fn has_open_dialog(app: &PhotocraftApp) -> bool {
+pub fn has_open_dialog(app: &StillroomApp) -> bool {
     app.framework.dialogs.is_open::<ProfileMismatchDialog>()
         || alerts::prompt_tagged::<DamageTag>(app).is_some()
         || alerts::prompt_tagged::<MemoryTag>(app).is_some()
@@ -107,7 +107,7 @@ pub fn has_open_dialog(app: &PhotocraftApp) -> bool {
 /// (a cancelled profile question drops every queued file), applies the profile prompt's result,
 /// then lets the next queued prompt open once the previous one is gone. Each pass drains only
 /// results already stored, so a second pass in one frame finds nothing to apply twice.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     close_stale(app, ctx);
     match app.framework.dialogs.take::<ProfileMismatchDialog>() {
         Some(DialogResult::Ok(profile)) => {
@@ -124,7 +124,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Closes the damage or memory prompt that no longer matches the front of its queue.
-fn close_stale(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn close_stale(app: &mut StillroomApp, ctx: &egui::Context) {
     let damaged = app.held_opens.front().is_some_and(|h| h.damage_pending);
     if !damaged && let Some(id) = alerts::prompt_tagged::<DamageTag>(app) {
         app.framework.dialogs.cancel_by_id(ctx, id);
@@ -139,7 +139,7 @@ fn close_stale(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// The answer of a damage or memory prompt (`dialogs::PROMPTS`): Proceed opens the file, Cancel
 /// drops that file only. `false` for another family's prompt.
-pub(crate) fn answer_prompt(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer_prompt(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let accept = answer.choice == PromptChoice::Proceed;
     if answer.take_tag::<DamageTag>().is_some() {
         if let Err(e) = answer_damage(app, accept) {
@@ -159,7 +159,7 @@ pub(crate) fn answer_prompt(app: &mut PhotocraftApp, _ctx: &egui::Context, answe
 }
 
 /// Opens queued files in order until one needs its prompt, which is shown if it isn't yet.
-pub fn advance(app: &mut PhotocraftApp) {
+pub fn advance(app: &mut StillroomApp) {
     // Reconcile legacy callers that populated held queues directly.
     if app.prompt_order.is_empty() {
         app.prompt_order.extend(std::iter::repeat_n(PromptKind::Open, app.held_opens.len()));
@@ -207,7 +207,7 @@ pub fn advance(app: &mut PhotocraftApp) {
 }
 
 /// Shows the Embedded Profile Mismatch (or missing profile) prompt for the first queued file.
-fn show(app: &mut PhotocraftApp) {
+fn show(app: &mut StillroomApp) {
     let Some(front) = app.held_opens.front() else { return };
     let Some(q) = &front.question else { return };
     let mode = match front.doc.mode {
@@ -257,7 +257,7 @@ fn policy_key(mode: ColorMode) -> Option<&'static str> {
 
 /// The prompt's answer: `Some(action)` (OK) opens the first queued file with it and moves on to
 /// the next; `None` (Cancel) drops every queued file and stops the reads still running.
-pub fn answer(app: &mut PhotocraftApp, action: Option<&str>) -> Result<Value, String> {
+pub fn answer(app: &mut StillroomApp, action: Option<&str>) -> Result<Value, String> {
     if app.held_opens.front().is_some_and(|h| h.damage_pending) {
         return Err("answer the damaged PSD confirmation first".into());
     }
@@ -294,7 +294,7 @@ pub fn answer(app: &mut PhotocraftApp, action: Option<&str>) -> Result<Value, St
 /// mode and Ask On Mismatch turns off, so files read from now on open without asking. Files
 /// already waiting with a mismatch in the same mode were asked before that and get the same
 /// answer; any other question still asks.
-pub fn answer_remembering(app: &mut PhotocraftApp, action: &str) -> Result<Value, String> {
+pub fn answer_remembering(app: &mut StillroomApp, action: &str) -> Result<Value, String> {
     if app.held_opens.front().is_some_and(|h| h.damage_pending) {
         return Err("answer the damaged PSD confirmation first".into());
     }
@@ -328,7 +328,7 @@ pub fn answer_remembering(app: &mut PhotocraftApp, action: &str) -> Result<Value
 /// Shows the framework's damaged-file prompt for the first damaged PSD waiting in the open queue,
 /// with its decoding warnings. Another family's prompt being open leaves the file waiting: the
 /// next `take` pass tries again.
-fn show_damage(app: &mut PhotocraftApp) {
+fn show_damage(app: &mut StillroomApp) {
     let Some(front) = app.held_opens.front().filter(|h| h.damage_pending) else { return };
     let prompt = StandardPrompt::damaged_file(front.name.clone())
         .paragraph(tl!("If you continue, saving over the original may permanently discard unreadable data. Save a copy to keep the original."))
@@ -339,7 +339,7 @@ fn show_damage(app: &mut PhotocraftApp) {
 
 /// Continue or discard this file only, then move the queue forward. Accepting does not
 /// mark the document read-only: Save, Export, scripts and web downloads work normally.
-pub(crate) fn answer_damage(app: &mut PhotocraftApp, accept: bool) -> Result<Value, String> {
+pub(crate) fn answer_damage(app: &mut StillroomApp, accept: bool) -> Result<Value, String> {
     let Some(front) = app.held_opens.front_mut().filter(|h| h.damage_pending) else {
         return Err("no damaged PSD is waiting for confirmation".into());
     };
@@ -361,7 +361,7 @@ pub(crate) fn answer_damage(app: &mut PhotocraftApp, accept: bool) -> Result<Val
 
 /// Opens a queued file, applying `action` (the prompt's answer) or else the Color Settings
 /// policy, then does what any open does afterwards.
-fn open(app: &mut PhotocraftApp, held: Held, action: Option<&str>) -> Result<Value, String> {
+fn open(app: &mut StillroomApp, held: Held, action: Option<&str>) -> Result<Value, String> {
     if held.damage_pending {
         return Err("damaged PSD cannot be opened before confirmation".into());
     }
@@ -406,7 +406,7 @@ fn open(app: &mut PhotocraftApp, held: Held, action: Option<&str>) -> Result<Val
 /// Queues a high-memory prompt in arrival order and shows it when it reaches the front.
 #[allow(clippy::too_many_arguments)]
 pub fn arrive_memory(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     id: u64,
     name: String,
     path: Option<String>,
@@ -436,13 +436,13 @@ pub fn arrive_memory(
 
 /// Advances the shared open-prompt queue; memory prompts take their turn with damage and profile
 /// prompts in arrival order.
-pub fn advance_memory(app: &mut PhotocraftApp) {
+pub fn advance_memory(app: &mut StillroomApp) {
     advance(app);
 }
 
 /// Opens the confirmation prompt for a queued high-memory preflight: Open or Cancel. Another
 /// family's prompt being open leaves it waiting: the next `take` pass tries again.
-fn show_memory(app: &mut PhotocraftApp, prompt: &MemoryPrompt) {
+fn show_memory(app: &mut StillroomApp, prompt: &MemoryPrompt) {
     let shown = StandardPrompt::custom(memory_message(prompt))
         .title(tl!("High Memory Photoshop Document"))
         .button(PromptChoice::Proceed, tl!("Open"))
@@ -472,7 +472,7 @@ pub(crate) fn memory_message(prompt: &MemoryPrompt) -> String {
     message.push_str(tl!("Opening this document uses more memory and may slow down your computer or other running applications."));
     if available.is_some_and(|a| a.saturating_sub(prompt.estimated) < photocraft_io::memory::LOW_MEMORY_WARNING_MARGIN) {
         message.push_str("\n\n");
-        message.push_str(tl!("Little memory would be left after opening this file. Close other apps first, or PhotoCraft may run out of memory."));
+        message.push_str(tl!("Little memory would be left after opening this file. Close other apps first, or Stillroom may run out of memory."));
     }
     if prompt.uncertain_capacity_warning {
         message.push_str("\n\n");
@@ -485,7 +485,7 @@ pub(crate) fn memory_message(prompt: &MemoryPrompt) -> String {
 
 /// Answers the front high-memory prompt: accepts and starts the approved open, or declines and
 /// advances the queue. The engine command revalidates the source identity and the hard limit.
-pub(crate) fn answer_memory(app: &mut PhotocraftApp, accept: bool) -> Result<Value, String> {
+pub(crate) fn answer_memory(app: &mut StillroomApp, accept: bool) -> Result<Value, String> {
     let Some(front) = app.held_memory_prompts.pop_front() else {
         advance(app);
         return Err("no high-memory PSD is waiting for confirmation".into());

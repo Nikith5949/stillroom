@@ -1,6 +1,6 @@
 //! #17571: the first Pencil stroke chooses the Auto Erase color for its Shift chain.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 use egui::{Modifiers, vec2};
@@ -9,8 +9,8 @@ use serde_json::json;
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 200, 0, 255];
 
-fn scene(auto_erase: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn scene(auto_erase: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 400, "height": 240, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -27,13 +27,13 @@ fn scene(auto_erase: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn pixel(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 4] {
+fn pixel(app: &StillroomApp, x: i32, y: i32) -> [u8; 4] {
     let st = app.session.active().unwrap();
     let surface = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap();
     surface.rgba(x, y).map(|v| (v * 255.0).round() as u8)
 }
 
-fn gesture(app: &mut PhotocraftApp, start: [f64; 2], end: Option<[f64; 2]>, mods: Modifiers) {
+fn gesture(app: &mut StillroomApp, start: [f64; 2], end: Option<[f64; 2]>, mods: Modifiers) {
     let before = app.session.active().unwrap().history.past_len();
     let [x, y] = start;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
@@ -110,7 +110,7 @@ fn selection_clips_the_paint_but_never_the_probe_and_disabled_auto_erase_looks_n
     assert_eq!(pixel(&app, 100, 90), BLACK);
 }
 
-fn test_click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn test_click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }

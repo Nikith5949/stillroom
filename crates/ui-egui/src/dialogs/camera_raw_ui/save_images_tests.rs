@@ -6,10 +6,10 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use super::{PhotocraftApp, describe, filmstrip, menu};
+use super::{StillroomApp, describe, filmstrip, menu};
 
 /// An app that opens raws into the open-time dialog's filmstrip, and a small raw file.
-fn raw_app() -> (Box<PhotocraftApp>, Vec<u8>) {
+fn raw_app() -> (Box<StillroomApp>, Vec<u8>) {
     use photocraft_raw::testgen::{DngSpec, mosaic, scene};
     let services = crate::Services {
         import: Some(Box::new(|name: &str, b: &[u8], opts: &photocraft_io::ImportOptions| {
@@ -20,11 +20,11 @@ fn raw_app() -> (Box<PhotocraftApp>, Vec<u8>) {
     let (w, h) = (48, 32);
     let mut spec = DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 30000));
     spec.as_shot_neutral = Some([0.5, 1.0, 0.7]);
-    (PhotocraftApp::new(photocraft_engine::Session::new(), services), spec.build())
+    (StillroomApp::new(photocraft_engine::Session::new(), services), spec.build())
 }
 
 /// Three raws in the filmstrip, the first shown.
-fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
+fn three_raws() -> (Box<StillroomApp>, egui::Context) {
     let (mut app, dng) = raw_app();
     let ctx = app.ctx().clone();
     for name in ["one.dng", "two.dng", "three.dng"] {
@@ -35,7 +35,7 @@ fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// A RAW Develop control request, then frames so the workspace reports what it did and the app takes it.
-fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
+fn ui(app: &mut StillroomApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
     let reply = menu(app, ctx, "filter.cameraRaw", &json!({ "ui": request })).expect("RAW Develop answers");
     for _ in 0..3 {
         crate::canvas::testing::frame(app);
@@ -44,7 +44,7 @@ fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -> Result<Va
 }
 
 /// Opens the Save Options window and sets `options` in it.
-fn save_options(app: &mut PhotocraftApp, ctx: &egui::Context, options: Value) {
+fn save_options(app: &mut StillroomApp, ctx: &egui::Context, options: Value) {
     ui(app, ctx, json!({"set": {"saveImages": true}})).expect("Save Images opens its window");
     ui(app, ctx, json!({"set": {"saveOptions": options}})).expect("the window takes the options");
 }

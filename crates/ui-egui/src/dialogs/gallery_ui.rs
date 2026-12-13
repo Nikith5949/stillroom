@@ -32,7 +32,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::{Interrupt, Surface};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const THUMB: [usize; 2] = [80, 56];
 const KEY: &str = "filter.filterGallery";
@@ -271,7 +271,7 @@ pub(crate) struct GalleryApp {
 }
 
 /// The open gallery's fields for automation, with the document, layer and smart filter it edits.
-pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn describe(app: &StillroomApp) -> Option<Value> {
     let g = app.gallery.as_ref()?;
     let mut v: Value = crate::distort_ui::workspace_fields(app, KEY).unwrap_or_else(|| json!({}));
     if let Some(o) = v.as_object_mut() {
@@ -285,7 +285,7 @@ pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
 /// Acts on what the gallery reported this frame: opens the colour picker for a swatch, hands the
 /// picked colour back, and runs OK's stack. Takes only what is queued now, so a second pass in a
 /// frame finds nothing left to repeat.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     let Some(id) = app.gallery.as_ref().map(|g| g.id) else { return };
 
     let events = app.framework.dialogs.get_mut_by_id::<Hosted>(id).map(|h| h.take_events()).unwrap_or_default();
@@ -487,7 +487,7 @@ fn colour_param(p: &Value, key: &str) -> Option<[f32; 4]> {
 }
 
 /// Opens the dialog on the active layer, starting from the last gallery stack used.
-pub fn open(app: &mut PhotocraftApp) -> Result<(), String> {
+pub fn open(app: &mut StillroomApp) -> Result<(), String> {
     let (layer, src, _) = crate::distort_ui::active_filter_target(app)?;
     let last = app.session.journal.iter().rev().find(|(id, _)| id == KEY).map(|(_, p)| p.clone());
     let effects = last.as_ref().map(|p| effects_from(p, &PcCatalog)).unwrap_or_default();
@@ -497,7 +497,7 @@ pub fn open(app: &mut PhotocraftApp) -> Result<(), String> {
 
 /// Re-opens Filter Gallery smart filter `index` of smart object `layer` with its recorded stack,
 /// previewing on the pixels below it; OK updates that filter (`layer.smartFilter.setParams`).
-pub fn open_smart_filter(app: &mut PhotocraftApp, layer: LayerId, index: usize) -> Result<(), String> {
+pub fn open_smart_filter(app: &mut StillroomApp, layer: LayerId, index: usize) -> Result<(), String> {
     let st = app.session.active().ok_or("no document")?;
     let Some(photocraft_doc::LayerContent::Smart(sm)) = st.doc.layer(layer).map(|l| &l.content) else {
         return Err("the layer is not a smart object".into());
@@ -516,7 +516,7 @@ pub fn open_smart_filter(app: &mut PhotocraftApp, layer: LayerId, index: usize) 
 }
 
 fn open_on(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     layer: LayerId,
     src: Surface,
     effects: Vec<EffectLayer>,

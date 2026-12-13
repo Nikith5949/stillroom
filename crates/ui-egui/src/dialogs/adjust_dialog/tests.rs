@@ -5,47 +5,47 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::adjust_editors::values;
 
-fn app_with_image() -> Box<PhotocraftApp> {
+fn app_with_image() -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).unwrap();
     s.execute("edit.fill", json!({"color": "#b04020"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
-fn app_in_mode(mode: &str) -> Box<PhotocraftApp> {
+fn app_in_mode(mode: &str) -> Box<StillroomApp> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 32, "height": 24, "mode": mode})).unwrap();
-    PhotocraftApp::new(session, crate::Services::default())
+    StillroomApp::new(session, crate::Services::default())
 }
 
 /// The hosted dialog `id` names.
-fn hosted(app: &mut PhotocraftApp, id: DialogId) -> &mut HostedAdjustDialog {
+fn hosted(app: &mut StillroomApp, id: DialogId) -> &mut HostedAdjustDialog {
     app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).expect("the hosted adjustment dialog is open")
 }
 
 /// The top dialog of the stack.
-fn top(app: &PhotocraftApp) -> DialogId {
+fn top(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.stack().top().expect("a dialog is open")
 }
 
 /// The adjustment kind (`levels`, `curves`, ..) of the open dialog `id`.
-fn kind_of(app: &PhotocraftApp, id: DialogId) -> String {
+fn kind_of(app: &StillroomApp, id: DialogId) -> String {
     open_value(app).filter(|open| open.id == id).expect("the adjustment dialog is open").kind.clone()
 }
 
 /// The engine parameters of the dialog's value: the keys the tests and recorded actions use.
-fn params(app: &mut PhotocraftApp, id: DialogId) -> Value {
+fn params(app: &mut StillroomApp, id: DialogId) -> Value {
     let dialog = hosted(app, id);
     dialog.value().params(dialog.edited())
 }
 
 /// Changes the dialog's value through its engine parameters, as automation edits it.
-fn edit_params(app: &mut PhotocraftApp, id: DialogId, edit: impl FnOnce(&mut Map<String, Value>)) {
+fn edit_params(app: &mut StillroomApp, id: DialogId, edit: impl FnOnce(&mut Map<String, Value>)) {
     let kind = kind_of(app, id);
     let mut current = params(app, id);
     edit(current.as_object_mut().expect("object parameters"));
@@ -56,7 +56,7 @@ fn edit_params(app: &mut PhotocraftApp, id: DialogId, edit: impl FnOnce(&mut Map
 
 /// Points the dialog `id` at `address` (`target`, `layer`, `document`), replacing the address it was opened with,
 /// as a retarget through [`apply_params`] does.
-fn retarget(app: &mut PhotocraftApp, id: DialogId, address: &Value) {
+fn retarget(app: &mut StillroomApp, id: DialogId, address: &Value) {
     let open = app.adjust_open.as_mut().filter(|open| open.id == id).expect("the dialog is the open adjustment");
     let dialog = app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).expect("the hosted adjustment dialog is open");
     for held in [&mut dialog.value_mut().cx.base, &mut open.recorded] {
@@ -69,36 +69,36 @@ fn retarget(app: &mut PhotocraftApp, id: DialogId, address: &Value) {
 }
 
 /// Writes the keys of `extra` over the dialog's parameters.
-fn set_params(app: &mut PhotocraftApp, id: DialogId, extra: &Value) {
+fn set_params(app: &mut StillroomApp, id: DialogId, extra: &Value) {
     edit_params(app, id, |current| current.extend(extra.as_object().expect("object parameters").clone()));
 }
 
-fn field(app: &mut PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field(app: &mut StillroomApp, id: DialogId, key: &str) -> Value {
     params(app, id).get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn set_field(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set_field(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     edit_params(app, id, |current| {
         current.insert(key.into(), value);
     });
 }
 
 /// Arms `picker` on the dialog `id`.
-fn arm(app: &mut PhotocraftApp, id: DialogId, picker: TonePicker) {
+fn arm(app: &mut StillroomApp, id: DialogId, picker: TonePicker) {
     hosted(app, id).set_picker(Some(picker));
 }
 
-fn picker_armed(app: &PhotocraftApp) -> bool {
+fn picker_armed(app: &StillroomApp) -> bool {
     crate::dialogs::canvas_input::armed(app).is_some()
 }
 
 /// A canvas press at document point `(x, y)` with the armed tone picker.
-fn sample_at(app: &mut PhotocraftApp, x: f64, y: f64) -> bool {
+fn sample_at(app: &mut StillroomApp, x: f64, y: f64) -> bool {
     crate::dialogs::canvas_input::pick_tone(app, [x, y])
 }
 
 /// The points of the top dialog's curve `key`.
-fn channel_points(app: &mut PhotocraftApp, key: &str) -> Vec<[f64; 2]> {
+fn channel_points(app: &mut StillroomApp, key: &str) -> Vec<[f64; 2]> {
     let id = top(app);
     field(app, id, key)
         .as_array()
@@ -115,24 +115,24 @@ fn channel_points(app: &mut PhotocraftApp, key: &str) -> Vec<[f64; 2]> {
 }
 
 /// OK on the dialog `id` through the host.
-fn ok(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
+fn ok(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
     crate::dialogs::confirm(app, ctx, id).map(|_| ())
 }
 
 /// Cancel on the dialog `id` through the host.
-fn cancel(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+fn cancel(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId) {
     crate::dialogs::cancel(app, ctx, id).expect("the dialog cancels");
 }
 
-fn dialog_harness(app: Box<PhotocraftApp>, size: egui::Vec2) -> Harness<'static, Box<PhotocraftApp>> {
+fn dialog_harness(app: Box<StillroomApp>, size: egui::Vec2) -> Harness<'static, Box<StillroomApp>> {
     // Real frame times: a double-click's two clicks must land within the double-click time.
     let h =
         Harness::builder().with_context(app.ctx().clone()).with_size(size).with_step_dt(1.0 / 60.0).build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 
-fn input(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: egui::Modifiers, events: &[egui::Event]) {
+fn input(h: &mut Harness<'static, Box<StillroomApp>>, mods: egui::Modifiers, events: &[egui::Event]) {
     h.event(egui::Event::ModifiersChanged(mods));
     h.run_steps(1);
     for e in events {
@@ -144,7 +144,7 @@ fn input(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: egui::Modifiers, ev
 }
 
 /// Holds Alt, which turns Cancel into Reset, and presses the Reset button.
-fn press_reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn press_reset(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.run_steps(2);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
     h.run_steps(2);
@@ -154,7 +154,7 @@ fn press_reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// Opens `kind` in a harness over `app`.
-fn open_in_harness(app: Box<PhotocraftApp>, command: &str) -> (Harness<'static, Box<PhotocraftApp>>, DialogId) {
+fn open_in_harness(app: Box<StillroomApp>, command: &str) -> (Harness<'static, Box<StillroomApp>>, DialogId) {
     let mut h = dialog_harness(app, egui::vec2(1200.0, 900.0));
     let id = open(h.state_mut(), command).unwrap();
     h.run_steps(3);
@@ -276,7 +276,7 @@ fn levels_white_point_eyedropper_sets_the_channel_input_whites() {
 fn curves_picker_rejects_transparent_samples() {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 32, "height": 24, "background": "transparent"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     let id = open(&mut app, "image.adjustments.curves").unwrap();
     arm(&mut app, id, TonePicker::White);
     let before = params(&mut app, id);
@@ -291,7 +291,7 @@ fn curves_picker_modes_and_depths_are_explicit() {
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 16, "height": 16, "depth": depth})).unwrap();
         s.execute("edit.fill", json!({"color": [0.3142, 0.4821, 0.7137]})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         let sampled = crate::canvas::composite_color(&mut app, 4.0, 4.0).unwrap();
         let id = open(&mut app, "image.adjustments.curves").unwrap();
         arm(&mut app, id, TonePicker::Gray);
@@ -311,13 +311,13 @@ fn curves_picker_modes_and_depths_are_explicit() {
 }
 
 /// A canvas pointer event at document point `(x, y)` with `mods` held, through the tool host as a mouse takes it.
-fn pointer(app: &mut PhotocraftApp, event: crate::canvas::ToolEvent, mods: egui::Modifiers) {
+fn pointer(app: &mut StillroomApp, event: crate::canvas::ToolEvent, mods: egui::Modifiers) {
     crate::canvas::testing::shown(app);
     crate::canvas::tool_event(app, event, mods);
 }
 
 /// A click at document point `(x, y)` with `mods` held.
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: egui::Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, mods: egui::Modifiers) {
     pointer(app, crate::canvas::ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     pointer(app, crate::canvas::ToolEvent::Up { x, y }, mods);
 }
@@ -408,7 +408,7 @@ fn command_click_adds_nothing_in_lab_or_on_a_targeted_mask() {
     assert_eq!(params(&mut masked, id), before);
 
     // A targeted filter mask is a gray plane too.
-    let mut filtered = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut filtered = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     filtered.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     filtered.run("layer.new.layer", json!({})).unwrap();
     filtered.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -469,7 +469,7 @@ fn ui_pointer_drives_an_armed_curves_picker() {
     let id = open(&mut app, "image.adjustments.curves").unwrap();
     arm(&mut app, id, TonePicker::Black);
     let before = channel_points(&mut app, "red");
-    let pointer = |app: &mut PhotocraftApp, kind: &str, x: f64, y: f64| {
+    let pointer = |app: &mut StillroomApp, kind: &str, x: f64, y: f64| {
         crate::canvas::testing::control(app, "ui.pointer", json!({"events": [{"kind": kind, "x": x, "y": y}]}));
     };
     crate::canvas::testing::clear_of_dialogs(&mut app, [8.0, 8.0]);
@@ -758,7 +758,7 @@ fn rabbit_levels_live_mask_preview_matches_commit() {
         }
         let target = if quick { "quickMask" } else { "mask" };
         session.execute("edit.fill", json!({"target":target,"contents":"color","color":"#404040"})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = StillroomApp::new(session, Default::default());
         app.background_jobs = false;
         let ctx = app.ctx().clone();
         let id = open(&mut app, "image.adjustments.levels").unwrap();
@@ -783,7 +783,7 @@ fn rabbit_levels_live_mask_preview_matches_commit() {
 const SELECTIVE: &str = "image.adjustments.selectiveColor";
 
 /// A red left half and a blue right half, so each colour range has pixels to change.
-fn selective_app() -> Box<PhotocraftApp> {
+fn selective_app() -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).unwrap();
@@ -791,7 +791,7 @@ fn selective_app() -> Box<PhotocraftApp> {
     s.execute("select.rect", json!({"x": 32, "y": 0, "width": 32, "height": 48})).unwrap();
     s.execute("edit.fill", json!({"color": "#2030c0"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 /// Recorded parameters the editor cannot read never reach the engine: the dialog refuses to open or OK refuses.

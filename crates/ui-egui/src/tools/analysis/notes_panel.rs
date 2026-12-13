@@ -11,7 +11,7 @@ use craft::ui::text::TextField;
 use serde_json::json;
 
 use super::{note_alerts, show_note_options};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::history_keys;
 
 /// The text field's document key, the target of the focus request a note made with a click leaves.
@@ -19,7 +19,7 @@ const NOTE_TEXT: DocKey = DocKey::new("photocraft.note-text");
 
 /// The panel body: the selected note's author and text, previous and next buttons with the position, and delete.
 /// Nothing is selected until a note is clicked, so the text field is empty and disabled and the buttons are greyed.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let (n, note) = match app.session.active() {
         Some(d) => (d.doc.notes.len(), Some(&d.doc.notes)),
         None => (0, None),

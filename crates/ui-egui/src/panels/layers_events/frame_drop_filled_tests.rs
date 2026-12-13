@@ -10,11 +10,11 @@ use photocraft_engine::Session;
 use serde_json::json;
 
 use super::apply_layers_events;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 64×64 document with the pixel layers "Old" and "New" (both painted) and a frame holding
 /// "Old": the app and the ids of the frame, Old and New.
-fn filled_frame() -> (Box<PhotocraftApp>, u64, u64, u64) {
+fn filled_frame() -> (Box<StillroomApp>, u64, u64, u64) {
     let mut s = Session::new();
     s.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     let painted = |s: &mut Session, name: &str, x: u32| {
@@ -28,26 +28,26 @@ fn filled_frame() -> (Box<PhotocraftApp>, u64, u64, u64) {
     let new = painted(&mut s, "New", 30);
     let frame = s.execute("layer.new.frame", json!({"x": 4, "y": 4, "width": 40, "height": 30})).unwrap()["layer"].as_u64().unwrap();
     s.execute("layer.frame.setContent", json!({"layer": frame, "content": old})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.background_jobs = false;
     app.sync_views();
     (app, frame, old, new)
 }
 
-fn layer(app: &PhotocraftApp, id: u64) -> Option<Layer> {
+fn layer(app: &StillroomApp, id: u64) -> Option<Layer> {
     app.session.active().unwrap().doc.layer(LayerId(id)).cloned()
 }
 
-fn content_ids(app: &PhotocraftApp, frame: u64) -> Vec<LayerId> {
+fn content_ids(app: &StillroomApp, frame: u64) -> Vec<LayerId> {
     layer(app, frame).and_then(|l| l.children().map(|c| c.iter().map(|c| c.id).collect())).unwrap_or_default()
 }
 
-fn history(app: &PhotocraftApp) -> Vec<String> {
+fn history(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
 /// A Layers panel drop of row `id` into the frame row `frame`.
-fn drop_into(app: &mut PhotocraftApp, frame: u64, id: u64) {
+fn drop_into(app: &mut StillroomApp, frame: u64, id: u64) {
     let mv = LayerMove::new(vec![LayerId(id)], LayerId(frame), LayerPosition::Into, false);
     let ctx = app.ctx().clone();
     apply_layers_events(app, &ctx, vec![LayersEvent::Drop(EditEvent::set(Mixed::Mixed, LayerDrop::Layers(mv), "test".into(), None))]);

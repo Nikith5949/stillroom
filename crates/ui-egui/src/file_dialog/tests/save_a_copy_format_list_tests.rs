@@ -1,6 +1,6 @@
 use super::*;
 
-fn new_document(app: &mut PhotocraftApp, mode: &str, depth: u8) {
+fn new_document(app: &mut StillroomApp, mode: &str, depth: u8) {
     app.run("file.new", json!({"width": 4, "height": 4, "name": "Sample", "mode": mode, "depth": depth, "background": "transparent"})).unwrap();
 }
 

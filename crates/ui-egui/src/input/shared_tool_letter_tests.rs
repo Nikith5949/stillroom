@@ -1,21 +1,21 @@
 //! A letter the user gives several tools (#14208): it enters their group, Shift+letter cycles it in
 //! toolbar order, and a held letter springs, as with the default letters.
 
-use super::{Key, Modifiers, PhotocraftApp, Tool};
+use super::{Key, Modifiers, StillroomApp, Tool};
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use egui_kittest::Harness;
 use serde_json::json;
 
 /// Gives `key` to each tool of `tools`, as Edit › Keyboard Shortcuts saves it.
-fn assign(app: &mut PhotocraftApp, key: &str, tools: &[Tool]) {
+fn assign(app: &mut StillroomApp, key: &str, tools: &[Tool]) {
     for tool in tools {
         app.run("prefs.set", json!({"path": format!("shortcuts.{}", crate::tool_shortcuts::id(*tool)), "value": key})).unwrap();
     }
 }
 
 /// An app whose three lassos share Q, which Quick Mask gave up (what OK in the dialog leaves).
-fn lassos_on_q(shift_switch: bool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn lassos_on_q(shift_switch: bool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("prefs.set", json!({"path": "shortcuts.select.editInQuickMaskMode", "value": ""})).unwrap();
     assign(&mut app, "Q", &[Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso]);
     app.session.edit_prefs(|prefs| prefs.tools.use_shift_key_for_tool_switch = shift_switch);
@@ -76,10 +76,10 @@ fn a_held_shared_letter_springs_back() {
 /// dialog lists the row, and the row goes when the letter is no longer shared.
 #[test]
 fn a_letter_shared_while_the_app_runs_gets_its_row_at_once() {
-    let mut h = app_harness(PhotocraftApp::new(photocraft_engine::Session::new(), Default::default()));
+    let mut h = app_harness(StillroomApp::new(photocraft_engine::Session::new(), Default::default()));
     h.state_mut().ui.tool = Tool::Brush;
     let id = crate::shortcut_dispatch::next_in_group_id('Q');
-    let listed = |app: &PhotocraftApp| crate::prefs_ui::shortcuts::draft_keymap(app).catalog().iter().any(|row| row.command.id == id);
+    let listed = |app: &StillroomApp| crate::prefs_ui::shortcuts::draft_keymap(app).catalog().iter().any(|row| row.command.id == id);
     assert!(!listed(h.state()));
 
     h.state_mut().run("prefs.set", json!({"path": "shortcuts.select.editInQuickMaskMode", "value": ""})).unwrap();
@@ -99,7 +99,7 @@ fn a_letter_shared_while_the_app_runs_gets_its_row_at_once() {
 /// A key only one tool has selects just that tool (#4086), and its default letter skips it.
 #[test]
 fn a_letter_one_tool_has_selects_only_it() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     assign(&mut app, "N", &[Tool::PolygonLasso]);
     let mut h = app_harness(app);
     h.state_mut().ui.tool = Tool::Brush;
@@ -118,7 +118,7 @@ fn a_letter_one_tool_has_selects_only_it() {
 /// L given explicitly to Polygonal Lasso, whose group mates keep L by default: L still cycles all four.
 #[test]
 fn a_group_default_letter_assigned_explicitly_keeps_cycling() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     assign(&mut app, "L", &[Tool::PolygonLasso]);
     let mut h = app_harness(app);
     h.state_mut().ui.tool = Tool::Brush;
@@ -148,7 +148,7 @@ fn a_binding_change_while_held_still_releases_the_letter() {
 }
 
 /// The Shift+letter row of a default letter names the tools that letter cycles now.
-fn next_in_group_label(app: &PhotocraftApp, letter: char) -> Option<String> {
+fn next_in_group_label(app: &StillroomApp, letter: char) -> Option<String> {
     let id = crate::shortcut_dispatch::next_in_group_id(letter);
     crate::shortcut_dispatch::command_rows(app).into_iter().find(|r| r.command.id == id).map(|r| r.label)
 }
@@ -157,7 +157,7 @@ fn next_in_group_label(app: &PhotocraftApp, letter: char) -> Option<String> {
 /// binding, and the rows of letters nobody changed keep their labels.
 #[test]
 fn a_reassigned_default_letter_names_the_tools_it_cycles() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     assert_eq!(next_in_group_label(&app, 'B').as_deref(), Some("Next Brush Tool"));
     let brushes: Vec<Tool> = Tool::ALL.into_iter().filter(|t| t.key() == 'B').collect();
     assign(&mut app, "", &brushes);
@@ -176,7 +176,7 @@ fn a_reassigned_default_letter_names_the_tools_it_cycles() {
 }
 
 /// The default keys of the row `id` among the app's catalog rows.
-fn row_defaults(app: &PhotocraftApp, id: &str) -> Option<Vec<craft::keymap::Binding>> {
+fn row_defaults(app: &StillroomApp, id: &str) -> Option<Vec<craft::keymap::Binding>> {
     crate::shortcut_dispatch::command_rows(app).into_iter().find(|r| r.command.id == id).map(|r| r.defaults)
 }
 
@@ -184,7 +184,7 @@ fn row_defaults(app: &PhotocraftApp, id: &str) -> Option<Vec<craft::keymap::Bind
 /// Cycle Screen Mode Backward's, so Shift+F leaves the tool alone.
 #[test]
 fn a_shared_letter_row_leaves_a_shift_letter_another_command_has() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("prefs.set", json!({"path": "shortcuts.view.screenMode.cycle", "value": ""})).unwrap();
     assign(&mut app, "F", &[Tool::Lasso, Tool::PolygonLasso]);
     let id = crate::shortcut_dispatch::next_in_group_id('F');
@@ -204,7 +204,7 @@ fn a_shared_letter_row_leaves_a_shift_letter_another_command_has() {
 /// the key is free again the shared letter's row takes it.
 #[test]
 fn a_shared_letter_row_leaves_a_shift_letter_the_user_assigned() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("prefs.set", json!({"path": "shortcuts.select.editInQuickMaskMode", "value": ""})).unwrap();
     app.run("prefs.set", json!({"path": "shortcuts.image.duplicate", "value": "Shift+Q"})).unwrap();
     assign(&mut app, "Q", &[Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso]);

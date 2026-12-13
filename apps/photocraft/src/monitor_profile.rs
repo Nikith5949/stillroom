@@ -10,7 +10,7 @@
 //! by the exact `XRANDR_name` metadata; cloned outputs get a profile only when every output has
 //! the same ICC bytes. Native Wayland, including Xwayland windows opened from a Wayland session,
 //! reports no display profiles: eframe/winit has no safe way to set the app surface's Wayland
-//! image description, so applying the output ICC in PhotoCraft could double-transform it.
+//! image description, so applying the output ICC in Stillroom could double-transform it.
 //! Windows: every display attached to the desktop with the profile Windows colour-manages it with
 //! (`craft_win32::display::displays`: the monitor's assigned profile, else its device context's), frames
 //! in physical desktop pixels. No process is started. Other platforms report no displays (sRGB,

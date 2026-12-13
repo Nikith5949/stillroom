@@ -29,7 +29,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Where Mode, Density, Expansion and Show Mesh are remembered between runs.
 const SETTINGS_KEY: SaveKey = SaveKey::new("photocraft.puppetWarp");
@@ -269,7 +269,7 @@ fn menu_json(rows: &[Entry<String>]) -> Value {
 
 /// Runs `f` on the open session and saves the settings when it changed them, so every path that changes one (the
 /// canvas, the bar, the control channel, undo) saves it once. `None` without a session.
-fn update<R>(app: &mut PhotocraftApp, f: impl FnOnce(&mut PuppetSession) -> R) -> Option<R> {
+fn update<R>(app: &mut StillroomApp, f: impl FnOnce(&mut PuppetSession) -> R) -> Option<R> {
     let s = app.distort.puppet.as_mut()?;
     let before = s.warp.settings();
     let out = f(s);
@@ -282,7 +282,7 @@ fn update<R>(app: &mut PhotocraftApp, f: impl FnOnce(&mut PuppetSession) -> R) -
 
 /// Applies one edit to the session. An `Err` (a refused remesh) is also kept as the bar's notice; any other edit
 /// clears the notice.
-fn apply_edit(app: &mut PhotocraftApp, edit: PinEdit) -> Result<(), String> {
+fn apply_edit(app: &mut StillroomApp, edit: PinEdit) -> Result<(), String> {
     // View › Show › Mesh is the same Show Mesh as the pin warp (#18535).
     let mesh = match &edit {
         PinEdit::ShowMesh(on) => Some(*on),
@@ -303,7 +303,7 @@ fn apply_edit(app: &mut PhotocraftApp, edit: PinEdit) -> Result<(), String> {
 }
 
 /// Pull View › Show › Mesh into an open pin-warp session when the menu changed it.
-fn sync_show_mesh_from_view(app: &mut PhotocraftApp) {
+fn sync_show_mesh_from_view(app: &mut StillroomApp) {
     let want = app.ui.view.show.mesh;
     let Some(have) = app.distort.puppet.as_ref().map(|s| s.warp.show_mesh()) else {
         return;
@@ -315,13 +315,13 @@ fn sync_show_mesh_from_view(app: &mut PhotocraftApp) {
 
 /// Whether the pin menu is open. The canvas pass opens it before the tool menus are asked for, so a right-click that
 /// opened it opens no tool menu or picker as well.
-pub(crate) fn menu_open(app: &PhotocraftApp) -> bool {
+pub(crate) fn menu_open(app: &StillroomApp) -> bool {
     app.distort.puppet.as_ref().is_some_and(|s| s.menu.is_some())
 }
 
 /// Opening the pin menu on `pin` selects it, as a press on it does, unless it is already selected: a right-click on one
 /// of several selected pins keeps them all.
-fn select_for_menu(app: &mut PhotocraftApp, pin: Option<usize>) {
+fn select_for_menu(app: &mut StillroomApp, pin: Option<usize>) {
     update(app, |s| {
         if let Some(i) = pin
             && !s.warp.selected().contains(&i)
@@ -334,7 +334,7 @@ fn select_for_menu(app: &mut PhotocraftApp, pin: Option<usize>) {
 /// Runs row `id` of the pin menu opened on `pin`, or at document point `at` on the mesh. A row the menu greys, or one
 /// it does not list, is refused. Delete Pin removes the selected pins, as Delete does; the pin rows change the pin the
 /// menu was opened on, as the bar changes the selected one; each pin change is one session step.
-fn run_menu_row(app: &mut PhotocraftApp, id: &str, at: Point, pin: Option<usize>) -> Result<(), String> {
+fn run_menu_row(app: &mut StillroomApp, id: &str, at: Point, pin: Option<usize>) -> Result<(), String> {
     let s = app.distort.puppet.as_ref().ok_or(tl!("Puppet Warp is not active"))?;
     let rows = s.menu_entries(pin);
     let row = rows.iter().find(|row| row.value().is_some_and(|v| v == id)).ok_or_else(|| format!("{id}: not in this pin menu"))?;
@@ -374,7 +374,7 @@ fn run_menu_row(app: &mut PhotocraftApp, id: &str, at: Point, pin: Option<usize>
 /// Control channel: `{"menu": {"pin": i}}` is the menu on pin `i`, `{"menu": {"at": [x, y]}}` the menu on the mesh at a
 /// document point; `"pick": id` runs a row. Opening selects the pin, as the right-click does. The reply is the session
 /// with the menu's rows as it opened.
-fn menu_control(app: &mut PhotocraftApp, menu: &Value) -> Result<Value, String> {
+fn menu_control(app: &mut StillroomApp, menu: &Value) -> Result<Value, String> {
     let s = app.distort.puppet.as_ref().ok_or(tl!("Puppet Warp is not active"))?;
     let pin = menu.get("pin").and_then(Value::as_u64).map(|i| usize::try_from(i).unwrap_or(usize::MAX));
     let at = match pin {
@@ -402,7 +402,7 @@ fn menu_control(app: &mut PhotocraftApp, menu: &Value) -> Result<Value, String> 
 /// Opens the pin menu on a right-click over the mesh, and shows the open menu on the canvas it belongs to. The pins
 /// report the pin and the document point under the pointer; a right-click off the mesh, or over another control,
 /// opens nothing.
-fn pin_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui, output: &PinWarpOutput) {
+fn pin_menu(app: &mut StillroomApp, ui: &mut egui::Ui, output: &PinWarpOutput) {
     let response = output.response();
     let right = ui.input(|i| if i.pointer.secondary_clicked() { i.pointer.interact_pos() } else { None });
     if let (Some(pos), Some(at)) = (right, output.pointer)
@@ -438,23 +438,23 @@ fn pin_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui, output: &PinWarpOutput) 
 
 /// Applies a pin edit from a test, as the canvas or the bar would.
 #[cfg(test)]
-pub(crate) fn session_apply(app: &mut PhotocraftApp, edit: PinEdit) -> Result<(), String> {
+pub(crate) fn session_apply(app: &mut StillroomApp, edit: PinEdit) -> Result<(), String> {
     apply_edit(app, edit)
 }
 
 /// ⌘Z while the session is open: steps the session back, not the document history. The caller ends a running pin drag
 /// first. False when there is nothing to undo or no session.
-pub fn undo(app: &mut PhotocraftApp) -> bool {
+pub fn undo(app: &mut StillroomApp) -> bool {
     update(app, |s| s.warp.undo(&mut s.solver)).unwrap_or(false)
 }
 
 /// ⌘⇧Z while the session is open: steps the session forward. False when there is nothing to redo or no session.
-pub fn redo(app: &mut PhotocraftApp) -> bool {
+pub fn redo(app: &mut StillroomApp) -> bool {
     update(app, |s| s.warp.redo(&mut s.solver)).unwrap_or(false)
 }
 
 /// Starts Puppet Warp on the active layer.
-pub fn begin(app: &mut PhotocraftApp, ctx: &egui::Context, command: &str) -> Result<(), String> {
+pub fn begin(app: &mut StillroomApp, ctx: &egui::Context, command: &str) -> Result<(), String> {
     if let Some(why) = app.session.disabled_reason(command) {
         return Err(why);
     }
@@ -499,7 +499,7 @@ pub fn begin(app: &mut PhotocraftApp, ctx: &egui::Context, command: &str) -> Res
 }
 
 /// Commits the session: one `edit.puppetWarp` step. Pins that all sit where they attached run no command.
-pub fn commit(app: &mut PhotocraftApp) {
+pub fn commit(app: &mut StillroomApp) {
     let Some(s) = app.distort.puppet.take() else { return };
     let Some(pins) = s.warp.result() else { return };
     let mut params = serde_json::to_value(warp_of(pins, s.warp.options())).unwrap_or_default();
@@ -508,7 +508,7 @@ pub fn commit(app: &mut PhotocraftApp) {
 }
 
 /// Control channel: `edit.puppetWarp {"ui": {...}}` while the mode is active.
-pub fn control(app: &mut PhotocraftApp, ui: &Value) -> Result<Value, String> {
+pub fn control(app: &mut StillroomApp, ui: &Value) -> Result<Value, String> {
     let flag = |key: &str| ui.get(key).and_then(Value::as_bool) == Some(true);
     if flag("commit") {
         commit(app);
@@ -558,7 +558,7 @@ pub fn control(app: &mut PhotocraftApp, ui: &Value) -> Result<Value, String> {
 /// The warped pixels, the mesh lines and the pins, in the canvas body at `at`. Each pass applies only the edits its own
 /// pointer and key input produced, so a second pass in one frame applies nothing the first did; Enter commits and
 /// Escape with no drag cancels.
-pub fn canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
+pub fn canvas(app: &mut StillroomApp, ui: &mut egui::Ui, at: egui::Rect) {
     sync_show_mesh_from_view(app);
     let Some(size) = app.session.active().map(|st| [st.doc.size.width, st.doc.size.height]) else { return };
     let Some(s) = app.distort.puppet.as_ref() else { return };
@@ -584,7 +584,7 @@ pub fn canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
 /// A key of what the options bar shows of the open session: the options, Show Mesh, the notice, the selected pin's
 /// depth and rotation and whether there are pins. A pin added, picked or turned on the canvas changes them without a
 /// command, so the options bar's content version holds this key.
-pub(crate) fn bar_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn bar_key(app: &StillroomApp) -> Option<u64> {
     use std::hash::{Hash, Hasher};
     let s = app.distort.puppet.as_ref()?;
     let (options, pins) = (s.warp.options(), s.warp.pins());
@@ -596,7 +596,7 @@ pub(crate) fn bar_key(app: &PhotocraftApp) -> Option<u64> {
 
 /// The options bar: Mode, Density, Expansion, Show Mesh, the selected pin's depth and rotation, Remove All Pins,
 /// commit and cancel.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn options_bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     sync_show_mesh_from_view(app);
     let Some(s) = app.distort.puppet.as_ref() else { return };
     let output = PinWarpBar::new(&s.warp).notice(s.notice.as_deref()).show(ui);

@@ -6,13 +6,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
 /// A new text layer being edited with all its text selected, the task bar under it.
-fn editing() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = Tool::Type;
     app.ui.panels.context_task_bar = true;
@@ -31,7 +31,7 @@ fn editing() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The size of the edited layer's first run, in points.
-fn size(h: &Harness<'_, Box<PhotocraftApp>>) -> f32 {
+fn size(h: &Harness<'_, Box<StillroomApp>>) -> f32 {
     let app = h.state();
     let layer = app.ui.text_edit.as_ref().expect("a text edit is live").layer;
     let doc = &app.session.active().expect("a document").doc;
@@ -39,7 +39,7 @@ fn size(h: &Harness<'_, Box<PhotocraftApp>>) -> f32 {
 }
 
 /// Clicks the task bar's Size field, selects its text and types `typed`.
-fn type_size(h: &mut Harness<'_, Box<PhotocraftApp>>, typed: f32) {
+fn type_size(h: &mut Harness<'_, Box<StillroomApp>>, typed: f32) {
     h.get_by_role_and_label(Role::SpinButton, "Size").click();
     h.run_steps(2);
     tap(h, Key::A, Modifiers::COMMAND);

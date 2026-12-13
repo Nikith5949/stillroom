@@ -10,13 +10,13 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A new document, a click with `tool` and the Create dialog it opens, shown through `dialogs::run`.
 fn dialog(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.ui.tool = tool;
     crate::canvas::testing::click(&mut app, [50.0, 50.0], egui::Modifiers::NONE);
@@ -24,8 +24,8 @@ fn dialog(tool: Tool) -> H {
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert!(h.state().framework.dialogs.get::<CreateShapeDialog>().is_some(), "{tool:?}: the click opens a Create dialog");
     h
@@ -94,6 +94,6 @@ fn the_other_create_dialogs_keep_the_apps_name_on_their_alert() {
     for tool in [Tool::Rectangle, Tool::Triangle, Tool::Polygon] {
         let mut h = dialog(tool);
         type_into(&mut h, "Width", "400000");
-        assert_eq!(alert_titles(&h), ["PhotoCraft"], "{tool:?}: not measured, so unchanged");
+        assert_eq!(alert_titles(&h), ["Stillroom"], "{tool:?}: not measured, so unchanged");
     }
 }

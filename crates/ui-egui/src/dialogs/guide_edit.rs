@@ -1,4 +1,4 @@
-//! A guide dialog's draft. Rendering and command validation stay in PhotoCraft; the
+//! A guide dialog's draft. Rendering and command validation stay in Stillroom; the
 //! [`edit_session`](crate::edit_session) module owns proposal validity, stale-context rejection
 //! and the single-use/no-op commit decision.
 use craft::ui::dialog::DialogId;
@@ -6,7 +6,7 @@ use craft::ui::patterns::form_dialogs::{HostedNewGuideDialog, NewGuideValues};
 use craft::ui::runtime::env::Label;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::edit_session::{EditSession, FinishError};
 use photocraft_doc::{DocId, Document, Guides};
 use photocraft_engine::prefs::{PointSize, Unit};
@@ -52,7 +52,7 @@ impl Draft {
 }
 
 /// Identity, revision, units and lock state that must still match at confirmation.
-fn context(app: &PhotocraftApp) -> Option<Context> {
+fn context(app: &StillroomApp) -> Option<Context> {
     let st = app.session.active()?;
     let units = &app.session.prefs().units_and_rulers;
     Some(Context { doc: st.doc.id, revision: st.revision, rulers: units.rulers, points: units.point_size, locked: app.ui.extras.lock_guides })
@@ -65,7 +65,7 @@ fn guide(g: &Guides, vertical: bool, index: usize) -> Option<Guide> {
 }
 
 /// Capture the original target and context for the dialog `dialog`, retiring any previous draft.
-pub(crate) fn begin(app: &mut PhotocraftApp, dialog: DialogId, values: &NewGuideValues, (vertical, index): (bool, usize)) -> Result<(), String> {
+pub(crate) fn begin(app: &mut StillroomApp, dialog: DialogId, values: &NewGuideValues, (vertical, index): (bool, usize)) -> Result<(), String> {
     let st = app.session.active().ok_or("no document")?;
     let value = guide(&st.doc.guides, vertical, index).ok_or("no such guide")?;
     let context = context(app).ok_or("no document")?;
@@ -85,22 +85,22 @@ pub(crate) fn begin(app: &mut PhotocraftApp, dialog: DialogId, values: &NewGuide
 }
 
 /// Read the live target for comparison with the draft's original context.
-fn current(app: &PhotocraftApp, draft: &Draft) -> Option<(Guide, Context)> {
+fn current(app: &StillroomApp, draft: &Draft) -> Option<(Guide, Context)> {
     Some((guide(&app.session.active()?.doc.guides, draft.target.vertical, draft.target.index)?, context(app)?))
 }
 
 /// Invalid text remains editable; a changed target or context requires a new draft.
-fn stale(app: &PhotocraftApp, draft: &Draft) -> bool {
+fn stale(app: &StillroomApp, draft: &Draft) -> bool {
     current(app, draft).is_none_or(|(live, ctx)| !matches!(draft.edit.check(&live, &ctx), Ok(()) | Err(FinishError::InvalidProposal)))
 }
 
 /// Allow retry only while the retained draft still belongs to the same live guide.
-pub(crate) fn retryable(app: &PhotocraftApp) -> bool {
+pub(crate) fn retryable(app: &StillroomApp) -> bool {
     app.guide_edit.as_ref().is_some_and(|d| !stale(app, d))
 }
 
 /// Validate changed parameters on a COW document, retaining the last valid preview on error.
-fn prepare(app: &PhotocraftApp, draft: &mut Draft, values: &NewGuideValues) -> Result<(), String> {
+fn prepare(app: &StillroomApp, draft: &mut Draft, values: &NewGuideValues) -> Result<(), String> {
     if stale(app, draft) {
         return Err("The document or guide changed. Reopen Edit Selected Guides.".into());
     }
@@ -128,7 +128,7 @@ fn prepare(app: &PhotocraftApp, draft: &mut Draft, values: &NewGuideValues) -> R
 }
 
 /// Keep the draft and its validation message available after either valid or invalid input.
-pub(crate) fn update(app: &mut PhotocraftApp, values: &NewGuideValues) -> Result<(), String> {
+pub(crate) fn update(app: &mut StillroomApp, values: &NewGuideValues) -> Result<(), String> {
     let mut draft = app.guide_edit.take().ok_or("Reopen Edit Selected Guides to start an edit.")?;
     let result = prepare(app, &mut draft, values);
     draft.error = result.as_ref().err().cloned();
@@ -138,7 +138,7 @@ pub(crate) fn update(app: &mut PhotocraftApp, values: &NewGuideValues) -> Result
 
 /// Commit once through the ordinary command path; a no-op preserves Redo.
 /// A command refusal restores the proposal against its original context for a guarded retry.
-pub(crate) fn finish(app: &mut PhotocraftApp, values: &NewGuideValues) -> Result<Option<(Value, Value)>, String> {
+pub(crate) fn finish(app: &mut StillroomApp, values: &NewGuideValues) -> Result<Option<(Value, Value)>, String> {
     update(app, values)?;
     let mut draft = app.guide_edit.take().ok_or("no guide draft")?;
     let (live, ctx) = current(app, &draft).ok_or("the guide is gone")?;
@@ -159,7 +159,7 @@ pub(crate) fn finish(app: &mut PhotocraftApp, values: &NewGuideValues) -> Result
 }
 
 /// Discard only the draft owned by the closing dialog, without touching history.
-pub(crate) fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+pub(crate) fn cancel(app: &mut StillroomApp, id: DialogId) {
     if app.guide_edit.as_ref().is_some_and(|d| d.dialog == id)
         && let Some(draft) = app.guide_edit.take()
     {
@@ -168,7 +168,7 @@ pub(crate) fn cancel(app: &mut PhotocraftApp, id: DialogId) {
 }
 
 /// Refresh after the dialog's values change; the message goes to the dialog. Returns whether the parameters changed.
-pub(crate) fn sync(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn sync(app: &mut StillroomApp) -> bool {
     let Some(id) = app.guide_edit.as_ref().map(|d| d.dialog) else { return false };
     // A dialog that finished this pass is read by `new_guide_ui::take`, which ends the draft.
     let Some(values) = app.framework.dialogs.get_by_id::<HostedNewGuideDialog>(id).map(|d| *d.values()) else { return false };
@@ -188,12 +188,12 @@ pub(crate) fn sync(app: &mut PhotocraftApp) -> bool {
 }
 
 /// The validation message of the draft's current values, if any.
-pub(crate) fn error(app: &PhotocraftApp) -> Option<&str> {
+pub(crate) fn error(app: &StillroomApp) -> Option<&str> {
     app.guide_edit.as_ref()?.error.as_deref()
 }
 
 /// Expose the last valid preview only for its unchanged document and still-open dialog.
-pub(crate) fn preview<'a>(app: &'a PhotocraftApp, doc: &Document) -> Option<&'a Guides> {
+pub(crate) fn preview<'a>(app: &'a StillroomApp, doc: &Document) -> Option<&'a Guides> {
     let draft = app.guide_edit.as_ref()?;
     if draft.edit.context().doc != doc.id || stale(app, draft) || app.framework.dialogs.get_by_id::<HostedNewGuideDialog>(draft.dialog).is_none() {
         return None;

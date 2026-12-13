@@ -8,7 +8,7 @@ use photocraft_color::{Color, ColorMode, SampleType};
 use photocraft_doc::{Document, Size};
 use photocraft_gpu::Fault;
 use photocraft_ui_egui::gpu_canvas::{self, GpuCanvas};
-use photocraft_ui_egui::{PhotocraftApp, gpu_status};
+use photocraft_ui_egui::{StillroomApp, gpu_status};
 use serde_json::json;
 
 use photocraft_testkit::gpu_lock;
@@ -28,7 +28,7 @@ fn doc() -> Document {
 
 #[test]
 fn started_hook_runs_once_after_the_first_frames() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     let runs = std::rc::Rc::new(std::cell::Cell::new(0));
     let r = runs.clone();
     app.on_started(move |_| r.set(r.get() + 1));
@@ -47,7 +47,7 @@ fn started_hook_runs_once_after_the_first_frames() {
 
 #[test]
 fn system_info_lists_the_graphics_state() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
     app.perf.gpu_info.adapter = "Test GPU".into();
     app.perf.gpu_info.backend = "dx12".into();
     app.perf.gpu_info.preference = "auto".into();
@@ -144,7 +144,7 @@ mod gpu_tests {
         let Some(rs) = render_state() else { return };
         #[cfg(not(target_arch = "wasm32"))]
         photocraft_raster::spill::use_test_volume_space();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
         app.set_wgpu(rs);
         app.run("file.new", json!({"width": 320, "height": 240})).unwrap();
         app.sync_views();
@@ -154,7 +154,7 @@ mod gpu_tests {
         let flag = started.clone();
         app.on_started(move |_| flag.set(true));
         let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1000.0, 700.0)).build_ui_state(
-            |ui, app: &mut Box<PhotocraftApp>| {
+            |ui, app: &mut Box<StillroomApp>| {
                 let ctx = ui.ctx().clone();
                 if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                     return;
@@ -165,7 +165,7 @@ mod gpu_tests {
             },
             app,
         );
-        PhotocraftApp::setup_context(&h.ctx, photocraft_ui_egui::theme::AppTheme::pro());
+        StillroomApp::setup_context(&h.ctx, photocraft_ui_egui::theme::AppTheme::pro());
         h.run_steps(4);
         assert!(h.state().gpu_active(), "GPU canvas in use before the loss");
         // The device is lost (e.g. the OS killed a huge submission).
@@ -241,7 +241,7 @@ mod gpu_tests {
         let window = render_state.clone();
         let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
             egui_kittest::Harness::builder().with_size(egui::vec2(1000.0, 700.0)).with_max_steps(16).wgpu().build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
                 let services = photocraft_ui_egui::Services {
                     autosave: Some(Box::new(move |doc: &std::sync::Arc<Document>, revision: u64, _: Option<&str>| {
                         autosaves.lock().unwrap().push(format!("autosave {} {revision}", doc.id.0));
@@ -253,7 +253,7 @@ mod gpu_tests {
                     })),
                     ..Default::default()
                 };
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+                let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
                 if let Some(rs) = cc.wgpu_render_state.as_ref() {
                     *window.lock().unwrap() = Some(rs.clone());
                     app.set_wgpu(rs.clone());
@@ -265,7 +265,7 @@ mod gpu_tests {
         }));
         // Upload and submit the last frame's shapes the way the window's renderer does each frame: on
         // a lost device, egui-wgpu panics here when there is anything to draw (#1215).
-        let upload = |h: &egui_kittest::Harness<'_, Box<PhotocraftApp>>| {
+        let upload = |h: &egui_kittest::Harness<'_, Box<StillroomApp>>| {
             let rs = render_state.lock().unwrap().clone().expect("the harness renders with wgpu");
             let output = h.output();
             let jobs = h.ctx.tessellate(output.shapes.clone(), output.pixels_per_point);
@@ -313,7 +313,7 @@ mod gpu_tests {
         let queued = pending.clone();
         let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
             egui_kittest::Harness::builder().with_size(egui::vec2(1000.0, 700.0)).with_max_steps(16).wgpu().build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
                 let services = photocraft_ui_egui::Services {
                     autosave: Some(Box::new(move |doc: &std::sync::Arc<Document>, revision: u64, _: Option<&str>| {
                         queued.lock().unwrap().push((doc.id.0, revision));
@@ -327,7 +327,7 @@ mod gpu_tests {
                     })),
                     ..Default::default()
                 };
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+                let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
                 if let Some(rs) = cc.wgpu_render_state.as_ref() {
                     app.set_wgpu(rs.clone());
                 }

@@ -7,12 +7,12 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::{Adjustment, LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const ROW: [&str; 5] = ["Clip to layer below", "View previous state", "Reset to defaults", "Layer visibility", "Delete layer"];
 
 /// The Properties panel of a new adjustment layer of `kind`, picked in the Adjustments panel over two pixel layers.
-fn harness(kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(kind: &str) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 16, "height": 8})).unwrap();
     session.execute("edit.fill", json!({"color": "#b04020"})).unwrap();
@@ -20,10 +20,10 @@ fn harness(kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
     session.execute("select.rect", json!({"x": 8, "y": 0, "width": 8, "height": 8})).unwrap();
     session.execute("edit.fill", json!({"color": "#208040"})).unwrap();
     session.execute("select.deselect", json!({})).unwrap();
-    let app = PhotocraftApp::new(session, Default::default());
+    let app = StillroomApp::new(session, Default::default());
     let mut properties = false;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(320.0, 900.0)).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -43,33 +43,33 @@ fn harness(kind: &str) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h.get_by_label(kind).click();
     h.run_steps(4);
     h
 }
 
-fn active(h: &Harness<'_, Box<PhotocraftApp>>) -> LayerId {
+fn active(h: &Harness<'_, Box<StillroomApp>>) -> LayerId {
     h.state().session.active().unwrap().active_layer.unwrap()
 }
 
-fn adjustment(h: &Harness<'_, Box<PhotocraftApp>>, id: LayerId) -> Adjustment {
+fn adjustment(h: &Harness<'_, Box<StillroomApp>>, id: LayerId) -> Adjustment {
     match &h.state().session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Adjustment(a) => a.clone(),
         other => panic!("not an adjustment layer: {}", other.kind_name()),
     }
 }
 
-fn steps(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn steps(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> bool {
     h.get_by_role_and_label(Role::Button, label).accesskit_node().is_disabled()
 }
 
-fn toggled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> Option<Toggled> {
+fn toggled(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> Option<Toggled> {
     h.get_by_role_and_label(Role::Button, label).accesskit_node().toggled()
 }
 
@@ -131,14 +131,14 @@ fn holding_view_previous_state_shows_the_settings_found() {
     let edited = adjustment(&h, id);
     assert_ne!(edited, found);
     let before = steps(&h);
-    let shown = |h: &mut Harness<'_, Box<PhotocraftApp>>| {
+    let shown = |h: &mut Harness<'_, Box<StillroomApp>>| {
         crate::adjustment_bottom_row::display_doc(h.state_mut(), 0).map(|(doc, _)| match &doc.layer(id).unwrap().content {
             LayerContent::Adjustment(a) => a.clone(),
             _ => panic!("not an adjustment layer"),
         })
     };
     assert_eq!(shown(&mut h), None, "not held: the document shows");
-    let canvas = |h: &Harness<'_, Box<PhotocraftApp>>| crate::panels::region_versions::canvas(h.state());
+    let canvas = |h: &Harness<'_, Box<StillroomApp>>| crate::panels::region_versions::canvas(h.state());
     let idle = canvas(&h);
 
     let at = h.get_by_role_and_label(Role::Button, "View previous state").rect().center();

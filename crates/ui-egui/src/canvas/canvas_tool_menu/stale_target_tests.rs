@@ -11,8 +11,8 @@ use super::*;
 
 /// A 64 × 48 document with two committed type layers: "One" over the top half, then "Two" over the
 /// bottom half (active, the last step in History). No edit runs.
-fn two_type_layers() -> (Box<PhotocraftApp>, egui::Context, u64, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn two_type_layers() -> (Box<StillroomApp>, egui::Context, u64, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     let one = app.run("type.create", json!({"text": "One", "size": 14, "x": 2, "y": 16})).unwrap()["layer"].as_u64().unwrap();
@@ -23,18 +23,18 @@ fn two_type_layers() -> (Box<PhotocraftApp>, egui::Context, u64, u64) {
     (app, ctx, one, two)
 }
 
-fn active_layer(app: &PhotocraftApp) -> Option<u64> {
+fn active_layer(app: &StillroomApp) -> Option<u64> {
     app.session.active().and_then(|st| st.active_layer).map(|l| l.0)
 }
 
-fn faux_bold(app: &PhotocraftApp, id: u64) -> bool {
+fn faux_bold(app: &StillroomApp, id: u64) -> bool {
     match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
         LayerContent::Text(t) => t.char_runs().iter().all(|r| r.style.faux_bold),
         other => panic!("layer {id} is no longer text: {other:?}"),
     }
 }
 
-fn execute(app: &mut PhotocraftApp, ctx: &egui::Context, command: &str) -> Value {
+fn execute(app: &mut StillroomApp, ctx: &egui::Context, command: &str) -> Value {
     call(app, ctx, "engine.execute", json!({"command": command, "params": {}}))
 }
 
@@ -86,8 +86,8 @@ fn the_type_layer_menu_still_works_on_its_own_layer() {
 
 /// A 32 × 32 document under the Crop tool (Classic Mode, no snapping) with a frame drawn by the
 /// agent's drag from (x0, y0) to (x1, y1).
-fn crop_app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn crop_app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.sync_views();
@@ -98,12 +98,12 @@ fn crop_app() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// `ui.pointer` delivered to the canvas (`testing::control`).
-fn pointer(app: &mut PhotocraftApp, _ctx: &egui::Context, params: Value) {
+fn pointer(app: &mut StillroomApp, _ctx: &egui::Context, params: Value) {
     let r = crate::canvas::testing::control(app, "ui.pointer", params);
     assert_eq!(r["ok"], true, "{r}");
 }
 
-fn drag(app: &mut PhotocraftApp, ctx: &egui::Context, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, ctx: &egui::Context, from: [f64; 2], to: [f64; 2]) {
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     pointer(
         app,
@@ -116,7 +116,7 @@ fn drag(app: &mut PhotocraftApp, ctx: &egui::Context, from: [f64; 2], to: [f64; 
     );
 }
 
-fn right_click_crop(app: &mut PhotocraftApp, ctx: &egui::Context, at: [f64; 2]) -> CanvasToolMenu {
+fn right_click_crop(app: &mut StillroomApp, ctx: &egui::Context, at: [f64; 2]) -> CanvasToolMenu {
     pointer(app, ctx, json!({"tool": "Crop", "button": "secondary", "events": [{"kind":"down","x":at[0],"y":at[1]},{"kind":"up","x":at[0],"y":at[1]}]}));
     let menu = app.ui.canvas_tool_menu.clone().expect("the crop menu opens");
     assert!(matches!(menu.kind, MenuKind::Crop { .. }));

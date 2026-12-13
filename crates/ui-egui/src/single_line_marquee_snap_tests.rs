@@ -6,7 +6,7 @@ use egui::Modifiers;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -22,8 +22,8 @@ fn line(tool: Tool, at: u32, mode: &str) -> serde_json::Value {
 }
 
 /// Lines 149 and 449 selected with `tool`, snapping on (View › Snap's default).
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": W, "height": H})).unwrap();
     app.run("select.rect", line(tool, 149, "replace")).unwrap();
     app.run("select.rect", line(tool, 449, "add")).unwrap();
@@ -38,19 +38,19 @@ fn point(tool: Tool, at: f64) -> [f64; 2] {
     if tool == Tool::SingleRowMarquee { [300.0, at] } else { [at, 300.0] }
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2], mods: Modifiers) {
+fn click(app: &mut StillroomApp, p: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, mods);
 }
 
 /// Whether line `at` of `tool` is selected (sampled in its middle).
-fn has(app: &PhotocraftApp, tool: Tool, at: i32) -> bool {
+fn has(app: &StillroomApp, tool: Tool, at: i32) -> bool {
     let (x, y) = if tool == Tool::SingleRowMarquee { (300, at) } else { (at, 300) };
     app.session.active().unwrap().doc.selection.as_ref().is_some_and(|s| s.sample_channel(x, y, 0) > 0.5)
 }
 
 /// The selected lines among those a wrong snap could touch.
-fn lines(app: &PhotocraftApp, tool: Tool) -> Vec<i32> {
+fn lines(app: &StillroomApp, tool: Tool) -> Vec<i32> {
     [147, 148, 149, 150, 151, 447, 448, 449, 450, 451].into_iter().filter(|&at| has(app, tool, at)).collect()
 }
 
@@ -97,7 +97,7 @@ fn clicks_beside_a_selected_line_select_the_line_under_the_pointer() {
 
 #[test]
 fn the_rectangular_marquee_still_snaps_to_the_selection_edge() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": W, "height": H})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.ui.extras.snap = true;

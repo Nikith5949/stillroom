@@ -4,18 +4,18 @@
 use photocraft_color::BlendMode;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
     app.ui.tool = Tool::Gradient;
     app
 }
 
-fn drag(app: &mut PhotocraftApp, a: [f64; 2], b: [f64; 2]) {
+fn drag(app: &mut StillroomApp, a: [f64; 2], b: [f64; 2]) {
     let none = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: a[0], y: a[1], pressure: 1.0 }, none);
     tool_event(app, ToolEvent::Move { x: (a[0] + b[0]) / 2.0, y: (a[1] + b[1]) / 2.0, pressure: 1.0 }, none);

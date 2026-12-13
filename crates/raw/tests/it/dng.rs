@@ -867,7 +867,7 @@ fn map_polynomial_follows_the_linearization_table() {
 }
 
 /// With an OpcodeList1 present, the shared decoder leaves the LinearizationTable to its caller.
-/// PhotoCraft still applies the table. The list holds an identity polynomial, so the decoded
+/// Stillroom still applies the table. The list holds an identity polynomial, so the decoded
 /// samples are the table's values whichever of the two runs first.
 #[test]
 fn an_opcode_list1_does_not_leave_the_linearization_table_unapplied() {
@@ -1419,7 +1419,7 @@ fn adjusted_crop_and_omitted_gain_table_notices_survive_development() {
     check(&spec, Rect::new(3, 2, 11, 8), false, true);
 }
 
-/// Compare PhotoCraft's `develop_sensor` output converted from encoded ProPhoto RGB (D50, gamma 1.8)
+/// Compare Stillroom's `develop_sensor` output converted from encoded ProPhoto RGB (D50, gamma 1.8)
 /// into unclipped linear Rec.709/D65 against `craft_develop::sensor` at the same stage.
 #[test]
 fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {

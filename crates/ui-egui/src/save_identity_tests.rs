@@ -1,17 +1,17 @@
 //! Save identity belongs to the editable document, after a successful write only.
 
-use crate::{ExportSettings, PhotocraftApp, Services, menus};
+use crate::{ExportSettings, StillroomApp, Services, menus};
 use photocraft_engine::Session;
 use serde_json::json;
 use std::{cell::RefCell, rc::Rc};
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     app_over(None)
 }
 
 /// The app over the file service `files` (the framework takes it when the app is built).
-fn app_over(files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(
+fn app_over(files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(
         Session::new(),
         Services {
             files,
@@ -31,7 +31,7 @@ fn app_over(files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<Photoc
     app
 }
 
-fn identity(app: &PhotocraftApp) -> (String, Option<String>, u64, u64) {
+fn identity(app: &StillroomApp) -> (String, Option<String>, u64, u64) {
     let st = app.session.active().unwrap();
     (st.doc.name.clone(), st.path.clone(), st.revision, st.saved_revision)
 }
@@ -256,7 +256,7 @@ fn save_settings_start_at_the_opened_files_encoding() {
 }
 
 /// The names of the active document's History panel snapshots.
-fn snapshots(app: &PhotocraftApp) -> Vec<String> {
+fn snapshots(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().snapshots().iter().map(|s| s.name.clone()).collect()
 }
 

@@ -6,12 +6,12 @@ use egui::{Key, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A 600x500 document with a selection of 100,100 - 500,400 and `tool` active.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 500})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
@@ -22,15 +22,15 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn selection_bounds(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<photocraft_geom::Rect> {
+fn selection_bounds(h: &Harness<'static, Box<StillroomApp>>) -> Option<photocraft_geom::Rect> {
     h.state().session.active().unwrap().doc.selection.as_ref().map(|m| m.content_bounds())
 }
 
-fn history(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn history(h: &Harness<'static, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().history.entries().len()
 }
 
-fn escape(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn escape(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.key_press(Key::Escape);
     h.run_steps(2);
 }

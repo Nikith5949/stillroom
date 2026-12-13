@@ -6,22 +6,22 @@ use photocraft_doc::LayerId;
 use serde_json::json;
 
 use super::PhotoLayers;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Adds a layer above the active one and returns its id.
-fn new_layer(app: &mut PhotocraftApp) -> LayerId {
+fn new_layer(app: &mut StillroomApp) -> LayerId {
     app.run("layer.new.layer", json!({})).unwrap();
     app.session.active().and_then(|st| st.active_layer()).expect("the new layer is active")
 }
 
-fn underlined(app: &PhotocraftApp, id: LayerId) -> bool {
+fn underlined(app: &StillroomApp, id: LayerId) -> bool {
     let st = app.session.active().expect("a document");
     PhotoLayers::new(app, st, &Default::default(), false, None).info(&id).underline != LabelUnderline::None
 }
 
 #[test]
 fn a_clipping_base_is_underlined_until_its_last_clipped_layer_is_released() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     let background = app.session.active().and_then(|st| st.active_layer()).expect("the Background");
     let base = new_layer(&mut app);

@@ -1,5 +1,5 @@
 //! Exercise the actual line transport, including recovery and modern result fields.
-use photocraft_automation::PhotocraftMcp;
+use photocraft_automation::StillroomMcp;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
@@ -7,7 +7,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 async fn malformed_line_recovers_and_modern_lists_are_complete() {
     let (mut input, server_in) = tokio::io::duplex(1 << 20);
     let (server_out, output) = tokio::io::duplex(1 << 20);
-    let server = tokio::spawn(PhotocraftMcp::headless().serve_io(server_in, server_out));
+    let server = tokio::spawn(StillroomMcp::headless().serve_io(server_in, server_out));
     let mut lines = BufReader::new(output).lines();
     let init = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"protocolVersion":"2025-06-18", "capabilities":{}, "clientInfo":{"name":"test", "version":"1"}}});
     input.write_all(format!("{init}\n").as_bytes()).await.unwrap();
@@ -41,7 +41,7 @@ async fn video_export_progress_ping_cancel_and_scoped_cleanup() {
     let workspace = AuthorizedWorkspace::new(None, Some(&root)).unwrap();
     let (mut input, server_in) = tokio::io::duplex(1 << 20);
     let (server_out, output) = tokio::io::duplex(1 << 20);
-    let server = tokio::spawn(PhotocraftMcp::headless_with_workspace(workspace).serve_io(server_in, server_out));
+    let server = tokio::spawn(StillroomMcp::headless_with_workspace(workspace).serve_io(server_in, server_out));
     let mut lines = BufReader::new(output).lines();
     macro_rules! send {
         ($value:expr) => {

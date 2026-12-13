@@ -1,11 +1,11 @@
 //! CMYK regressions through the framework's tool and hosted picker paths.
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services, color_picker_ui};
+use crate::{StillroomApp, Services, color_picker_ui};
 use serde_json::json;
 
-fn chart(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn chart(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width":16,"height":8,"mode":"cmyk","depth":depth,"background":"white"})).unwrap();
     app.session
         .edit("CMYK chart", |doc, _| {

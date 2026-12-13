@@ -1,11 +1,11 @@
 use serde_json::json;
 
 use super::{Item, checked, choose, context_enabled, context_items, entries, items, labels};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use photocraft_doc::BlendMode;
 
-fn gradient(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn gradient(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white", "depth": depth})).unwrap();
     app.ui.tool = Tool::Gradient;
     app
@@ -80,7 +80,7 @@ fn unmeasured_depths_and_mask_targets_keep_the_previous_menu() {
     let mut sixteen = gradient(16);
     sixteen.run("layer.new.layer", json!({})).unwrap();
     let entries_have_behind =
-        |app: &PhotocraftApp| entries(app, Tool::Gradient, false).iter().any(|entry| entry.value().is_some_and(|value| value == "Behind"));
+        |app: &StillroomApp| entries(app, Tool::Gradient, false).iter().any(|entry| entry.value().is_some_and(|value| value == "Behind"));
     assert!(!entries_have_behind(&sixteen));
     assert!(!labels(&sixteen, Tool::Gradient).contains(&"Behind"), "automation lists only the drawn rows");
     assert_eq!(checked(&sixteen, Tool::Gradient, false), Some(Item::Blend(BlendMode::Normal)));

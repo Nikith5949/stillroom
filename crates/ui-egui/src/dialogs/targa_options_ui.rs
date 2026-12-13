@@ -14,7 +14,7 @@ use craft::ui::patterns::form_dialogs::{ExportOptionsKind, FormatOptions, Hosted
 use photocraft_io::TgaBits;
 
 use crate::format_prompts::{self, ParkedFormat, ParkedSave};
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, StillroomApp};
 
 /// `true` when `path` names a Targa (`.tga`, and the rarer `.icb`, `.vda`, `.vst`).
 pub fn is_tga_path(path: &str) -> bool {
@@ -23,7 +23,7 @@ pub fn is_tga_path(path: &str) -> bool {
 
 /// Whether saving the active document to `path` asks for Targa Options: an RGB Targa. Grayscale
 /// Targas are 8-bit, with nothing to choose.
-pub fn wants_prompt(app: &PhotocraftApp, path: &str) -> bool {
+pub fn wants_prompt(app: &StillroomApp, path: &str) -> bool {
     is_tga_path(path) && app.session.active().is_some_and(|st| st.doc.mode != photocraft_color::ColorMode::Grayscale)
 }
 
@@ -34,12 +34,12 @@ pub fn bits_param(params: &serde_json::Value, cmd: &str) -> Result<Option<TgaBit
 
 /// Parks the save behind the prompt, starting at 32 bits when the document has an alpha channel.
 /// A prompt already waiting is never replaced (a shortcut can still reach Save a Copy).
-pub fn park(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
+pub fn park(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
     park_dialog(app, path, copy, record).map(drop)
 }
 
 /// [`park`], returning the id of the dialog it opened.
-pub fn park_dialog(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
+pub fn park_dialog(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
     let doc = app.active_doc_id()?;
     let bits = app.session.active().map_or(TgaBits::Bits24, |st| photocraft_io::tga_default_bits(&st.doc));
     let dialog = HostedFormatOptions::new(app.ctx(), ExportOptionsKind::Targa).initial(FormatOptions::Targa(TargaOptions::new(bits.bits())));
@@ -47,7 +47,7 @@ pub fn park_dialog(app: &mut PhotocraftApp, path: String, copy: bool, record: &'
 }
 
 /// OK: writes the parked save at the dialog's bits per pixel, and journals it.
-pub(crate) fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, save: ParkedSave, options: TargaOptions) {
+pub(crate) fn finish(app: &mut StillroomApp, ctx: &egui::Context, save: ParkedSave, options: TargaOptions) {
     let bits = if options.bits == 32 { TgaBits::Bits32 } else { TgaBits::Bits24 };
     let settings = ExportSettings { tga_bits: Some(bits), ..save.settings(app) };
     let mut step = save.step();

@@ -13,39 +13,39 @@ use serde_json::json;
 
 use super::apply_layers_events;
 use super::tests::session;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const ALT_SHIFT: Mods = Mods { shift: true, ..Mods::ALT };
 
 /// [`session`], with the shape layer "Badge" active instead of the masked layer when `badge`: the app and the
 /// masked layer's id.
-fn app(badge: bool) -> (Box<PhotocraftApp>, u64) {
+fn app(badge: bool) -> (Box<StillroomApp>, u64) {
     let (mut s, masked, shape) = session();
     if badge {
         s.execute("layer.select", json!({"layer": shape})).unwrap();
     }
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.background_jobs = false;
     app.sync_views();
     (app, masked)
 }
 
-fn send(app: &mut PhotocraftApp, event: LayersEvent<LayerId>) {
+fn send(app: &mut StillroomApp, event: LayersEvent<LayerId>) {
     let ctx = app.ctx().clone();
     apply_layers_events(app, &ctx, vec![event]);
 }
 
-fn plain_click(app: &mut PhotocraftApp, layer: u64, part: LayerPart) {
+fn plain_click(app: &mut StillroomApp, layer: u64, part: LayerPart) {
     send(app, LayersEvent::Select(LayerSelect::new(SelectionChange::Set(vec![LayerId(layer)]), Some(part))));
 }
 
-fn modified_click(app: &mut PhotocraftApp, layer: u64, part: LayerPart, mods: Mods) {
+fn modified_click(app: &mut StillroomApp, layer: u64, part: LayerPart, mods: Mods) {
     send(app, LayersEvent::thumb_click(LayerId(layer), part, mods));
 }
 
 /// What a click leaves to see: whether the masked layer is active, the vector mask and layer mask
 /// targets, the path Paths selects, the mask view, whether the vector mask is on, and the undo depth.
-fn state(app: &PhotocraftApp, masked: u64) -> (bool, bool, bool, Option<String>, Option<MaskViewMode>, bool, usize) {
+fn state(app: &StillroomApp, masked: u64) -> (bool, bool, bool, Option<String>, Option<MaskViewMode>, bool, usize) {
     let st = app.session.active().unwrap();
     let enabled = st.doc.layer(LayerId(masked)).unwrap().vector_mask.as_ref().unwrap().enabled;
     (

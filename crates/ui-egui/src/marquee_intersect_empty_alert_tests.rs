@@ -6,14 +6,14 @@ use egui::Modifiers;
 use serde_json::json;
 
 use super::RECT_MARQUEE_NO_PIXELS_PREF as PREF;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const INTERSECT: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NONE };
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::RectMarquee;
@@ -26,25 +26,25 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
 }
 
 /// A selection in the top-left corner, away from the drags below.
-fn select_corner(app: &mut PhotocraftApp) {
+fn select_corner(app: &mut StillroomApp) {
     app.run("select.rect", json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap();
 }
 
-fn history(app: &PhotocraftApp) -> (usize, Option<String>) {
+fn history(app: &StillroomApp) -> (usize, Option<String>) {
     let history = &app.session.active().unwrap().history;
     (history.past_len(), history.undo_label().map(str::to_owned))
 }
 
-fn no_selection(app: &PhotocraftApp) -> bool {
+fn no_selection(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.selection.is_none()
 }
 
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &StillroomApp) -> usize {
     crate::dialogs::alerts::alerts(app).len()
 }
 
 /// A real pointer drag from `from` to `to` with `mods` held from the press; the committed `select.rect` mode.
-fn drag(app: &mut PhotocraftApp, from: f64, to: f64, mods: Modifiers) -> String {
+fn drag(app: &mut StillroomApp, from: f64, to: f64, mods: Modifiers) -> String {
     crate::canvas::testing::shown(app);
     tool_event(app, ToolEvent::Down { x: from, y: from, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: (from + to) / 2.0, y: (from + to) / 2.0, pressure: 1.0 }, mods);

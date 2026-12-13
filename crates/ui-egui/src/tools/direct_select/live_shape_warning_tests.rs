@@ -10,7 +10,7 @@ use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::dialogs::alerts;
 use crate::dialogs::live_shape_prompt::LiveShapeAsk;
@@ -24,8 +24,8 @@ const CORNER: [f64; 2] = [750.0, 50.0];
 const MOVED: [f64; 2] = [770.0, 30.0];
 
 /// 800 x 600 with one live rectangle shape layer (550,50–750,200) as the active layer.
-fn live(tool: Tool) -> (Box<PhotocraftApp>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn live(tool: Tool) -> (Box<StillroomApp>, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = tool;
@@ -33,12 +33,12 @@ fn live(tool: Tool) -> (Box<PhotocraftApp>, u64) {
     (app, shape)
 }
 
-fn info(app: &mut PhotocraftApp, shape: u64) -> Value {
+fn info(app: &mut StillroomApp, shape: u64) -> Value {
     app.run("shape.info", json!({"layer": shape})).unwrap()
 }
 
 /// The live shape's anchors, document points.
-fn anchors(app: &mut PhotocraftApp, shape: u64) -> Vec<[f64; 2]> {
+fn anchors(app: &mut StillroomApp, shape: u64) -> Vec<[f64; 2]> {
     info(app, shape)["path"]["subpaths"][0]["knots"]
         .as_array()
         .unwrap()
@@ -50,18 +50,18 @@ fn anchors(app: &mut PhotocraftApp, shape: u64) -> Vec<[f64; 2]> {
         .collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// Whether any anchor of `shape` sits at `at`: a drag's delta carries the view's `f32` mapping of
 /// a pointer to document pixels, so compare with the tolerance the other drag tests use.
 #[track_caller]
-fn has_anchor(app: &mut PhotocraftApp, shape: u64, at: [f64; 2]) -> bool {
+fn has_anchor(app: &mut StillroomApp, shape: u64, at: [f64; 2]) -> bool {
     anchors(app, shape).iter().any(|a| (a[0] - at[0]).abs() < 1e-3 && (a[1] - at[1]).abs() < 1e-3)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);
@@ -70,22 +70,22 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) 
 }
 
 /// The measured drag: the rectangle's top-right corner by (+20, −20).
-fn drag_corner(app: &mut PhotocraftApp) {
+fn drag_corner(app: &mut StillroomApp) {
     drag(app, CORNER, MOVED, Modifiers::NONE);
 }
 
 /// The same drag with ⌘ held.
-fn drag_corner_cmd(app: &mut PhotocraftApp) {
+fn drag_corner_cmd(app: &mut StillroomApp) {
     drag(app, CORNER, MOVED, Modifiers::COMMAND);
 }
 
 /// The open live-shape question.
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<LiveShapeAsk>(app)
 }
 
 /// Answers the question with Yes, ticking "Don't show again" when `skip`.
-fn answer_yes(app: &mut PhotocraftApp, id: DialogId, skip: bool) {
+fn answer_yes(app: &mut StillroomApp, id: DialogId, skip: bool) {
     let ctx = app.ctx().clone();
     if skip {
         app.framework.dialogs.set_json_field(&ctx, id, "skip", json!(true)).unwrap();
@@ -94,7 +94,7 @@ fn answer_yes(app: &mut PhotocraftApp, id: DialogId, skip: bool) {
 }
 
 /// Answers the question with No.
-fn answer_no(app: &mut PhotocraftApp, id: DialogId) {
+fn answer_no(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!("cancel")).unwrap();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
@@ -173,7 +173,7 @@ fn a_segment_drag_of_a_live_shape_asks_first() {
 /// the click that only selects (no gesture, no move) never asks.
 #[test]
 fn a_handle_drag_of_a_live_shape_asks_first_and_a_plain_click_never_asks() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::DirectSelection;

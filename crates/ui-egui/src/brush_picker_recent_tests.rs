@@ -1,5 +1,5 @@
 //! #11884: the Brush Preset picker's row of recently used brushes under the search field. The framework picker draws
-//! the row and its gear box; PhotoCraft notes the current preset once per frame, wherever it was chosen, and remembers
+//! the row and its gear box; Stillroom notes the current preset once per frame, wherever it was chosen, and remembers
 //! Show Recent Brushes with the picker's other view settings.
 
 use crate::app::framework::BuildApp as _;
@@ -10,8 +10,8 @@ use serde_json::json;
 
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::Brush;
@@ -19,17 +19,17 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn names(app: &PhotocraftApp) -> Vec<String> {
+fn names(app: &StillroomApp) -> Vec<String> {
     app.session.tools.presets.iter().map(|p| p.name.clone()).collect()
 }
 
 /// Picks preset `name` the way any route does, then runs the frame's note.
-fn pick(app: &mut PhotocraftApp, name: &str) {
+fn pick(app: &mut StillroomApp, name: &str) {
     app.run("tools.setBrush", json!({ "preset": name })).unwrap();
     note_recent(app);
 }
 
-fn recent(app: &PhotocraftApp) -> Vec<String> {
+fn recent(app: &StillroomApp) -> Vec<String> {
     app.ui
         .brush_picker_state
         .recent
@@ -119,9 +119,9 @@ fn show_recent_brushes_is_remembered_and_shows_by_default() {
 }
 
 /// The canvas picker, opened near the canvas's top left (room below for the whole gear menu).
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1200.0, 900.0)).with_step_dt(1.0 / 60.0).with_context(app.ctx().clone()).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -130,7 +130,7 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let r = h.state().last_canvas_rect;
     open(h.state_mut(), [r.left() + 20.0, r.top() + 10.0]);

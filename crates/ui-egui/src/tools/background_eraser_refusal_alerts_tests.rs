@@ -1,6 +1,6 @@
 use super::brush_refusal_alert_tests::{active, alerts, app, steps, stroke};
 use crate::control::{ControlRequest, Reply, handle};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use serde_json::{Value, json};
 
 const COMPOSITE: &str = "Could not use the background eraser because the target channels do not cover the composite.";
@@ -8,16 +8,16 @@ const CONTENT: &str = "Could not use the background eraser because the content o
 const GROUP: &str = "Could not use the background eraser because the pixels in a group cannot be edited without merging the group.";
 const HIDDEN: &str = "Could not use the background eraser because the target layer is hidden.";
 
-fn select_mask(app: &mut PhotocraftApp) {
+fn select_mask(app: &mut StillroomApp) {
     app.run("channel.target.layerMask", json!({})).unwrap();
     assert!(app.ui.mask_target);
 }
 
-fn hide_layer(app: &mut PhotocraftApp) {
+fn hide_layer(app: &mut StillroomApp) {
     app.run("layer.setProps", json!({"layer": active(app), "visible": false})).unwrap();
 }
 
-fn assert_refused(app: &mut PhotocraftApp, want: &str) {
+fn assert_refused(app: &mut StillroomApp, want: &str) {
     app.sync_views();
     let doc = app.session.active().unwrap().doc.clone();
     let history = steps(app);

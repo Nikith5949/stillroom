@@ -7,19 +7,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A 200 x 100 document with the Crop tool in its default free ratio; the harness draws the options bar.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let doc = Document::with_background("crop", Size::new(200, 100), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let mut session = photocraft_engine::Session::new();
     session.add_document(doc, None);
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = StillroomApp::new(session, crate::Services::default());
     app.sync_views();
     app.ui.tool = Tool::Crop;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 120.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -27,13 +27,13 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
 
 /// Types `text` into the first ratio field, then Tabs out of it.
-fn type_ratio_width(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_ratio_width(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     h.query_all_by_role(egui::accesskit::Role::SpinButton)
         .find(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with("Width")))
         .expect("the ratio's Width field")
@@ -47,12 +47,12 @@ fn type_ratio_width(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
 }
 
 /// The messages of the dialogs open now.
-fn messages(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn messages(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// The first ratio field's kept value.
-fn ratio_width(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
+fn ratio_width(h: &Harness<'static, Box<StillroomApp>>) -> f64 {
     h.state().ui.tool_options.crop.ratio_fields[0]
 }
 

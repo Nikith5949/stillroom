@@ -6,13 +6,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::to_screen;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
 
-pub(super) type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+pub(super) type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 pub(super) const ZOOM_IN: &str = if cfg!(target_os = "macos") {
     "Click to zoom in, or drag a marquee to zoom to that area.  Option and Command give more options."
@@ -24,7 +24,7 @@ pub(super) const ZOOM_OUT: &str =
 pub(super) const OUTSIDE: &str = "Click or drag over the image to enlarge it. The options bar sets the zoom direction.";
 
 pub(super) fn harness() -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     crate::tool_memory::select(&mut app, Tool::Zoom);
     app.sync_views();

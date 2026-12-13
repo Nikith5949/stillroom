@@ -71,10 +71,10 @@ fn refusing_live_gradient_does_not_drop_a_floating_selection() {
     select(&mut app, &[locked, editable]);
     app.session.execute("select.rect", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     app.session.execute("select.float", json!({"dx": 12, "dy": 0})).unwrap();
-    let floating_offset = |app: &crate::PhotocraftApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
+    let floating_offset = |app: &crate::StillroomApp| photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
     let before = snapshot(&app);
     let doc = app.session.active().unwrap().doc.clone();
-    let displayed = |app: &crate::PhotocraftApp| photocraft_engine::float_cmds::displayed(app.session.active().unwrap(), (0, 0));
+    let displayed = |app: &crate::StillroomApp| photocraft_engine::float_cmds::displayed(app.session.active().unwrap(), (0, 0));
     let preview = displayed(&app).expect("the moved floating selection has a preview");
     assert_eq!(floating_offset(&app), Some((12, 0)));
     assert_eq!(app.session.active().unwrap().selected_layers().len(), 2);

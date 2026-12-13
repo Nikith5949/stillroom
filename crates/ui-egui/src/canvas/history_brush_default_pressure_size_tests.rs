@@ -4,7 +4,7 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, handle};
 use crate::state::Tool;
 
@@ -14,15 +14,15 @@ const HEIGHT: i32 = 120;
 const STROKE: [i32; 2] = [40, 160];
 const ROW: i32 = 60;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": WIDTH, "height": HEIGHT})).unwrap();
     app.sync_views();
     app
 }
 
 /// Run a menu command as the control channel does, then the frame's sync.
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
@@ -30,19 +30,19 @@ fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
 }
 
 /// Pick `tool`, and swap its brush in as a frame does.
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
 /// The live brush, as `brush.get` reports it.
-fn brush(app: &mut PhotocraftApp) -> Value {
+fn brush(app: &mut StillroomApp) -> Value {
     app.run("brush.get", json!({})).unwrap()
 }
 
 /// Whether the live brush's size follows pen pressure through its Shape Dynamics.
-fn pressure_sized(app: &mut PhotocraftApp) -> bool {
+fn pressure_sized(app: &mut StillroomApp) -> bool {
     let b = brush(app);
     b["shapeDynamics"]["enabled"].as_bool() == Some(true) && b["shapeDynamics"]["size"]["control"] == "penPressure"
 }

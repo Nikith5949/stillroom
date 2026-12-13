@@ -10,7 +10,7 @@ use std::sync::Arc;
 use photocraft_doc::adjust::ToneSpace;
 use photocraft_doc::{Document, Layer, LayerContent, LayerId};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 static EMPTY: [u32; 256] = [0; 256];
 
@@ -482,7 +482,7 @@ fn gray_bins(surf: &photocraft_raster::Surface, area: photocraft_geom::Rect) -> 
 /// own commits changed the document (see [`keep_after_commit`]). The editors' histograms show the
 /// whole input ([`HistScope::WholeInput`]), so a selection change — view-only, no pixels moved —
 /// keeps the cache (#125); only the panel's masked histogram tracks the selection.
-pub fn histograms(app: &mut PhotocraftApp, source: HistSource, space: ToneSpace) -> Arc<Histograms> {
+pub fn histograms(app: &mut StillroomApp, source: HistSource, space: ToneSpace) -> Arc<Histograms> {
     let Some(st) = app.session.active() else { return Arc::new(Histograms::default()) };
     let (doc_id, rev) = (st.doc.id, st.revision);
     let want = tag(source, space, HistScope::WholeInput, 0);
@@ -514,7 +514,7 @@ pub(crate) fn pixels_kept_since(st: &photocraft_engine::DocState, seen: u64) -> 
 
 /// After an editor commits its own adjustment layer, the image below it is unchanged: keep the
 /// cached histogram valid for the new revision. Call with the revision seen before the commit.
-pub fn keep_after_commit(app: &mut PhotocraftApp, layer: LayerId, before: Option<u64>) {
+pub fn keep_after_commit(app: &mut StillroomApp, layer: LayerId, before: Option<u64>) {
     let now = app.session.active().map(|s| s.revision);
     if let (Some((_, l, r, _)), Some(before), Some(now)) = (app.tone_hist.as_mut(), before, now)
         && *l == layer

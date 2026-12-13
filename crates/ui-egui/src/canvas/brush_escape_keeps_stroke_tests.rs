@@ -3,14 +3,14 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{click, key, move_to, press, release};
 use crate::state::Tool;
 
 const NONE: Modifiers = Modifiers::NONE;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 200, "height": 150, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -20,16 +20,16 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().map_or(0.0, |s| s.rgba(x, y)[3])
 }
 
-fn last_name(app: &PhotocraftApp) -> String {
+fn last_name(app: &StillroomApp) -> String {
     app.session.active().unwrap().history.undo_label().unwrap_or_default().to_string()
 }
 
@@ -74,12 +74,12 @@ fn mixer_escape_still_discards() {
 }
 
 /// The painted alpha along row `y` of the active layer, for comparing two ways of ending the same stroke.
-fn row(app: &PhotocraftApp, y: i32) -> Vec<f32> {
+fn row(app: &StillroomApp, y: i32) -> Vec<f32> {
     (0..200).map(|x| alpha(app, x, y)).collect()
 }
 
 /// The (left, top, right, bottom) of the painted pixels, as the issue measures a stroke by its layer bounds.
-fn painted_bounds(app: &PhotocraftApp) -> (i32, i32, i32, i32) {
+fn painted_bounds(app: &StillroomApp) -> (i32, i32, i32, i32) {
     let mut b = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
     for y in 0..150 {
         for x in 0..200 {
@@ -92,7 +92,7 @@ fn painted_bounds(app: &PhotocraftApp) -> (i32, i32, i32, i32) {
 }
 
 /// A first stroke ending at (50, 70), then a Shift-press at (150, 70): the Shift-click line's second end.
-fn shift_click(app: &mut PhotocraftApp) {
+fn shift_click(app: &mut StillroomApp) {
     press(app, [20.0, 70.0], NONE);
     move_to(app, [50.0, 70.0], NONE);
     release(app, [50.0, 70.0], NONE);
@@ -145,7 +145,7 @@ fn escape_keeps_the_selection_and_clips_the_kept_stroke_to_it() {
 #[test]
 fn escape_with_smoothing_matches_a_release_at_the_same_point_with_catch_up_on_and_off() {
     for catch_up in [false, true] {
-        let stroke = |end: fn(&mut PhotocraftApp)| {
+        let stroke = |end: fn(&mut StillroomApp)| {
             let mut app = app();
             let smoothing = json!({"amount": 10.0, "catchUpOnEnd": catch_up});
             app.run("tools.setBrush", json!({"brush": {"size": 30.0, "hardness": 1.0, "opacity": 1.0, "smoothing": smoothing}})).unwrap();
@@ -199,7 +199,7 @@ fn escape_with_airbrush_still_discards() {
 /// ended by a release at the same point leave the same pixels.
 #[test]
 fn escape_commits_with_the_live_strokes_seed_like_a_release() {
-    let stroke = |end: fn(&mut PhotocraftApp)| {
+    let stroke = |end: fn(&mut StillroomApp)| {
         let mut app = app();
         app.run(
             "tools.setBrush",
@@ -220,7 +220,7 @@ fn escape_commits_with_the_live_strokes_seed_like_a_release() {
 /// release does, so a later Shift+click draws from there.
 #[test]
 fn escape_ends_the_stroke_at_the_pointer_after_a_move_too_small_for_a_point() {
-    let end = |finish: fn(&mut PhotocraftApp)| {
+    let end = |finish: fn(&mut StillroomApp)| {
         let mut app = app();
         press(&mut app, [50.0, 70.0], NONE);
         move_to(&mut app, [100.0, 70.0], NONE);
@@ -244,10 +244,10 @@ fn escape_during_a_pen_stroke_still_discards() {
     let before = steps(&app);
     crate::canvas::testing::shown(&mut app);
     let host = WindowHost::of(&crate::canvas::testing::ctx(&app));
-    let at = |app: &PhotocraftApp, x: f64| crate::canvas::testing::to_screen(app, [x, 70.0]);
+    let at = |app: &StillroomApp, x: f64| crate::canvas::testing::to_screen(app, [x, 70.0]);
     let pen = Some(PointerSample::new(0.8));
     let mods = craft::keymap::Mods::NONE;
-    let settle = |app: &mut PhotocraftApp, host: &WindowHost| {
+    let settle = |app: &mut StillroomApp, host: &WindowHost| {
         for _ in 0..64 {
             crate::canvas::testing::frame(app);
             if host.injected_idle() {

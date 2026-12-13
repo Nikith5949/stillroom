@@ -9,8 +9,8 @@ use super::*;
 
 /// Document A (64 × 48, a pixel layer "Ink" with a selection) and document B (the same, active
 /// after it opens), then A active again, with `tool`.
-fn two_documents(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn two_documents(tool: Tool) -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     for _ in 0..2 {
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
@@ -24,16 +24,16 @@ fn two_documents(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn activate(app: &mut PhotocraftApp, index: usize) {
+fn activate(app: &mut StillroomApp, index: usize) {
     app.run("document.activate", json!({"document": index})).unwrap();
 }
 
 /// Each document's layer count and history length, by tab.
-fn state(app: &PhotocraftApp) -> Vec<(usize, usize)> {
+fn state(app: &StillroomApp) -> Vec<(usize, usize)> {
     app.session.documents().iter().map(|d| (d.doc.layers.len(), d.history.past_len())).collect()
 }
 
-fn choose(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str) -> Value {
+fn choose(app: &mut StillroomApp, ctx: &egui::Context, id: &str) -> Value {
     call(app, ctx, "ui.context.choose", json!({"id": id}))
 }
 

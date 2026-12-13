@@ -1,7 +1,7 @@
 use super::display::{canvas_display, display_doc, display_image};
 use super::strokes::live_stroke;
 use super::textures::effect_reach;
-use super::{Document, PhotocraftApp, Rect};
+use super::{Document, StillroomApp, Rect};
 use egui::TextureOptions;
 
 /// Longest side of the Navigator panel's image (about twice the panel's width, for HiDPI).
@@ -16,7 +16,7 @@ const NAVIGATOR_SETTLE_MS: f64 = 200.0;
 /// While a Move or Patch drag or a live paint stroke is under way, the navigator keeps its image
 /// of document `idx` and catches up on release: each step of the drag is a new preview, and a
 /// thumbnail composite of the whole document per step makes painting lag on large images.
-pub(super) fn navigator_waits_for_drag(app: &PhotocraftApp, idx: usize) -> bool {
+pub(super) fn navigator_waits_for_drag(app: &StillroomApp, idx: usize) -> bool {
     crate::move_ui::showing(app)
         || crate::patch_preview::showing(app)
         || crate::cam_preview::showing(app)
@@ -30,7 +30,7 @@ pub(super) fn navigator_waits_for_drag(app: &PhotocraftApp, idx: usize) -> bool 
 /// The Navigator's preview from the GPU canvas (#4518): the main canvas's texture of the
 /// document, drawn at `rect` with its own mip chain, so an edit costs no CPU composite. `None`
 /// while the canvas isn't showing the plain document on the GPU (the CPU thumbnail then).
-pub fn navigator_gpu_view(app: &PhotocraftApp, idx: usize, rect: Rect, ctx: &egui::Context) -> Option<crate::gpu_canvas::ViewParams> {
+pub fn navigator_gpu_view(app: &StillroomApp, idx: usize, rect: Rect, ctx: &egui::Context) -> Option<crate::gpu_canvas::ViewParams> {
     app.gpu.as_ref()?;
     let st = app.session.documents().get(idx)?;
     let params = *app.navigator_gpu.get(&st.doc.id)?;
@@ -54,7 +54,7 @@ const NAVIGATOR_WAIT_FRAMES: u32 = 3;
 /// Whether the Navigator should wait a frame for the GPU canvas (#4518): the GPU canvas is on but
 /// hasn't drawn document `idx` yet (the Navigator can draw before the canvas in a frame). After
 /// [`NAVIGATOR_WAIT_FRAMES`] it stops waiting, so it never stays empty.
-pub fn navigator_waits_for_gpu(app: &PhotocraftApp, idx: usize, ctx: &egui::Context) -> bool {
+pub fn navigator_waits_for_gpu(app: &StillroomApp, idx: usize, ctx: &egui::Context) -> bool {
     if app.gpu.is_none() {
         return false;
     }
@@ -72,7 +72,7 @@ pub fn navigator_waits_for_gpu(app: &PhotocraftApp, idx: usize, ctx: &egui::Cont
     true
 }
 
-pub fn navigator_texture(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize) -> Option<egui::TextureId> {
+pub fn navigator_texture(app: &mut StillroomApp, ctx: &egui::Context, idx: usize) -> Option<egui::TextureId> {
     // Keyed by the document snapshot, not its revision: selecting a layer changes no pixels.
     let (snapshot, id, revision, damage_from, last_damage) =
         app.session.documents().get(idx).map(|st| (std::sync::Arc::downgrade(&st.doc), st.doc.id, st.revision, st.damage_from(), st.last_damage))?;

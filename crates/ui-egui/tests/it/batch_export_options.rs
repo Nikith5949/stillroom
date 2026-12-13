@@ -4,12 +4,12 @@
 use egui_kittest::kittest::Queryable;
 use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image};
 use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
-use photocraft_ui_egui::{PhotocraftApp, menus};
+use photocraft_ui_egui::{StillroomApp, menus};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The open form's values as `ui.inspect` lists the top dialog's fields.
 fn form_fields(h: &mut Harness) -> Value {
@@ -21,8 +21,8 @@ fn form_fields(h: &mut Harness) -> Value {
 
 fn harness() -> Harness {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1100.0, 760.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.session.prefs.edit(|p| p.interface.language = "en".into());
         app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         app.run("actions.record", json!({"name": "Invert"})).unwrap();
@@ -146,7 +146,7 @@ fn existing_engine_batch_and_image_processor_support_webp_quality() {
     let input = dir.0.join("owned-pattern.png");
     let source = pattern();
     std::fs::write(&input, photocraft_codecs::encode(&source, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     let doc = app.session.active().unwrap().doc.clone();
     let revision = app.session.active().unwrap().revision;

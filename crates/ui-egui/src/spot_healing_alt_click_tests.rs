@@ -9,7 +9,7 @@ use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::cam_no_pixels_alert_tests::steps;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
@@ -22,8 +22,8 @@ const SPOT: [f64; 2] = [48.0, 48.0];
 
 /// A 100 x 100 document whose active pixel layer is mid grey with a black 6 x 6 spot at 45,45, and
 /// `tool` with a 20 px tip.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Spot"})).unwrap();
     app.session
@@ -41,34 +41,34 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// A click at `at` with `m` held.
-fn click(app: &mut PhotocraftApp, at: [f64; 2], m: Modifiers) {
+fn click(app: &mut StillroomApp, at: [f64; 2], m: Modifiers) {
     let [x, y] = at;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
 /// The active layer's pixel at (x, y) as 8-bit RGB.
-fn pixel(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 3] {
+fn pixel(app: &StillroomApp, x: i32, y: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let c = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y);
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)
 }
 
-fn healed(app: &PhotocraftApp) -> bool {
+fn healed(app: &StillroomApp) -> bool {
     pixel(app, 48, 48) != [0, 0, 0]
 }
 
 /// The open alerts of the "Don't show again" family.
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &StillroomApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
 /// An Alt-click: one alert, nothing healed, no History state, the tool kept.
-fn alt_click_refused(app: &mut PhotocraftApp) {
+fn alt_click_refused(app: &mut StillroomApp) {
     let before = steps(app);
     click(app, SPOT, Modifiers::ALT);
     assert_eq!(alerts(app).len(), 1, "the alert");
@@ -136,7 +136,7 @@ fn once_dont_show_again_is_ticked_alt_clicks_heal_nothing_without_the_alert() {
 
 #[test]
 fn a_plain_click_a_drag_and_a_shift_click_heal_as_before() {
-    type Stroke = fn(&mut PhotocraftApp);
+    type Stroke = fn(&mut StillroomApp);
     let strokes: [(&str, Stroke); 3] = [
         ("click", |app| click(app, SPOT, Modifiers::NONE)),
         ("drag", |app| {

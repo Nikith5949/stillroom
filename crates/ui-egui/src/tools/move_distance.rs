@@ -27,7 +27,7 @@ use egui::emath::GuiRounding as _;
 use photocraft_doc::{DocId, LayerId};
 use photocraft_engine::snap::union;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::state::Tool;
 
@@ -47,7 +47,7 @@ pub(crate) struct Cache {
 /// The selected layers' box and the box to measure it to with the pointer at `at` (document px):
 /// the layer a click there would Auto-Select, or the canvas where that is no other layer.
 /// `None` when that layer is part of the selection.
-fn boxes(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<([f64; 4], [f64; 4])> {
+fn boxes(app: &mut StillroomApp, at: [f64; 2]) -> Option<([f64; 4], [f64; 4])> {
     if !at[0].is_finite() || !at[1].is_finite() {
         return None;
     }
@@ -77,7 +77,7 @@ fn rect([x0, y0, x1, y1]: [f64; 4]) -> Rect {
 }
 
 /// Whether the measurement `current` gave last runs to the canvas: ⌘ over empty canvas, not an ⌥-drag.
-fn to_canvas(app: &PhotocraftApp) -> bool {
+fn to_canvas(app: &StillroomApp) -> bool {
     duplicate_drag(app).is_none() && app.move_distance.as_ref().is_some_and(|cache| cache.to_canvas)
 }
 
@@ -94,7 +94,7 @@ fn canvas_edge_heads(measure: Measure, canvas: Rect) -> Measure {
 /// What to measure now: the ⌥-drag's original and copy while it duplicates, else, with ⌘ held
 /// (`command`) and no button down (`pressed`), the selection and what's under the pointer `at`.
 /// `None` when Smart Guides are off or another tool is current.
-pub(crate) fn current(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<(Rect, Rect)> {
+pub(crate) fn current(app: &mut StillroomApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<(Rect, Rect)> {
     if app.ui.tool != Tool::Move || !app.ui.view.shows(app.ui.view.show.smart_guides) || app.ui.transform.is_some() {
         return None;
     }
@@ -110,7 +110,7 @@ pub(crate) fn current(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bo
 }
 
 /// An ⌥-drag that has duplicated the layers: the original's box and the copy's where it is now.
-fn duplicate_drag(app: &PhotocraftApp) -> Option<(Rect, Rect)> {
+fn duplicate_drag(app: &StillroomApp) -> Option<(Rect, Rect)> {
     if !crate::move_mods::duplicated(app) {
         return None;
     }
@@ -119,7 +119,7 @@ fn duplicate_drag(app: &PhotocraftApp) -> Option<(Rect, Rect)> {
 }
 
 /// Bounds of the single selected layer at actual size, independent of the hover measurement's target.
-fn selected_outline_bounds(app: &PhotocraftApp, space: CanvasSpace, canvas: egui::Id, hover: egui::Pos2) -> Option<egui::Rect> {
+fn selected_outline_bounds(app: &StillroomApp, space: CanvasSpace, canvas: egui::Id, hover: egui::Pos2) -> Option<egui::Rect> {
     if app.ui.tool != Tool::Move
         || !app.ui.view.shows(app.ui.view.show.smart_guides)
         || app.ui.transform.is_some()
@@ -178,7 +178,7 @@ fn outline_shapes(bounds: egui::Rect, ppp: f32, color: egui::Color32) -> impl It
 
 /// Shows the measurements over the canvas `rect`, in the Smart Guides colour. `pointer` is the
 /// screen hover position.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
     let modifiers = craft::ui::runtime::pointer::mods(ui.ctx());
     // Alt reserves hover for duplication. An active duplicate drag still supplies its own distances.
     let measure_hover = modifiers.cmd && !modifiers.alt;
@@ -243,8 +243,8 @@ mod tests {
 
     /// The `snap_ui` test document: a target box at (300..350, 200..260) and the selected mover
     /// at (40..90, 40..80) on a 400×300 canvas.
-    fn app_with_boxes() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_boxes() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({"name": "target"})).unwrap();
         app.run("select.rect", json!({"x": 300, "y": 200, "width": 50, "height": 60})).unwrap();

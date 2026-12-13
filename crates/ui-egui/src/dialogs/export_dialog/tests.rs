@@ -1,6 +1,6 @@
 #[test]
 fn ico_export_is_available_and_rejects_oversize_output() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let mut f = Map::new();
     f.insert("format".into(), json!("ico"));
@@ -19,29 +19,29 @@ use craft::ui::runtime::memory::set_saved_value;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 /// An app with a `width` × `height` document whose exporter and writer accept everything.
-fn export_app(width: u32, height: u32) -> Box<PhotocraftApp> {
+fn export_app(width: u32, height: u32) -> Box<StillroomApp> {
     export_app_over(width, height, None)
 }
 
 /// [`export_app`] over the file service `files` (the framework takes it when the app is built).
-fn export_app_over(width: u32, height: u32, files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<PhotocraftApp> {
+fn export_app_over(width: u32, height: u32, files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<StillroomApp> {
     let services =
         crate::Services { files, export: Some(Box::new(|_, _, _| Ok((Vec::new(), Vec::new())))), write: Some(Box::new(|_, _| Ok(()))), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
     app
 }
 
 /// The dialog host and its answers, as a frame runs them, on the app's own context.
-fn harness(app: Box<PhotocraftApp>) -> AppHarness {
+fn harness(app: Box<StillroomApp>) -> AppHarness {
     let mut h = Harness::builder()
         .with_size(egui::vec2(900.0, 700.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h
 }
@@ -53,7 +53,7 @@ fn dialog_options(h: &AppHarness) -> ExportOptions {
 
 /// Closes the open Export As dialog, if any, runs `open`, and returns the settings it opens with
 /// after its first frames fitted them.
-fn reopen(h: &mut AppHarness, open: impl FnOnce(&mut PhotocraftApp) -> Result<DialogId, String>) -> ExportOptions {
+fn reopen(h: &mut AppHarness, open: impl FnOnce(&mut StillroomApp) -> Result<DialogId, String>) -> ExportOptions {
     let ctx = h.ctx.clone();
     if let Some(id) = h.state().export_open.as_ref().map(|o| o.dialog) {
         h.state_mut().framework.dialogs.cancel_by_id(&ctx, id);
@@ -152,7 +152,7 @@ fn export_as_opens_with_the_settings_used_last() {
 /// (#7207); anything else is an error, not a guess.
 #[test]
 fn a_replayed_export_needs_a_path_and_a_known_format() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     assert!(replay(&mut app, &json!({"path": "/x.png"})).unwrap_err().contains("document"));
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     for bad in [json!({}), json!({"path": ""}), json!("nope"), json!({"path": 3})] {
@@ -230,7 +230,7 @@ fn a_remembered_pixel_size_keeps_this_images_proportions() {
         write: Some(Box::new(|_, _| Ok(()))),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 30, "height": 40})).unwrap();
     let landscape = json!({"sizing": "pixels", "width": 20, "height": 15, "scale": 50, "lockAspect": true});
     let mut h = harness(app);
@@ -736,7 +736,7 @@ fn export_document_scales_when_only_the_height_changes() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn layered_preview_runs_outside_the_ui_frame() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 16})).unwrap();
     for _ in 0..33 {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -915,7 +915,7 @@ fn preview_cache_tracks_working_profiles_but_prefers_embedded_profiles() {
     use craft::cms::Builtin;
     use photocraft_doc::{Color, SampleType, Size};
     for embedded in [false, true] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.services.export = Some(Box::new(|_, _, _| Ok((Vec::new(), Vec::new()))));
         app.session.execute("edit.colorSettings", json!({"workingRgb": "display-p3", "policyRgb": "off"})).unwrap();
         let mut doc = Document::with_background("colour", Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::rgba(0.35, 0.65, 0.45, 1.0));
@@ -991,7 +991,7 @@ fn a_second_take_in_a_frame_answers_nothing_twice() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn preview_workers_keep_the_captured_source_profile() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("edit.colorSettings", json!({"workingRgb": "display-p3", "policyRgb": "off"})).unwrap();
     let doc = Document::with_background(
         "colour",
@@ -1039,7 +1039,7 @@ fn replay_converts_untagged_pixels_from_the_original_working_profile() {
     use photocraft_doc::{Color, ColorMode, SampleType, Size};
     for working in [Builtin::DisplayP3, Builtin::AdobeRgbCompat] {
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             app.session.execute("edit.colorSettings", json!({"workingRgb": working.id(), "policyRgb": "off"})).unwrap();
             let doc = Document::with_background("untagged", Size::new(8, 8), ColorMode::Rgb, depth, Color::rgba(0.35, 0.65, 0.45, 1.0));
             app.session.open_document(doc, None);

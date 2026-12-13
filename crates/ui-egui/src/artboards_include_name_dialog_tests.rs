@@ -2,7 +2,7 @@
 //! ticking it shows the Name Options (Font Arial, Style Regular, Size 12 pt, Canvas Extension
 //! White / Black / Other..., Text black), and OK passes them to `file.export.artboardsToFiles`.
 //! Layer Comps to Files has none of it.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 const ARTBOARDS: &str = "file.export.artboardsToFiles";
 const INCLUDE: &str = "Include Artboard Name";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 64, 64]})).unwrap();
     app.run("layerComp.new", json!({"name": "Comp"})).unwrap();
@@ -25,8 +25,8 @@ fn harness() -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 

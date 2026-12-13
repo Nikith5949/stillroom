@@ -10,9 +10,9 @@ use photocraft_engine::{Session, float_cmds};
 use serde_json::json;
 
 use super::{COMMAND, layer_mode_param};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const RGB_32: &[&str] = &[
     "Color Burn",
@@ -63,15 +63,15 @@ fn the_mode_row_greys_only_the_measured_unavailable_modes() {
 }
 
 fn lab_dialog() -> H {
-    let mut app = PhotocraftApp::new(document("lab", 8), crate::Services::default());
+    let mut app = StillroomApp::new(document("lab", 8), crate::Services::default());
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, COMMAND, json!({})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_max_steps(64)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }

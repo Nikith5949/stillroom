@@ -8,8 +8,8 @@ use photocraft_doc::ShapeLayer;
 use super::*;
 
 /// The measured document: 800 × 600 px RGB/8 with the Freeform Pen in Shape mode.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::FreeformPen;
@@ -18,7 +18,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Finishes a Freeform trace as a stroke that began and ended in this state does.
-fn finish(app: &mut PhotocraftApp, points: &[[f64; 3]]) {
+fn finish(app: &mut StillroomApp, points: &[[f64; 3]]) {
     let owner = capture_pen_owner(app).unwrap();
     freeform_finish_owned(app, points, &[], owner);
 }
@@ -44,14 +44,14 @@ fn circle() -> Vec<[f64; 3]> {
 }
 
 /// The active layer's shape.
-fn shape(app: &PhotocraftApp) -> ShapeLayer {
+fn shape(app: &StillroomApp) -> ShapeLayer {
     let st = app.session.active().unwrap();
     let LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("expected a shape layer") };
     shape.clone()
 }
 
 /// The flattened document's pixel at (x, y).
-fn flat_px(app: &PhotocraftApp, x: usize, y: usize) -> [f32; 4] {
+fn flat_px(app: &StillroomApp, x: usize, y: usize) -> [f32; 4] {
     let doc = &app.session.active().unwrap().doc;
     let buf = photocraft_compose::flatten(doc);
     buf.px[y * buf.rect.width() as usize + x]
@@ -62,7 +62,7 @@ fn is_black(p: [f32; 4]) -> bool {
 }
 
 /// The options bar's fill as a stored paint.
-fn options_fill(app: &PhotocraftApp) -> photocraft_doc::Fill {
+fn options_fill(app: &StillroomApp) -> photocraft_doc::Fill {
     assert!(app.ui.tool_options.shape_fill, "the reset options have a fill");
     super::super::shapes::tool_paint(app, false)
 }

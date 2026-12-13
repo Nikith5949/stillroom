@@ -5,22 +5,22 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The app showing its document area (the Home screen while Home is up), with `documents` documents open. The app's
 /// own frame runs around it, so a command the Home screen fires is run as in the app.
 fn harness(documents: usize) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     for _ in 0..documents {
         app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     }
     let mut h = Harness::builder()
         .with_size(egui::vec2(1100.0, 700.0))
         .with_max_steps(64)
-        .build_app(|ui, app: &mut PhotocraftApp| crate::canvas::document_area(app, ui), app);
+        .build_app(|ui, app: &mut StillroomApp| crate::canvas::document_area(app, ui), app);
     h.run_steps(4);
     h
 }

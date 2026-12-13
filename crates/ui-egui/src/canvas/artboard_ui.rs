@@ -13,7 +13,7 @@ use craft::ui::canvas::PageFrame;
 use photocraft_doc::{ArtboardBackground, Document, Layer, LayerContent};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A document rect in the framework's document units. Each i32 coordinate widens on its own
 /// before any arithmetic: a board near ±2^30, or one whose far edge saturated at `i32::MAX`,
@@ -25,7 +25,7 @@ fn doc_rect(r: photocraft_geom::Rect) -> DocRect {
 /// One frame per artboard of document `idx`, in `doc.artboards()` order. The active layer's board
 /// is the active frame, the others are marked inactive. The frames carry no fill: the document
 /// picture paints each board's background.
-pub(crate) fn pages(app: &PhotocraftApp, idx: usize) -> Arc<[PageFrame]> {
+pub(crate) fn pages(app: &StillroomApp, idx: usize) -> Arc<[PageFrame]> {
     let Some(st) = app.session.documents().get(idx) else { return Arc::new([]) };
     let show_names = app.ui.view.shows(!app.session.prefs().artboard_names_hidden);
     app.doc_queries.pages(&app.session, st, show_names, || {
@@ -99,7 +99,7 @@ fn board_item(layer: &Layer, a: &photocraft_doc::Artboard) -> ArtboardItem {
 }
 
 /// Properties panel for an artboard.
-pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
+pub fn properties(app: &mut StillroomApp, ui: &mut egui::Ui, layer: &Layer) {
     let Some(a) = layer.artboard() else { return };
     let item = board_item(layer, a);
     let presets = presets();
@@ -154,8 +154,8 @@ pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
 mod tests {
     use super::*;
 
-    fn app() -> (Box<PhotocraftApp>, egui::Context) {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> (Box<StillroomApp>, egui::Context) {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 50})).unwrap();
         app.sync_views();
         let ctx = app.ctx().clone();

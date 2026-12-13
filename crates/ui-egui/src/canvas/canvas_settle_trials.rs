@@ -8,10 +8,10 @@ use egui::{Event, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::region_versions;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The canvas's parts: the components a run of the document area shows for a settled document.
 const PARTS: [&str; 4] = ["RasterDisplay<", "Pasteboard<", "CanvasScrollbars<", "DocTab>"];
@@ -19,10 +19,10 @@ const PARTS: [&str; 4] = ["RasterDisplay<", "Pasteboard<", "CanvasScrollbars<", 
 /// The whole app on a new document, with the pointer away from the window.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     h.run_steps(8);
     h.event(Event::PointerGone);
@@ -105,9 +105,9 @@ fn a_queued_view_command_runs_the_document_area() {
 /// that missed one would replay a stale canvas.
 #[test]
 fn what_the_canvas_shows_moves_its_version() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
-    let moved = |app: &mut PhotocraftApp, change: &dyn Fn(&mut PhotocraftApp)| {
+    let moved = |app: &mut StillroomApp, change: &dyn Fn(&mut StillroomApp)| {
         let before = region_versions::canvas(app);
         change(app);
         region_versions::canvas(app) != before

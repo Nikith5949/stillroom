@@ -27,7 +27,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Longest side of the preview proxy (px).
 const PROXY_SIDE: usize = 1600;
@@ -761,7 +761,7 @@ impl RasterSource for BackdropView {
     }
 }
 
-/// What PhotoCraft gives the Liquify workspace to show: the warped proxy, the freeze mask, the
+/// What Stillroom gives the Liquify workspace to show: the warped proxy, the freeze mask, the
 /// displaced mesh, the backdrop and the layer names.
 pub struct PcLiquifySource {
     picture: PictureView,
@@ -826,7 +826,7 @@ impl LiquifyApp {
 }
 
 /// Opens the workspace on the active layer.
-pub fn open(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp, _ctx: &egui::Context) -> Result<DialogId, String> {
     let (layer, mut surf, _) = crate::distort_ui::active_filter_target(app)?;
     let doc = &app.session.active().ok_or("no document")?.doc;
     let canvas = doc.bounds();
@@ -844,7 +844,7 @@ pub fn open(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Result<DialogId, S
 /// Re-opens Liquify smart filter `index` of smart object `layer` with its recorded strokes and
 /// mesh size, previewing on the pixels below it; OK updates that filter
 /// (`layer.smartFilter.setParams`).
-pub fn open_smart_filter(app: &mut PhotocraftApp, _ctx: &egui::Context, layer: LayerId, index: usize) -> Result<DialogId, String> {
+pub fn open_smart_filter(app: &mut StillroomApp, _ctx: &egui::Context, layer: LayerId, index: usize) -> Result<DialogId, String> {
     use photocraft_engine::distort_cmds::{LIQUIFY, liquify_params};
     let st = app.session.active().ok_or("no document")?;
     let Some(photocraft_doc::LayerContent::Smart(sm)) = st.doc.layer(layer).map(|l| &l.content) else {
@@ -862,7 +862,7 @@ pub fn open_smart_filter(app: &mut PhotocraftApp, _ctx: &egui::Context, layer: L
 }
 
 fn open_on(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     layer: LayerId,
     surf: Surface,
     strokes: Vec<LiquifyStroke>,
@@ -952,7 +952,7 @@ fn open_on(
 
 /// Applies what the workspace reported since the last call to the field, loads a backdrop it
 /// asked for, and answers a held OK. Called once per frame after the dialog host ran.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(id) = app.liquify.as_ref().map(|l| l.id) else { return };
     let Some(hosted) = app.framework.dialogs.get_mut_by_id::<Hosted>(id) else {
         // Cancelled, or finished by the answer to OK.
@@ -1011,7 +1011,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// A background apply of a held OK ended: applied closes the workspace, failed or cancelled keeps it open with its
 /// strokes and the reason.
-pub(crate) fn on_job_event(app: &mut PhotocraftApp, e: &JobEvent) {
+pub(crate) fn on_job_event(app: &mut StillroomApp, e: &JobEvent) {
     let Some(l) = app.liquify.as_mut().filter(|l| l.applying == Some(e.id)) else { return };
     l.applying = None;
     let id = l.id;
@@ -1023,7 +1023,7 @@ pub(crate) fn on_job_event(app: &mut PhotocraftApp, e: &JobEvent) {
     answer_ok(app, id, answer);
 }
 
-fn answer_ok(app: &mut PhotocraftApp, id: DialogId, answer: Result<(), String>) {
+fn answer_ok(app: &mut StillroomApp, id: DialogId, answer: Result<(), String>) {
     if let Some(hosted) = app.framework.dialogs.get_mut_by_id::<Hosted>(id) {
         hosted.answer_ok(answer.map_err(Into::into));
     }
@@ -1033,7 +1033,7 @@ fn answer_ok(app: &mut PhotocraftApp, id: DialogId, answer: Result<(), String>) 
 /// edits a smart filter, OK updates that filter instead (also when Restore All left no strokes).
 /// `app.run` shows a failed command's error in the status bar, and `take` hands it to the
 /// workspace. `Some` is the background job still applying it.
-fn commit(app: &mut PhotocraftApp, done: &LiquifyDone) -> Result<Option<JobId>, String> {
+fn commit(app: &mut StillroomApp, done: &LiquifyDone) -> Result<Option<JobId>, String> {
     let l = app.liquify.as_ref().ok_or("Liquify is not open")?;
     let (layer, smart_filter) = (l.layer, l.smart_filter);
     let (cell, target) = {
@@ -1055,7 +1055,7 @@ fn commit(app: &mut PhotocraftApp, done: &LiquifyDone) -> Result<Option<JobId>, 
 /// Records a Forward Warp stroke through `points` (x, y, pressure) in the open workspace, as a drag with the
 /// default brush would, and lets the app apply it. For tests of other panels that need a stroke to commit.
 #[cfg(test)]
-pub(crate) fn record_stroke(app: &mut PhotocraftApp, points: &[[f64; 3]]) {
+pub(crate) fn record_stroke(app: &mut StillroomApp, points: &[[f64; 3]]) {
     let ctx = app.ctx().clone();
     let brush = craft::imaging::ui::liquify::LiquifySettings::default().brush;
     let stroke = StepStroke::new(StepTool::ForwardWarp, &brush, points.to_vec());
@@ -1065,7 +1065,7 @@ pub(crate) fn record_stroke(app: &mut PhotocraftApp, points: &[[f64; 3]]) {
 
 /// The reply of `filter.liquify` while the workspace is open: the app's facts, with the steps
 /// so far and the redo depth from the workspace.
-pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn describe(app: &StillroomApp) -> Option<Value> {
     let l = app.liquify.as_ref()?;
     let strokes = app.framework.dialogs.get_by_id::<Hosted>(l.id).map_or(0, |h| h.workspace().session().len());
     let redo = app.framework.dialogs.get_by_id::<Hosted>(l.id).map_or(0, |h| h.workspace().redo_len());
@@ -1087,7 +1087,7 @@ pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
 /// The backdrop for Show Backdrop › Use `of`: the document as it is (All Layers, the liquified
 /// layer's own pixels included, as in Photoshop) or that one layer alone. A layer that is gone
 /// shows All Layers.
-fn load_backdrop(app: &PhotocraftApp, of: Option<u64>, canvas: Rect) -> Option<BackdropPixels> {
+fn load_backdrop(app: &StillroomApp, of: Option<u64>, canvas: Rect) -> Option<BackdropPixels> {
     let st = app.session.active()?;
     let buf = photocraft_compose::render(&backdrop_doc(&st.doc, of), canvas);
     BackdropPixels::new(&buf.px, canvas.width() as usize, canvas.height() as usize)

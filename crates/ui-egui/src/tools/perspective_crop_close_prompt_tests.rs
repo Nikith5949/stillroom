@@ -10,7 +10,7 @@ use serde_json::json;
 use super::*;
 use crate::control::{ControlRequest, Reply, handle};
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<StillroomApp>>;
 
 /// The quad's corners (TL, TR, BR, BL; document px), inside the 160 x 120 document.
 const QUAD: [[f64; 2]; 4] = [[20.0, 15.0], [150.0, 20.0], [140.0, 110.0], [25.0, 100.0]];
@@ -18,8 +18,8 @@ const QUAD: [[f64; 2]; 4] = [[20.0, 15.0], [150.0, 20.0], [140.0, 110.0], [25.0,
 /// The whole app over a 160 x 120 document with the Perspective Crop tool and, with `quad`, a quad pending.
 fn harness(quad: bool) -> App {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = false);
         app.run("file.new", json!({"width": 160, "height": 120})).unwrap();
         app.ui.tool = Tool::PerspectiveCrop;

@@ -15,10 +15,10 @@ use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::run;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Runs `command`; a value edit of one gesture shares one undo step through the gesture's id.
-fn edit(app: &mut PhotocraftApp, command: &str, mut params: Value, gesture: Option<GestureId>) {
+fn edit(app: &mut StillroomApp, command: &str, mut params: Value, gesture: Option<GestureId>) {
     if let Some(id) = gesture {
         params["coalesce"] = json!(format!("clone-source-{}", id.0));
     }
@@ -57,7 +57,7 @@ fn toggle(ui: &mut egui::Ui, label: &str, value: bool) -> Option<bool> {
 }
 
 /// The `cloneSource` registry body.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let cs = app.session.presets().clone.clone();
     let slot = cs.active().clone();
     let mut select = None;

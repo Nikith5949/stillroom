@@ -27,7 +27,7 @@ use serde_json::json;
 use super::editing::{cancel, commit_with, edit_home, end_if_left};
 use super::host::LayerHost;
 use super::layout::{doc_point, layout, path_warp};
-use super::{Affine, LayerId, PhotocraftApp, text_layer};
+use super::{Affine, LayerId, StillroomApp, text_layer};
 
 /// The document key of the text editor. One editing session is open at a time, so one key is enough; the session
 /// start paths request the editor's focus by it.
@@ -76,7 +76,7 @@ impl MaskSource for GlyphMask<'_> {
 }
 
 /// The controls of the open text edit, over the canvas `canvas`. Does nothing without an edit in this document.
-pub(crate) fn canvas_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect) {
+pub(crate) fn canvas_controls(app: &mut StillroomApp, ui: &mut egui::Ui, canvas: egui::Rect) {
     app.ui.type_box_overflow = false;
     crate::type_transform::cancel_stale(app);
     // A window that lost the focus ends a transform drag whose release it will never see.
@@ -121,7 +121,7 @@ pub(crate) fn canvas_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas
 
 /// The Type Mask tools while typing: Quick Mask's colour over the document with the glyphs clear, as Photoshop shows
 /// the selection-to-be. The glyphs are the hidden working layer's pixels.
-pub(crate) fn mask_tint(app: &PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
+pub(crate) fn mask_tint(app: &StillroomApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
     let Some(st) = app.session.active() else { return };
     let surface = text_layer(&st.doc, id).and_then(|t| t.cache.as_ref());
     let mask = GlyphMask { surface, revision: st.revision, size: [st.doc.size.width, st.doc.size.height] };
@@ -137,7 +137,7 @@ fn doc_pt(p: photocraft_geom::Point) -> kurbo::Point {
 
 /// The outline of what a text edit is laid out in, when it has no frame box: the shape an area wraps inside, or a
 /// line under each line of point or path text (the line bends with the path).
-fn outline(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
+fn outline(app: &mut StillroomApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
     let Some(shape) = app.session.active().and_then(|st| text_layer(&st.doc, id).map(|t| t.shape.clone())) else { return };
     let Some((l, aff, _)) = layout(app, id) else { return };
     let mut paths: Vec<BezPath> = Vec::new();
@@ -182,7 +182,7 @@ fn outline(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, id: L
 
 /// The screen rect the editor takes presses in: a paragraph box's own rect, so a press inside it off the glyphs
 /// places the caret (#7606); for other text its laid-out bounds, grown by `EDITOR_SLOP_PT`.
-fn editor_rect(app: &mut PhotocraftApp, view: &craft::behavior::CanvasView, id: LayerId) -> Option<egui::Rect> {
+fn editor_rect(app: &mut StillroomApp, view: &craft::behavior::CanvasView, id: LayerId) -> Option<egui::Rect> {
     let (rect, aff) = crate::type_transform::source_rect(app, id)?;
     let quad = crate::type_transform::quad_of(rect, &aff)?;
     let mut bounds = egui::Rect::NOTHING;
@@ -194,7 +194,7 @@ fn editor_rect(app: &mut PhotocraftApp, view: &craft::behavior::CanvasView, id: 
 }
 
 /// Use the language shown for the edit's caret or selection. Other languages keep the English marks.
-fn smart_quote_style(app: &PhotocraftApp) -> QuoteStyle {
+fn smart_quote_style(app: &StillroomApp) -> QuoteStyle {
     let german = super::styles_at(app).is_some_and(|(style, _)| {
         style.language.as_deref().and_then(|tag| tag.split(['-', '_']).next()).is_some_and(|language| language.eq_ignore_ascii_case("de"))
     });
@@ -203,7 +203,7 @@ fn smart_quote_style(app: &PhotocraftApp) -> QuoteStyle {
 
 /// The text editor over the open edit: typing, the caret and selection, clicks and the input method. Its commit and
 /// cancel end the session; its selection is written back to `TextEdit` in the same pass.
-fn editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &craft::behavior::CanvasView, id: LayerId) {
+fn editor(app: &mut StillroomApp, ui: &mut egui::Ui, view: &craft::behavior::CanvasView, id: LayerId) {
     let Some(ed) = app.ui.text_edit.as_ref() else { return };
     let mut selection = TextSelection::new(ed.anchor, ed.caret);
     let Some(rect) = editor_rect(app, view, id) else { return };
@@ -278,7 +278,7 @@ fn box_of(state: &BoxState, aff: &Affine) -> Option<[f64; 4]> {
 }
 
 /// Applies the box a frame drag has reached: in the background render when one runs, else with `type.edit` at once.
-fn apply_box(app: &mut PhotocraftApp, id: LayerId, boxed: [f64; 4]) {
+fn apply_box(app: &mut StillroomApp, id: LayerId, boxed: [f64; 4]) {
     if crate::type_box_preview::want(app, id, boxed) {
         return;
     }
@@ -289,7 +289,7 @@ fn apply_box(app: &mut PhotocraftApp, id: LayerId, boxed: [f64; 4]) {
 /// The text frame of a paragraph box: its outline with handles, which resize the box. A drag is recorded by the
 /// preview (`begin`, `want`, `end_drag`, `discard`) and applies one `type.edit` per move, or one on release when the
 /// preview renders it in the background. A click on a handle with no drag changes nothing.
-fn frame_box(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
+fn frame_box(app: &mut StillroomApp, ui: &mut egui::Ui, canvas: egui::Rect, id: LayerId) {
     if super::box_shape(app, id).is_none() {
         return;
     }

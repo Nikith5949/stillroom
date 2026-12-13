@@ -10,16 +10,16 @@ use egui_kittest::kittest::NodeT;
 use serde_json::{Value, json};
 
 use super::tests::{confirm_hosted, harness, menu_row, right_click, screen_of};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The measured document, scaled down: 200 × 150, white Background, a shape layer Rectangle 1, a pixel layer Red
 /// (active), and a saved path "Path 1" of two closed subpaths, square A at (20, 20)–(60, 60) and square B at
 /// (100, 20)–(140, 60). Nothing is targeted.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150, "background": "white"})).unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [30, 90, 40, 30], "fill": "#2050c0"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
@@ -31,7 +31,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Right-clicks document point `at` with the app's tool and returns the harness with the menu open.
-fn menu_at(app: Box<PhotocraftApp>, at: [f32; 2]) -> H {
+fn menu_at(app: Box<StillroomApp>, at: [f32; 2]) -> H {
     let tool = app.ui.tool;
     let mut h = harness(app);
     let p = screen_of(h.state(), at);
@@ -62,7 +62,7 @@ fn assert_rows(h: &H, case: &str, rows: &[(&str, &str, bool)]) {
 }
 
 /// The alpha of layer `name` at (x, y).
-fn alpha(app: &PhotocraftApp, name: &str, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, name: &str, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     let (_, _, layer) = st.doc.walk().into_iter().find(|(_, _, l)| l.name == name).unwrap();
     layer.surface().unwrap().rgba(x, y)[3]

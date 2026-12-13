@@ -1,7 +1,7 @@
 //! #16845: the toolbar's primary Shift click takes the existing reverse command.
 //! The mapping lives in craft-libs' `ScreenModeButton` (storytold/craft-libs#4809).
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::shell::ScreenMode;
 use egui::{Event, Modifiers, PointerButton};
 use egui_kittest::kittest::Queryable;
@@ -14,7 +14,7 @@ fn toolbar_shift_click_cycles_backwards_without_document_edits() {
         (ScreenMode::FullScreenWithMenuBar, ScreenMode::Standard),
         (ScreenMode::FullScreen, ScreenMode::FullScreenWithMenuBar),
     ] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.ui.view.screen_mode = initial;
         let before = app.session.active().unwrap().history.past_len();

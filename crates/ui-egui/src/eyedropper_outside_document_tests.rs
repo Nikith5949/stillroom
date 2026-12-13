@@ -7,13 +7,13 @@ use craft::color_ui::ui::SampleSource;
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 400 × 300 document filled red, blue foreground, the Eyedropper.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff", "background": "#ffffff"})).unwrap();
@@ -23,11 +23,11 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The pasteboard in a custom colour of its own (Preferences › Interface › Canvas color).
-fn custom_pasteboard(app: &mut PhotocraftApp) {
+fn custom_pasteboard(app: &mut StillroomApp) {
     app.run("prefs.set", json!({"values": {"interface.canvasColor": "custom", "interface.canvasCustomColor": "#7a4f21"}})).unwrap();
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
@@ -36,7 +36,7 @@ fn rgb(c: [f32; 4]) -> [u8; 3] {
     [c[0], c[1], c[2]].map(|v| (v * 255.0).round() as u8)
 }
 
-fn foreground(app: &PhotocraftApp) -> [u8; 3] {
+fn foreground(app: &StillroomApp) -> [u8; 3] {
     rgb(app.session.tools.foreground)
 }
 
@@ -96,29 +96,29 @@ fn an_alt_click_on_the_pasteboard_keeps_the_background() {
 
 /// The window's frame as the Eyedropper last grabbed it, one colour all over: the app grabs it from the window during
 /// the drag; a headless run has no renderer, so the test hands it in after the press.
-fn window_frame(app: &mut PhotocraftApp, color: egui::Color32) {
+fn window_frame(app: &mut StillroomApp, color: egui::Color32) {
     app.canvas_tools.eyedropper.frame = Some(std::sync::Arc::new(egui::ColorImage::filled([4096, 4096], color)));
 }
 
 /// The document point under the window point `pos`, through the view the canvas last showed.
-fn doc_at(app: &PhotocraftApp, pos: egui::Pos2) -> [f64; 2] {
+fn doc_at(app: &StillroomApp, pos: egui::Pos2) -> [f64; 2] {
     let p = crate::canvas::testing::view(app).expect("the canvas shows the document").to_doc(pos);
     [p.x, p.y]
 }
 
-fn move_screen(app: &mut PhotocraftApp, pos: egui::Pos2, mods: Modifiers) {
+fn move_screen(app: &mut StillroomApp, pos: egui::Pos2, mods: Modifiers) {
     let at = doc_at(app, pos);
     crate::canvas::testing::move_to(app, at, mods);
 }
 
-fn release_screen(app: &mut PhotocraftApp, pos: egui::Pos2, mods: Modifiers) {
+fn release_screen(app: &mut StillroomApp, pos: egui::Pos2, mods: Modifiers) {
     let at = doc_at(app, pos);
     crate::canvas::testing::release(app, at, mods);
 }
 
 /// A drag from the image to the vertical scroll bar, outside the image area and off the image: the pointer's window
 /// point there.
-fn drag_to_the_scroll_bar(app: &mut PhotocraftApp, mods: Modifiers) -> egui::Pos2 {
+fn drag_to_the_scroll_bar(app: &mut StillroomApp, mods: Modifiers) -> egui::Pos2 {
     tool_event(app, ToolEvent::Down { x: 200.0, y: 150.0, pressure: 1.0 }, mods);
     let view = crate::canvas::testing::view(app).expect("the canvas shows the document");
     view.rect.right_center() - egui::vec2(3.0, 0.0)

@@ -2,10 +2,10 @@ use egui::Modifiers;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 
-fn paint_block(app: &mut PhotocraftApp, name: &str, x: i32) -> LayerId {
+fn paint_block(app: &mut StillroomApp, name: &str, x: i32) -> LayerId {
     let id = app.run("layer.new.layer", json!({"name": name})).unwrap()["layer"].as_u64().unwrap();
     app.run("select.rect", json!({"x": x, "y": 200, "width": 80, "height": 80})).unwrap();
     app.run("edit.fill", json!({"contents": "color", "color": "#b01020"})).unwrap();
@@ -13,8 +13,8 @@ fn paint_block(app: &mut PhotocraftApp, name: &str, x: i32) -> LayerId {
     LayerId(id)
 }
 
-fn app() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 500, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -32,11 +32,11 @@ fn app() -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, paint, other)
 }
 
-fn bounds(app: &PhotocraftApp, layer: LayerId) -> photocraft_geom::Rect {
+fn bounds(app: &StillroomApp, layer: LayerId) -> photocraft_geom::Rect {
     app.session.active().unwrap().doc.layer(layer).unwrap().surface().unwrap().content_bounds()
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     let view = testing::view(app).unwrap();
     assert!(view.rect.contains(testing::to_screen(app, from)));
     assert!(view.rect.contains(testing::to_screen(app, to)));

@@ -6,10 +6,10 @@ use egui_kittest::kittest::Queryable;
 use photocraft_doc::{Adjustment, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The active layer's Curves pencil flag.
-fn pencil(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<bool> {
+fn pencil(h: &Harness<'_, Box<StillroomApp>>) -> Option<bool> {
     let s = h.state().session.active()?;
     match &s.doc.layer(s.active_layer?)?.content {
         LayerContent::Adjustment(Adjustment::Curves { pencil, .. }) => Some(*pencil),
@@ -25,9 +25,9 @@ fn edit_points_in_properties_leaves_the_pencil() {
     session.execute("file.new", json!({"width": 16, "height": 8})).unwrap();
     session.execute("layer.newAdjustmentLayer.curves", json!({})).unwrap();
     session.execute("layer.setAdjustment", json!({"pencil": true})).unwrap();
-    let app = PhotocraftApp::new(session, Default::default());
+    let app = StillroomApp::new(session, Default::default());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(320.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -35,7 +35,7 @@ fn edit_points_in_properties_leaves_the_pencil() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert_eq!(pencil(&h), Some(true), "the layer starts drawn with the pencil");
     h.get_by_label("Edit points to modify the curve").click();
@@ -50,9 +50,9 @@ fn reset_leaves_the_pencil() {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 16, "height": 8})).unwrap();
     session.execute("layer.newAdjustmentLayer.curves", json!({})).unwrap();
-    let app = PhotocraftApp::new(session, Default::default());
+    let app = StillroomApp::new(session, Default::default());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(320.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -61,7 +61,7 @@ fn reset_leaves_the_pencil() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h.get_by_label("Draw to modify the curve").click();
     h.run_steps(4);

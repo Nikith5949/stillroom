@@ -6,12 +6,12 @@ use serde_json::json;
 
 use super::*;
 
-fn hsb_shown(app: &PhotocraftApp, id: DialogId) -> Option<[f32; 3]> {
+fn hsb_shown(app: &StillroomApp, id: DialogId) -> Option<[f32; 3]> {
     let model = testing::current(app, id).expect("the picker shows a colour").model?;
     (model.model == "hsb").then(|| [model.values[0], model.values[1], model.values[2]])
 }
 
-fn pick(app: &mut PhotocraftApp, id: DialogId, picked: PickedColor) {
+fn pick(app: &mut StillroomApp, id: DialogId, picked: PickedColor) {
     app.framework.dialogs.get_mut_by_id::<ColorPickerDialog>(id).expect("the picker is open").set_color(picked);
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
@@ -23,7 +23,7 @@ fn hsb(values: [f32; 3]) -> PickedColor {
 
 #[test]
 fn hsb_black_keeps_its_hue_across_ok_a_reopen_and_a_double_swap() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("tools.setColors", json!({"foreground": "#ff0000"})).unwrap();
     let id = open(&mut app, "foreground");
     pick(&mut app, id, hsb([220.0, 100.0, 0.0]));
@@ -39,7 +39,7 @@ fn hsb_black_keeps_its_hue_across_ok_a_reopen_and_a_double_swap() {
 
 #[test]
 fn black_typed_as_hex_over_an_hsb_colour_reopens_without_the_hue() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let id = open(&mut app, "background");
     pick(&mut app, id, hsb([220.0, 100.0, 50.0]));
     let id = open(&mut app, "background");
@@ -50,7 +50,7 @@ fn black_typed_as_hex_over_an_hsb_colour_reopens_without_the_hue() {
 
 #[test]
 fn automation_sets_a_background_hsb_the_picker_reopens_on() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("tools.setColors", json!({"background": "#000000", "backgroundHsb": [220, 100, 0]})).unwrap();
     let id = open(&mut app, "background");
     assert_eq!(hsb_shown(&app, id), Some([220.0, 100.0, 0.0]));
@@ -58,7 +58,7 @@ fn automation_sets_a_background_hsb_the_picker_reopens_on() {
 
 /// Opens the full app's picker for `target`, types `hex` into its hex field and presses Enter (OK), then reopens
 /// it and returns the HSB it shows.
-fn type_hex_and_reopen(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>, target: &str, hex: &str) -> Option<[f32; 3]> {
+fn type_hex_and_reopen(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>, target: &str, hex: &str) -> Option<[f32; 3]> {
     use egui_kittest::kittest::Queryable;
     let id = open(h.state_mut(), target);
     h.run_steps(6);
@@ -79,10 +79,10 @@ fn type_hex_and_reopen(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>
     shown
 }
 
-fn app_harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn app_harness() -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
     });
     h.run_steps(8);
     h

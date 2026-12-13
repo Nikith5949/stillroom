@@ -1,4 +1,4 @@
-//! The Home screen: the framework start page with PhotoCraft's recent files, links and drop hint, and the Home rule
+//! The Home screen: the framework start page with Stillroom's recent files, links and drop hint, and the Home rule
 //! the options bar's button, the rail's Home link and `window.home` share.
 
 use craft::behavior::IconId;
@@ -7,7 +7,7 @@ use craft::ui::runtime::env::Label;
 use craft::ui::runtime::overlay::{self, OpenFilter};
 use craft::ui::shell::{StartAction, StartLink, StartScreen};
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 
 /// Recent files listed on the Home screen.
 const HOME_RECENT: usize = 11;
@@ -18,7 +18,7 @@ const HOME_CARD_ZOOM: f32 = 1.65;
 
 /// The Home screen in the document area. The recent list is empty on the web, which has no paths to reopen, and with
 /// Show Home Recent Files off.
-pub(super) fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn start_screen(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let show_recent = !cfg!(target_arch = "wasm32") && app.session.prefs().interface.show_home_recent_files;
     let recent = if show_recent { crate::home_recent_ui::recent_files(app, HOME_RECENT) } else { Vec::new() };
@@ -66,7 +66,7 @@ pub(super) fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Shows a recent file selected in the system file manager; a failure goes to the status line, as the other open
 /// errors do. The start screen offers Show in Folder only where the platform can reveal a file.
-fn reveal(app: &mut PhotocraftApp, path: &std::path::Path) {
+fn reveal(app: &mut StillroomApp, path: &std::path::Path) {
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(e) = craft::platform::open::reveal(path) {
         app.ui.status = e;
@@ -98,7 +98,7 @@ fn footer_links() -> [StartLink; 3] {
 /// Shows Home over the open documents, or leaves it for them: the rule of the options bar's Home button, the Home
 /// rail's Home link and `window.home`. With no document open it reveals Home over the empty workspace; the selected
 /// Home rail link stays on Home.
-pub(crate) fn toggle_home(app: &mut PhotocraftApp) {
+pub(crate) fn toggle_home(app: &mut StillroomApp) {
     let documents = app.session.documents().len();
     if documents == 0 {
         app.ui.chrome.reveal_home(0);
@@ -111,7 +111,7 @@ pub(crate) fn toggle_home(app: &mut PhotocraftApp) {
 
 /// What owned Escape before or after the UI ran. Checking both prevents a closing popup or surrendering field from
 /// handing the same press to Home.
-pub(crate) fn home_escape_blocked(app: &PhotocraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn home_escape_blocked(app: &StillroomApp, ctx: &egui::Context) -> bool {
     app.dialog_open()
         || ctx.any_popup_open()
         || ctx.text_edit_focused()
@@ -121,7 +121,7 @@ pub(crate) fn home_escape_blocked(app: &PhotocraftApp, ctx: &egui::Context) -> b
 }
 
 /// Takes only an unowned Home Escape, after dialogs, menus and text fields had their turn.
-pub(crate) fn escape_home(app: &mut PhotocraftApp, ctx: &egui::Context, blocked_before: bool) -> bool {
+pub(crate) fn escape_home(app: &mut StillroomApp, ctx: &egui::Context, blocked_before: bool) -> bool {
     if blocked_before || home_escape_blocked(app, ctx) || !app.home_screen_up() || !crate::window_keys::take_escape(ctx) {
         return false;
     }

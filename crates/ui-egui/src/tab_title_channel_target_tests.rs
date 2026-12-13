@@ -4,26 +4,26 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use super::tab_title_at;
 
 /// The tab's title of a document named "oracle" with a pixel layer "Top" active, so a channel or
 /// mask target still has a layer name to show.
-fn app(depth: u8) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(depth: u8) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "oracle", "depth": depth})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app
 }
 
 /// The tab's title; the tab's modified mark is not part of the text.
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &StillroomApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 
 /// A layer mask on "Top", targeted as the Layers panel's thumbnail click does.
-fn mask_targeted(app: &mut PhotocraftApp) {
+fn mask_targeted(app: &mut StillroomApp) {
     let top = app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.layerMask.revealAll", json!({"layer": top.0})).unwrap();
     app.run("channel.target", json!({"channel": "mask"})).unwrap();
@@ -73,7 +73,7 @@ fn a_layer_mask_target_keeps_its_title() {
 /// with no layer, whatever channel is targeted.
 #[test]
 fn the_background_keeps_the_mode_label() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "oracle", "depth": 8})).unwrap();
     assert_eq!(title(&app), "oracle @ 100% (RGB/8)");
     app.run("channel.target", json!({"channel": "red"})).unwrap();

@@ -17,7 +17,7 @@ use photocraft_engine::{DocState, Session};
 use crate::i18n::Lang;
 
 /// The derived values of every open document. Held behind a lock because the chrome reads them through
-/// `&PhotocraftApp`.
+/// `&StillroomApp`.
 #[derive(Default)]
 pub(crate) struct DocQueries(Mutex<Entries>);
 

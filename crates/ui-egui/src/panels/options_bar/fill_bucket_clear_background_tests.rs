@@ -4,13 +4,13 @@ use egui_kittest::kittest::Queryable;
 use photocraft_doc::{BlendMode, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::brush_mode_menu::{self, Item};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(behind: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(behind: bool) -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     let background = app.session.active().unwrap().active_layer.unwrap();
     let top = LayerId(app.run("layer.new.layer", json!({"name": "Top"})).unwrap()["layer"].as_u64().unwrap());
@@ -29,11 +29,11 @@ fn app(behind: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, background, top)
 }
 
-fn select(app: &mut PhotocraftApp, layer: LayerId) {
+fn select(app: &mut StillroomApp, layer: LayerId) {
     app.run("layer.select", json!({"layer": layer.0})).unwrap();
 }
 
-fn stored(app: &PhotocraftApp, behind: bool) {
+fn stored(app: &StillroomApp, behind: bool) {
     assert_eq!(app.ui.tool_options.bucket_clear, !behind);
     assert_eq!(app.ui.tool_options.bucket_behind, behind);
 }
@@ -174,7 +174,7 @@ fn the_options_bar_shows_normal_and_picking_it_keeps_clear() {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut harness = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1800.0, 300.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,

@@ -3,7 +3,7 @@
 use super::*;
 use crate::paint_test_support::drawn_text;
 use crate::prefs_ui::{apply_window, open_preferences, set_draft, window_open};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 use craft::settings::testing::MemoryFiles;
 use craft::settings::{Location, OpenOptions, SettingsStore};
 use craft::ui::patterns::preferences::PrefValue;
@@ -33,11 +33,11 @@ fn saved_language(files: &MemoryFiles) -> Value {
 /// a drawn text that starts with it.
 fn file_title(lang: Lang) -> String {
     with_language(lang, || {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+        let app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
         let mut h = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 80.0))
             .with_context(app.ctx().clone())
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::menus::menu_bar(app, ui), app);
+            .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::menus::menu_bar(app, ui), app);
         h.run_steps(2);
         drawn_text(&h).into_iter().next().expect("the bar's first title")
     })
@@ -190,14 +190,14 @@ fn korean_glyphs_remain_available_after_repeated_language_switches() {
     });
 }
 
-fn harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     harness_with_services(Services::default())
 }
 
-fn harness_with_services(services: Services) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn harness_with_services(services: Services) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
         app.run("file.new", json!({"name": "User layer name", "width": 64, "height": 64})).expect("new document");
         app
     });

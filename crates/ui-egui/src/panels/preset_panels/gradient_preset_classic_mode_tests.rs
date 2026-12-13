@@ -6,11 +6,11 @@ use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::{new_params, select};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;
@@ -18,7 +18,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The + button's preset, made from the current Gradient tool options; its name and stored options.
-fn save(app: &mut PhotocraftApp) -> (String, serde_json::Map<String, Value>) {
+fn save(app: &mut StillroomApp) -> (String, serde_json::Map<String, Value>) {
     let name = app.run("tool.presets.new", new_params(app, Tool::Gradient)).unwrap()["name"].as_str().unwrap().to_string();
     let stored = app.session.presets().tool_presets.iter().find(|t| t.name == name).unwrap().options["toolOptions"].as_object().unwrap().clone();
     (name, stored)

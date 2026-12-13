@@ -10,13 +10,13 @@ use photocraft_doc::LayerId;
 use photocraft_doc::text::AntiAlias;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 
 const SELECT: &str = "Anti-aliasing method";
 
-fn new_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn new_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -24,7 +24,7 @@ fn new_app() -> Box<PhotocraftApp> {
 }
 
 /// Three type layers, the first two selected and Crisp; the third keeps the default method.
-fn three_layers() -> (Box<PhotocraftApp>, [LayerId; 3]) {
+fn three_layers() -> (Box<StillroomApp>, [LayerId; 3]) {
     let mut app = new_app();
     let ids = std::array::from_fn(|i| {
         let made = app.run("type.create", json!({"text": "Abc", "font": "Inter", "size": 12 + i * 4, "x": 40, "y": 60 + i * 80})).unwrap();
@@ -39,11 +39,11 @@ fn three_layers() -> (Box<PhotocraftApp>, [LayerId; 3]) {
 }
 
 /// The Character panel, or the Properties panel's type sections with `properties`.
-fn harness(app: Box<PhotocraftApp>, properties: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>, properties: bool) -> Harness<'static, Box<StillroomApp>> {
     // Wait for the font scan: while it runs the panels repaint every 100 ms and `Harness::run` gives up.
     let _ = photocraft_text::shared();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(760.0, 1200.0)).with_max_steps(16).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             ui.set_width(340.0);
             if properties {
                 super::type_properties(app, ui);
@@ -57,19 +57,19 @@ fn harness(app: Box<PhotocraftApp>, properties: bool) -> Harness<'static, Box<Ph
     h
 }
 
-fn antialias(app: &PhotocraftApp, id: LayerId) -> AntiAlias {
+fn antialias(app: &StillroomApp, id: LayerId) -> AntiAlias {
     super::super::text_layer(&app.session.active().unwrap().doc, id).unwrap().antialias
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>) -> String {
+fn shown(h: &Harness<'static, Box<StillroomApp>>) -> String {
     h.get_by_role_and_label(Role::ComboBox, SELECT).value().unwrap_or_default()
 }
 
-fn pick(h: &mut Harness<'static, Box<PhotocraftApp>>, method: &str) {
+fn pick(h: &mut Harness<'static, Box<StillroomApp>>, method: &str) {
     h.get_by_role_and_label(Role::ComboBox, SELECT).click();
     h.run();
     h.get_by_role_and_label(Role::ListBoxOption, method).click();

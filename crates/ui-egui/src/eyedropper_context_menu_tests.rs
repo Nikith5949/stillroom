@@ -6,7 +6,7 @@ use craft::color_ui::ui::{SampleSize, SampleSource};
 use craft::keymap::Mods;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas_tool_menu::{CanvasToolMenu, EYEDROPPER_COPY_HEX, EYEDROPPER_COPY_HTML, available, choose, open_at};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
@@ -14,10 +14,10 @@ use crate::state::Tool;
 /// 400 × 300 white with three layers: a red (220,30,30) block at 100,100–300,250 ("Red", active),
 /// a blue (30,30,220) block at 320,100–380,160 above it ("Blue"), and a green (30,160,30) block at
 /// 20,20–80,80 on a 50 % opacity layer ("Green"). The Eyedropper is the tool.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
-    let block = |app: &mut PhotocraftApp, name: &str, rect: [i32; 4], color: &str, opacity: f64| {
+    let block = |app: &mut StillroomApp, name: &str, rect: [i32; 4], color: &str, opacity: f64| {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
         app.run("select.rect", json!({"x": rect[0], "y": rect[1], "width": rect[2], "height": rect[3]})).unwrap();
         app.run("edit.fill", json!({"contents": "color", "color": color})).unwrap();
@@ -35,7 +35,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn call(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (req, _rx) = ControlRequest::new(method, params);
     match handle(app, ctx, &req) {
         Reply::Done(v) => v,
@@ -44,13 +44,13 @@ fn call(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Valu
 }
 
 /// Right-click at document point `at` (the shell's path) and return the open menu.
-fn right_click(app: &mut PhotocraftApp, at: [f64; 2]) -> CanvasToolMenu {
+fn right_click(app: &mut StillroomApp, at: [f64; 2]) -> CanvasToolMenu {
     assert!(open_at(app, Tool::Eyedropper, Mods::NONE, egui::pos2(50.0, 50.0), at, None), "a menu opens");
     app.ui.canvas_tool_menu.clone().unwrap()
 }
 
 /// What picking `command` in a freshly opened menu at `at` puts on the clipboard.
-fn copied(app: &mut PhotocraftApp, at: [f64; 2], command: &str) -> Vec<String> {
+fn copied(app: &mut StillroomApp, at: [f64; 2], command: &str) -> Vec<String> {
     right_click(app, at);
     let ctx = app.ctx().clone();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| choose(app, ui.ctx(), command));
@@ -58,7 +58,7 @@ fn copied(app: &mut PhotocraftApp, at: [f64; 2], command: &str) -> Vec<String> {
     out.platform_output.commands.iter().filter_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None }).collect()
 }
 
-fn fg_bg(app: &PhotocraftApp) -> ([f32; 4], [f32; 4]) {
+fn fg_bg(app: &StillroomApp) -> ([f32; 4], [f32; 4]) {
     (app.session.tools.foreground, app.session.tools.background)
 }
 
@@ -108,7 +108,7 @@ fn the_right_click_and_the_picks_change_no_colours_and_add_no_history() {
 
 #[test]
 fn over_transparency_the_copy_rows_are_greyed() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
     app.ui.tool = Tool::Eyedropper;
     let menu = right_click(&mut app, [10.0, 10.0]);

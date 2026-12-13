@@ -8,7 +8,7 @@ use serde_json::json;
 use craft::layers::ui::filter::{FilterBy, LayerAttribute};
 
 use super::tests::filter;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 
@@ -195,9 +195,9 @@ fn the_empty_layers_are_found_once_per_document() {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = StillroomApp::new(s, crate::Services::default());
     app.ui.layer_filter = filter(FilterBy::Attribute, |f| f.attribute = LayerAttribute::Empty);
-    let empty = |app: &PhotocraftApp| super::attribute::empty_layers(app);
+    let empty = |app: &StillroomApp| super::attribute::empty_layers(app);
     let first = empty(&app).expect("found for Empty");
     assert!(first.is_empty(), "the filled layer has pixels");
     let again = empty(&app).unwrap();

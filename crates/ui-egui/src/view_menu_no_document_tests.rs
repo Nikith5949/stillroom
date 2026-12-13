@@ -3,7 +3,7 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Greyed with no document open.
 const NEEDS_DOCUMENT: [&str; 7] = [
@@ -19,16 +19,16 @@ const NEEDS_DOCUMENT: [&str; 7] = [
 /// Reachable with no document open, as today.
 const KEPT: [&str; 4] = ["view.show.grid", "view.snap", "view.snapTo.guides", "view.lockGuides"];
 
-fn app_without_document() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app_without_document() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn enabled(app: &PhotocraftApp, id: &str) -> bool {
+fn enabled(app: &StillroomApp, id: &str) -> bool {
     let rows = crate::menus::menu_rows(app);
     crate::menus::row(&rows, id).unwrap_or_else(|| panic!("{id} is in the menu")).enabled
 }
 
-fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+fn checked(app: &StillroomApp, id: &str) -> Option<bool> {
     let rows = crate::menus::menu_rows(app);
     crate::menus::row(&rows, id).and_then(|row| row.kind.checked())
 }

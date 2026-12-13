@@ -16,7 +16,7 @@ use craft::ui::patterns::form_dialogs::{
 use photocraft_io::{DdsCompression, DdsOptions};
 
 use crate::format_prompts::{self, ParkedFormat, ParkedSave};
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, StillroomApp};
 
 /// `true` when `path` names a DDS texture.
 pub fn wants_prompt(path: &str) -> bool {
@@ -36,12 +36,12 @@ pub fn record(options: DdsOptions, step: &mut serde_json::Value) {
 }
 
 /// Parks the save behind the prompt. A prompt already waiting is never replaced.
-pub fn park(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
+pub fn park(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
     park_dialog(app, path, copy, record).map(drop)
 }
 
 /// [`park`], returning the id of the dialog it opened: it starts uncompressed without mipmaps.
-pub fn park_dialog(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
+pub fn park_dialog(app: &mut StillroomApp, path: String, copy: bool, record: &'static str) -> Result<DialogId, String> {
     let doc = app.active_doc_id()?;
     let dialog = HostedFormatOptions::new(app.ctx(), ExportOptionsKind::Dds).initial(FormatOptions::Dds(UiDdsOptions::default()));
     format_prompts::park(app, ParkedSave { doc, path, copy, record, format: ParkedFormat::Dds }, dialog)
@@ -58,7 +58,7 @@ fn codec_compression(c: UiDdsCompression) -> DdsCompression {
 }
 
 /// OK: writes the parked save with the dialog's options, and journals it.
-pub(crate) fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, save: ParkedSave, options: UiDdsOptions) {
+pub(crate) fn finish(app: &mut StillroomApp, ctx: &egui::Context, save: ParkedSave, options: UiDdsOptions) {
     let options = DdsOptions { compression: codec_compression(options.compression), mipmaps: options.mipmaps };
     let settings = ExportSettings { dds: options, ..save.settings(app) };
     let mut step = save.step();

@@ -22,7 +22,7 @@ use craft::ui::dialog::StackDialog as _;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The command whose dialog carries the Preview box and the grey channel preview.
 pub(crate) const COMMAND: &str = "image.calculations";
@@ -32,7 +32,7 @@ pub(crate) const COMMAND: &str = "image.calculations";
 /// computes the same result channel, and that run's one-layer grayscale document is exactly the
 /// grey picture the reference shows - nothing else of the dialog's answer is previewed, which keeps
 /// the New Document and Selection results at their measured behaviour.
-pub(crate) fn preview_request(app: &PhotocraftApp, fields: &Map<String, Value>) -> (String, Value) {
+pub(crate) fn preview_request(app: &StillroomApp, fields: &Map<String, Value>) -> (String, Value) {
     let mut params = crate::filter_dialog::params_of(fields);
     if let Some(object) = params.as_object_mut() {
         object.insert("result".to_owned(), json!("newDocument"));
@@ -44,7 +44,7 @@ pub(crate) fn preview_request(app: &PhotocraftApp, fields: &Map<String, Value>) 
 /// framework has no key bound to the box, so this is the app's half; consuming the event keeps the
 /// `P` away from any row. `canvas::ensure_filter_preview` calls it on every canvas pass, before it
 /// reads the box, so it works from either state and the very pass that toggled shows the result.
-pub(crate) fn preview_shortcut(app: &mut PhotocraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn preview_shortcut(app: &mut StillroomApp, ctx: &egui::Context) -> bool {
     let Some((id, on)) =
         app.framework.dialogs.get::<HostedParamDialog>().and_then(|dialog| (dialog.key() == Some(COMMAND)).then(|| (dialog.id(), !dialog.is_previewing())))
     else {

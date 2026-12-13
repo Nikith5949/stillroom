@@ -4,31 +4,31 @@
 use photocraft_engine::prefs::SavedPrefsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::TaskBarPlace;
 
 /// An app with Remember Workspace Changes `remember`, which has remembered its layout once, as a launch that changed
 /// a panel would have.
-fn app(remember: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(remember: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.prefs.edit(|p| p.workspace.remember_workspace_changes = remember);
     crate::dock::persist(&mut app);
     app
 }
 
 /// Quits `app` and launches a new one from the preferences it leaves.
-fn restart(mut app: Box<PhotocraftApp>) -> Box<PhotocraftApp> {
+fn restart(mut app: Box<StillroomApp>) -> Box<StillroomApp> {
     crate::tool_memory::save_on_exit(&mut app).unwrap();
     let remember = app.session.prefs().workspace.remember_workspace_changes;
     let mut session = photocraft_engine::Session::new();
     session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
     session.prefs.edit(|p| p.workspace.remember_workspace_changes = remember);
-    let mut next = PhotocraftApp::new(session, crate::Services::default());
+    let mut next = StillroomApp::new(session, crate::Services::default());
     crate::dock::restore(&mut next);
     next
 }
 
-fn hide_bar(app: &mut PhotocraftApp) {
+fn hide_bar(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "window.panel.contextualTaskBar", json!({"on": false})).unwrap();
     assert!(!app.ui.panels.context_task_bar);
@@ -100,7 +100,7 @@ fn quitting_saves_only_the_bar_not_the_other_chrome() {
 #[test]
 fn quitting_with_no_layout_remembered_and_an_untouched_bar_remembers_nothing() {
     // Remembering the whole layout here would keep today's default workspace on every later launch.
-    let mut a = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut a = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     a.session.prefs.edit(|p| p.workspace.remember_workspace_changes = true);
     let before = a.session.prefs().panel_layout.clone();
     assert!(before.get("panels").is_none(), "no layout is remembered yet");

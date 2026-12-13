@@ -8,16 +8,16 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::presets::PresetsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 
 const GRADIENT: &str = "Black, White";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A new document (its Background active) and the Gradients panel open.
 fn panel() -> Result<H, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     let mut h = app_harness(app);
     let ctx = h.ctx.clone();

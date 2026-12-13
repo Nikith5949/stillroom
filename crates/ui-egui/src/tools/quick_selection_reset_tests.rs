@@ -7,15 +7,15 @@ use super::*;
 use crate::control::{ControlRequest, handle};
 
 /// A 200 × 200 document, synced as a frame would.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
 /// Run a menu command as the control channel does, then the frame's sync.
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
@@ -23,14 +23,14 @@ fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
 }
 
 /// Pick `tool`, and swap its brush in as a frame does.
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
 /// Size and the geometry that Quick Selection keeps across a reset, as `brush.get` reports them.
-fn tip(app: &mut PhotocraftApp) -> [f64; 4] {
+fn tip(app: &mut StillroomApp) -> [f64; 4] {
     let b = app.run("brush.get", json!({})).unwrap();
     ["size", "hardness", "spacing", "angle"].map(|k| (b[k].as_f64().unwrap() * 1e4).round() / 1e4)
 }
@@ -40,7 +40,7 @@ fn tip(app: &mut PhotocraftApp) -> [f64; 4] {
 const GEOMETRIES: [(f32, f32, f32); 2] = [(0.0, 0.01, 180.0), (0.65, 0.2, 47.0)];
 
 /// A tip that makes a reset or a first pick observable, and non-default Quick Selection options.
-fn scramble(app: &mut PhotocraftApp, (hardness, spacing, angle): (f32, f32, f32)) {
+fn scramble(app: &mut StillroomApp, (hardness, spacing, angle): (f32, f32, f32)) {
     let b = &mut app.session.tools.brush;
     (b.size, b.hardness, b.spacing, b.angle) = (57.0, hardness, spacing, angle);
     b.opacity = 0.4;
@@ -51,7 +51,7 @@ fn scramble(app: &mut PhotocraftApp, (hardness, spacing, angle): (f32, f32, f32)
 }
 
 /// The measured tip geometry survives; Opacity and Flow keep the reset defaults from main.
-fn assert_reset(app: &mut PhotocraftApp, (hardness, spacing, angle): (f32, f32, f32)) {
+fn assert_reset(app: &mut StillroomApp, (hardness, spacing, angle): (f32, f32, f32)) {
     let kept = [30.0, f64::from(hardness), f64::from(spacing), f64::from(angle)].map(|v| (v * 1e4).round() / 1e4);
     assert_eq!(tip(app), kept, "only the size changes");
     assert_eq!(app.ui.tool_options.quick_selection_mode, crate::state::QuickSelectionMode::New, "New selection");

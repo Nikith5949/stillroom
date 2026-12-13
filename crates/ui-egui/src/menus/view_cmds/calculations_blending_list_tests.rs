@@ -6,7 +6,7 @@ use craft::ui::patterns::form_dialogs::{Param, ParamKind};
 use serde_json::json;
 
 use super::channel_form;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The reference application's Calculations Blending groups, omitting Darker Color and Lighter
 /// Color until the engine accepts them (#14513).
@@ -19,14 +19,14 @@ const GROUPS: [&[&str]; 6] = [
     &["Difference", "Exclusion", "Divide"],
 ];
 
-fn app_with_doc() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_doc() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.sync_views();
     app
 }
 
-fn blending(app: &PhotocraftApp, command: &str) -> Param {
+fn blending(app: &StillroomApp, command: &str) -> Param {
     let rows = crate::i18n::with_language(crate::i18n::Lang::EN, || channel_form(app, command).expect("the command has a form").0);
     rows.into_iter().find(|p| p.key == "blending").expect("the dialog has a Blending row")
 }

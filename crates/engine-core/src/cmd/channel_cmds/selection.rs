@@ -197,7 +197,7 @@ pub(super) fn load_channel(s: &mut Session, p: &Value, report_weak: bool) -> Res
     let label = load_label(&target.doc, p);
     // Reading the channel renders composites and walks whole planes: seconds on a large
     // document. Run on the UI thread, that froze the window long enough for the Wayland
-    // compositor to drop the connection ("Broken pipe"), which closed PhotoCraft with all its
+    // compositor to drop the connection ("Broken pipe"), which closed Stillroom with all its
     // documents. As a job it runs on a worker while the window keeps drawing. The target is
     // locked meanwhile, so the selection captured here is still current when the result lands.
     let (old, area) = (target.doc.selection.clone(), target.doc.bounds());

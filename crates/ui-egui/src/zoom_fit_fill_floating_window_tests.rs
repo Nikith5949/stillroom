@@ -8,7 +8,7 @@ use std::sync::Arc;
 use egui::{Context, Pos2, Rect, ViewportCommand, ViewportId, ViewportIdMap, ViewportInfo, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::behavior::{Monitor, MonitorKey};
 use craft::window::system::FakeSystem;
 
@@ -68,7 +68,7 @@ fn native_windows() -> Windows {
     windows
 }
 
-fn pass(app: &mut PhotocraftApp, ctx: &Context, windows: &Windows) {
+fn pass(app: &mut StillroomApp, ctx: &Context, windows: &Windows) {
     use eframe::App as _;
     // The window system has moved the windows by now; the app keeps their places as `follow_os_window` does.
     for (_, rect) in &mut app.ui.document_windows.floating {
@@ -116,19 +116,19 @@ fn pass(app: &mut PhotocraftApp, ctx: &Context, windows: &Windows) {
 }
 
 /// An 800 x 1200 document in a small floating window on a 1920 x 1080 screen, Resize Windows to Fit `resizes`.
-fn floating(resizes: bool) -> (Box<PhotocraftApp>, Context, Windows) {
+fn floating(resizes: bool) -> (Box<StillroomApp>, Context, Windows) {
     floating_at_scale(resizes, 1.0)
 }
 
 /// [`floating`] with the Interface UI Scale's zoom factor `zoom` on the context: egui points are then `zoom` times
 /// smaller than the desktop's own points the window and the screen are measured in.
-fn floating_at_scale(resizes: bool, zoom: f32) -> (Box<PhotocraftApp>, Context, Windows) {
+fn floating_at_scale(resizes: bool, zoom: f32) -> (Box<StillroomApp>, Context, Windows) {
     let ctx = Context::default();
     let system = FakeSystem::new();
     system.set_monitors(vec![Monitor::new(MonitorKey::new("screen", SCREEN), [0, 0], SCREEN, 1.0)]);
     let spec = craft::ui::runtime::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(system));
     craft::ui::runtime::install(&ctx, spec).expect("a fresh context takes the runtime");
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     ctx.set_embed_viewports(false);
     let mut session = photocraft_engine::Session::new();
     session.execute("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();
@@ -136,7 +136,7 @@ fn floating_at_scale(resizes: bool, zoom: f32) -> (Box<PhotocraftApp>, Context, 
     // The runtime sets the context's zoom factor from this before each frame.
     session.execute("prefs.set", json!({"path": "interface.uiScale", "value": format!("{}", (zoom * 100.0).round() as u32)})).unwrap();
     session.execute("file.new", json!({"name": "tall", "width": 800, "height": 1200})).unwrap();
-    let mut app = PhotocraftApp::with_context(ctx.clone(), session, Default::default());
+    let mut app = StillroomApp::with_context(ctx.clone(), session, Default::default());
     let windows = native_windows();
     for _ in 0..3 {
         pass(&mut app, &ctx, &windows);
@@ -148,12 +148,12 @@ fn floating_at_scale(resizes: bool, zoom: f32) -> (Box<PhotocraftApp>, Context, 
     (app, ctx, windows)
 }
 
-fn window_rect(app: &PhotocraftApp, windows: &Windows) -> Rect {
+fn window_rect(app: &StillroomApp, windows: &Windows) -> Rect {
     assert_eq!(app.ui.document_windows.floating.len(), 1, "the document floats");
     *windows.borrow().values().next().expect("the document's window opened")
 }
 
-fn run(app: &mut PhotocraftApp, ctx: &Context, windows: &Windows, command: &str) {
+fn run(app: &mut StillroomApp, ctx: &Context, windows: &Windows, command: &str) {
     crate::menus::invoke(app, ctx, command, json!({})).unwrap();
     for _ in 0..8 {
         pass(app, ctx, windows);

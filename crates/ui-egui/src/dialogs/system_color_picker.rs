@@ -16,7 +16,7 @@ use craft::theme::Srgba;
 use craft::ui::dialog::DialogId;
 use photocraft_engine::prefs::ColorPicker;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// What the system dialog answered: the picked colour (OK), `None` (Cancel or Escape), or why it could not open.
 pub(crate) type Answer = Result<Option<[u8; 3]>, String>;
@@ -32,7 +32,7 @@ pub(crate) struct SystemPicks {
 }
 
 /// Whether this platform has a system colour dialog.
-fn available(app: &PhotocraftApp) -> bool {
+fn available(app: &StillroomApp) -> bool {
     #[cfg(test)]
     if app.system_picks.fake.is_some() {
         return true;
@@ -42,13 +42,13 @@ fn available(app: &PhotocraftApp) -> bool {
 }
 
 /// Whether the pickers open the system colour dialog: the preference asks for it and the platform has one.
-pub(crate) fn chosen(app: &PhotocraftApp) -> bool {
+pub(crate) fn chosen(app: &StillroomApp) -> bool {
     app.session.prefs().general.color_picker == ColorPicker::System && available(app)
 }
 
 /// Opens `dialog` on the host, under `parent` when it has one. With the system picker chosen the picker stands
 /// aside for the system dialog, which opens on its colour; returns the picker's id either way.
-pub(crate) fn open(app: &mut PhotocraftApp, dialog: ColorPickerDialog, parent: Option<DialogId>) -> DialogId {
+pub(crate) fn open(app: &mut StillroomApp, dialog: ColorPickerDialog, parent: Option<DialogId>) -> DialogId {
     let system = chosen(app);
     let start = dialog.current().or(dialog.opening()).map_or([0; 3], |picked| rgb8(picked.color));
     // An external picker files no canvas eyedropper request, so nothing samples while the system dialog is up; its
@@ -69,7 +69,7 @@ pub(crate) fn open(app: &mut PhotocraftApp, dialog: ColorPickerDialog, parent: O
 }
 
 /// Starts the system dialog on `start`; its answer goes to `answer`.
-fn ask(app: &mut PhotocraftApp, start: [u8; 3], answer: Sender<Answer>) {
+fn ask(app: &mut StillroomApp, start: [u8; 3], answer: Sender<Answer>) {
     #[cfg(test)]
     if let Some(fake) = app.system_picks.fake.as_mut() {
         fake.push((start, answer));
@@ -90,7 +90,7 @@ fn ask(app: &mut PhotocraftApp, start: [u8; 3], answer: Sender<Answer>) {
 
 /// Once per pass, before the pickers' results are taken: files each answered system dialog on its picker. A picker
 /// closed meanwhile (its parent closed, automation answered it) drops the answer.
-pub(crate) fn pump(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut StillroomApp, ctx: &egui::Context) {
     if app.system_picks.pending.is_empty() {
         return;
     }

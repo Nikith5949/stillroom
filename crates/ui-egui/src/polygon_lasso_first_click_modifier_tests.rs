@@ -5,13 +5,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 500 x 400 document with the selection `rect` (x, y, width, height) and the Polygonal Lasso.
-fn polygon_app(rect: [u32; 4]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn polygon_app(rect: [u32; 4]) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 500, "height": 400, "background": "transparent"})).unwrap();
     app.sync_views();
     app.run("select.rect", json!({"x": rect[0], "y": rect[1], "width": rect[2], "height": rect[3]})).unwrap();
@@ -20,26 +20,26 @@ fn polygon_app(rect: [u32; 4]) -> Box<PhotocraftApp> {
     app
 }
 
-fn down(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn down(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
 }
 
 /// A pointer move: a drag with the button down, a hover with it up.
-fn moved(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn moved(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, m);
 }
 
-fn up(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn up(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     down(app, x, y, m);
     up(app, x, y, m);
 }
 
 /// Whether document pixel `(x, y)` ended up selected.
-fn selected(app: &PhotocraftApp, x: i32, y: i32) -> bool {
+fn selected(app: &StillroomApp, x: i32, y: i32) -> bool {
     app.session.active().unwrap().doc.selection.as_ref().is_some_and(|s| s.sample_channel(x, y, 0) > 0.5)
 }
 

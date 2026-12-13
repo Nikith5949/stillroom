@@ -3,12 +3,12 @@ use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply, handle};
 use crate::shortcut_dispatch::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services, state::Tool};
+use crate::{StillroomApp, Services, state::Tool};
 
 const COMMAND: &str = "edit.freeTransform";
 
-fn app(container_command: &str) -> (Box<PhotocraftApp>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app(container_command: &str) -> (Box<StillroomApp>, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 120, "height": 100})).unwrap();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 20, "width": 60, "height": 50})).unwrap();
@@ -20,7 +20,7 @@ fn app(container_command: &str) -> (Box<PhotocraftApp>, u64) {
     (app, child)
 }
 
-fn request(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn request(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let (request, _reply) = ControlRequest::new(method, params);
     let ctx = app.ctx().clone();
     match handle(app, &ctx, &request) {

@@ -10,7 +10,7 @@ use photocraft_doc::DocId;
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The save the prompt holds back: `doc` to `path`, with the format answers a script gave. `flat` is
 /// a flat file confirmed in the Save dialog.
@@ -23,8 +23,8 @@ pub(crate) struct HeldSave {
 
 /// Opens the prompt instead of saving `doc` to its own file at `path` when another app changed
 /// that file; `None` saves as usual. `flat` is a flat file confirmed in the Save dialog, which
-/// is saved (and recorded) the way [`PhotocraftApp::save_dialog_flow`] does it.
-pub(crate) fn intercept(app: &mut PhotocraftApp, doc: DocId, path: &str, flat: bool, choices: crate::FormatChoices) -> Option<Result<Value, String>> {
+/// is saved (and recorded) the way [`StillroomApp::save_dialog_flow`] does it.
+pub(crate) fn intercept(app: &mut StillroomApp, doc: DocId, path: &str, flat: bool, choices: crate::FormatChoices) -> Option<Result<Value, String>> {
     if !app.changed_on_disk(doc, path) {
         return None;
     }
@@ -37,7 +37,7 @@ pub(crate) fn intercept(app: &mut PhotocraftApp, doc: DocId, path: &str, flat: b
 
 /// The `PROMPTS` entry: Replace runs the save the prompt held back, Cancel leaves the file. `false`
 /// for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(held) = answer.take_tag::<HeldSave>() else { return false };
     if answer.choice == PromptChoice::Proceed {
         let result = replace(app, held);
@@ -47,7 +47,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Replace: the save the prompt held back.
-fn replace(app: &mut PhotocraftApp, held: HeldSave) -> Result<Value, String> {
+fn replace(app: &mut StillroomApp, held: HeldSave) -> Result<Value, String> {
     let HeldSave { doc, path, flat, choices } = held;
     app.with_document(doc, |app| {
         if flat {

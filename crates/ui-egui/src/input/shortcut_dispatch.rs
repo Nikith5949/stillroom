@@ -26,7 +26,7 @@ use craft::ui::runtime::frame::ChromeToggle;
 use craft::ui::shell::ScreenModeCommands;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// What a dispatched shortcut did (kept for tests and `ui.inspect`-style debugging).
@@ -58,9 +58,9 @@ pub fn take_log(ctx: &egui::Context) -> Vec<(String, Outcome)> {
     ctx.data_mut(|d| d.remove_temp::<Vec<(String, Outcome)>>(log_id())).unwrap_or_default()
 }
 
-/// The framework command a PhotoCraft command is: the runtime's own command carries out the row
+/// The framework command a Stillroom command is: the runtime's own command carries out the row
 /// (the chrome toggles, the canvas's view commands, the momentary tools), and the user's keys for the
-/// PhotoCraft id bind it.
+/// Stillroom id bind it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Bridged {
     /// A command the document canvas runs on its view.
@@ -69,9 +69,9 @@ pub(crate) enum Bridged {
     Chrome(ChromeCommand),
     /// A tool in effect while its key is held.
     Momentary(MomentaryCommands),
-    /// A framework edit command that owns the chord of a PhotoCraft action; PhotoCraft runs the action when it fires.
+    /// A framework edit command that owns the chord of a Stillroom action; Stillroom runs the action when it fires.
     Edit(EditCommands),
-    /// A Layers panel stacking command that owns the chord of a `layer.arrange.*` action; PhotoCraft runs the
+    /// A Layers panel stacking command that owns the chord of a `layer.arrange.*` action; Stillroom runs the
     /// action when it fires.
     Stack(LayersPanelCommands),
     /// A Swatches panel menu command under the id the engine's command of that name has; the panel runs it
@@ -99,9 +99,9 @@ impl Bridged {
     }
 }
 
-/// PhotoCraft's commands the craft runtime carries out, with the framework command each one is. Their
+/// Stillroom's commands the craft runtime carries out, with the framework command each one is. Their
 /// keys reach the runtime as keymap overrides ([`overrides`]) and the menu bar's rows fire them. App code (the menus
-/// PhotoCraft runs, action steps, automation) asks the active document's canvas for a view row's command
+/// Stillroom runs, action steps, automation) asks the active document's canvas for a view row's command
 /// (`actions::runner::run_view`), which journals it; the other rows it fires through [`fire_bridged`]. The action
 /// recorder records the view commands a canvas ran from the runtime ([`record_view_commands`]). They are not rows of
 /// [`catalog`]: the runtime defines them.
@@ -124,7 +124,7 @@ pub(crate) const RUNTIME_COMMANDS: &[(&str, Bridged)] = &[
     ("tools.temporary.zoomIn", Bridged::Momentary(MomentaryCommands::ZoomIn)),
     ("tools.temporary.zoomOut", Bridged::Momentary(MomentaryCommands::ZoomOut)),
     ("select.all", Bridged::Edit(EditCommands::SelectAll)),
-    // The ids the framework's sets give these commands are PhotoCraft's own ids, so the engine's rows of the same
+    // The ids the framework's sets give these commands are Stillroom's own ids, so the engine's rows of the same
     // names are not catalog rows either.
     ("edit.undo", Bridged::Edit(EditCommands::Undo)),
     ("edit.redo", Bridged::Edit(EditCommands::Redo)),
@@ -157,7 +157,7 @@ fn bridged_commands() -> &'static [(CommandRef, &'static str, Bridged)] {
     TABLE.get_or_init(|| RUNTIME_COMMANDS.iter().map(|(id, bridged)| (bridged.command(), *id, *bridged)).collect())
 }
 
-/// The PhotoCraft id and bridge row of a framework command, if a row bridges it.
+/// The Stillroom id and bridge row of a framework command, if a row bridges it.
 fn bridge_of(command: &CommandRef) -> Option<(&'static str, Bridged)> {
     bridged_commands().iter().find(|(bridged, _, _)| bridged == command).map(|(_, id, bridged)| (*id, *bridged))
 }
@@ -197,7 +197,7 @@ pub(crate) fn is_screen_mode(id: &str) -> bool {
     RUNTIME_COMMANDS.iter().any(|(row, bridged)| *row == id && matches!(bridged, Bridged::ScreenMode(_)))
 }
 
-/// The PhotoCraft row of a screen-mode command of the shell: the command gate judges the framework command as the
+/// The Stillroom row of a screen-mode command of the shell: the command gate judges the framework command as the
 /// menus judge that row.
 pub(crate) fn screen_mode_row(command: &CommandRef) -> Option<&'static str> {
     // The command gate asks this for every command a pass resolves: only the screen-mode rows build their command.
@@ -256,7 +256,7 @@ fn push_row(rows: &mut Vec<CommandDef>, index: &mut HashMap<String, usize>, def:
 /// the held keys, the engine's and shell's commands with their menu paths, the live menu items
 /// with no command of their own, the recorded actions, and the alternate keys. Ids the runtime defines
 /// ([`RUNTIME_COMMANDS`]) are not rows. The Keyboard Shortcuts dialog lists exactly these rows.
-pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
+pub(crate) fn command_rows(app: &StillroomApp) -> Vec<CommandDef> {
     let mut rows: Vec<CommandDef> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let app_row = |id: &str, label: &str| CommandDef::new(CommandRef::new(id), label, Scope::app());
@@ -392,7 +392,7 @@ pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
 
 /// Whether a command other than `own` has `key` in the shortcuts in effect: a key the user gave it (the active
 /// shortcut set's bindings), else one of its defaults among `rows`.
-fn key_held_elsewhere<'a>(app: &PhotocraftApp, rows: impl Iterator<Item = &'a CommandDef>, own: &str, key: &Binding) -> bool {
+fn key_held_elsewhere<'a>(app: &StillroomApp, rows: impl Iterator<Item = &'a CommandDef>, own: &str, key: &Binding) -> bool {
     let prefs = app.session.prefs();
     let is_key = |text: &str| binding(text).as_ref() == Some(key);
     let assigned = prefs.shortcuts.iter().any(|(id, text)| id != own && is_key(text))
@@ -416,7 +416,7 @@ pub(crate) fn keymap_command(id: &str) -> CommandRef {
     CommandRef::new(crate::menus::panel_alias(id).unwrap_or(id))
 }
 
-/// The rows of the commands the runtime defines ([`RUNTIME_COMMANDS`]) under their PhotoCraft ids, as the engine's
+/// The rows of the commands the runtime defines ([`RUNTIME_COMMANDS`]) under their Stillroom ids, as the engine's
 /// catalog gives them with their default keys. The Keyboard Shortcuts dialog and a `.kys` import edit them with the
 /// rows of [`command_rows`]; the runtime's own catalog holds them under the framework commands.
 pub(crate) fn bridged_rows() -> Vec<CommandDef> {
@@ -443,9 +443,9 @@ pub(crate) fn catalog(rows: Vec<CommandDef>, generation: u64) -> Option<AppCatal
 
 /// The user's bindings for the runtime's keymap: Edit › Keyboard Shortcuts changes (`prefs.shortcuts`,
 /// `prefs.alternate_shortcuts`), the panel alias rule (#1272), and each row of [`RUNTIME_COMMANDS`] with its
-/// effective keys, so the framework command carries PhotoCraft's keys. The pane moves stay unbound
-/// (`app::framework`: PhotoCraft binds F6 and Shift+F6). `rows` are the app's catalog rows ([`command_rows`]).
-pub(crate) fn overrides(app: &PhotocraftApp, rows: &[CommandDef]) -> Overrides {
+/// effective keys, so the framework command carries Stillroom's keys. The pane moves stay unbound
+/// (`app::framework`: Stillroom binds F6 and Shift+F6). `rows` are the app's catalog rows ([`command_rows`]).
+pub(crate) fn overrides(app: &StillroomApp, rows: &[CommandDef]) -> Overrides {
     let prefs = app.session.prefs();
     // PLAN: `keymap_defs::prefs_overrides` is top-w20's tp.PT25 row, assumed as `prefs_overrides(&Preferences) -> Overrides`.
     let mut overrides = photocraft_engine::keymap_defs::prefs_overrides(prefs);
@@ -543,7 +543,7 @@ pub(crate) fn overrides(app: &PhotocraftApp, rows: &[CommandDef]) -> Overrides {
 /// no document, or in a mode the reference application wasn't measured in (#14325, #18436). CMYK, Lab and Grayscale
 /// were measured at 8 bits with no layer mask selected; at 16 or 32 bits or with a layer mask selected they keep the
 /// default keys, as before #18436. RGB keeps the legacy keys in every case, as since #14325.
-pub(crate) fn legacy_channel_layout(app: &PhotocraftApp) -> Option<photocraft_engine::prefs::LegacyChannelLayout> {
+pub(crate) fn legacy_channel_layout(app: &StillroomApp) -> Option<photocraft_engine::prefs::LegacyChannelLayout> {
     if !app.session.prefs().use_legacy_channel_shortcuts {
         return None;
     }
@@ -554,7 +554,7 @@ pub(crate) fn legacy_channel_layout(app: &PhotocraftApp) -> Option<photocraft_en
 }
 
 /// Whether Use Legacy Channel Shortcuts applies now ([`legacy_channel_layout`]).
-pub(crate) fn legacy_channel_keys_on(app: &PhotocraftApp) -> bool {
+pub(crate) fn legacy_channel_keys_on(app: &StillroomApp) -> bool {
     legacy_channel_layout(app).is_some()
 }
 
@@ -563,7 +563,7 @@ pub(crate) fn legacy_channel_keys_on(app: &PhotocraftApp) -> bool {
 /// ⌘-digit and ⌥⌘-digit keys of 100%, the composite, Load Luminosity and the channel slots, never a key the user gave a
 /// command or an action holds; ⌥⌘0 still zooms to 100%. Only the keymap changes: the menus ([`crate::menus::items`])
 /// and Edit › Keyboard Shortcuts show the commands' own keys, as the reference application does.
-fn legacy_channel_keys(app: &PhotocraftApp, rows: &[CommandDef], taken: &[Chord], overrides: &mut Overrides) {
+fn legacy_channel_keys(app: &StillroomApp, rows: &[CommandDef], taken: &[Chord], overrides: &mut Overrides) {
     use photocraft_engine::prefs::{legacy_channel_shortcuts, replaced_by_legacy_channel_keys};
     let Some(layout) = legacy_channel_layout(app) else { return };
     let table = legacy_channel_shortcuts(layout);
@@ -610,7 +610,7 @@ pub(crate) fn loads_channel_by_key(id: &str) -> bool {
 
 /// After a channel load by key ([`loads_channel_by_key`]) whose `result` reports no pixel more than half selected:
 /// the reference application's warning, after the step was recorded (#18436).
-pub(crate) fn warn_weak_channel_load(app: &mut PhotocraftApp, id: &str, result: &serde_json::Value) {
+pub(crate) fn warn_weak_channel_load(app: &mut StillroomApp, id: &str, result: &serde_json::Value) {
     if loads_channel_by_key(id) && result.get("noPixelsAbove50Percent").and_then(serde_json::Value::as_bool) == Some(true) {
         crate::dialogs::alerts::alert(app, tl!("No pixels are more than 50% selected. The selection edges will not be visible."));
     }
@@ -643,7 +643,7 @@ fn held_by_action(taken: &[Chord], key: &str) -> bool {
 /// selection is filled with the background colour in the mask (Photoshop's Delete on a mask), and
 /// with no selection the mask itself is deleted, as Layer › Layer Mask › Delete, unless several
 /// layers are selected: then they are deleted.
-pub(crate) fn delete_key_command(app: &PhotocraftApp, id: String) -> String {
+pub(crate) fn delete_key_command(app: &StillroomApp, id: String) -> String {
     if id != "edit.clear" {
         return id;
     }
@@ -699,7 +699,7 @@ fn path_tool_owns_delete(tool: Tool) -> bool {
 /// shortcut: pressing it again takes the clip off. That is when the layers Create Clipping Mask
 /// would clip are all clipped already: the selected layer, or with several selected, every one
 /// above the lowest.
-pub(crate) fn clip_key_releases(app: &PhotocraftApp) -> bool {
+pub(crate) fn clip_key_releases(app: &StillroomApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let selected = st.selected_layers();
     let clips = match selected {
@@ -711,12 +711,12 @@ pub(crate) fn clip_key_releases(app: &PhotocraftApp) -> bool {
 }
 
 /// `id`, or Release Clipping Mask when Create Clipping Mask's key finds nothing left to clip.
-pub(crate) fn clip_key_command(app: &PhotocraftApp, id: String) -> String {
+pub(crate) fn clip_key_command(app: &StillroomApp, id: String) -> String {
     if id == "layer.createClippingMask" && clip_key_releases(app) { "layer.releaseClippingMask".into() } else { id }
 }
 
 /// Why `id` can't run now (the engine's reason when it has one).
-pub fn disabled_reason(app: &PhotocraftApp, id: &str) -> String {
+pub fn disabled_reason(app: &StillroomApp, id: &str) -> String {
     if id == crate::cas_transform::COMMAND
         && let Some(reason) = crate::cas_transform::disabled_reason(app)
     {
@@ -737,7 +737,7 @@ pub fn disabled_reason(app: &PhotocraftApp, id: &str) -> String {
 pub(crate) const LAYER_LOCKED: &str = "the layer is locked";
 
 /// A filter greyed because the active layer's pixels are locked (`enable_rules::locked_layer_blocks`).
-fn locked_filter(app: &PhotocraftApp, id: &str) -> bool {
+fn locked_filter(app: &StillroomApp, id: &str) -> bool {
     let Some(st) = app.session.active() else { return false };
     let target = crate::canvas::paint_target(app);
     st.active_layer.and_then(|a| st.doc.layer(a)).is_some_and(|l| crate::enable_rules::locked_layer_blocks(id, l, &target))
@@ -758,7 +758,7 @@ fn label(id: &str) -> String {
 
 /// With document windows in play, unfocused View shortcuts in the main window use the active
 /// document's canvas. The runtime still prefers the actual focused component.
-pub(crate) fn update_view_shortcut_target(app: &PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn update_view_shortcut_target(app: &StillroomApp, ctx: &egui::Context) {
     use crate::canvas::document_display::CanvasHost;
 
     let target = app
@@ -778,10 +778,10 @@ pub(crate) fn fire_bridged(ctx: &egui::Context, id: &str) -> Option<bool> {
 }
 
 /// Records each view row of [`RUNTIME_COMMANDS`] a canvas ran from the runtime since the last frame, by its chord or its
-/// menu-bar row, as PhotoCraft's view command: an action being recorded gets `view.fitOnScreen` for ⌘0 and for the menu
+/// menu-bar row, as Stillroom's view command: an action being recorded gets `view.fitOnScreen` for ⌘0 and for the menu
 /// item alike. The ones app code asked for (`run_view`) never reach the runtime and are journaled when asked.
 /// The screen-mode rows the shell ran go to the shortcut log only.
-pub(crate) fn record_view_commands(app: &mut PhotocraftApp) {
+pub(crate) fn record_view_commands(app: &mut StillroomApp) {
     for fired in std::mem::take(&mut app.framework.delivered) {
         match bridge_of(&fired.command) {
             Some((id, Bridged::View(_))) => {
@@ -811,8 +811,8 @@ pub(crate) fn record_chrome_toggles(ctx: &egui::Context, toggles: &[(egui::Viewp
 ///
 /// Erase, opacity, blend and tool letters keep their own phase rules. Brush-tip steps also run on
 /// key repeat while a brush tool is active. Other commands run on the press.
-/// A framework command goes to [`crate::app::framework::run_command`], a PhotoCraft id to [`dispatch_as`].
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, fired: &[Fired]) {
+/// A framework command goes to [`crate::app::framework::run_command`], a Stillroom id to [`dispatch_as`].
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, fired: &[Fired]) {
     // A fired command is a command run, as `menus::invoke` counts one: many of these (the opacity and blend keys, the
     // Artboard, Slice and panel commands) change what a settled region shows without going through `invoke`. A key's
     // repeats change only what has a revision or a tool option (brush size, a nudge, a mode step), so a held key
@@ -893,7 +893,7 @@ fn brush_tip_step(id: &str) -> bool {
 /// one pass late, and the first OS repeat comes after idle passes, so the flag stays on from the press of a
 /// brush-tip step key until that key is released, another key is pressed, focus leaves the window or the tool
 /// stops being a brush. The runtime still decides whether focus, a dialog, or a conflicting binding gets the key.
-pub(crate) fn brush_shortcut_repeats(app: &mut PhotocraftApp, input: &egui::RawInput) -> bool {
+pub(crate) fn brush_shortcut_repeats(app: &mut StillroomApp, input: &egui::RawInput) -> bool {
     if !app.ui.tool.is_brushlike() {
         app.framework.brush_step_held = None;
         return false;
@@ -932,7 +932,7 @@ pub(crate) fn brush_shortcut_repeats(app: &mut PhotocraftApp, input: &egui::RawI
 /// outside the field: a tap (press and release at `at`) of the command the key fires there. That is the tool the user
 /// gave the key, else the letter's group (cycling when its tools share the letter), or with ⇧ the group's next tool.
 /// Nothing for a letter no tool has. The field took the press, so the shortcut runtime never fires it itself.
-pub(crate) fn tap_tool_letter(app: &mut PhotocraftApp, letter: char, shift: bool, at: f64) {
+pub(crate) fn tap_tool_letter(app: &mut StillroomApp, letter: char, shift: bool, at: f64) {
     let letter = letter.to_ascii_uppercase();
     // The tool's own main key, or an alternate key the user gave it, as outside the field.
     let key = letter.to_string();
@@ -962,7 +962,7 @@ pub(crate) fn tap_tool_letter(app: &mut PhotocraftApp, letter: char, shift: bool
 /// The step a tool letter takes: with Preferences › Tools › Use Shift Key for Tool Switch the plain letter keeps the
 /// group's current tool (Shift+letter is [`next_in_group_id`]'s row); with it off the plain letter cycles a group
 /// whose tools share the letter.
-fn tool_step(app: &PhotocraftApp, fired: &Fired) -> PickStep {
+fn tool_step(app: &StillroomApp, fired: &Fired) -> PickStep {
     if app.session.prefs().tools.use_shift_key_for_tool_switch { PickStep::Last } else { PickStep::of(fired) }
 }
 
@@ -970,7 +970,7 @@ fn tool_step(app: &PhotocraftApp, fired: &Fired) -> PickStep {
 /// nothing for them, as in Photoshop (#11807): the history and the tool stay until the quad is applied or cancelled.
 /// Only a finished quad does, not corners still being clicked; Redo, the menus and a key the user gave a tool run as
 /// before.
-fn held_by_perspective_crop(app: &PhotocraftApp, f: &Fired) -> bool {
+fn held_by_perspective_crop(app: &StillroomApp, f: &Fired) -> bool {
     if f.source != FireSource::Key || app.ui.tool != Tool::PerspectiveCrop || crate::perspective_crop_ui::quad(app).is_none() {
         return false;
     }
@@ -985,7 +985,7 @@ fn held_by_perspective_crop(app: &PhotocraftApp, f: &Fired) -> bool {
 /// Selects the tool the key `letter` picks. The group is the tools [`crate::tool_shortcuts::letter`] gives that letter, in the
 /// toolbar layout's order across slots (Edit › Toolbar); the rail's last-used memory is `app.ui.group_tools`, with the group's index among the letters as
 /// the slot. `plain` is a letter press with no Shift step: only those spring (#2672). `at` is the press's input time.
-fn pick_tool(app: &mut PhotocraftApp, letter: char, step: PickStep, plain: bool, at: f64) {
+fn pick_tool(app: &mut StillroomApp, letter: char, step: PickStep, plain: bool, at: f64) {
     let mut group: Vec<Tool> = Tool::ALL.iter().copied().filter(|t| crate::tool_shortcuts::letter(app, *t) == Some(letter)).collect();
     let order = crate::panels::toolbar::layout_order(&app.session.prefs().toolbar);
     group.sort_by_key(|t| order.iter().position(|x| x == t).unwrap_or(usize::MAX));
@@ -1010,9 +1010,9 @@ fn pick_tool(app: &mut PhotocraftApp, letter: char, step: PickStep, plain: bool,
     }
 }
 
-/// Runs the press of a command that is not a tool key: the framework's command sources first, else PhotoCraft's own
+/// Runs the press of a command that is not a tool key: the framework's command sources first, else Stillroom's own
 /// through [`dispatch_as`].
-fn run_pressed(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Fired) {
+fn run_pressed(app: &mut StillroomApp, ctx: &egui::Context, f: &Fired) {
     let id = f.command.id.as_str();
     let delete = id == EditCommands::Delete.id();
     // A held primary stroke takes the brush size and hardness keys without modifying the stored tip.
@@ -1090,13 +1090,13 @@ fn run_pressed(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Fired) {
 }
 
 /// Run a shortcut's command like its menu item (dialogs included), or say why it can't run.
-pub fn dispatch(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str) {
+pub fn dispatch(app: &mut StillroomApp, ctx: &egui::Context, id: &str) {
     dispatch_as(app, ctx, &CommandRef::new(id), false);
 }
 
 /// [`dispatch`] of a fired command, its parameters included (an Appearance or Language row's choice); with `last`, an
 /// adjustment dialog opens at its last confirmed settings and New Layer makes the layer without its dialog.
-fn dispatch_as(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef, last: bool) {
+fn dispatch_as(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef, last: bool) {
     let id = command.id.as_str();
     let action = id.strip_prefix(crate::actions::SHORTCUT_PREFIX);
     let command_id = if action.is_some() { "actions.play" } else { id };

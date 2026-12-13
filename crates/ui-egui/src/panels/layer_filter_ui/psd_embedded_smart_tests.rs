@@ -8,7 +8,7 @@ use photocraft_doc::{Document, LayerContent, SmartSource};
 use serde_json::json;
 
 use super::tests::{filter, listed_app};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// "Linked art" and "Embedded art", both embedded copies of a PNG, saved as PSD and opened again
 /// (PSD export embeds a linked file).
@@ -45,15 +45,15 @@ fn make_external(doc: &mut Document, name: &str) {
     *data = Arc::new(bytes);
 }
 
-fn by_smart(app: &mut PhotocraftApp, smart: &[SmartKind]) -> Vec<String> {
+fn by_smart(app: &mut StillroomApp, smart: &[SmartKind]) -> Vec<String> {
     app.ui.layer_filter = filter(FilterBy::SmartObject, |f| f.smart = smart.to_vec());
     listed_app(app)
 }
 
-fn app_with(doc: Document) -> Box<PhotocraftApp> {
+fn app_with(doc: Document) -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.add_document(doc, None);
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 #[test]

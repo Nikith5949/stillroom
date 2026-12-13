@@ -9,14 +9,14 @@ use photocraft_doc::vector::{PathOp, Subpath};
 use photocraft_doc::{LayerContent, ShapeLayer};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// The issue's test document: 800 × 600, the Polygon tool in Shape mode with 5 sides, and the
 /// shape layer Polygon 1 (a polygon drawn from 400,300 to 600,400) active.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     // View › Snap off: each box is the drag's own, not pulled onto Polygon 1's edges or centre.
@@ -29,7 +29,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Press at `from` with `press` held, move to `to` (halfway first) and release there with `rest` held.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], press: Modifiers, rest: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], press: Modifiers, rest: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, press);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, rest);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, rest);
@@ -37,7 +37,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], press: Modifiers,
 }
 
 /// The active layer's name and shape; it must be a shape layer.
-fn active(app: &PhotocraftApp) -> (String, ShapeLayer) {
+fn active(app: &StillroomApp) -> (String, ShapeLayer) {
     let st = app.session.active().unwrap();
     let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
     let LayerContent::Shape(shape) = &layer.content else { panic!("{} is not a shape layer", layer.name) };
@@ -45,7 +45,7 @@ fn active(app: &PhotocraftApp) -> (String, ShapeLayer) {
 }
 
 /// The number of layers and of History states.
-fn counts(app: &PhotocraftApp) -> (usize, usize) {
+fn counts(app: &StillroomApp) -> (usize, usize) {
     let st = app.session.active().unwrap();
     (st.doc.layer_count(), st.history.past_len())
 }
@@ -70,7 +70,7 @@ fn pentagon(c: [f64; 2], r: f64) -> [f64; 4] {
 }
 
 /// The coverage (0 to 1) of pixel (x, y) in the active shape layer's rendering.
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let cache = active(app).1.cache.expect("the shape layer is rendered");
     cache.pixel(x, y).last().copied().unwrap()
 }

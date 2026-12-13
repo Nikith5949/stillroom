@@ -8,11 +8,11 @@ use photocraft_engine::Session;
 use photocraft_engine::prefs::RESET_WARNING_DIALOGS;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::alerts;
 use crate::menus::invoke::POINT_OVERFLOW_PREF;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const TEXT: &str = "Paragraph text that wraps over several lines in a box.";
 
@@ -27,8 +27,8 @@ fn harness_with(create: Value) -> H {
     s.execute("file.new", json!({"width": 800, "height": 600, "resolution": 72})).unwrap();
     s.execute("type.create", create).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(4);
     h

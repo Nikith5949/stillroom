@@ -26,22 +26,22 @@ use craft::ui::runtime::env::Label;
 use craft::ui::text::NumberField;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{TaskBarContext, Tool};
 
 /// Returns true when the bar's conditions are met (guards `ui.inspect` too).
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &StillroomApp) -> bool {
     wanted(app) && app.ui.text_edit.is_some()
 }
 
 /// The bar's pre-draw guard: tool, toggle, session and dialog.
-fn wanted(app: &PhotocraftApp) -> bool {
+fn wanted(app: &StillroomApp) -> bool {
     app.ui.tool.is_type() && app.ui.panels.context_task_bar && app.session.active().is_some() && !app.dialog_open()
 }
 
 /// Screen rect that anchors the bar: the text layer's bounding box in document coordinates.
 /// For box text, uses the box's four corners; for point text, unions all line extents.
-fn text_anchor(app: &mut PhotocraftApp) -> Option<[Point; 4]> {
+fn text_anchor(app: &mut StillroomApp) -> Option<[Point; 4]> {
     use photocraft_doc::text::TextShape;
 
     let ed = app.ui.text_edit.as_ref()?;
@@ -82,7 +82,7 @@ fn text_anchor(app: &mut PhotocraftApp) -> Option<[Point; 4]> {
 }
 
 /// Shows the bar under the active text layer inside `area` (the canvas rect).
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn show(app: &mut StillroomApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     if !wanted(app) {
         return false;
     }
@@ -123,7 +123,7 @@ fn align_buttons(vertical: bool) -> [(&'static str, &'static str, &'static str);
     }
 }
 
-fn type_unit(app: &PhotocraftApp) -> (f32, &'static str) {
+fn type_unit(app: &StillroomApp) -> (f32, &'static str) {
     match app.session.prefs().units_and_rulers.type_units {
         photocraft_engine::prefs::TypeUnit::Points => (1.0, "pt"),
         photocraft_engine::prefs::TypeUnit::Pixels => {
@@ -136,7 +136,7 @@ fn type_unit(app: &PhotocraftApp) -> (f32, &'static str) {
 
 /// The bar's contents matching the reference application:
 /// font family, size, colour, three alignments, warp text, ⋯ menu.
-fn contents(app: &mut PhotocraftApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>) {
+fn contents(app: &mut StillroomApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>) {
     use super::defaults::{apply, shown_scale};
     use super::fonts::{families, selected_style, styles};
     use super::options_bar::styles_at;
@@ -266,8 +266,8 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn app_with_doc() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_doc() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 400, "height": 200})).unwrap();
         app.sync_views();
         app
@@ -324,7 +324,7 @@ mod tests {
             .run(
                 "type.create",
                 json!({
-                    "text": "PhotoCraft Text",
+                    "text": "Stillroom Text",
                     "size": 32,
                     "x": 100,
                     "y": 100,

@@ -10,10 +10,10 @@ use serde_json::json;
 
 use super::shortcut_capture_tests::{harness, tap};
 use super::shortcuts::{press_ok, rebind};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Makes the dialog's draft use the set `name`, as choosing it in the Set row does.
-fn choose(app: &mut PhotocraftApp, name: &str) {
+fn choose(app: &mut StillroomApp, name: &str) {
     let session = app.prefs_rt.shortcuts.as_mut().expect("the dialog is open");
     let builtins = [(DEFAULTS_NAME, Overrides::new())];
     session.profiles.select(name, &builtins).unwrap();
@@ -21,11 +21,11 @@ fn choose(app: &mut PhotocraftApp, name: &str) {
     session.keymap.set_overrides(overrides);
 }
 
-fn open(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn open(h: &mut Harness<'_, Box<StillroomApp>>) {
     crate::prefs_ui::open_shortcuts(h.state_mut(), 0);
 }
 
-fn ok(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn ok(h: &mut Harness<'_, Box<StillroomApp>>) {
     let ctx = h.ctx.clone();
     press_ok(h.state_mut(), &ctx);
     h.run_steps(2);

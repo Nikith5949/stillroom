@@ -1,7 +1,7 @@
 //! Export As (#17199): Document Profile describes untagged pixels in the session working space.
 
 use super::replay;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 use craft::cms::{Builtin, Intent};
 use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
 use serde_json::json;
@@ -9,7 +9,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 type Writes = Rc<RefCell<Vec<Vec<u8>>>>;
 
-fn app(mode: ColorMode, tagged: Option<Builtin>) -> (Box<PhotocraftApp>, Writes) {
+fn app(mode: ColorMode, tagged: Option<Builtin>) -> (Box<StillroomApp>, Writes) {
     let writes = Writes::default();
     let captured = writes.clone();
     let services = Services {
@@ -22,7 +22,7 @@ fn app(mode: ColorMode, tagged: Option<Builtin>) -> (Box<PhotocraftApp>, Writes)
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.session
         .execute(
             "edit.colorSettings",
@@ -47,7 +47,7 @@ fn pixels(doc: &Document) -> Vec<[f32; 4]> {
     (0..doc.size.height).flat_map(|y| (0..doc.size.width).map(move |x| surface.rgba(x as i32, y as i32))).collect()
 }
 
-fn replay_png(app: &mut PhotocraftApp, writes: &Writes, profile: &str, embed: bool) -> Document {
+fn replay_png(app: &mut StillroomApp, writes: &Writes, profile: &str, embed: bool) -> Document {
     replay(app, &json!({"path": "out.png", "format": "png", "profile": profile, "embedProfile": embed, "transparency": true, "metadata": "none"})).unwrap();
     let bytes = writes.borrow_mut().pop().expect("replay writes the encoded PNG");
     photocraft_io::import("out.png", &bytes).unwrap().document

@@ -188,13 +188,13 @@ pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Sensor, RawError> {
     // A three-component sample allowance is not a pixel allowance: a CFA plane
     // must still obey the caller's max_pixels before any sample allocation.
     limits.check(info.width as u64, info.height as u64, (info.cpp as u64).saturating_mul(4))?;
-    // The shared parser supports additional component layouts; PhotoCraft's developer
+    // The shared parser supports additional component layouts; Stillroom's developer
     // currently accepts only one CFA/monochrome plane or three RGB planes.
     if !matches!(info.cpp, 1 | 3) {
         return Err(RawError::unsupported(format!("{} samples per pixel", info.cpp)));
     }
     let mut image = craft_raw::decode_with(bytes, &shared_limits).map_err(shared_error)?;
-    // With an OpcodeList1 the shared decoder leaves the LinearizationTable unapplied. PhotoCraft
+    // With an OpcodeList1 the shared decoder leaves the LinearizationTable unapplied. Stillroom
     // applies OpcodeList1's gain maps and polynomials to the stored codes, then the table, and the
     // other lists' gain maps and polynomials while it develops.
     crate::shared::apply_opcode_list1(&mut image);

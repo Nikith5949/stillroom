@@ -6,19 +6,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::active_view;
 use crate::canvas_tool_menu::MenuKind;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const HUD_CHORD: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NONE };
 const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 fn harness(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff"})).unwrap();
     app.run("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();

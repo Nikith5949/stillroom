@@ -9,11 +9,11 @@ use serde_json::{Value, json};
 
 use super::alerts;
 use super::convert_layers_filters_prompt::ConvertLayersFilters;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A document whose active layer is a smart object made from a red block; with `filtered`, blurred by a smart filter.
-fn app(filtered: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(filtered: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 8, "width": 16, "height": 12})).unwrap();
@@ -22,7 +22,7 @@ fn app(filtered: bool) -> Box<PhotocraftApp> {
     convert_to_smart_object(app, filtered)
 }
 
-fn convert_to_smart_object(mut app: Box<PhotocraftApp>, filtered: bool) -> Box<PhotocraftApp> {
+fn convert_to_smart_object(mut app: Box<StillroomApp>, filtered: bool) -> Box<StillroomApp> {
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     if filtered {
         app.run("filter.blur.gaussianBlur", json!({"radius": 4})).unwrap();
@@ -31,12 +31,12 @@ fn convert_to_smart_object(mut app: Box<PhotocraftApp>, filtered: bool) -> Box<P
 }
 
 /// A smart object made from two red blocks, blurred by a smart filter: Yes can't keep the blur.
-fn two_layer_app() -> Box<PhotocraftApp> {
+fn two_layer_app() -> Box<StillroomApp> {
     two_layer_app_with(crate::Services::default())
 }
 
-fn two_layer_app_with(services: crate::Services) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+fn two_layer_app_with(services: crate::Services) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     let mut layers = Vec::new();
     for x in [4, 22] {
@@ -49,16 +49,16 @@ fn two_layer_app_with(services: crate::Services) -> Box<PhotocraftApp> {
     convert_to_smart_object(app, true)
 }
 
-fn menu(app: &mut PhotocraftApp) -> Value {
+fn menu(app: &mut StillroomApp) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "layer.smartObjects.convertToLayers", json!({})).unwrap()
 }
 
-fn asking(app: &PhotocraftApp) -> bool {
+fn asking(app: &StillroomApp) -> bool {
     alerts::prompt_tagged::<ConvertLayersFilters>(app).is_some()
 }
 
-fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
+fn answer(app: &mut StillroomApp, choice: &str, skip: bool) {
     let id = alerts::prompt_tagged::<ConvertLayersFilters>(app).unwrap();
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
@@ -66,7 +66,7 @@ fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn flat(app: &PhotocraftApp) -> Vec<[f32; 4]> {
+fn flat(app: &StillroomApp) -> Vec<[f32; 4]> {
     photocraft_compose::flatten(&app.session.active().unwrap().doc).into_px()
 }
 
@@ -74,21 +74,21 @@ fn max_diff(a: &[[f32; 4]], b: &[[f32; 4]]) -> f32 {
     a.iter().zip(b).flat_map(|(p, q)| (0..4).map(move |c| (p[c] - q[c]).abs())).fold(0.0, f32::max)
 }
 
-fn smart(app: &PhotocraftApp) -> bool {
+fn smart(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.walk().into_iter().any(|(_, _, l)| matches!(l.content, LayerContent::Smart(_)))
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let h = Harness::builder()
         .with_size(egui::vec2(1200.0, 800.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 

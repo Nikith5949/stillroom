@@ -7,13 +7,13 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const FROM_GROUP: &str = "layer.new.artboardFromGroup";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     let mut layers = Vec::new();
     for (name, rect, color) in [("Left", [100, 100, 200, 150], "#c0392b"), ("Right", [350, 250, 250, 200], "#2471a3")] {
@@ -32,14 +32,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Layer › New › Artboard from Group, clicked in the menu.
-fn from_menu(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn from_menu(app: &mut StillroomApp) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let r = crate::menus::invoke(app, &ctx, FROM_GROUP, json!({}));
     app.sync_views();
     r
 }
 
-fn has_board(app: &PhotocraftApp) -> bool {
+fn has_board(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.has_artboards()
 }
 

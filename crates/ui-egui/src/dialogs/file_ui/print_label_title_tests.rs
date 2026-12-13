@@ -27,7 +27,7 @@ fn the_label_is_the_printed_documents_tab_title_at_its_view_zoom() {
 
 #[test]
 fn print_one_copy_from_the_menu_uses_the_current_tab_title_without_recording_it() {
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.printer_source_mut() = Some(std::sync::Arc::new(Vec::new));
     app.run("file.new", json!({"width": 48, "height": 32, "name": "first"})).unwrap();
     app.run("file.new", json!({"width": 48, "height": 32, "name": "second"})).unwrap();

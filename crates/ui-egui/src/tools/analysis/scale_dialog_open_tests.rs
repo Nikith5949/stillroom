@@ -5,13 +5,13 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use crate::app::framework::BuildApp;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const COMMAND: &str = "image.analysis.setMeasurementScale";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn open(scale: Option<Value>) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if let Some(scale) = scale {
         app.run(COMMAND, scale).unwrap();

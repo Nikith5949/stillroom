@@ -20,7 +20,7 @@ use craft::ui::value_drag::Slider;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Timeline panel view state: the playback clock. Whether the panel is open is the workspace's.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -46,7 +46,7 @@ impl TimelineUi {
 
 /// Stops playback with the playhead at the frame the active document shows. For a stop that comes from outside
 /// the body (the panel closing), where no frame time is at hand.
-pub(crate) fn stop(app: &mut PhotocraftApp) {
+pub(crate) fn stop(app: &mut StillroomApp) {
     let at = app.session.active().and_then(|d| d.doc.timeline.as_ref()).map_or(Tick(0), |tl| FrameRate::from_f64(f64::from(tl.fps)).tick_of(tl.current as i64));
     app.ui.timeline.clock.halt(at);
 }
@@ -57,7 +57,7 @@ fn buttons() -> [TransportButton; 4] {
 }
 
 /// The `timeline` panel body.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let now = ui.ctx().input(|i| i.time);
     if app.session.active().is_none() {
         app.ui.timeline.clock.stop(now);
@@ -173,7 +173,7 @@ const TRACK_NAME_WIDTH: f32 = 120.0;
 
 /// The tracks under the scrubber, top to bottom: a video track per layer (the Background has none) with its clip
 /// across the timeline, then the audio track, which holds no clips. Read-only: the rows show `timeline.info`'s tracks.
-fn track_rows(app: &PhotocraftApp, ui: &mut egui::Ui, duration: usize, current: usize) {
+fn track_rows(app: &StillroomApp, ui: &mut egui::Ui, duration: usize, current: usize) {
     let Some(doc) = app.session.active().map(|d| d.doc.clone()) else { return };
     let tokens = crate::theme::Tokens::get(ui.ctx());
     for track in photocraft_doc::layer_tracks(&doc) {
@@ -225,12 +225,12 @@ mod tests {
     use egui::vec2;
     use egui_kittest::{Harness, kittest::NodeT as _, kittest::Queryable};
 
-    fn frame(h: &Harness<'static, Box<PhotocraftApp>>) -> u64 {
+    fn frame(h: &Harness<'static, Box<StillroomApp>>) -> u64 {
         h.state().session.active().unwrap().doc.timeline.as_ref().unwrap().current as u64
     }
 
     /// Starts playback with the Play button, so the clock starts from the playhead's frame.
-    fn play(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+    fn play(h: &mut Harness<'static, Box<StillroomApp>>) {
         h.get_by_label(TransportWords::default().play_stop.as_str()).click();
         h.run_steps(2);
         assert!(h.state().ui.timeline.playing());
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn stop_step_and_scrub_pause_playback_and_second_stop_rewinds() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
         app.run("timeline.create", json!({"duration": 10, "fps": 30.0})).unwrap();
         let mut h =
@@ -290,13 +290,13 @@ mod tests {
     /// Background adds the converted layer's track below the others.
     #[test]
     fn tracks_list_the_layers_without_the_background() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
         app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
         app.run("timeline.create", json!({})).unwrap();
         let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1000.0, 700.0)).build_ui_state(|ui, app| body(app, ui), app);
         h.run_steps(2);
-        let rows = |h: &Harness<'static, Box<PhotocraftApp>>| -> Vec<String> {
+        let rows = |h: &Harness<'static, Box<StillroomApp>>| -> Vec<String> {
             h.query_all_by_role(egui::accesskit::Role::ListItem).filter_map(|n| n.accesskit_node().label()).collect()
         };
         let before = rows(&h);

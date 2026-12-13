@@ -21,7 +21,7 @@ use egui::{Color32, Pos2, Rect};
 
 use super::gpu_picture::{GpuPicture, GpuRequest, gpu_picture};
 use super::raster_source::{CompositePrep, OverlayPrep};
-use super::{Document, PhotocraftApp, View, tools};
+use super::{Document, StillroomApp, View, tools};
 use photocraft_doc::LayerId;
 use photocraft_geom::Rect as DRect;
 
@@ -91,7 +91,7 @@ impl CanvasHost {
     /// The canvas that shows document `idx`'s own view, the one the Navigator, the status bar's zoom, the tools and
     /// the dialogs' canvas picks work on: the floating document window that draws it, else the main document area.
     /// A New Window for Document keeps a view of its own, so it is never the document's own canvas.
-    pub(crate) fn primary(app: &PhotocraftApp, idx: usize) -> Self {
+    pub(crate) fn primary(app: &StillroomApp, idx: usize) -> Self {
         // The full-screen modes show a floating document in the main document area, its window put away (#16846).
         if super::document_windows::full_screen_shows_active(app) {
             return Self::main(idx);
@@ -108,7 +108,7 @@ impl CanvasHost {
     }
 
     /// Whether this canvas shows document `idx`'s own view ([`primary`](Self::primary)).
-    pub(crate) fn is_primary(self, app: &PhotocraftApp) -> bool {
+    pub(crate) fn is_primary(self, app: &StillroomApp) -> bool {
         self == Self::primary(app, self.idx)
     }
 
@@ -131,14 +131,14 @@ pub(crate) fn shown_camera(ctx: &egui::Context, host: CanvasHost, view: &View, p
 
 /// The active document's own canvas ([`CanvasHost::primary`]) as its last pass showed it, rect included: the tool
 /// host keeps the space it ran in, so no view is stored beside it. `None` before the first pass and with no document.
-pub fn active_view(app: &PhotocraftApp) -> Option<CanvasView> {
+pub fn active_view(app: &StillroomApp) -> Option<CanvasView> {
     let idx = app.session.active_index()?;
     ToolHost::shown_space(app.ctx(), CanvasHost::primary(app, idx).canvas_id()).map(|space| space.view)
 }
 
 /// The document point under the screen point `pos` of the active document's main canvas; `None` when `pos` is outside
 /// the canvas.
-pub(crate) fn doc_point_at(app: &PhotocraftApp, pos: Pos2) -> Option<Point> {
+pub(crate) fn doc_point_at(app: &StillroomApp, pos: Pos2) -> Option<Point> {
     active_view(app).filter(|view| view.rect.contains(pos)).map(|view| view.to_doc(pos))
 }
 
@@ -148,7 +148,7 @@ pub(crate) fn doc_point_at(app: &PhotocraftApp, pos: Pos2) -> Option<Point> {
 /// or Magnetic Lasso outline that is open (it replaces the selection when made), a Patch or Content-Aware Move drag
 /// (which replaces it on the active document, never a floating piece), and Content-Aware Move's Transform On Drop
 /// box, which draws them where it puts them.
-pub(crate) fn ants_shown(app: &PhotocraftApp, idx: usize) -> Option<(i32, i32)> {
+pub(crate) fn ants_shown(app: &StillroomApp, idx: usize) -> Option<(i32, i32)> {
     if !app.ui.view.shows(app.ui.view.show.selection_edges) || app.canvas_tools.selection.replaces_selection() || crate::cam_transform::active(app) {
         return None;
     }
@@ -160,14 +160,14 @@ pub(crate) fn ants_shown(app: &PhotocraftApp, idx: usize) -> Option<(i32, i32)> 
     Some(if active { super::tools::selection::shown_offset(app).unwrap_or((0, 0)) } else { (0, 0) })
 }
 
-/// Whether PhotoCraft's tool moves the view of document `idx` with the pointer this pass: the Crop tool in its default
+/// Whether Stillroom's tool moves the view of document `idx` with the pointer this pass: the Crop tool in its default
 /// mode slides the active document's view under a fixed frame. The canvas then shows the view unaligned.
-pub(crate) fn view_follows_pointer(app: &PhotocraftApp, idx: usize) -> bool {
+pub(crate) fn view_follows_pointer(app: &StillroomApp, idx: usize) -> bool {
     crate::crop_ui::moves_view(app) && app.session.active_index() == Some(idx)
 }
 
 /// The user's navigation preferences and Hand tool option.
-pub(crate) fn navigation(app: &PhotocraftApp) -> NavigationOptions {
+pub(crate) fn navigation(app: &StillroomApp) -> NavigationOptions {
     let p = app.session.prefs();
     let mut options = NavigationOptions::default();
     options.wheel = if p.general.zoom_with_scroll_wheel { WheelScheme::Zoom } else { WheelScheme::Scroll };
@@ -183,7 +183,7 @@ pub(crate) fn navigation(app: &PhotocraftApp) -> NavigationOptions {
 }
 
 /// The transparency checkerboard of Preferences › Transparency & Gamut, `None` when it is off.
-pub(crate) fn checkerboard(app: &PhotocraftApp) -> Option<Checker> {
+pub(crate) fn checkerboard(app: &StillroomApp) -> Option<Checker> {
     let prefs = app.session.prefs();
     prefs.transparency_and_gamut.square().map(|square| {
         let [light, dark] = prefs.transparency_and_gamut.colors();
@@ -199,7 +199,7 @@ const FIT_MARGIN_BITMAP_PX: f32 = 10.0;
 
 /// How thick the scroll bars along the canvas's bottom and right edges are, in points; 0 when the screen mode hides
 /// them. Document chrome draws them `size.icon.md` thick, with no margin.
-pub(crate) fn scroll_bar_thickness(app: &PhotocraftApp, ui: &egui::Ui) -> f32 {
+pub(crate) fn scroll_bar_thickness(app: &StillroomApp, ui: &egui::Ui) -> f32 {
     if app.ui.view.hides_chrome() { 0.0 } else { craft::ui::runtime::env::Env::of(ui).tokens.tokens().size.icon.md }
 }
 
@@ -207,7 +207,7 @@ pub(crate) fn scroll_bar_thickness(app: &PhotocraftApp, ui: &egui::Ui) -> f32 {
 /// Fit Artboard), and the resolutions Print Size and Actual Pixels read. Fit Layers asks [`layer_bounds`] itself. Fit
 /// on Screen fits inside the part of the canvas the scroll bars, `bars` points thick, leave, with a margin of whole
 /// screen pixels at `pixels_per_point`.
-pub(crate) fn view_target(app: &PhotocraftApp, idx: usize, pixels_per_point: f32, bars: f32) -> ViewTarget {
+pub(crate) fn view_target(app: &StillroomApp, idx: usize, pixels_per_point: f32, bars: f32) -> ViewTarget {
     let doc = &app.session.documents()[idx].doc;
     let margin_px = if doc.mode == photocraft_doc::ColorMode::Bitmap { FIT_MARGIN_BITMAP_PX } else { FIT_MARGIN_PX };
     let pixels_per_point = if pixels_per_point.is_finite() && pixels_per_point > 0.0 { pixels_per_point } else { 1.0 };
@@ -277,7 +277,7 @@ enum Prepared {
 
 /// The pasteboard colour: Preferences › Interface's, else black in Full Screen Mode (the backdrop there) and the
 /// theme's canvas otherwise.
-fn pasteboard_color(app: &PhotocraftApp) -> PasteboardColor {
+fn pasteboard_color(app: &StillroomApp) -> PasteboardColor {
     match crate::prefs_ui::pasteboard_color(app) {
         Some(color) => PasteboardColor::Custom(DataColor::new(color)),
         None if app.ui.view.hides_chrome() => PasteboardColor::Black,
@@ -286,11 +286,11 @@ fn pasteboard_color(app: &PhotocraftApp) -> PasteboardColor {
 }
 
 /// Shows document `pass.host.idx` in a framework `Canvas` over `pass.rect` through `view`: the canvas folds the wheel,
-/// pinch, page keys, view commands and the Overscroll clamp into the view, eases PhotoCraft's own eased zooms, and its
+/// pinch, page keys, view commands and the Overscroll clamp into the view, eases Stillroom's own eased zooms, and its
 /// body shows the pasteboard and the canvas controls, runs the tool host on the canvas's tool input, and last shows
 /// the document's picture into the slot the canvas reserved under the controls, so the picture shows what this pass's
 /// press and moves did. `view` is the view after the canvas's pass.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View, pass: &CanvasPass<'_>) -> Shown {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, view: &mut View, pass: &CanvasPass<'_>) -> Shown {
     let (ctx, host, idx, doc, output, rect, ppp) = (pass.ctx, pass.host, pass.host.idx, pass.doc, pass.output, pass.rect, pass.ppp);
     let given = view.canvas_view(rect, ppp, pass.flip, pass.aspect);
     let id = host.canvas_id();
@@ -490,7 +490,7 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View, 
             let one = photocraft_compose::Buffer::filled(DRect::from_xywh(0, 0, 1, 1), [c[0], c[1], c[2], 1.0]);
             super::display::display_image(display.as_deref(), &one).pixels.first().copied()
         });
-        let app: &PhotocraftApp = app;
+        let app: &StillroomApp = app;
         let (gpu, composite) = match prepared {
             Some(Prepared::Gpu(picture)) => (Some(picture), None),
             Some(Prepared::Cpu(prep)) => (None, Some(prep.source(app))),
@@ -557,7 +557,7 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View, 
 
 /// The document's pasteboard, and for an artboard document a second one over the boards that leaves the shown layers
 /// uncovered (the layers' pixels past a board show through).
-fn pasteboards(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, idx: usize, border: PageBorder, label: String) {
+fn pasteboards(app: &mut StillroomApp, ui: &mut egui::Ui, rect: Rect, idx: usize, border: PageBorder, label: String) {
     let Some(doc) = app.session.documents().get(idx).map(|state| state.doc.clone()) else { return };
     let page = [PageFrame::new(Rect64::new(0.0, 0.0, f64::from(doc.size.width), f64::from(doc.size.height)))];
     let pages = super::artboard_ui::pages(app, idx);
@@ -622,7 +622,7 @@ fn layer_edge_shapes(view: &CanvasView, ppp: f32, edges: &craft::behavior::kurbo
 /// How document `idx` shows its selection outside a Selection Brush drag: where its marching ants are ([`ants_shown`];
 /// `None` hides them) and whether the Selection Brush's tint shows in their place. While the Selection Brush is active
 /// the tint replaces the ants wherever they would show (#16849).
-pub(crate) fn selection_look(app: &PhotocraftApp, idx: usize) -> (Option<(i32, i32)>, bool) {
+pub(crate) fn selection_look(app: &StillroomApp, idx: usize) -> (Option<(i32, i32)>, bool) {
     let ants = ants_shown(app, idx);
     let tinted = ants.is_some() && crate::selection_brush_preview::tints_selection(app);
     (ants.filter(|_| !tinted), tinted)
@@ -630,7 +630,7 @@ pub(crate) fn selection_look(app: &PhotocraftApp, idx: usize) -> (Option<(i32, i
 
 /// The selection's marching ants, or the selection a Selection Brush drag will commit as a tint in their place (#20340).
 /// While the Selection Brush is active the selection itself shows as that tint, without ants (#16849).
-fn selection_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, idx: usize, label: &str) {
+fn selection_controls(app: &mut StillroomApp, ui: &mut egui::Ui, rect: Rect, idx: usize, label: &str) {
     let color = app.ui.tool_options.selection_brush_overlay;
     // Selection Edges off hides the preview as it hides the tint the stroke leaves.
     let edges = app.ui.view.shows(app.ui.view.show.selection_edges);
@@ -669,7 +669,7 @@ fn selection_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, id
 /// is above the earlier ones. Returns the gradient's live proposal, which the picture of the same pass shows, and puts
 /// what the Crop tool's frame and the Free Transform box reported in `reported`, for the host's pass.
 fn canvas_controls(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ui: &mut egui::Ui,
     rect: Rect,
     host: CanvasHost,
@@ -827,8 +827,8 @@ mod tests {
     use crate::state::Tool;
 
     /// A 64×64 document with a 16×16 selection, shown by a first pass.
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.sync_views();
         app.session.execute("select.rect", json!({"x": 8, "y": 8, "width": 16, "height": 16})).unwrap();
@@ -853,8 +853,8 @@ mod tests {
         use egui_kittest::kittest::{NodeT, Queryable};
 
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1200.0, 800.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             app.ui.extras.rulers = rulers;
             app
@@ -953,8 +953,8 @@ mod tests {
         use egui_kittest::kittest::Queryable;
 
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1200.0, 800.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             app.ui.tool = Tool::Crop;
             app

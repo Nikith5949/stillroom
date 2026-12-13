@@ -25,7 +25,7 @@ use photocraft_engine::paint::{self, BrushPreset, Control, Dynamic, MAX_BRUSH_SI
 
 use super::brush_panel::brushes::{BrushKey, brush_source};
 use super::preset_browser::pattern_picker;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::history_keys;
 use crate::pressure_curve_ui;
 use crate::state::Tool;
@@ -162,7 +162,7 @@ fn number_field<'a>(label: &str, shown: &'a mut f64, reset: f64, s: Shown, enabl
 
 /// One pane's drawing state: the app (tip grids, pattern library, open curves) and the pass's report.
 struct Pane<'a> {
-    app: &'a mut PhotocraftApp,
+    app: &'a mut StillroomApp,
     out: SectionOut,
     pressure_size: bool,
     pressure_opacity: bool,
@@ -613,7 +613,7 @@ fn library_tile(p: &photocraft_doc::Pattern) -> paint::tile::GrayTile {
 /// The tip grids read the preset library from `app`; the active `tool` determines which Transfer controls apply.
 /// Reports the name of a preset whose tip was picked in the Brush Tip Shape grid and the history key of the pass's
 /// last edit.
-pub(crate) fn section_body(app: &mut PhotocraftApp, ui: &mut Ui, b: &mut BrushSettings, i: usize, tool: Tool) -> SectionOut {
+pub(crate) fn section_body(app: &mut StillroomApp, ui: &mut Ui, b: &mut BrushSettings, i: usize, tool: Tool) -> SectionOut {
     let defaults = BrushSettings::default();
     let mut pane = Pane {
         app,

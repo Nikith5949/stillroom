@@ -6,7 +6,7 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -14,8 +14,8 @@ use super::tab_title_at;
 
 /// A 32 × 32 document named "oracle" at `depth` bits with a layer "Quads" over its Background, and
 /// the Crop tool picked with its untouched default frame.
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32, "name": "oracle", "depth": depth})).unwrap();
     app.run("layer.new.layer", json!({"name": "Quads"})).unwrap();
     app.sync_views();
@@ -24,12 +24,12 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &StillroomApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 
 /// Draws a crop frame from (4, 4) to (28, 28): a pending crop.
-fn draw_crop(app: &mut PhotocraftApp) {
+fn draw_crop(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 4.0, y: 4.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 16.0, y: 16.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 28.0, y: 28.0, pressure: 1.0 }, Modifiers::NONE);

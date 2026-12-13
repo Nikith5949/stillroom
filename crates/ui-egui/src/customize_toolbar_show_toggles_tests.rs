@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::toolbar::{cells, layout_sections, measure};
 use crate::shortcut_dispatch::tests::app_harness;
 use crate::shortcut_dispatch::tests::tap;
@@ -25,31 +25,31 @@ use crate::theme;
 /// The four Show flags, as their stored path under `toolbar` and their `edit.toolbar` param.
 const FLAGS: [&str; 4] = ["showMore", "showColors", "showQuickMask", "showScreenMode"];
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
 /// An app with a document: the toolbar is drawn as the whole app draws it, which is where the rail's
 /// buttons carry their commands' names.
-fn doc_app() -> Box<PhotocraftApp> {
+fn doc_app() -> Box<StillroomApp> {
     let mut app = app();
     app.run("file.new", json!({"width": 20, "height": 10})).unwrap();
     app
 }
 
 /// The value of one Show flag in the app's stored preferences.
-fn stored(app: &PhotocraftApp, flag: &str) -> Option<Value> {
+fn stored(app: &StillroomApp, flag: &str) -> Option<Value> {
     app.session.prefs().get(&format!("toolbar.{flag}"))
 }
 
 /// Whether the drawn app holds a widget named `text`.
-fn shows(harness: &Harness<'static, Box<PhotocraftApp>>, text: &str) -> bool {
+fn shows(harness: &Harness<'static, Box<StillroomApp>>, text: &str) -> bool {
     harness.query_all_by_label_contains(text).next().is_some()
 }
 
 /// Whether the item one Show flag decides is drawn: the "..." slot, the colour chips, the Quick Mask
 /// button and the Screen Mode button, each under the name the rail gives it.
-fn shows_item(harness: &Harness<'static, Box<PhotocraftApp>>, flag: &str) -> bool {
+fn shows_item(harness: &Harness<'static, Box<StillroomApp>>, flag: &str) -> bool {
     shows(harness, item_name(flag))
 }
 
@@ -80,7 +80,7 @@ fn all_flags(on: bool) -> Value {
 }
 
 /// A Show flag over `prefs.set`, which is how the control channel and MCP reach a preference.
-fn set_flag(app: &mut PhotocraftApp, flag: &str, value: bool) -> Result<Value, String> {
+fn set_flag(app: &mut StillroomApp, flag: &str, value: bool) -> Result<Value, String> {
     app.run("prefs.set", json!({"path": format!("toolbar.{flag}"), "value": value}))
 }
 
@@ -205,7 +205,7 @@ fn reset_turns_every_show_flag_back_on() {
 }
 
 /// `ui.set` as the control channel answers it: whether the write was accepted.
-fn control_ok(app: &mut PhotocraftApp, params: Value) -> bool {
+fn control_ok(app: &mut StillroomApp, params: Value) -> bool {
     let ctx = app.ctx().clone();
     let (request, _) = crate::control::ControlRequest::new("ui.set", params);
     match crate::control::handle(app, &ctx, &request) {
@@ -216,21 +216,21 @@ fn control_ok(app: &mut PhotocraftApp, params: Value) -> bool {
 
 /// Opens Customize Toolbar the way the Edit menu does, which is the route left when the rail draws no
 /// "..." slot.
-fn open_dialog(app: &mut PhotocraftApp) {
+fn open_dialog(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.toolbar", json!({})).expect("Edit > Toolbar opens Customize Toolbar");
 }
 
 /// Whether the Customize Toolbar dialog is open.
-fn dialog_open(app: &PhotocraftApp) -> bool {
+fn dialog_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.is_open::<crate::prefs_ui::CustomizeToolbarDialog>()
 }
 
 /// The rail's kept height, measured `width` wide on every pass after the first.
-fn measure_harness(width: f32, seen: Rc<RefCell<Vec<f32>>>, app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn measure_harness(width: f32, seen: Rc<RefCell<Vec<f32>>>, app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut ready = false;
     let mut harness = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 900.0)).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if !ready {
                 egui_extras::install_image_loaders(ui.ctx());
                 theme::install_fonts(ui.ctx());

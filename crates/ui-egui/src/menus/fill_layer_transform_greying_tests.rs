@@ -2,7 +2,7 @@ use egui::{Key, Modifiers};
 use serde_json::json;
 
 use crate::shortcut_dispatch::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const TRANSFORMS: [&str; 12] = [
     "edit.freeTransform",
@@ -24,7 +24,7 @@ fn pattern_fill_greys_edit_transforms_and_ignores_the_shortcut_only_with_a_selec
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 120, "height": 100})).unwrap();
     session.execute("layer.newFillLayer.pattern", json!({"pattern": "Checkerboard"})).unwrap();
-    let mut app = PhotocraftApp::new(session, Services::default());
+    let mut app = StillroomApp::new(session, Services::default());
     assert!(crate::menus::is_enabled(&app, "edit.freeTransform"));
 
     app.run("select.rect", json!({"x": 20, "y": 20, "width": 60, "height": 50})).unwrap();
@@ -49,7 +49,7 @@ fn pattern_fill_greys_edit_transforms_and_ignores_the_shortcut_only_with_a_selec
 
 #[test]
 fn pixel_layer_with_a_selection_keeps_edit_transforms_and_the_shortcut() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 120, "height": 100})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 20, "width": 60, "height": 50})).unwrap();

@@ -27,7 +27,7 @@ use craft::ui::sections::DialogRole;
 use photocraft_engine::perspective_crop_cmds::{BITMAP_MODE_ERROR, UNSUPPORTED_LAYERS_ERROR};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::{FamilyTool, ToolScope};
 use crate::state::Tool;
@@ -40,7 +40,7 @@ pub struct PerspectiveCrop {
 }
 
 /// A quad or corners clicked: what the options bar's Commit and Cancel end.
-pub fn pending(app: &PhotocraftApp) -> bool {
+pub fn pending(app: &StillroomApp) -> bool {
     app.canvas_tools.perspective.tool.pending()
 }
 
@@ -51,13 +51,13 @@ pub(crate) fn hands_command_to_move(state: &PerspectiveCrop) -> bool {
 }
 
 /// The pending quad's corners (TL, TR, BR, BL; document px), for the control route.
-pub(crate) fn quad(app: &PhotocraftApp) -> Option<[[f64; 2]; 4]> {
+pub(crate) fn quad(app: &StillroomApp) -> Option<[[f64; 2]; 4]> {
     let quad = *app.canvas_tools.perspective.tool.quad();
     quad.map(|q| q.map(|p| [p.x, p.y]))
 }
 
 /// The document whose completed quad limits the File and Window menus. The first three corner clicks leave them alone.
-pub(crate) fn menu_document(app: &PhotocraftApp) -> Option<usize> {
+pub(crate) fn menu_document(app: &StillroomApp) -> Option<usize> {
     if app.ui.tool == Tool::PerspectiveCrop && app.canvas_tools.perspective.tool.quad().is_some() { app.session.active_index() } else { None }
 }
 
@@ -99,12 +99,12 @@ fn file_menu_blocks(id: &str) -> bool {
 }
 
 /// A direct shell invocation must obey the same rule as the visible menus.
-pub(crate) fn blocks_menu(app: &PhotocraftApp, id: &str) -> bool {
+pub(crate) fn blocks_menu(app: &StillroomApp, id: &str) -> bool {
     menu_document(app).is_some_and(|active| !menu_available(id, active))
 }
 
 /// Drops the quad and the clicked corners.
-pub fn cancel(app: &mut PhotocraftApp) {
+pub fn cancel(app: &mut StillroomApp) {
     app.canvas_tools.perspective.tool.clear();
 }
 
@@ -123,7 +123,7 @@ pub(crate) struct CloseDocument {
 ///
 /// The reference orders the prompt Crop, Cancel, Don't Crop, so Don't Crop takes the `Other` role: Windows puts it
 /// after Cancel, and the other platforms keep their own order for it.
-pub(crate) fn ask_before_close(app: &mut PhotocraftApp, id: &str, params: &Value) -> bool {
+pub(crate) fn ask_before_close(app: &mut StillroomApp, id: &str, params: &Value) -> bool {
     if id != "file.close" || app.discard.is_some() || menu_document(app).is_none() {
         return false;
     }
@@ -134,7 +134,7 @@ pub(crate) fn ask_before_close(app: &mut PhotocraftApp, id: &str, params: &Value
     }
     let Some(doc) = app.session.active().map(|st| st.doc.id.0) else { return false };
     let prompt = StandardPrompt::custom(tl!("Crop the image before closing?").to_owned())
-        .title(tl!("PhotoCraft").to_owned())
+        .title(tl!("Stillroom").to_owned())
         .button(PromptChoice::Proceed, tl!("Crop").to_owned())
         .button(PromptChoice::Alternate, tl!("Don't Crop").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
@@ -149,7 +149,7 @@ pub(crate) fn ask_before_close(app: &mut PhotocraftApp, id: &str, params: &Value
 /// nothing. A quad the commit refuses stays, with the document, and the reason is shown as ↵ shows it. An answer for
 /// another document than the one asked about changes nothing. The close is the command's own, so a document with
 /// unsaved changes (the cropped one) gets its Save, Don't Save, Cancel question. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(CloseDocument { doc, params }) = answer.take_tag::<CloseDocument>() else { return false };
     if answer.choice == PromptChoice::Cancel {
         return true;
@@ -187,7 +187,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut PerspectiveCrop,
 
 /// What the pass is given each frame: the active document, whose pending quad the pass keeps and drops when another
 /// document becomes active, and the options bar's Show Grid.
-fn input<'a>(app: &PhotocraftApp) -> PerspectiveInput<'a> {
+fn input<'a>(app: &StillroomApp) -> PerspectiveInput<'a> {
     let mut input = PerspectiveInput::default();
     input.document = app.session.active().map(|st| CropDocKey::new(st.doc.id.0));
     input.show_grid = app.ui.tool_options.perspective_crop_grid;
@@ -198,7 +198,7 @@ fn input<'a>(app: &PhotocraftApp) -> PerspectiveInput<'a> {
 /// The alert this document gets instead of a perspective crop (#11799): `Some(text)` means the tool
 /// refuses the press. The check is the engine's, so the press and `image.perspectiveCrop` can never
 /// disagree about what is cropped.
-fn document_alert(app: &PhotocraftApp) -> Option<&'static str> {
+fn document_alert(app: &StillroomApp) -> Option<&'static str> {
     app.session.active().and_then(|st| photocraft_engine::perspective_crop_cmds::refusal(&st.doc))
 }
 
@@ -209,7 +209,7 @@ fn error_alert(error: &str) -> Option<&'static str> {
 }
 
 /// Opens the alert: the message and an OK button, as a refused Move does (`move_lock::prompt`).
-fn refuse(app: &mut PhotocraftApp, message: &str) {
+fn refuse(app: &mut StillroomApp, message: &str) {
     crate::dialogs::alerts::alert(app, alert_text(message));
 }
 
@@ -231,7 +231,7 @@ fn alert_text(message: &str) -> &str {
 /// and the tool cleared, so it starts no quad.
 ///
 /// A second pass of a frame has no events of the first (they are taken here), so it runs no second Deselect.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut PerspectiveCrop, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut PerspectiveCrop, _response: &ToolHostResponse) {
     let events = state.tool.take_events();
     if app.ui.tool != Tool::PerspectiveCrop {
         return;
@@ -260,7 +260,7 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut PerspectiveCrop, _respo
 ///
 /// The control reads the frame's keys itself and an applied quad is gone from the tool, so a second pass of the frame
 /// applies nothing of the first.
-pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub fn body(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect) {
     if app.ui.tool != Tool::PerspectiveCrop || app.session.active().is_none() || app.canvas_tools.perspective.tool.quad().is_none() {
         return;
     }
@@ -274,7 +274,7 @@ pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
 }
 
 /// The active document as the options fields and the crop size see it.
-fn document(app: &PhotocraftApp) -> Option<CropDocument> {
+fn document(app: &StillroomApp) -> Option<CropDocument> {
     let st = app.session.active()?;
     let size = Size::new(f64::from(st.doc.size.width), f64::from(st.doc.size.height));
     Some(CropDocument::new(CropDocKey::new(st.doc.id.0), size, f64::from(st.doc.resolution_dpi)))
@@ -282,7 +282,7 @@ fn document(app: &PhotocraftApp) -> Option<CropDocument> {
 
 /// ↵: crops to the pending quad. W and H come from the options fields (inches at the typed resolution; an empty side
 /// takes the perspective size), each at least 1 px. An invalid quad stays for fixing, with the engine's reason.
-pub fn apply(app: &mut PhotocraftApp) {
+pub fn apply(app: &mut StillroomApp) {
     let Some(corners) = quad(app) else { return };
     let mut params = json!({"corners": corners});
     if let Some(document) = document(app) {
@@ -313,12 +313,12 @@ pub fn apply(app: &mut PhotocraftApp) {
 }
 
 /// Whether the options bar shows Commit and Cancel: during a session, a quad or clicked corners (#11978).
-pub fn commit_shown(app: &PhotocraftApp) -> bool {
+pub fn commit_shown(app: &StillroomApp) -> bool {
     pending(app)
 }
 
 /// The bar's Commit or Cancel, when its button was pressed this pass.
-pub fn committed(app: &mut PhotocraftApp, out: &BarOutput) {
+pub fn committed(app: &mut StillroomApp, out: &BarOutput) {
     if out.committed {
         apply(app);
     } else if out.cancelled {
@@ -328,7 +328,7 @@ pub fn committed(app: &mut PhotocraftApp, out: &BarOutput) {
 
 /// Options bar: W, ⇄, H, the resolution, Front Image, Clear and Show Grid. A value typed out of range raises the
 /// range alert once.
-pub fn options(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn options(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let document = document(app).unwrap_or_else(|| CropDocument::new(CropDocKey::new(0), Size::ZERO, 72.0));
     let mut size = app.ui.tool_options.perspective_crop.clone();
     let shown = PerspectiveCropBar::new(&mut size, &document, bind_tracked!(app.ui.tool_options => perspective_crop_grid)).show(ui);
@@ -383,25 +383,25 @@ mod tests {
     use super::*;
     use crate::canvas::testing::{ToolEvent, tool_event};
 
-    fn app_with(documents: &[(&str, u32, u32)]) -> Box<PhotocraftApp> {
+    fn app_with(documents: &[(&str, u32, u32)]) -> Box<StillroomApp> {
         let mut s = photocraft_engine::Session::new();
         for (name, w, h) in documents {
             s.add_document(Document::with_background(*name, DocSize::new(*w, *h), ColorMode::Rgb, SampleType::U8, Color::WHITE), None);
         }
         s.set_active(0);
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         app.sync_views();
         app.ui.tool = Tool::PerspectiveCrop;
         app
     }
 
-    fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+    fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
         tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
         tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
         tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, Modifiers::NONE);
     }
 
-    fn size(app: &PhotocraftApp) -> (u32, u32) {
+    fn size(app: &StillroomApp) -> (u32, u32) {
         let size = app.session.active().unwrap().doc.size;
         (size.width, size.height)
     }
@@ -451,7 +451,7 @@ mod tests {
             let mut s = photocraft_engine::Session::new();
             s.add_document(document, None);
             s.set_active(0);
-            let mut app = PhotocraftApp::new(s, crate::Services::default());
+            let mut app = StillroomApp::new(s, crate::Services::default());
             app.sync_views();
             app.ui.tool = Tool::PerspectiveCrop;
             let st = app.session.active().unwrap();
@@ -492,7 +492,7 @@ mod tests {
     }
 
     /// The message of the open alert, if any (the host keeps one alert at a time).
-    fn alert_message(app: &PhotocraftApp) -> Option<String> {
+    fn alert_message(app: &StillroomApp) -> Option<String> {
         use craft::ui::dialog::StackDialog;
         app.framework
             .dialogs
@@ -502,7 +502,7 @@ mod tests {
     }
 
     /// Closes every open dialog: OK closes the alert.
-    fn close_alerts(app: &mut PhotocraftApp) {
+    fn close_alerts(app: &mut StillroomApp) {
         let ctx = app.ctx().clone();
         let ids: Vec<_> = app.framework.dialogs.stack().ids().collect();
         for id in ids {
@@ -521,7 +521,7 @@ mod tests {
         let mut s = photocraft_engine::Session::new();
         s.add_document(d, None);
         s.set_active(0);
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         app.sync_views();
         app.ui.tool = Tool::PerspectiveCrop;
         drag(&mut app, [20.0, 10.0], [120.0, 90.0]);

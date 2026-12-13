@@ -8,7 +8,7 @@ use egui::{Modifiers, ViewportId, vec2};
 use serde_json::json;
 
 use super::{ContextPopup, MenuKind, context_popup};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ const INSIDE: [f64; 2] = [18.0, 15.0];
 const TOOLS: [Tool; 7] =
     [Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleRowMarquee, Tool::SingleColumnMarquee, Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso];
 
-fn app(tool: Tool, selected: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool, selected: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 60, "background": "white"})).unwrap();
     if selected {
         app.run("select.rect", json!({"x": 12, "y": 10, "width": 20, "height": 15})).unwrap();
@@ -27,7 +27,7 @@ fn app(tool: Tool, selected: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {

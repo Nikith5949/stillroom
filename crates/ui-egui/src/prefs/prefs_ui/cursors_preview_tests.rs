@@ -10,16 +10,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
 use super::{CURSOR_CROSSHAIR, CURSOR_OTHER, CURSOR_PAINTING, cursor_preview_image, other_preview, painting_preview};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 const PAINTING: &str = "Painting Cursors";
 const OTHER: &str = "Other Cursors";
 
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "cursors");
         app

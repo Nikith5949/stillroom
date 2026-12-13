@@ -1,18 +1,18 @@
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const PASTE: &str = "type.pasteLoremIpsum";
 
-fn enabled(app: &PhotocraftApp) -> bool {
+fn enabled(app: &StillroomApp) -> bool {
     let rows = crate::menus::menu_rows(app);
     let row = crate::menus::row(&rows, PASTE).expect("Paste Lorem Ipsum is in the menu");
     assert_eq!(row.path, ["Type"]);
     row.enabled
 }
 
-fn assert_no_menu_paste(app: &mut PhotocraftApp, ctx: &egui::Context) {
-    let state = |app: &PhotocraftApp| app.session.active().map(|d| (d.revision, d.history.past_len()));
+fn assert_no_menu_paste(app: &mut StillroomApp, ctx: &egui::Context) {
+    let state = |app: &StillroomApp| app.session.active().map(|d| (d.revision, d.history.past_len()));
     let before = state(app);
     assert_eq!(crate::menus::invoke(app, ctx, PASTE, json!({})).unwrap(), Value::Null);
     assert_eq!(state(app), before, "the disabled menu action leaves the document and history alone");
@@ -20,7 +20,7 @@ fn assert_no_menu_paste(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 #[test]
 fn paste_lorem_menu_requires_an_active_text_edit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     assert!(!enabled(&app), "no document");
     assert_no_menu_paste(&mut app, &ctx);
@@ -55,7 +55,7 @@ fn paste_lorem_menu_requires_an_active_text_edit() {
 
 #[test]
 fn paste_lorem_engine_command_still_works_outside_the_editor() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 120, "height": 80, "background": "white"})).unwrap();
     let created = app.run(PASTE, json!({"new": true})).unwrap()["layer"].as_u64().unwrap();

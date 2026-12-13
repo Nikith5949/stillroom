@@ -17,7 +17,7 @@ use craft::ui::text::RangeAlert;
 use egui::Color32;
 
 use super::heal::check;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::option_cells::{hint, number};
 use crate::panels::options_bar::selection::select_subject;
 use crate::state::{ObjectFinderMode, OverlayShow, QuickSelectionMode};
@@ -25,7 +25,7 @@ use crate::state::{ObjectFinderMode, OverlayShow, QuickSelectionMode};
 /// Quick Selection's New / Add / Subtract segments (#12925), after the preset picker: its own
 /// mode in the tool options, without Intersect, apart from the per-tool modes the other selection
 /// tools' bars keep in `ToolOptions::selection_modes`.
-fn quick_mode(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn quick_mode(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let words = Env::of(ui).words::<SelectionOpWords>();
     let entries: Vec<Entry<SelectionOperation>> = selection_operations(&words).into_iter().take(3).collect();
     let current = match app.ui.tool_options.quick_selection_mode {
@@ -46,7 +46,7 @@ fn quick_mode(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Quick Selection's options: the New / Add / Subtract mode (#12925), the brush tip's Angle
 /// (#12926, the angle the Brush Settings panel shows), Sample All Layers, Enhance Edge and Select
 /// Subject.
-pub(super) fn quick_selection(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn quick_selection(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     quick_mode(app, ui);
     Divider::vertical().show(ui);
     let angle = super::tone::brush_angle(ui, app);
@@ -89,7 +89,7 @@ fn overlay_swatch(id: &str, cx: &ContentPainterCx, rect: egui::Rect) {
 /// The section the gear popup ends with (#12860): Color with its thirteen names and their swatches,
 /// the Outline and Opacity fields at 0-50 px and 0-100 %, and the three Show Overlay radios. The
 /// range alert of the two fields comes back in `alert` for the bar to open.
-fn overlay_options(app: &mut PhotocraftApp, ui: &mut egui::Ui, alert: &mut Option<RangeAlert>) {
+fn overlay_options(app: &mut StillroomApp, ui: &mut egui::Ui, alert: &mut Option<RangeAlert>) {
     Divider::horizontal().show(ui);
     MenuItem::heading(tl!("Overlay Options")).show(ui);
     let o = &mut app.ui.tool_options;
@@ -143,7 +143,7 @@ fn overlay_options(app: &mut PhotocraftApp, ui: &mut egui::Ui, alert: &mut Optio
 /// The bar's Show all objects toggle (#12860): off by default, square icon. On, every object the
 /// finder detects is tinted at once (`object_finder`, #18430). The held Toggle Preview Mode key
 /// turns it on while down and off on release (`tool_shortcuts::preview_mode_key`, #18431).
-fn show_all_objects(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn show_all_objects(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let o = &mut app.ui.tool_options;
     let out = ToggleButton::new(tl!("Show all objects").to_string(), Bind::given(o.object_show_all_objects))
         .icon(IconId::new("square"))
@@ -157,7 +157,7 @@ fn show_all_objects(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Refresh button, the Show all objects toggle and the gear menu after the operation segments
 /// (#12857, #12860), the popup ending with the Overlay Options section.
-fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> Option<RangeAlert> {
+fn finder_buttons(app: &mut StillroomApp, ui: &mut egui::Ui) -> Option<RangeAlert> {
     let refresh = IconButton::new(IconId::new("rotate_cw")).label(tl!("Refresh").to_string()).tooltip(tl!("Click to refresh object finder.")).show(ui);
     show_all_objects(app, ui);
     let label = tl!("Set additional options").to_string();
@@ -185,7 +185,7 @@ fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> Option<RangeAle
 
 /// Object Selection's options: the selection operation (#12853), Refresh, the Show all objects
 /// toggle and the gear menu with its Overlay Options section, Sample All Layers and Hard Edge.
-pub(super) fn object_selection(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn object_selection(ui: &mut egui::Ui, app: &mut StillroomApp) -> Option<RangeAlert> {
     crate::panels::options_bar::selection::operation_segments(app, ui, true);
     Divider::vertical().show(ui);
     let alert = finder_buttons(app, ui);

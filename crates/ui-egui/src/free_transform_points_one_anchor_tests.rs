@@ -7,14 +7,14 @@ use egui::Modifiers;
 use photocraft_doc::vector::Path;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// Saved path Path 1: the measured rectangle, plus an open line elsewhere that is not part of its
 /// component. Targeted in the Paths panel, Direct Selection on, the corner (675,325) selected.
-fn one_anchor_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn one_anchor_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     let path = json!({"subpaths": [
@@ -29,12 +29,12 @@ fn one_anchor_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn menu(app: &mut PhotocraftApp, id: &str) {
+fn menu(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
-fn path1(app: &PhotocraftApp) -> Path {
+fn path1(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Path 1").map(|p| p.path.clone()).expect("Path 1 is there")
 }
 
@@ -42,7 +42,7 @@ fn anchors(path: &Path, sub: usize) -> Vec<[f64; 2]> {
     path.subpaths[sub].knots.iter().map(|k| [k.anchor.x, k.anchor.y]).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

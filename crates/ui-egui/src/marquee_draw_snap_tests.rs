@@ -5,13 +5,13 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// The epic's test document: 1000 x 800, white Background, A red (100,100)-(300,260), C green (400,100)-(500,200)
 /// and B blue (600,400)-(750,520) on top and active; the Rectangular Marquee with View > Snap and Smart Guides on, the
 /// view fitted (below 100 %, so each snap reaches further in document pixels than at 100 %).
-fn test_document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn test_document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, rect, color) in [("A", [100, 100, 200, 160], "#ff0000"), ("C", [400, 100, 100, 100], "#00ff00"), ("B", [600, 400, 150, 120], "#0000ff")] {
@@ -27,7 +27,7 @@ fn test_document() -> Box<PhotocraftApp> {
 }
 
 /// Draws a marquee from `from` to `to` and returns the selection's bounds as `[x0, y0, x1, y1]`.
-fn marquee(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Option<[i32; 4]> {
+fn marquee(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) -> Option<[i32; 4]> {
     let m = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, m);

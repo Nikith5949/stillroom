@@ -9,13 +9,13 @@ use craft::ui::patterns::presets::PresetEvent;
 use photocraft_engine::paint::{BrushPreset, BrushSettings};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::brush_panel::brushes::{BrushKey, apply_events, run_picks};
 use crate::state::Tool;
 
 /// A session with one plain preset and `tool` chosen the way the toolbar chooses it.
-fn app_with(tool: Tool, document: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(tool: Tool, document: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     if document {
         app.run("file.new", json!({"width": 16, "height": 16, "background": "white"})).unwrap();
     }
@@ -40,12 +40,12 @@ fn preset() -> BrushKey {
     BrushKey::Preset("Plain".into())
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().map_or(0, |state| state.history.past_len())
 }
 
 /// The preset landed in the session brush and is named as the current one.
-fn assert_preset_loaded(app: &PhotocraftApp) {
+fn assert_preset_loaded(app: &StillroomApp) {
     assert_eq!(app.session.tools.current_preset.as_deref(), Some("Plain"), "the preset is current");
     assert_eq!((app.session.tools.brush.size, app.session.tools.brush.hardness), (33.0, 0.25), "the preset loaded");
 }

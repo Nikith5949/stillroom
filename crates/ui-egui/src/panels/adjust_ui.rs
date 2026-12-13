@@ -17,7 +17,7 @@ use craft::ui::pickers::Select;
 use photocraft_doc::{Adjustment, LayerId};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The choice a built-in look id stands for; `none` is no LUT.
 fn builtin_choice(id: &str) -> LutChoice {
@@ -58,7 +58,7 @@ fn preview_id(choice: &LutChoice) -> Option<&str> {
 }
 
 /// Runs `params` on the layer and ends the preview. Errors (an unreadable LUT file) land in the status bar.
-fn set_adjustment(app: &mut PhotocraftApp, layer: LayerId, mut params: Value) {
+fn set_adjustment(app: &mut StillroomApp, layer: LayerId, mut params: Value) {
     params["layer"] = json!(layer.0);
     if let Err(e) = app.run("layer.setAdjustment", params) {
         app.ui.status = e;
@@ -68,7 +68,7 @@ fn set_adjustment(app: &mut PhotocraftApp, layer: LayerId, mut params: Value) {
 }
 
 /// Embeds the LUT Load 3D LUT… read in `layer`, or reports why it could not be read and changes nothing.
-fn apply_loaded(app: &mut PhotocraftApp, layer: LayerId, loaded: Result<LutFile, LutError>) {
+fn apply_loaded(app: &mut StillroomApp, layer: LayerId, loaded: Result<LutFile, LutError>) {
     match loaded {
         Ok(lut) => {
             set_adjustment(app, layer, json!({"fileName": format!("{}.cube", lut.title), "data": write_cube(&lut)}));
@@ -122,7 +122,7 @@ fn profile_answer(kind: Lookup, name: &str, bytes: &[u8]) -> String {
 
 /// Asks for an ICC profile for the row of `kind` (its radio or its dropdown's Load entry, as the reference application
 /// opens the Load dialog from both) and reports what it means in the status bar.
-fn ask_profile(app: &mut PhotocraftApp, kind: Lookup) {
+fn ask_profile(app: &mut StillroomApp, kind: Lookup) {
     let request = PickRequest::open("iccProfile").title(tl!("Load")).filter(tl!("ICC Profile"), &["icc", "icm"]);
     let asked = app.ask_file(request, move |app, picked| {
         let (name, bytes) = match picked {
@@ -151,7 +151,7 @@ fn ask_profile(app: &mut PhotocraftApp, kind: Lookup) {
 }
 
 /// A Data Order or Table Order radio pair over the kept `.cube`'s order, `bgr` being the BGR choice.
-fn order_pair(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, key: &str, label: &'static str, bgr: bool) {
+fn order_pair(app: &mut StillroomApp, ui: &mut egui::Ui, id: LayerId, key: &str, label: &'static str, bgr: bool) {
     let pair = RadioGroup::new(label, Bind::given(bgr)).show(ui, |ui, _| {
         ui.horizontal(|ui| {
             Radio::new(false).label(tl!("RGB")).show(ui);
@@ -168,7 +168,7 @@ fn order_pair(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, key: &str
 /// is the LUT. There is no interpolation choice: a new layer interpolates tetrahedrally, as the dialog does (#18364);
 /// an agent can still set `interpolation` through `layer.setAdjustment`. The profile rows load a profile and say that
 /// applying it is not supported yet: the layer always holds a LUT, so its radio stays on 3DLUT File.
-pub fn color_lookup_editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, adj: &Adjustment) {
+pub fn color_lookup_editor(app: &mut StillroomApp, ui: &mut egui::Ui, id: LayerId, adj: &Adjustment) {
     let Adjustment::ColorLookup { dither, source, .. } = adj else { return };
     let mut shown = choice_of(adj);
     if let Some((layer, params)) = &app.live_adjust
@@ -249,12 +249,12 @@ mod lookup_picker_tests {
 
     const CUBE: &str = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
 
-    fn color_lookup_layer(app: &mut PhotocraftApp) -> LayerId {
+    fn color_lookup_layer(app: &mut StillroomApp) -> LayerId {
         app.run("file.new", json!({"width": 16, "height": 12})).unwrap();
         LayerId(app.run("layer.newAdjustmentLayer.colorLookup", json!({})).unwrap()["layer"].as_u64().unwrap())
     }
 
-    fn adjustment(app: &PhotocraftApp, layer: LayerId) -> Adjustment {
+    fn adjustment(app: &StillroomApp, layer: LayerId) -> Adjustment {
         match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
             photocraft_doc::LayerContent::Adjustment(adj) => adj.clone(),
             other => panic!("not an adjustment: {}", other.kind_name()),
@@ -263,7 +263,7 @@ mod lookup_picker_tests {
 
     #[test]
     fn chosen_lut_is_embedded_into_the_requested_adjustment_layer() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let layer = color_lookup_layer(&mut app);
         let mut lut = craft::cms::lutfile::parse("custom.cube", CUBE.as_bytes()).unwrap();
         lut.title = "custom".into();
@@ -278,7 +278,7 @@ mod lookup_picker_tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("film.cube");
         std::fs::write(&path, CUBE).unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let layer = color_lookup_layer(&mut app);
         assert_eq!(choice_of(&adjustment(&app, layer)), LutChoice::None);
         assert_eq!(params_of(&LutChoice::None), Some(json!({"lut": "none"})));
@@ -294,7 +294,7 @@ mod lookup_picker_tests {
 
     #[test]
     fn invalid_lut_does_not_modify_the_existing_adjustment() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let layer = color_lookup_layer(&mut app);
         let before = adjustment(&app, layer);
         apply_loaded(&mut app, layer, Err(LutError("broken.cube: invalid LUT".into())));

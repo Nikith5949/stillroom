@@ -11,12 +11,12 @@ use craft::imaging::ui::warp::WarpMesh;
 use serde_json::json;
 
 use super::super::warp::grid_edit;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::transform_tool::{begin, begin_warp, commit, enter_warp};
 
 /// A 64 px document with a pixel layer holding a red square over 8..32.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -30,14 +30,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Ctrl+T, then the options bar's warp toggle: the session asks for a warp and gets one.
-fn free_transform_then_toggle(app: &mut PhotocraftApp) {
+fn free_transform_then_toggle(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     begin(app, &ctx).unwrap();
     toggle(app);
 }
 
 /// The warp toggle of the open box, as the options bar sends it.
-fn toggle(app: &mut PhotocraftApp) {
+fn toggle(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let request = app.ui.transform.as_mut().unwrap().session.apply(TransformEdit::WarpRequested, 0.0);
     assert!(matches!(request, Some(TransformRequest::NeedWarp { .. })), "the toggle asks for a warp");
@@ -47,7 +47,7 @@ fn toggle(app: &mut PhotocraftApp) {
 
 /// A mesh drag: the bottom-right anchor (point 15) and its two handles by (+10, +6), then Enter.
 /// Returns the History step names it added.
-fn drag_and_commit(app: &mut PhotocraftApp) -> Vec<String> {
+fn drag_and_commit(app: &mut StillroomApp) -> Vec<String> {
     let before = app.session.active().unwrap().history.entries();
     let mesh: WarpMesh = app.ui.transform.as_ref().unwrap().session.warp().unwrap().mesh.clone();
     let mut to = mesh.clone();
@@ -66,7 +66,7 @@ fn drag_and_commit(app: &mut PhotocraftApp) -> Vec<String> {
     after[before.len()..].to_vec()
 }
 
-fn pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn pixels(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, 64, 64))
 }

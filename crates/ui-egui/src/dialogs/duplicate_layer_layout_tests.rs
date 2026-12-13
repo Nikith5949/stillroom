@@ -9,10 +9,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{set, top};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A document with the layers Ink and Paint, Paint active; `both` selects Ink too.
 fn dialog(both: bool) -> H {
@@ -22,8 +22,8 @@ fn dialog(both: bool) -> H {
 }
 
 /// The app with the dialog open over that document, before any draw.
-fn opened(both: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn opened(both: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
@@ -34,12 +34,12 @@ fn opened(both: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 700.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 

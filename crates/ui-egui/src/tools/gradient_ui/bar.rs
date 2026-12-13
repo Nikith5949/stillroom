@@ -21,7 +21,7 @@ use photocraft_engine::presets::PresetsExt;
 
 use super::{fill_layer_active, options_changed, stops};
 use crate::state::Tool;
-use crate::{PhotocraftApp, panel_docking};
+use crate::{StillroomApp, panel_docking};
 
 /// The modes a layer mask has no use for: they need colour (#18634). The reference greys them, with Behind, while a
 /// layer mask is the target.
@@ -55,7 +55,7 @@ fn blend_modes(behind_enabled: bool, on_mask: bool) -> Vec<Entry<Option<BlendMod
 }
 
 /// The Classic gradient's Mode list for the current target.
-pub(crate) fn mode_entries(app: &PhotocraftApp) -> Vec<Entry<Option<BlendMode>>> {
+pub(crate) fn mode_entries(app: &StillroomApp) -> Vec<Entry<Option<BlendMode>>> {
     // Behind paints under a layer's pixels: greyed on a mask, a channel or Quick Mask, as the engine refuses it there.
     let target = crate::canvas::paint_target(app);
     let pixels = target == serde_json::json!("pixels");
@@ -69,7 +69,7 @@ fn labelled(ui: &mut egui::Ui, label: &str, mut add: impl FnMut(&mut egui::Ui)) 
 
 /// The Gradient options cells over the tool options. Every change that also edits a selected gradient fill layer
 /// (style, Reverse, Dither) goes through [`options_changed`], once, after the cells.
-pub(crate) fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let before = app.ui.tool_options.clone();
     // A selected gradient fill layer is edited live whatever the stored choice: the Mode cell reads Gradient and is greyed.
     let locked_live = fill_layer_active(app);
@@ -210,7 +210,7 @@ fn preset_arrow(ui: &mut egui::Ui, swatch: egui::Rect) -> Option<egui::Pos2> {
 
 /// Shows the open gradient preset picker at `at`; a close (a pick that closes, Escape, a press outside) closes the
 /// arrow's popup too.
-fn preset_picker(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Pos2) {
+fn preset_picker(app: &mut StillroomApp, ui: &mut egui::Ui, at: egui::Pos2) {
     let mut open = true;
     crate::panels::preset_browser::gradient_picker_at(app, ui, at, &mut open);
     if !open && let Some(popup) = ui.data(|data| data.get_temp::<PresetPopup>(preset_popup_id())) {

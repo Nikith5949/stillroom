@@ -15,24 +15,24 @@ use craft::ui::testing::{Fixture, Target};
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-type App = Rc<RefCell<Box<PhotocraftApp>>>;
+type App = Rc<RefCell<Box<StillroomApp>>>;
 
 /// A dot region and a comma region.
 const DOT: &str = "en-US";
 const COMMA: &str = "de-DE";
 
 fn rig(locale: &str, tool: Tool) -> (Fixture, App) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":64,"height":48})).unwrap();
     app.ui.tool = tool;
     let app = Rc::new(RefCell::new(app));
     let shown = Rc::clone(&app);
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_region(&Region::from_tag(locale), Digits::Latin);
-    let host = Host::builder(AppInfo { id: "photocraft-feather-separator-test", name: "PhotoCraft", version: "0" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photocraft-feather-separator-test", name: "Stillroom", version: "0" }).i18n(Arc::new(i18n)).build();
     let mut f = Fixture::new(move |ui| {
         crate::i18n::with_language(crate::i18n::Lang::EN, || {
             let mut app = shown.borrow_mut();

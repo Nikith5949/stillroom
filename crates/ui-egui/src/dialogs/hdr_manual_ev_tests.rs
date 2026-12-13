@@ -45,12 +45,12 @@ fn pngs(tag: &str, files: &[(&str, u8, Option<f64>)]) -> Vec<String> {
         .collect()
 }
 
-fn new_app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(Arc::new(ScriptedFiles::answering([]))), ..Default::default() })
+fn new_app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(Arc::new(ScriptedFiles::answering([]))), ..Default::default() })
 }
 
 /// The source dialog from the menu, filled with `paths` and confirmed; the dialog that opened after it.
-fn through_sources(app: &mut PhotocraftApp, paths: &[String]) -> Option<(DialogId, String)> {
+fn through_sources(app: &mut StillroomApp, paths: &[String]) -> Option<(DialogId, String)> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, hdr_sources_dialog::COMMAND, Value::Null).unwrap();
     let id = app.framework.dialogs.get::<HostedParamDialog>().unwrap().id();
@@ -64,12 +64,12 @@ fn through_sources(app: &mut PhotocraftApp, paths: &[String]) -> Option<(DialogI
     Some(out)
 }
 
-fn values(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn values(app: &StillroomApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone()
 }
 
 /// Steps to position `to` the way **<** / **>** do.
-fn step(app: &mut PhotocraftApp, id: DialogId, to: usize, count: usize) {
+fn step(app: &mut StillroomApp, id: DialogId, to: usize, count: usize) {
     let dialog = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(id).unwrap();
     let mut fields = dialog.fields().clone();
     go(&mut fields, to, count);
@@ -79,7 +79,7 @@ fn step(app: &mut PhotocraftApp, id: DialogId, to: usize, count: usize) {
     crate::dialogs::testing::show(app);
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap();
     crate::dialogs::testing::show(app);
@@ -213,15 +213,15 @@ fn the_exposures_param_still_works_without_the_dialog() {
     assert_eq!(out["exposureSource"], "params");
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let files: Arc<dyn craft::host::Files> = Arc::new(ScriptedFiles::answering(vec![]));
     Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
     })
 }
 
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> bool {
     h.get_by_label(label).accesskit_node().is_disabled()
 }
 

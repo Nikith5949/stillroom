@@ -5,28 +5,28 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn open() -> (Box<PhotocraftApp>, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn open() -> (Box<StillroomApp>, DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let id = crate::filter_dialog::open(&mut app, "edit.colorSettings").unwrap();
     crate::dialogs::testing::show(&mut app);
     (app, id)
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     let r = app.framework.dialogs.set_json_field(&ctx, id, key, value);
     crate::dialogs::testing::show(app);
     r
 }
 
-fn field(app: &PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field(app: &StillroomApp, id: DialogId, key: &str) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).unwrap()[key].clone()
 }
 
 /// Whether the row `key` takes input: a disabled row refuses a value.
-fn takes_input(app: &mut PhotocraftApp, id: DialogId, key: &str) -> bool {
+fn takes_input(app: &mut StillroomApp, id: DialogId, key: &str) -> bool {
     let before = field(app, id, key);
     let flipped = json!(!before.as_bool().unwrap());
     let ok = set(app, id, key, flipped).is_ok();
@@ -36,7 +36,7 @@ fn takes_input(app: &mut PhotocraftApp, id: DialogId, key: &str) -> bool {
     ok
 }
 
-fn all_off(app: &mut PhotocraftApp, id: DialogId) {
+fn all_off(app: &mut StillroomApp, id: DialogId) {
     for key in ["policyRgb", "policyCmyk", "policyGray"] {
         set(app, id, key, json!("off")).unwrap();
     }

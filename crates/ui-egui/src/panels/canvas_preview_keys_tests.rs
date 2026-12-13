@@ -10,7 +10,7 @@ use photocraft_color::BlendMode;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A preview the canvas shows that a change outside the canvas drives.
@@ -19,11 +19,11 @@ struct Trial {
     source: &'static str,
     name: &'static str,
     /// Puts the app where the preview shows: a dialog open on its opening value, a layer to preview on.
-    open: fn(&mut PhotocraftApp),
+    open: fn(&mut StillroomApp),
     /// Changes what the preview shows, with no command and no input to the canvas.
-    change: fn(&mut PhotocraftApp),
+    change: fn(&mut StillroomApp),
     /// What the canvas draws of the preview, as the code that draws it reads it.
-    shown: fn(&mut PhotocraftApp) -> String,
+    shown: fn(&mut StillroomApp) -> String,
 }
 
 /// The steps of `canvas::display_doc` whose preview changes only with input to the canvas itself (a drag or a box on
@@ -225,32 +225,32 @@ const TRIALS: [Trial; 14] = [
     },
 ];
 
-fn active_layer(app: &PhotocraftApp) -> LayerId {
+fn active_layer(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
 /// What the canvas shows of the document: the compositor key of `canvas::display_doc`.
-fn document_shown(app: &mut PhotocraftApp) -> String {
+fn document_shown(app: &mut StillroomApp) -> String {
     crate::canvas::display_doc(app, 0).1.to_string()
 }
 
 /// The guides the canvas draws over the document, read as `canvas::rulers` reads them: Edit Selected Guides' draft,
 /// else New Guide Layout's preview.
-fn guides_shown(app: &mut PhotocraftApp) -> String {
+fn guides_shown(app: &mut StillroomApp) -> String {
     let doc = app.session.active().unwrap().doc.clone();
     format!("{:?}{:?}", crate::new_guide_ui::edit_preview(app, &doc), crate::guide_layout_ui::preview(app, &doc))
 }
 
 /// Moves the Color Picker on top to orange, as a drag in its field does.
-fn pick_orange(app: &mut PhotocraftApp) {
+fn pick_orange(app: &mut StillroomApp) {
     let picker = crate::color_picker_ui::top(app).expect("a Color Picker is open");
     crate::color_picker_ui::testing::set_color(app, picker, "#ff8800");
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.ui.tool = Tool::Move;

@@ -8,10 +8,10 @@ use serde_json::json;
 use super::*;
 use crate::new_layer_ui::testing::{fields, set};
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
     });
     h.state_mut().run("file.new", json!({"width": 400, "height": 300})).unwrap();
     h.state_mut().ui.tool = crate::state::Tool::Brush;
@@ -20,7 +20,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The open New Brush Preset dialog, if there is one (and never two).
-fn dialog(app: &PhotocraftApp) -> Option<DialogId> {
+fn dialog(app: &StillroomApp) -> Option<DialogId> {
     let open: Vec<DialogId> = app
         .framework
         .dialogs
@@ -74,7 +74,7 @@ fn ok_saves_under_the_name_with_the_boxes_as_set() {
 /// Include Color unticked-by-Tool-Settings with it ticked earlier: the preset doesn't take the colour.
 #[test]
 fn include_color_needs_include_tool_settings() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     let id = open(&mut app, None);
     set(&mut app, id, "name", json!("Mine")).unwrap();

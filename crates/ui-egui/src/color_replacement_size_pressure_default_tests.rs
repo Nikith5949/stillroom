@@ -5,15 +5,15 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::bg_eraser_popup::{PEN_PRESSURE, size_control};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 200×100 red document, foreground green, with `tool` picked and reset, then its tip set to 41 px with no
 /// smoothing (the rest of the reset brush kept).
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "#ff0000"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#00ff00", "background": "#0000ff"})).unwrap();
     app.ui.tool = tool;
@@ -23,13 +23,13 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn reset(app: &mut PhotocraftApp) {
+fn reset(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, crate::tools::tool_reset::RESET, json!({})).unwrap();
 }
 
 /// A horizontal stroke across the middle at a constant `pressure` (1.0 is what the mouse sends).
-fn stroke(app: &mut PhotocraftApp, pressure: f32) {
+fn stroke(app: &mut StillroomApp, pressure: f32) {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 30.0, y: 50.0, pressure }, m);
     for x in (40..=170).step_by(10) {
@@ -40,7 +40,7 @@ fn stroke(app: &mut PhotocraftApp, pressure: f32) {
 }
 
 /// How many rows of the column in the stroke's middle no longer hold the document's red.
-fn rows_changed(app: &PhotocraftApp) -> usize {
+fn rows_changed(app: &StillroomApp) -> usize {
     let st = app.session.active().unwrap();
     let surface = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap();
     (0..100).filter(|&y| (surface.rgba(100, y)[1]) > 0.02).count()
@@ -54,7 +54,7 @@ fn width_at(tool: Tool, pressure: f32) -> usize {
 
 #[test]
 fn a_fresh_tool_and_reset_tool_put_size_on_pen_pressure() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 50, "height": 50})).unwrap();
     app.ui.tool = Tool::ColorReplacement;
     crate::paint_mouse::sync_tool_brush(&mut app);

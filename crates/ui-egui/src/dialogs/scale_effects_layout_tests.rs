@@ -6,29 +6,29 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const SCALE_EFFECTS: &str = "layer.layerStyle.scaleEffects";
 
 /// The app with a document open and `command`'s dialog shown through `dialogs::run`.
-fn dialog(command: &str) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn dialog(command: &str) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     super::filter_dialog::open(&mut app, command).unwrap();
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 700.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run();
     h
 }
 
-fn sliders(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn sliders(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.query_all_by_role(Role::Slider).count()
 }
 
-fn scale(h: &Harness<'_, Box<PhotocraftApp>>) -> f64 {
+fn scale(h: &Harness<'_, Box<StillroomApp>>) -> f64 {
     h.get_by_role_and_label(Role::SpinButton, "Scale").accesskit_node().numeric_value().expect("the Scale field has a number")
 }
 
@@ -70,7 +70,7 @@ fn scale_reopens_at_100_and_keeps_the_last_preview_choice() {
 
     let mut h = dialog(SCALE_EFFECTS);
     h.state_mut().run("layer.layerStyle.dropShadow", json!({"distance": 6, "size": 8})).unwrap();
-    let preview = |h: &Harness<'_, Box<PhotocraftApp>>| h.get_by_role_and_label(Role::CheckBox, "Preview").accesskit_node().toggled();
+    let preview = |h: &Harness<'_, Box<StillroomApp>>| h.get_by_role_and_label(Role::CheckBox, "Preview").accesskit_node().toggled();
     assert_eq!(preview(&h), Some(Toggled::True));
     h.get_by_role_and_label(Role::CheckBox, "Preview").click();
     h.run();

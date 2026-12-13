@@ -196,7 +196,7 @@ impl AuthorizedWorkspace {
         let root = self.write.as_ref().ok_or_else(|| AutomationError::BadRequest(format!("{DENIED}: write authority is absent")))?;
         let leaf = relative.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         // The bytes are an image or document whatever the name says (`format` picks them), so
-        // only a file of a kind PhotoCraft writes is replaced: never source, settings or notes
+        // only a file of a kind Stillroom writes is replaced: never source, settings or notes
         // that share the root (`src/main.rs`, `.env`; #9439). A new file may have any name, and
         // an image saved under one (`out` with `format: png`) can be saved over again.
         let exists = root.dir.symlink_metadata(&relative).is_ok();
@@ -208,7 +208,7 @@ impl AuthorizedWorkspace {
         }
         if exists && !written_kind(&leaf) && (opened_kind(&leaf) || !holds_image(&root.dir, &relative)) {
             return Err(AutomationError::BadRequest(format!(
-                "automation write refused: `{path}` already exists and is not an image or document file PhotoCraft writes; save to a new name"
+                "automation write refused: `{path}` already exists and is not an image or document file Stillroom writes; save to a new name"
             )));
         }
         let parent = relative.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -270,9 +270,9 @@ impl Drop for TempRemoval<'_> {
     }
 }
 
-/// Whether `name`'s extension is one of the formats PhotoCraft saves or exports. Only the
+/// Whether `name`'s extension is one of the formats Stillroom saves or exports. Only the
 /// `photocraft_formats` entries with a raster codec count: that registry also names text and office
-/// files PhotoCraft only reads (`txt`, `md`, `csv`, `rtf`…), and notes must never be replaced
+/// files Stillroom only reads (`txt`, `md`, `csv`, `rtf`…), and notes must never be replaced
 /// (#14355). A codec counts only if this build writes it: PCX, XPM, DICOM and HEIF are read-only.
 fn written_kind(name: &str) -> bool {
     let Some((_, ext)) = name.rsplit_once('.') else { return false };
@@ -280,7 +280,7 @@ fn written_kind(name: &str) -> bool {
     ["psd", "psb", "ora", "pdf", photocraft_format::EXTENSION].contains(&ext.as_str()) || exported_codec(&ext)
 }
 
-/// Whether `name`'s extension names an image format PhotoCraft opens: a codec's or a camera raw's.
+/// Whether `name`'s extension names an image format Stillroom opens: a codec's or a camera raw's.
 /// A file with such a name that is not a [`written_kind`] is refused whatever its bytes: a camera
 /// raw (`.dng`, `.nef`) starts like a TIFF and is not written.
 fn opened_kind(name: &str) -> bool {
@@ -295,7 +295,7 @@ fn exported_codec(ext: &str) -> bool {
     photocraft_formats::from_extension(ext).and_then(photocraft_formats::Format::raster_codec).is_some_and(|format| format.caps().write)
 }
 
-/// Whether the file at `relative` starts like an image PhotoCraft writes (PSD/PSB or a written
+/// Whether the file at `relative` starts like an image Stillroom writes (PSD/PSB or a written
 /// codec's magic). Containers that also hold other things (zip, PDF) are judged by name only.
 /// A JPEG-LS file starts like a JPEG and can carry metadata segments ahead of its frame header,
 /// so a file that starts like a JPEG is judged by its frame marker (see [`jpeg_frame_format`]).

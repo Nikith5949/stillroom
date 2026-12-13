@@ -6,18 +6,18 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
     app_harness(app)
 }
 
-fn start_typing(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn start_typing(h: &mut Harness<'_, Box<StillroomApp>>) {
     let pos = h.state().last_canvas_rect.center();
     h.hover_at(pos);
     h.run_steps(1);
@@ -30,11 +30,11 @@ fn start_typing(h: &mut Harness<'_, Box<PhotocraftApp>>) {
     assert!(editor_focused(h), "the Type editor takes keyboard focus");
 }
 
-fn editor_focused(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn editor_focused(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_role(Role::MultilineTextInput).any(|node| node.is_focused())
 }
 
-fn panels_shown(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn panels_shown(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_label("Layers").next().is_some()
 }
 

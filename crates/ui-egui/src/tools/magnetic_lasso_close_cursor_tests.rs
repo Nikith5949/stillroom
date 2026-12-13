@@ -7,14 +7,14 @@ use craft::ui::runtime::{cursor, windows::WindowHost};
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
 /// Where the outline begins, on the blank document (so the first point is where the press was).
 const START: (f32, f32) = (100.0, 100.0);
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32) {
     hover(h, x, y, Modifiers::NONE);
     let pos = screen(h, x, y);
     for pressed in [true, false] {
@@ -24,7 +24,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
 }
 
 /// The Magnetic Lasso with an outline begun at `START` and led round a square back towards it, Caps Lock as given.
-fn outline_open(caps_lock: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn outline_open(caps_lock: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::MagneticLasso);
     WindowHost::of(&h.ctx).set_caps_lock(Some(caps_lock));
     click(&mut h, START.0, START.1);
@@ -36,7 +36,7 @@ fn outline_open(caps_lock: bool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The badge of the magnetic glyph the pointer shows at `START` + `offset` with `m`; `None` for another cursor.
-fn badge_at(h: &mut Harness<'static, Box<PhotocraftApp>>, offset: (f32, f32), m: Modifiers) -> Option<Option<CursorBadge>> {
+fn badge_at(h: &mut Harness<'static, Box<StillroomApp>>, offset: (f32, f32), m: Modifiers) -> Option<Option<CursorBadge>> {
     hover(h, START.0 + offset.0, START.1 + offset.1, m);
     match cursor::current(&h.ctx) {
         Some(Cursor::Painted(PaintedCursor::PointerTool { icon, badge, .. })) if icon == ToolIcon::MagneticLasso.icon() => Some(badge),

@@ -31,7 +31,7 @@ use photocraft_geom::{Affine, Rect};
 use photocraft_raster::Surface;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Preview keys: `BASE + n`, one per result shown (see `canvas::display_doc`).
 const BASE: u64 = 1 << 46;
@@ -133,17 +133,17 @@ pub(crate) struct TypeBoxPreview {
 }
 
 /// Whether handle drags render in the background here.
-fn enabled(app: &PhotocraftApp) -> bool {
+fn enabled(app: &StillroomApp) -> bool {
     cfg!(not(target_arch = "wasm32")) && app.background_jobs
 }
 
 /// A handle drag of `p`'s layer is in progress.
-fn dragging(app: &PhotocraftApp, p: &TypeBoxPreview) -> bool {
+fn dragging(app: &StillroomApp, p: &TypeBoxPreview) -> bool {
     p.dragging && app.ui.tool.is_type() && app.ui.text_edit.as_ref().is_some_and(|e| e.layer == p.layer.0)
 }
 
 /// The frame's drag of the open edit is recorded as running.
-pub(crate) fn holds_drag(app: &PhotocraftApp) -> bool {
+pub(crate) fn holds_drag(app: &StillroomApp) -> bool {
     app.type_box_preview.as_ref().is_some_and(|p| dragging(app, p))
 }
 
@@ -157,7 +157,7 @@ fn text_of(doc: &Document, layer: LayerId) -> Option<&TextLayer> {
 
 /// A handle drag of text layer `layer` starts: record it, with the document as it is now. When drags
 /// apply the box as they go, the record only says the drag runs.
-pub(crate) fn begin(app: &mut PhotocraftApp, layer: LayerId, session: String) {
+pub(crate) fn begin(app: &mut StillroomApp, layer: LayerId, session: String) {
     // A drag left over from before (its release never came) still owes its box to the document.
     flush(app);
     // The mask overlay is drawn from the document's layout, which a background drag leaves stale.
@@ -192,7 +192,7 @@ pub(crate) fn begin(app: &mut PhotocraftApp, layer: LayerId, session: String) {
 /// and the frame's own gesture is cancelled by the framework's host-changed signal (the box then
 /// reports a `Cancel` at its next step, which the frame's edit phases ignore without a record).
 /// `HostChanged` does not revert the box over what the command that ended the drag applied.
-fn end_gesture(app: &mut PhotocraftApp, layer: LayerId) {
+fn end_gesture(app: &mut StillroomApp, layer: LayerId) {
     if let Some(p) = app.type_box_preview.as_mut().filter(|p| p.layer == layer) {
         p.dragging = false;
     }
@@ -203,7 +203,7 @@ fn end_gesture(app: &mut PhotocraftApp, layer: LayerId) {
 /// the preview, or the preview was stale and the drag ended with it. Returns false when no
 /// background drag is in progress for `layer` (or the box isn't a plain finite one): the caller
 /// then applies it with `type.edit`.
-pub(crate) fn want(app: &mut PhotocraftApp, layer: LayerId, boxed: [f64; 4]) -> bool {
+pub(crate) fn want(app: &mut StillroomApp, layer: LayerId, boxed: [f64; 4]) -> bool {
     let Some(p) = app.type_box_preview.as_ref().filter(|p| p.rendering) else { return false };
     let current =
         p.layer == layer && app.session.documents().iter().any(|st| st.doc.id == p.document && st.revision == p.revision && text_of(&st.doc, layer).is_some());
@@ -229,13 +229,13 @@ pub(crate) fn want(app: &mut PhotocraftApp, layer: LayerId, boxed: [f64; 4]) -> 
 
 /// The box the pointer wants while a background drag of `layer` is in progress, for the overlay.
 /// The text layout, caret and overflow mark still come from the document, which has not changed.
-pub(crate) fn wanted_box(app: &PhotocraftApp, layer: LayerId) -> Option<[f64; 4]> {
+pub(crate) fn wanted_box(app: &StillroomApp, layer: LayerId) -> Option<[f64; 4]> {
     let p = app.type_box_preview.as_ref().filter(|p| p.layer == layer && dragging(app, p))?;
     p.wanted
 }
 
 /// Start a render of the wanted box if none runs and it isn't what is shown already.
-fn spawn_if_idle(app: &mut PhotocraftApp) {
+fn spawn_if_idle(app: &mut StillroomApp) {
     let Some(p) = app.type_box_preview.as_ref() else { return };
     let Some(boxed) = p.wanted else { return };
     if p.running.is_some() || p.failed == Some(boxed) || p.shown.as_ref().is_some_and(|s| s.boxed == boxed) {
@@ -300,7 +300,7 @@ fn spawn(layer: TextLayer, dpi: f32, format: PixelFormat, boxed: [f64; 4], ctx: 
 }
 
 /// Take a finished render, if there is one, and make its document the one shown.
-fn poll(app: &mut PhotocraftApp) {
+fn poll(app: &mut StillroomApp) {
     let Some(p) = app.type_box_preview.as_mut() else { return };
     let Some(r) = p.running.as_ref() else { return };
     let result = match r.rx.try_recv() {
@@ -316,7 +316,7 @@ fn poll(app: &mut PhotocraftApp) {
 }
 
 /// Show the session document with its layer in `boxed`, drawn as `surface`.
-fn publish(app: &mut PhotocraftApp, boxed: [f64; 4], surface: Surface) {
+fn publish(app: &mut StillroomApp, boxed: [f64; 4], surface: Surface) {
     let Some(p) = app.type_box_preview.as_ref() else { return };
     let (document, revision, layer) = (p.document, p.revision, p.layer);
     let Some(st) = app.session.documents().iter().find(|st| st.doc.id == document && st.revision == revision) else { return };
@@ -341,7 +341,7 @@ fn publish(app: &mut PhotocraftApp, boxed: [f64; 4], surface: Surface) {
 
 /// The document to show for document `idx`: the session document with the dragged box applied,
 /// once a render of one has arrived. `None` (and the preview dropped, if it is stale) otherwise.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     // A drag that applies every move as it comes changes the document itself; nothing to show beside it.
     let p = app.type_box_preview.as_ref().filter(|p| p.rendering)?;
     let st = app.session.documents().get(idx)?;
@@ -369,7 +369,7 @@ pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Do
 }
 
 /// Keep frames coming while a render computes, and remember the context to wake from the worker.
-pub(crate) fn wake(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn wake(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(p) = app.type_box_preview.as_mut() else { return };
     if p.ctx.is_none() {
         p.ctx = Some(ctx.clone());
@@ -383,7 +383,7 @@ pub(crate) fn wake(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// now (one render, in the edit session's history step), and drop the preview. Nothing happens
 /// without a preview, if it never got a box, or if the document, its revision or the layer is no
 /// longer the one the drag started on.
-pub(crate) fn flush(app: &mut PhotocraftApp) {
+pub(crate) fn flush(app: &mut StillroomApp) {
     let Some(p) = app.type_box_preview.take() else { return };
     let Some(boxed) = p.wanted else { return };
     let Some(i) = app.session.documents().iter().position(|st| st.doc.id == p.document && st.revision == p.revision && text_of(&st.doc, p.layer).is_some())
@@ -404,7 +404,7 @@ pub(crate) fn flush(app: &mut PhotocraftApp) {
 /// A command other than a pure view one starts while a handle may be held: apply the box the drag
 /// reached and end the gesture, so the command (Free Transform capturing the document, say) works
 /// on the box, not the press-time one. Does nothing without a background drag.
-pub(crate) fn end_drag(app: &mut PhotocraftApp) {
+pub(crate) fn end_drag(app: &mut StillroomApp) {
     let Some(layer) = app.type_box_preview.as_ref().map(|p| p.layer) else { return };
     flush(app);
     end_gesture(app, layer);
@@ -412,21 +412,21 @@ pub(crate) fn end_drag(app: &mut PhotocraftApp) {
 
 /// The edit was cancelled: its session is undone, so the box the drag wanted is not applied. True
 /// when the drag was rendered in the background, so the document still holds the box from before it.
-pub(crate) fn discard(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn discard(app: &mut StillroomApp) -> bool {
     app.type_box_preview.take().is_some_and(|p| p.rendering)
 }
 
 /// Once a frame: a drag that ended without a release reaching the Type tool (focus lost, a Free
 /// Transform started, the tool switched, the edit replaced) keeps the box it had reached, as it
 /// did when every move was applied. If the document changed meanwhile, the box is dropped.
-pub(crate) fn settle(app: &mut PhotocraftApp) {
+pub(crate) fn settle(app: &mut StillroomApp) {
     if app.type_box_preview.as_ref().is_some_and(|p| !dragging(app, p)) {
         flush(app);
     }
 }
 
 /// Where the layer's pixels were and are, between two keys the canvas showed (0: the document).
-pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
     if before == after {
         return None;
     }
@@ -449,13 +449,13 @@ mod tests {
     use photocraft_doc::text::TextShape;
 
     /// An app with one paragraph text layer in a box, open for editing.
-    fn app_with_box() -> (Box<PhotocraftApp>, LayerId) {
+    fn app_with_box() -> (Box<StillroomApp>, LayerId) {
         app_with_box_and(crate::Services::default())
     }
 
     /// [`app_with_box`] with the given shell services.
-    fn app_with_box_and(services: crate::Services) -> (Box<PhotocraftApp>, LayerId) {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    fn app_with_box_and(services: crate::Services) -> (Box<StillroomApp>, LayerId) {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
         app.run("file.new", json!({"width": 1600, "height": 900})).unwrap();
         app.sync_views();
         app.ui.extras.rulers = false;
@@ -475,32 +475,32 @@ mod tests {
 
     // The bottom edge's handle sits at the midpoint of the box's lower edge.
     /// Press the bottom-edge handle of the box.
-    fn press(app: &mut PhotocraftApp) {
+    fn press(app: &mut StillroomApp) {
         tool_event(app, ToolEvent::Down { x: 420.0, y: 480.0, pressure: 1.0 }, Modifiers::NONE);
     }
     /// Move the held bottom-edge handle to document `y`.
-    fn to(app: &mut PhotocraftApp, y: f64) {
+    fn to(app: &mut StillroomApp, y: f64) {
         tool_event(app, ToolEvent::Move { x: 420.0, y, pressure: 1.0 }, Modifiers::NONE);
     }
     /// Release the bottom-edge handle at document `y`.
-    fn release(app: &mut PhotocraftApp, y: f64) {
+    fn release(app: &mut StillroomApp, y: f64) {
         tool_event(app, ToolEvent::Up { x: 420.0, y }, Modifiers::NONE);
     }
     // The right edge's handle sits at the midpoint of the box's right edge.
     /// Press the right-edge handle of the box.
-    fn press_right(app: &mut PhotocraftApp) {
+    fn press_right(app: &mut StillroomApp) {
         tool_event(app, ToolEvent::Down { x: 540.0, y: 390.0, pressure: 1.0 }, Modifiers::NONE);
     }
     /// Move the held right-edge handle to document `x`.
-    fn to_x(app: &mut PhotocraftApp, x: f64) {
+    fn to_x(app: &mut StillroomApp, x: f64) {
         tool_event(app, ToolEvent::Move { x, y: 390.0, pressure: 1.0 }, Modifiers::NONE);
     }
     /// Release the right-edge handle at document `x`.
-    fn release_x(app: &mut PhotocraftApp, x: f64) {
+    fn release_x(app: &mut StillroomApp, x: f64) {
         tool_event(app, ToolEvent::Up { x, y: 390.0 }, Modifiers::NONE);
     }
     /// The active document's revision.
-    fn revision(app: &PhotocraftApp) -> u64 {
+    fn revision(app: &StillroomApp) -> u64 {
         app.session.active().unwrap().revision
     }
     /// The text layer `id` of `doc`.
@@ -508,7 +508,7 @@ mod tests {
         text_of(doc, id).unwrap().clone()
     }
     /// The text layer `id` of the active document.
-    fn session_layer(app: &PhotocraftApp, id: LayerId) -> TextLayer {
+    fn session_layer(app: &StillroomApp, id: LayerId) -> TextLayer {
         layer_of(&app.session.active().unwrap().doc, id)
     }
     /// A box side to a hundredth: a pointer position reaches the layer through the canvas's f32 screen space.
@@ -536,7 +536,7 @@ mod tests {
         r == b.content_bounds() && (r.y0..r.y1).all(|y| (r.x0..r.x1).all(|x| a.rgba(x, y) == b.rgba(x, y)))
     }
     /// Turn background jobs on, as the desktop app does.
-    fn background(app: &mut PhotocraftApp) {
+    fn background(app: &mut StillroomApp) {
         app.background_jobs = true;
     }
     /// Let held renders run.
@@ -553,7 +553,7 @@ mod tests {
     }
     /// Wait for each render in turn (their threads signal when done), polling after each, until
     /// none runs: the document shown then is for the newest box.
-    fn wait_idle(app: &mut PhotocraftApp) -> Option<(Arc<Document>, u64)> {
+    fn wait_idle(app: &mut StillroomApp) -> Option<(Arc<Document>, u64)> {
         let mut out = None;
         for _ in 0..16 {
             if let Some(r) = app.type_box_preview.as_ref().and_then(|p| p.running.as_ref()) {
@@ -808,7 +808,7 @@ mod tests {
         use crate::control::{ControlRequest, Reply, handle};
         use std::cell::RefCell;
         use std::rc::Rc;
-        let call = |app: &mut PhotocraftApp, method: &str, params: serde_json::Value| {
+        let call = |app: &mut StillroomApp, method: &str, params: serde_json::Value| {
             let (req, _rx) = ControlRequest::new(method, params);
             match handle(app, &egui::Context::default(), &req) {
                 Reply::Done(v) => v,
@@ -891,7 +891,7 @@ mod tests {
         let (mut app, id) = app_with_box();
         background(&mut app);
         let ctx = app.ctx().clone();
-        let frame = |app: &PhotocraftApp| {
+        let frame = |app: &StillroomApp| {
             let st = app.session.active().unwrap();
             let b = photocraft_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(id).unwrap());
             [b.x0 as f64, b.y0 as f64, b.x1 as f64, b.y1 as f64]

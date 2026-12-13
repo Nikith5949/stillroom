@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use photocraft_automation::security::{AuthStep, ServerHandshake};
-use photocraft_automation::{Backend, BridgeClient, PhotocraftMcp};
+use photocraft_automation::{Backend, BridgeClient, StillroomMcp};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines};
 use tokio::sync::oneshot;
@@ -17,7 +17,7 @@ struct Wire {
 }
 
 impl Wire {
-    async fn start(mcp: PhotocraftMcp) -> Wire {
+    async fn start(mcp: StillroomMcp) -> Wire {
         let (input, server_in) = tokio::io::duplex(1 << 20);
         let (server_out, output) = tokio::io::duplex(1 << 20);
         let server = tokio::spawn(mcp.serve_io(server_in, server_out));
@@ -136,7 +136,7 @@ const BLUR: fn() -> Value = || json!({"id": "filter.blur.gaussianBlur", "params"
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_waited_command_reports_progress_serves_other_calls_and_cancels_cleanly() {
-    let mut wire = Wire::start(PhotocraftMcp::headless()).await;
+    let mut wire = Wire::start(StillroomMcp::headless()).await;
     wire.big_document().await;
     let before = wire.history(4).await;
 
@@ -167,7 +167,7 @@ async fn a_waited_command_reports_progress_serves_other_calls_and_cancels_cleanl
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_a_batch_cancels_its_waited_step_and_runs_no_later_step() {
     let session = Arc::new(Mutex::new(photocraft_automation::headless::Headless::new()));
-    let mut wire = Wire::start(PhotocraftMcp::with_backend(Backend::Headless(session.clone()))).await;
+    let mut wire = Wire::start(StillroomMcp::with_backend(Backend::Headless(session.clone()))).await;
     // Every call holds a clone of the session until it returns, and a batch holds one for its
     // whole run (the target it pinned), so the count is back here once no call is running.
     let idle = Arc::strong_count(&session);
@@ -350,8 +350,8 @@ impl FakeApp {
 }
 
 /// An MCP server bridged to `addr` whose every call times out after 300ms.
-fn bridged(addr: &str) -> PhotocraftMcp {
-    PhotocraftMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap().with_timeout(Duration::from_millis(300)))))
+fn bridged(addr: &str) -> StillroomMcp {
+    StillroomMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap().with_timeout(Duration::from_millis(300)))))
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -360,7 +360,7 @@ async fn cancelling_a_queued_bridge_edit_keeps_it_off_the_wire() {
         let (addr, app) = FakeApp::serve(Duration::from_secs(600), false).await;
         let (received, release) = FakeApp::gate_reply(&app, "engine.execute");
         let bridge = Arc::new(BridgeClient::new(&addr, TOKEN).unwrap());
-        let mut wire = Wire::start(PhotocraftMcp::with_backend(Backend::Bridge(bridge.clone()))).await;
+        let mut wire = Wire::start(StillroomMcp::with_backend(Backend::Bridge(bridge.clone()))).await;
         let idle = Arc::strong_count(&bridge);
         wire.call(5, "command_run", json!({"id": "file.new"}), None).await;
         bounded(received).await.unwrap();
@@ -392,7 +392,7 @@ async fn cancelling_before_the_start_reply_cancels_the_job_as_soon_as_its_id_arr
     let (addr, app) = FakeApp::serve(Duration::from_secs(600), false).await;
     let (received, release) = FakeApp::gate_reply(&app, "engine.execute");
     let bridge = Arc::new(BridgeClient::new(&addr, TOKEN).unwrap());
-    let mut wire = Wire::start(PhotocraftMcp::with_backend(Backend::Bridge(bridge.clone()))).await;
+    let mut wire = Wire::start(StillroomMcp::with_backend(Backend::Bridge(bridge.clone()))).await;
     let idle = Arc::strong_count(&bridge);
     wire.call(5, "command_run", BLUR(), None).await;
     bounded(received).await.unwrap();
@@ -483,7 +483,7 @@ async fn cancelling_during_a_slow_poll_cancels_without_waiting_for_it() {
     app.lock().unwrap().hold_polls = Duration::from_secs(600);
     // The poll would hold the cancel for this long if it waited for it.
     let bridge = BridgeClient::new(&addr, TOKEN).unwrap().with_timeout(Duration::from_secs(30));
-    let mut wire = Wire::start(PhotocraftMcp::with_backend(Backend::Bridge(Arc::new(bridge)))).await;
+    let mut wire = Wire::start(StillroomMcp::with_backend(Backend::Bridge(Arc::new(bridge)))).await;
     wire.call(5, "command_run", BLUR(), Some("blur")).await;
     let t = Instant::now();
     while FakeApp::sent(&app, "jobs.list").is_empty() {

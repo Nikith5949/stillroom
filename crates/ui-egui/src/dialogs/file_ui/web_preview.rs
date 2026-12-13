@@ -5,7 +5,7 @@ use std::sync::Arc;
 use photocraft_engine::web_cmds::{self, Optimized, WebSettings};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Export dimensions, using the same percent/width/height precedence as web_document.
 pub fn dimensions(doc: &photocraft_doc::Document, p: &Value) -> Result<(f64, f64), String> {
@@ -33,7 +33,7 @@ pub fn proxy_resample(p: &Value, scale: f64) -> &str {
 /// Adds the generated `colorTable` to the export parameters `p` of an indexed format that has none, so the file
 /// holds the palette the preview showed. Only palette-affecting options shape it; the table is built from a
 /// proxy of at most 2048 px.
-pub fn prepare_table(app: &PhotocraftApp, p: &mut Value) -> Result<(), String> {
+pub fn prepare_table(app: &StillroomApp, p: &mut Value) -> Result<(), String> {
     if !matches!(p.get("format").and_then(Value::as_str).unwrap_or("jpeg"), "gif" | "png8") || p.get("colorTable").is_some() {
         return Ok(());
     }

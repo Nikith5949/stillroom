@@ -13,7 +13,7 @@ use craft::ui::contract::{MemoProps, Revision, Tracked};
 use photocraft_doc::DocId;
 use photocraft_engine::DocState;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The facts of one state of the app ([`MenuFacts::of`]).
 #[derive(MemoProps)]
@@ -167,7 +167,7 @@ struct ShownFacts<'a> {
 
 impl<'a> MenuFacts<'a> {
     /// The facts of `app`'s current state.
-    pub(crate) fn of(app: &'a PhotocraftApp) -> MenuFacts<'a> {
+    pub(crate) fn of(app: &'a StillroomApp) -> MenuFacts<'a> {
         let prefs = app.session.prefs();
         let ui = &app.ui;
         MenuFacts {
@@ -217,7 +217,7 @@ fn all_revisions(documents: &[Tracked<DocState>]) -> u64 {
 
 impl<'a> RuleFacts<'a> {
     /// What the rules read in `app`'s current state.
-    pub(crate) fn of(app: &'a PhotocraftApp) -> RuleFacts<'a> {
+    pub(crate) fn of(app: &'a StillroomApp) -> RuleFacts<'a> {
         let s = &app.session;
         let active = s.active();
         let ui = &app.ui;
@@ -292,7 +292,7 @@ const OTHER_PANELS: [&str; 6] = ["dock", "tools", "options", "modifierKeys", cra
 
 /// Which panels the Window menu ticks, derived from the dock: its revision moves with every write (a column resize
 /// included), so the ticks are worked out again then, and the menu model only when one of them changed.
-fn window_ticks(app: &PhotocraftApp) -> Arc<Vec<bool>> {
+fn window_ticks(app: &StillroomApp) -> Arc<Vec<bool>> {
     let key = (app.ui.docking.revision(), app.ui.flyout.as_deref());
     craft::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photocraft-window-ticks"), &key, || {
         let registry = crate::panels::registry::PANELS.iter().map(|panel| crate::panel_docking::window_menu_checked(app, panel.id));
@@ -305,6 +305,6 @@ fn window_ticks(app: &PhotocraftApp) -> Arc<Vec<bool>> {
 
 /// The key the model is derived on, for tests that check a change reaches the menus.
 #[cfg(test)]
-pub(crate) fn key(app: &PhotocraftApp) -> u128 {
+pub(crate) fn key(app: &StillroomApp) -> u128 {
     craft::ui::contract::MemoKey::of(&MenuFacts::of(app))
 }

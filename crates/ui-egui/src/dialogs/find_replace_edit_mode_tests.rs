@@ -9,8 +9,8 @@ use photocraft_engine::Session;
 const T1: &str = "cat Cat CAT cats";
 
 /// T1 in text-edit mode with the caret after the "C" of "Cat", and a type layer above it the search must not reach.
-fn editing() -> (Box<PhotocraftApp>, u64, u64) {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn editing() -> (Box<StillroomApp>, u64, u64) {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let t1 = app.run("type.create", json!({"text": T1, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap();
     let above = app.run("type.create", json!({"text": "cat", "x": 10, "y": 90})).unwrap()["layer"].as_u64().unwrap();
@@ -21,12 +21,12 @@ fn editing() -> (Box<PhotocraftApp>, u64, u64) {
     (app, t1, above)
 }
 
-fn text(app: &PhotocraftApp, layer: u64) -> String {
+fn text(app: &StillroomApp, layer: u64) -> String {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(LayerId(layer)).unwrap().content else { panic!("expected a type layer") };
     text.text.clone()
 }
 
-fn selection(app: &PhotocraftApp) -> (usize, usize) {
+fn selection(app: &StillroomApp) -> (usize, usize) {
     let edit = app.ui.text_edit.as_ref().expect("the layer stays in text-edit mode");
     (edit.anchor, edit.caret)
 }

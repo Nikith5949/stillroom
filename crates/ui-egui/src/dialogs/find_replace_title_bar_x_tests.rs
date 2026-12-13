@@ -9,8 +9,8 @@ use photocraft_engine::Session;
 use super::*;
 use crate::{Services, state::Tool};
 
-fn harness(texts: &[&str]) -> (Harness<'static, Box<PhotocraftApp>>, Vec<LayerId>) {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn harness(texts: &[&str]) -> (Harness<'static, Box<StillroomApp>>, Vec<LayerId>) {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let layers: Vec<_> =
         texts.iter().map(|text| LayerId(app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap())).collect();
@@ -22,7 +22,7 @@ fn harness(texts: &[&str]) -> (Harness<'static, Box<PhotocraftApp>>, Vec<LayerId
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("cat")).unwrap();
     set_field(h.state_mut(), "replace", json!("dog")).unwrap();
@@ -30,13 +30,13 @@ fn harness(texts: &[&str]) -> (Harness<'static, Box<PhotocraftApp>>, Vec<LayerId
     (h, layers)
 }
 
-fn close_by_x(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn close_by_x(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.get_by_label("Close window").click();
     h.run_steps(3);
     assert!(inspect(h.state()).is_none(), "the X closed the window");
 }
 
-fn text(app: &PhotocraftApp, layer: LayerId) -> &str {
+fn text(app: &StillroomApp, layer: LayerId) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(layer).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }

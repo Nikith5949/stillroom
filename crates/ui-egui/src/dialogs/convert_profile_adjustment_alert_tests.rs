@@ -5,10 +5,10 @@ use photocraft_doc::{Adjustment, Layer, LayerContent};
 use serde_json::json;
 
 use super::{alerts, convert_profile_adjustment_alert::ConvertProfileAdjustments};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn fixture(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn fixture(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "depth": depth, "background": "#c81e1e"})).unwrap();
     app.run("edit.assignProfile", json!({"profile": "srgb"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -31,7 +31,7 @@ fn fixture(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn open_profile_form(app: &mut PhotocraftApp, profile: &str) -> DialogId {
+fn open_profile_form(app: &mut StillroomApp, profile: &str) -> DialogId {
     crate::filter_dialog::open(app, "edit.convertToProfile").unwrap();
     let id = app.framework.dialogs.get::<HostedParamDialog>().unwrap().id();
     let ctx = app.ctx().clone();
@@ -39,30 +39,30 @@ fn open_profile_form(app: &mut PhotocraftApp, profile: &str) -> DialogId {
     id
 }
 
-fn form(app: &mut PhotocraftApp, profile: &str, flatten: bool) -> DialogId {
+fn form(app: &mut StillroomApp, profile: &str, flatten: bool) -> DialogId {
     let id = open_profile_form(app, profile);
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "flatten", json!(flatten)).unwrap();
     id
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<ConvertProfileAdjustments>(app)
 }
 
-fn answer(app: &mut PhotocraftApp, choice: &str) {
+fn answer(app: &mut StillroomApp, choice: &str) {
     let id = question(app).expect("the adjustment question");
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
     confirm(app, id);
 }
 
-fn has_hue(app: &PhotocraftApp) -> bool {
+fn has_hue(app: &StillroomApp) -> bool {
     app.session.active().unwrap().doc.walk().iter().any(|(_, _, layer)| matches!(layer.content, LayerContent::Adjustment(Adjustment::HueSaturation { .. })))
 }
 
@@ -183,8 +183,8 @@ fn the_warning_shows_three_standard_actions_with_original_wording() {
         .with_size(egui::vec2(1000.0, 700.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h.get_by_role_and_label(Role::Button, "OK");
     h.get_by_role_and_label(Role::Button, "Cancel");
@@ -235,7 +235,7 @@ fn other_adjustment_kinds_keep_the_existing_non_alert_path() {
 const ADDED_GRAY_DISCARD_KINDS: [&str; 3] = ["colorBalance", "vibrance", "blackWhite"];
 
 /// Replace Hue/Saturation with a real command-created new kind, nested beside retained Levels.
-fn added_kind_fixture(kind: &str, depth: u32) -> (Box<PhotocraftApp>, photocraft_doc::LayerId) {
+fn added_kind_fixture(kind: &str, depth: u32) -> (Box<StillroomApp>, photocraft_doc::LayerId) {
     let mut app = fixture(depth);
     app.session
         .edit("remove Hue fixture", |doc, active| {
@@ -325,7 +325,7 @@ fn added_kinds_with_flatten_prechecked_keep_the_existing_single_background_path(
     }
 }
 
-fn live_profile_preview(app: &mut PhotocraftApp) {
+fn live_profile_preview(app: &mut StillroomApp) {
     app.sync_views();
     let ctx = app.ctx().clone();
     for _ in 0..3 {
@@ -339,7 +339,7 @@ fn live_profile_preview(app: &mut PhotocraftApp) {
 }
 
 /// A real playing action paused at its form, then at the question, with its live preview.
-fn paused_profile_question() -> (Box<PhotocraftApp>, DialogId, u64) {
+fn paused_profile_question() -> (Box<StillroomApp>, DialogId, u64) {
     use craft::automation::actions::{Action, ActionStep};
     use photocraft_engine::actions_cmds::ActionsExt;
     let mut app = fixture(8);
@@ -465,7 +465,7 @@ fn an_adjustment_only_document_can_cancel_or_proceed_to_an_empty_gray_raster() {
 
 // Queue the real answer without draining it, as when another opening is installed before
 // the result drain. The old tag remains alive in the queued PromptAnswer.
-fn queue_answer(app: &mut PhotocraftApp, choice: &str) {
+fn queue_answer(app: &mut StillroomApp, choice: &str) {
     let prompt = question(app).unwrap();
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, prompt, "choice", json!(choice)).unwrap();

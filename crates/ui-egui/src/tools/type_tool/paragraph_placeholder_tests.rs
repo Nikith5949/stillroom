@@ -9,32 +9,32 @@ use serde_json::json;
 
 use super::super::mask_replace_selection_tests::new_app;
 use super::super::{PARAGRAPH_PLACEHOLDER, PLACEHOLDER, current_text};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const PARAGRAPH: &str = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Quis ipsum suspendisse ultrices gravida. Risus commodo viverra maecenas accumsan lacus vel facilisis.";
 
-fn app_with(tool: Tool, placeholder: bool) -> Box<PhotocraftApp> {
+fn app_with(tool: Tool, placeholder: bool) -> Box<StillroomApp> {
     let mut app = new_app();
     app.run("prefs.set", json!({"path": "type.fillNewTypeLayersWithPlaceholder", "value": placeholder})).unwrap();
     app.ui.tool = tool;
     app
 }
 
-fn drag(app: &mut PhotocraftApp) {
+fn drag(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 60.0, y: 40.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 200.0, y: 120.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 320.0, y: 220.0 }, Modifiers::NONE);
 }
 
-fn click(app: &mut PhotocraftApp) {
+fn click(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 100.0, y: 200.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 100.0, y: 200.0 }, Modifiers::NONE);
 }
 
 /// The new text, and the selected range as (anchor, caret).
-fn started(app: &PhotocraftApp) -> (String, (usize, usize)) {
+fn started(app: &StillroomApp) -> (String, (usize, usize)) {
     let ed = app.ui.text_edit.as_ref().expect("editing new text");
     (current_text(app, LayerId(ed.layer)).unwrap_or_default(), (ed.anchor, ed.caret))
 }

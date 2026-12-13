@@ -5,13 +5,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::cam_no_pixels_alert_tests::{drag, selected, steps};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A click at `at` with `mods` held.
-fn click(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn click(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, mods);
 }
@@ -20,8 +20,8 @@ fn click(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
 /// rectangle 100,100-300,250, a blue disc (centre 500,175, radius 75) and a grey ramp at y
 /// 350-450, transparent elsewhere. Object Selection, Sample All Layers off; `finder` sets the
 /// Object Finder option.
-fn app(finder: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(finder: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Shapes"})).unwrap();
     app.session

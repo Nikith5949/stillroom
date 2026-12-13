@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::borrow::Cow;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The page of the dialog that shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,13 +442,13 @@ impl StackDialog for VariablesDialog {
 }
 
 /// Layers available to bind, top to bottom: (id, display name, is-text).
-fn layer_options(app: &PhotocraftApp) -> Vec<(u64, String, bool)> {
+fn layer_options(app: &StillroomApp) -> Vec<(u64, String, bool)> {
     let Some(st) = app.session.active() else { return Vec::new() };
     st.doc.walk().iter().map(|(_, _, l)| (l.id.0, l.name.clone(), matches!(l.content, photocraft_doc::LayerContent::Text(_)))).collect()
 }
 
 /// Menu entry points. Returns None for ids this module doesn't own.
-pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut StillroomApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let has_params = params.as_object().is_some_and(|o| !o.is_empty());
     let page = match id {
         "image.variables.define" if !has_params => Page::Define,
@@ -465,7 +465,7 @@ pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<
 }
 
 /// Saves the edited definitions and data sets, then applies `index` when given.
-fn save(app: &mut PhotocraftApp, state: &VariablesState, index: Option<usize>) -> Result<(), String> {
+fn save(app: &mut StillroomApp, state: &VariablesState, index: Option<usize>) -> Result<(), String> {
     app.run("image.variables.define", state.defs_params())?;
     app.run("image.variables.dataSets", state.data_sets_params())?;
     if let Some(index) = index {
@@ -476,13 +476,13 @@ fn save(app: &mut PhotocraftApp, state: &VariablesState, index: Option<usize>) -
 
 /// What OK does: saves the definitions and data sets. It applies nothing; the Data Sets page's
 /// Apply and Image › Apply Data Set… do.
-fn finish(app: &mut PhotocraftApp, answer: VariablesAnswer) -> Result<(), String> {
+fn finish(app: &mut StillroomApp, answer: VariablesAnswer) -> Result<(), String> {
     save(app, &answer.state, None)
 }
 
 /// The dialog's result pump (a `TAKERS` row): runs a pending Apply, then the result of a closed dialog. Each call
 /// runs only the request the dialog filed since the last call, and an answer is taken once.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     let pending = app.framework.dialogs.get_mut::<VariablesDialog>().and_then(|d| d.apply.take().map(|index| (index, d.state.clone())));
     if let Some((index, state)) = pending {
         match save(app, &state, Some(index)) {

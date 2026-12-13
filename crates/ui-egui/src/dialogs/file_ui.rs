@@ -8,7 +8,7 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) mod print;
 mod web;
@@ -38,7 +38,7 @@ fn opened(id: DialogId) -> Value {
 const SCRIPT_EXTENSIONS: &[&str] = &["psjs", "ccjs", "jsx", "js", "jsxbin", "json", "txt", "pcdroplet"];
 
 /// Menu items fronted here (dialogs before the engine command). `None` when not ours.
-pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn invoke(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if !no_params(params) {
         return None;
     }
@@ -82,7 +82,7 @@ pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &V
 }
 
 /// Checked state of toggle items owned here.
-pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &StillroomApp, id: &str) -> Option<bool> {
     match id {
         "view.lockSlices" => Some(app.session.file_menu.slices_locked),
         "file.generate.imageAssets" => Some(app.session.active().is_some_and(|d| app.session.file_menu.image_assets.contains(&d.doc.id))),
@@ -91,7 +91,7 @@ pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
 }
 
 /// Answers the requests and results of the Save for Web and Print dialogs; one row of the app's takers.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     web::take(app, ctx);
     print::take(app, ctx);
 }
@@ -134,8 +134,8 @@ mod web_playback_tests {
     use super::tests::{app, pass, set_option};
     use super::*;
 
-    fn animated_app(depth: u32) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn animated_app(depth: u32) -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 32, "height": 24, "depth": depth})).unwrap();
         app.run("timeline.create", json!({"duration": 3, "fps": 2})).unwrap();
         app.run("layer.videoLayers.newBlankVideoLayer", json!({})).unwrap();
@@ -148,14 +148,14 @@ mod web_playback_tests {
     }
 
     /// The indexed encode the preview of pane `index` keeps, for the pictures it was asked for.
-    fn encoded(app: &PhotocraftApp, index: usize) -> Arc<Optimized> {
+    fn encoded(app: &StillroomApp, index: usize) -> Arc<Optimized> {
         let doc_id = app.session.active().unwrap().doc.id.0;
         app.ctx().data(|d| d.get_temp::<(String, Arc<Optimized>)>(pane_key(doc_id, index).with("indexed-source"))).unwrap().1
     }
 
     /// Sets the frame the dialog shows, as its play row does.
     // PLAN: assumed the hosted dialog takes the frame as the JSON field `frame` (`HostedSaveForWeb::frame` is its getter).
-    fn set_frame(app: &mut PhotocraftApp, id: DialogId, frame: usize) {
+    fn set_frame(app: &mut StillroomApp, id: DialogId, frame: usize) {
         set_option(app, id, "frame", json!(frame));
         pass(app);
         let ctx = app.ctx().clone();

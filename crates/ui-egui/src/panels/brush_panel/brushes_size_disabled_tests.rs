@@ -9,12 +9,12 @@ use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::*;
 
-fn panel(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("tools.setBrush", json!({"brush": {"size": 37}})).unwrap();
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -22,13 +22,13 @@ fn panel(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The Size controls (field, slider): whether each is disabled, and the numbers they expose.
-fn size_row(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(bool, Option<f64>)> {
+fn size_row(h: &Harness<'static, Box<StillroomApp>>) -> Vec<(bool, Option<f64>)> {
     h.get_all_by_role(egui::accesskit::Role::SpinButton)
         .chain(h.get_all_by_role(egui::accesskit::Role::Slider))
         .filter(|n| n.accesskit_node().label().as_deref() == Some("Size"))

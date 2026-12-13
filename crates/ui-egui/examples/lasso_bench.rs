@@ -1,4 +1,4 @@
-//! Frame times of a freehand Lasso drag on a large document (#1773): the real `PhotocraftApp` in
+//! Frame times of a freehand Lasso drag on a large document (#1773): the real `StillroomApp` in
 //! an offscreen egui_kittest harness on wgpu, a 6336×7920 RGB document, the view at 125 %, then a
 //! spiral drag of many pointer moves, one per frame, and the release (the `select.lasso` commit)
 //! and the frame after it (the canvas refresh the new selection causes).
@@ -21,11 +21,11 @@ use photocraft_color::{ColorMode, PixelFormat, SampleType};
 use photocraft_doc::{Document, Layer};
 use photocraft_geom::{Rect, Size};
 use photocraft_ui_egui::state::Tool;
-use photocraft_ui_egui::{PhotocraftApp, Services};
+use photocraft_ui_egui::{StillroomApp, Services};
 use rayon::prelude::*;
 use serde_json::json;
 
-type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type H = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -128,8 +128,8 @@ fn main() {
 
     let builder = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 1000.0));
     let mut h: H = builder.wgpu_setup(photocraft_ui_egui::gpu_canvas::wgpu_setup()).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         if let Some(rs) = cc.wgpu_render_state.as_ref() {
             app.set_wgpu(rs.clone());
         }

@@ -2,7 +2,7 @@
 //! Offset 0 while they are hidden), Opacity is a whole percent with "%" and an arrow that opens a 0-100 slider, and
 //! Preserve Transparency is greyed for a Background target and a single-channel target, enabled on a normal layer.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
@@ -12,15 +12,15 @@ use serde_json::{Value, json};
 
 const APPLY: &str = "image.applyImage";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn run(app: &mut StillroomApp, id: &str, params: Value) {
     app.run(id, params).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
 /// An RGB document with a Background and a layer "Top" above it; `layer` is the active one.
-fn document(layer: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document(layer: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 64, "height": 48, "background": "#c86432", "name": "target"}));
     run(&mut app, "layer.new.layer", json!({"name": "Top"}));
     run(&mut app, "layer.select", json!({"name": layer}));
@@ -29,7 +29,7 @@ fn document(layer: &str) -> Box<PhotocraftApp> {
 }
 
 /// The Apply Image dialog open over `app`.
-fn dialog(app: Box<PhotocraftApp>) -> (H, DialogId) {
+fn dialog(app: Box<StillroomApp>) -> (H, DialogId) {
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_context(ctx.clone()).with_size(egui::vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |_| app);
     h.run_steps(3);

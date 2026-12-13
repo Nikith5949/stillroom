@@ -1,5 +1,5 @@
 //! #19007: synthetic pen-end switching projects geometry without changing either tool's brush.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 use crate::stylus::{PenSample, Stylus};
@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 
 const PATH: &str = "tools.eraseWithBrushTipOnStylusEraser";
 
-fn app(enabled: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(enabled: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 96, "height": 96, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -26,13 +26,13 @@ fn app(enabled: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn end(app: &mut PhotocraftApp, eraser: bool) {
+fn end(app: &mut StillroomApp, eraser: bool) {
     app.stylus.feed.set(Some(PenSample { eraser, pressure: 0.4, ..Default::default() }));
     Stylus::sync_eraser_tool(app);
     crate::paint_mouse::sync_tool_brush(app);
 }
 
-fn resolved(app: &PhotocraftApp) -> BrushSettings {
+fn resolved(app: &StillroomApp) -> BrushSettings {
     let patch = Stylus::eraser_tip_params(app).unwrap();
     photocraft_engine::brush_cmds::resolve_brush(&app.session, &json!({"brush": patch, "points": [[20,20,0.4]]}), "paint.stroke").unwrap()
 }
@@ -155,8 +155,8 @@ fn tools_page_exposes_the_default_off_preference_and_cancel_keeps_it_off() {
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT as _, Queryable};
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1200.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "tools");
         app

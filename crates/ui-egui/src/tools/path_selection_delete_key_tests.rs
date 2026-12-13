@@ -4,15 +4,15 @@
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
 const SQUARE: [[i32; 2]; 4] = [[100, 300], [300, 300], [300, 500], [100, 500]];
 const TRIANGLE: [[i32; 2]; 3] = [[400, 300], [600, 300], [500, 500]];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app
 }
@@ -21,12 +21,12 @@ fn two_components() -> serde_json::Value {
     json!({"subpaths": [{"closed": true, "knots": SQUARE}, {"closed": true, "knots": TRIANGLE}]})
 }
 
-fn path_selection(app: &mut PhotocraftApp) {
+fn path_selection(app: &mut StillroomApp) {
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
@@ -34,7 +34,7 @@ fn subpaths(path: &photocraft_doc::Path) -> usize {
     path.subpaths.len()
 }
 
-fn press_delete(app: &mut PhotocraftApp) {
+fn press_delete(app: &mut StillroomApp) {
     crate::canvas::testing::key(app, Key::Delete, Modifiers::NONE);
 }
 

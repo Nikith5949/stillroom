@@ -9,7 +9,7 @@ use craft::ui::canvas::AppPaint;
 use super::display::{LiveProposal, hdr_preview, sync_display_lut};
 use super::filter_preview::{ensure_adjust_proxy, ensure_filter_preview, ensure_proxy_preview, filter_preview_display_doc};
 use super::textures::{ensure_gpu, preview_bounds, redraw_focus};
-use super::{Document, PhotocraftApp, viewport_pages};
+use super::{Document, StillroomApp, viewport_pages};
 use crate::gpu_canvas::ViewParams;
 use photocraft_geom::Rect as DRect;
 
@@ -64,7 +64,7 @@ pub(crate) struct GpuPicture {
 /// The GPU canvas's picture of document `req.idx`, after bringing its texture up to date this pass: a live preview
 /// when one is shown, else the viewport pages when the document's texture set does not fit, else its texture set.
 /// `None` when the GPU canvas cannot show it (no GPU canvas, a device fault), and the CPU canvas draws it.
-pub(crate) fn gpu_picture(app: &mut PhotocraftApp, req: &GpuRequest<'_>) -> Option<GpuPicture> {
+pub(crate) fn gpu_picture(app: &mut StillroomApp, req: &GpuRequest<'_>) -> Option<GpuPicture> {
     let (ctx, idx, doc, output) = (req.ctx, req.idx, req.doc, req.output);
     let doc_size = [doc.size.width, doc.size.height];
     let base = |doc_key: u64, size: [u32; 2], view_key: u64, display: u8, hdr: Option<[f32; 2]>| ViewParams {

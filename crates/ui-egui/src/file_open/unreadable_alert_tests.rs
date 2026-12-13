@@ -11,7 +11,7 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 use std::sync::Arc;
 
-fn app_with(answer: Option<Picked>) -> Box<PhotocraftApp> {
+fn app_with(answer: Option<Picked>) -> Box<StillroomApp> {
     let services = Services {
         files: Some(Arc::new(ScriptedFiles::answering(vec![answer.unwrap_or(Picked::Cancelled)]))),
         import: Some(Box::new(|name, bytes, opts| {
@@ -19,33 +19,33 @@ fn app_with(answer: Option<Picked>) -> Box<PhotocraftApp> {
         })),
         ..Default::default()
     };
-    PhotocraftApp::new(photocraft_engine::Session::new(), services)
+    StillroomApp::new(photocraft_engine::Session::new(), services)
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, "file.open", json!({})).unwrap();
     app.poll_file_dialog();
 }
 
-fn error_dialogs(app: &PhotocraftApp) -> Vec<OpenDialog> {
+fn error_dialogs(app: &StillroomApp) -> Vec<OpenDialog> {
     app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).collect()
 }
 
-fn messages(app: &PhotocraftApp) -> Vec<String> {
+fn messages(app: &StillroomApp) -> Vec<String> {
     error_dialogs(app).into_iter().map(|d| d.fields.unwrap()["message"].as_str().unwrap().to_owned()).collect()
 }
 
-fn no_dialogs(app: &PhotocraftApp) -> bool {
+fn no_dialogs(app: &StillroomApp) -> bool {
     app.framework.dialogs.open_dialogs().is_empty()
 }
 
-fn memory_id(app: &PhotocraftApp) -> DialogId {
+fn memory_id(app: &StillroomApp) -> DialogId {
     crate::dialogs::alerts::prompt_tagged::<crate::open_prompt::MemoryTag>(app).unwrap()
 }
 
 fn expected(name: &str) -> String {
-    format!("Could not open \"{name}\" because PhotoCraft does not recognize this type of file.")
+    format!("Could not open \"{name}\" because Stillroom does not recognize this type of file.")
 }
 
 fn png() -> Vec<u8> {
@@ -156,7 +156,7 @@ fn several_failed_files_each_get_one_alert_and_valid_files_still_open() {
     assert!(app.framework.dialogs.take_keyed::<OpenFailureAlert>().is_none(), "the consumer drains both instance-bound acknowledgements");
 
     // The per-file consumer owns only its wrapper, even though a plain alert also answers ().
-    let plain = app.framework.dialogs.open(HostedAlert::new(Alert::new("PhotoCraft", "unrelated alert")));
+    let plain = app.framework.dialogs.open(HostedAlert::new(Alert::new("Stillroom", "unrelated alert")));
     assert!(app.framework.dialogs.confirm_by_id(&app_ctx, plain));
     take_open_alerts(&mut app, &app_ctx);
     assert!(matches!(app.framework.dialogs.take::<HostedAlert>(), Some(DialogResult::Ok(()))));
@@ -246,7 +246,7 @@ fn unreadable_native_drop(path: std::path::PathBuf) -> OsFile {
 
 /// Apply actual worker events and check the unmodified error sent to a waiting control client.
 #[cfg(not(target_arch = "wasm32"))]
-fn finish_read_failure(app: &mut PhotocraftApp, source: &str, reason: &str, worker_error: &str) {
+fn finish_read_failure(app: &mut StillroomApp, source: &str, reason: &str, worker_error: &str) {
     let job = app.jobs.opens.first().map(|tab| tab.job);
     let reply = job.map(|job| {
         let (request, reply) = ControlRequest::new("engine.execute", json!({}));
@@ -319,7 +319,7 @@ fn recent_grid_and_list_read_failures_keep_the_reason_without_repeating_the_path
         app.ui.chrome.home_recent_view = if grid { craft::ui::shell::RecentView::Grid } else { craft::ui::shell::RecentView::List };
         app.push_recent(&source);
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 760.0)).with_context(app.ctx().clone()).build_ui_state(
-            |ui, app: &mut Box<PhotocraftApp>| {
+            |ui, app: &mut Box<StillroomApp>| {
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| crate::canvas::document_area(app, ui));
             },
             app,
@@ -407,7 +407,7 @@ fn template_psd_for_memory_prompt() -> Vec<u8> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn memory_dialog_reply(app: &mut PhotocraftApp, dialog: DialogId, accept: bool) -> serde_json::Value {
+fn memory_dialog_reply(app: &mut StillroomApp, dialog: DialogId, accept: bool) -> serde_json::Value {
     let method = if accept { "ui.dialog.confirm" } else { "ui.dialog.cancel" };
     let (request, _rx) = ControlRequest::new(method, json!({"dialog": dialog.value()}));
     let ctx = app.ctx().clone();
@@ -417,7 +417,7 @@ fn memory_dialog_reply(app: &mut PhotocraftApp, dialog: DialogId, accept: bool) 
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn finish_successful_template_jobs(app: &mut PhotocraftApp) {
+fn finish_successful_template_jobs(app: &mut StillroomApp) {
     let jobs: Vec<_> = app.jobs.opens.iter().map(|tab| tab.job).collect();
     for job in jobs {
         app.session.wait_job(job).unwrap();

@@ -3,9 +3,9 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use super::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn quick_mask(h: &AppHarness) -> bool {
     h.state().session.active().unwrap().doc.quick_mask.is_some()
@@ -13,7 +13,7 @@ fn quick_mask(h: &AppHarness) -> bool {
 
 #[test]
 fn quick_mask_shortcut_waits_for_free_transform_to_finish() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 120, "height": 100})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 20, "width": 60, "height": 50})).unwrap();
     let mut h = app_harness(app);

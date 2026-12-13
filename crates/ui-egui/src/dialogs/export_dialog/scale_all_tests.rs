@@ -17,7 +17,7 @@ fn rows(list: &[(ScaleSize, &str)]) -> Vec<ScaleRow> {
 
 /// A 200 x 150 document named `harbor.psd` with Export As open, its exporter encoding for real and its writer keeping
 /// each file. Its file dialogs stay open until the test answers them.
-fn opened() -> (Box<PhotocraftApp>, DialogId, Writes, Arc<ScriptedFiles>) {
+fn opened() -> (Box<StillroomApp>, DialogId, Writes, Arc<ScriptedFiles>) {
     let writes = Writes::default();
     let captured = writes.clone();
     let captured_new = writes.clone();
@@ -37,21 +37,21 @@ fn opened() -> (Box<PhotocraftApp>, DialogId, Writes, Arc<ScriptedFiles>) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.session.add_document(Document::with_background("harbor.psd", Size::new(200, 150), ColorMode::Rgb, SampleType::U8, Color::WHITE), None);
     let id = open(&mut app).unwrap();
     (app, id, writes, files)
 }
 
 /// Sets the dialog's Scale All rows, then presses Export.
-fn export_rows(app: &mut PhotocraftApp, id: DialogId, list: &[ScaleRow]) {
+fn export_rows(app: &mut StillroomApp, id: DialogId, list: &[ScaleRow]) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "scale_all", serde_json::to_value(list).unwrap()).unwrap();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The user answers the open file dialog with `path`, the app takes the answer, and the dialog's next pass exports.
-fn answer(app: &mut PhotocraftApp, id: DialogId, files: &ScriptedFiles, path: &std::path::Path) {
+fn answer(app: &mut StillroomApp, id: DialogId, files: &ScriptedFiles, path: &std::path::Path) {
     files.answer(Picked::Paths(vec![path.to_path_buf()])).expect("a file dialog is open");
     app.poll_file_dialog();
     let ctx = app.ctx().clone();

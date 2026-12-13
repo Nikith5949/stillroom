@@ -12,7 +12,7 @@ use photocraft_doc::{LayerContent, LayerId};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{H, click, layer_id, menu_item, name_point, right_click};
 use crate::panels::layers_events::apply_layers_events;
 use crate::panels::layers_tree::{GROUP_OTHERS, GROUP_THIS, PhotoLayers, row_menu};
@@ -41,16 +41,16 @@ fn session() -> Session {
     s
 }
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(session(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(session(), crate::Services::default())
 }
 
-fn open(app: &PhotocraftApp, name: &str) -> bool {
+fn open(app: &StillroomApp, name: &str) -> bool {
     let id = layer_id(app, name);
     matches!(&app.session.active().unwrap().doc.layer(id).unwrap().content, LayerContent::Group(g) if g.expanded)
 }
 
-fn set_open(app: &mut PhotocraftApp, name: &str, expanded: bool) {
+fn set_open(app: &mut StillroomApp, name: &str, expanded: bool) {
     let id = layer_id(app, name);
     app.run("layer.setExpanded", json!({"layer": id.0, "expanded": expanded})).unwrap();
 }
@@ -61,7 +61,7 @@ fn arrow(id: LayerId) -> MenuTarget<LayerId> {
     target
 }
 
-fn menu_at(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+fn menu_at(app: &StillroomApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, target)
@@ -104,7 +104,7 @@ fn the_arrow_menu_words_follow_this_group_and_the_others() {
     app.run("edit.fill", json!({"color": "#3366cc"})).unwrap();
     let frame = app.run("layer.new.frame", json!({"x": 0, "y": 0, "width": 8, "height": 8, "layer": pixels})).unwrap()["layer"].as_u64().unwrap();
     let frame_open =
-        |app: &PhotocraftApp| matches!(&app.session.active().unwrap().doc.layer(LayerId(frame)).unwrap().content, LayerContent::Group(g) if g.expanded);
+        |app: &StillroomApp| matches!(&app.session.active().unwrap().doc.layer(LayerId(frame)).unwrap().content, LayerContent::Group(g) if g.expanded);
     assert!(!frame_open(&app), "a frame starts as one closed row");
     assert_eq!(labels(&menu_at(&app, &arrow(a))), ["Close This Group", "Close All Other Groups"], "a closed frame is not counted");
     // The name area keeps the group's layer menu.
@@ -112,7 +112,7 @@ fn the_arrow_menu_words_follow_this_group_and_the_others() {
     assert!(!row.iter().any(|e| e.value().is_some_and(|v| v == GROUP_THIS || v == GROUP_OTHERS)));
 }
 
-fn pick(app: &mut Box<PhotocraftApp>, group: &str, command: &str) {
+fn pick(app: &mut Box<StillroomApp>, group: &str, command: &str) {
     let ctx = app.ctx().clone();
     let id = layer_id(app, group);
     apply_layers_events(app, &ctx, vec![LayersEvent::menu(arrow(id), command.to_string())]);
@@ -128,7 +128,7 @@ fn the_arrow_entries_open_and_close_groups_without_history() {
     st.saved_revision = st.revision;
     let steps = app.session.active().unwrap().history.past_len();
     let all = ["Group A", "Group B", "Outer", "Inner"];
-    let state = |app: &PhotocraftApp| all.map(|name| open(app, name));
+    let state = |app: &StillroomApp| all.map(|name| open(app, name));
 
     pick(&mut app, "Group A", GROUP_THIS);
     assert_eq!(state(&app), [false, true, true, true], "Close This Group closes Group A only");

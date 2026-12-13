@@ -1,11 +1,11 @@
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 const COMMAND: &str = "image.analysis.selectDataPoints";
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new(method, params);
     let Reply::Done(reply) = crate::control::handle(app, &ctx, &request) else { panic!("{method} replies immediately") };
@@ -15,7 +15,7 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 
 #[test]
 fn data_points_submenu_has_only_a_checked_custom_item_and_opens_the_dialog() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
 
     let menu = call(&mut app, "ui.menu.list", json!({}));
@@ -38,7 +38,7 @@ fn data_points_submenu_has_only_a_checked_custom_item_and_opens_the_dialog() {
 
 #[test]
 fn data_points_submenu_keeps_the_engine_command_available_to_scripts() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let selected = call(&mut app, "engine.execute", json!({"id": COMMAND, "params": {"selection": ["area"], "ruler": [], "count": []}}));
     assert_eq!(selected["dataPoints"]["selection"], json!(["area"]));
     assert!(!app.dialog_open());

@@ -6,11 +6,11 @@ use craft::ui::menu::PanelRow;
 use serde_json::json;
 
 use super::{LayersMenuCommand, panel_rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcuts::shortcut_label;
 
-fn doc_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn doc_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
     app
@@ -18,7 +18,7 @@ fn doc_app() -> Box<PhotocraftApp> {
 
 /// The row that runs `id`, with the key text it shows in place of its command's own chord (`None`: it shows its
 /// command's own); `None` when no row runs `id`.
-fn row(app: &PhotocraftApp, id: &str) -> Option<Option<String>> {
+fn row(app: &StillroomApp, id: &str) -> Option<Option<String>> {
     panel_rows(app).into_iter().find_map(|row| match row {
         PanelRow::Command(c) if c.id == id => Some(None),
         PanelRow::Shortcut(c, key) if c.id == id => Some(Some(key.as_str().to_string())),

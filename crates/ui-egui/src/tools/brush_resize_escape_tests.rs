@@ -19,8 +19,8 @@ fn mods_of(m: Modifiers) -> Mods {
 }
 
 /// A 200 x 100 white document with the Brush at 100 % zoom, hardness 0 %, size 13 px.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 13, "hardness": 0.0, "opacity": 1.0}})).unwrap();
     app.ui.tool = Tool::Brush;
@@ -29,7 +29,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -40,7 +40,7 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 }
 
 /// Starts a Ctrl+Alt resize drag at document 100,50 and moves `down` screen points.
-fn drag_down(app: &mut PhotocraftApp, down: f64) {
+fn drag_down(app: &mut StillroomApp, down: f64) {
     testing::shown(app);
     let host = WindowHost::of(&testing::ctx(app));
     let start = testing::to_screen(app, [100.0, 50.0]);
@@ -53,11 +53,11 @@ fn drag_down(app: &mut PhotocraftApp, down: f64) {
     }
 }
 
-fn hardness(app: &PhotocraftApp) -> i32 {
+fn hardness(app: &StillroomApp) -> i32 {
     (app.session.tools.brush.hardness * 100.0).round() as i32
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

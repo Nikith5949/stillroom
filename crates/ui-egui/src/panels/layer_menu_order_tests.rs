@@ -7,11 +7,11 @@ use craft::layers::ui::tree::LayerRowKey;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{PhotoLayers, RENAME, row_menu};
 
 /// The menu's sections as value lists, split at separators, for a menu on the active layer.
-fn sections(app: &PhotocraftApp) -> Vec<Vec<String>> {
+fn sections(app: &StillroomApp) -> Vec<Vec<String>> {
     let st = app.session.active().unwrap();
     let id = st.active_layer.unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
@@ -31,7 +31,7 @@ fn section_with<'a>(sections: &'a [Vec<String>], id: &str) -> &'a [String] {
 
 #[test]
 fn merge_block_follows_export_and_the_lock_rename_hide_block_follows_it() {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     let s = sections(&app);

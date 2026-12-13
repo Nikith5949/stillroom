@@ -195,7 +195,7 @@ fn hostile_settings_do_not_panic() {
 }
 
 /// A 16×8 document: the background's red channel ramps 0..1 left to right, green is 0.5, blue 1.
-fn ramp_app(mode: ColorMode, depth: SampleType) -> Box<PhotocraftApp> {
+fn ramp_app(mode: ColorMode, depth: SampleType) -> Box<StillroomApp> {
     let mut doc = Document::with_background("t", Size::new(16, 8), mode, depth, Color::rgba(1.0, 1.0, 1.0, 1.0));
     let gray = mode == ColorMode::Grayscale;
     if let Some(s) = doc.layers[0].surface_mut() {
@@ -207,16 +207,16 @@ fn ramp_app(mode: ColorMode, depth: SampleType) -> Box<PhotocraftApp> {
     let mut session = photocraft_engine::Session::new();
     session.add_document(doc, None);
     session.select_layer(target).unwrap();
-    PhotocraftApp::new(session, crate::Services::default())
+    StillroomApp::new(session, crate::Services::default())
 }
 
 /// The hosted Levels dialog `id` names.
-fn hosted(app: &mut PhotocraftApp, id: DialogId) -> &mut Hosted {
+fn hosted(app: &mut StillroomApp, id: DialogId) -> &mut Hosted {
     app.framework.dialogs.get_mut_by_id::<Hosted>(id).expect("the hosted Levels dialog is open")
 }
 
 /// Opens Levels with the keys of `params` written over its settings and the clipping display at `end`.
-fn open_levels(app: &mut PhotocraftApp, params: Value, end: Option<LevelsClip>) -> DialogId {
+fn open_levels(app: &mut StillroomApp, params: Value, end: Option<LevelsClip>) -> DialogId {
     let id = crate::adjust_dialog::open(app, "image.adjustments.levels").unwrap();
     let mode = app.session.active().unwrap().doc.mode;
     let cx = ValueCx::new(mode, Value::Null);
@@ -239,7 +239,7 @@ fn view(zoom: f32) -> CanvasView {
 
 /// [`paint`] in a frame of its own (so its mesh doesn't spill into a later frame's shapes), then
 /// the colours of the blocks it shows.
-fn paint_view(app: &mut PhotocraftApp, ctx: &egui::Context, xf: &CanvasView) -> Option<Vec<Color32>> {
+fn paint_view(app: &mut StillroomApp, ctx: &egui::Context, xf: &CanvasView) -> Option<Vec<Color32>> {
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
         let painter = egui::Painter::new(ui.ctx().clone(), egui::LayerId::background(), egui::Rect::EVERYTHING);
         paint(app, ui.ctx(), &painter, xf, 0);
@@ -293,13 +293,13 @@ fn a_huge_display_grows_the_blocks() {
 }
 
 /// The main canvas's view of the 16×8 document at 10 device pixels per pixel.
-fn main_view(app: &mut PhotocraftApp) -> crate::state::View {
+fn main_view(app: &mut StillroomApp) -> crate::state::View {
     app.sync_views();
     crate::state::View { zoom: 10.0, center: [8.0, 4.0], pending: Vec::new(), ..app.ui.views[0].clone() }
 }
 
 /// The shapes of one 160×80 canvas frame of document 0 in `view`.
-fn canvas_frame(ctx: &egui::Context, app: &mut PhotocraftApp, view: &crate::state::View, primary: bool) -> Vec<egui::epaint::ClippedShape> {
+fn canvas_frame(ctx: &egui::Context, app: &mut StillroomApp, view: &crate::state::View, primary: bool) -> Vec<egui::epaint::ClippedShape> {
     // An extra document window is its own canvas (a window id in its host), so the framework keeps its paint apart from the main one's.
     let host = CanvasHost { window: (!primary).then_some(1), ..CanvasHost::main(0) };
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -398,7 +398,7 @@ fn ineligible_documents_show_no_display() {
     for mode in ["cmyk", "lab"] {
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width": 8, "height": 8, "mode": mode})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         open_levels(&mut app, json!({}), Some(LevelsClip::Shadows));
         assert!(request(&app, 0).is_none(), "{mode}");
     }
@@ -481,18 +481,18 @@ fn smart_filter_levels_show_no_display() {
     assert!(app.levels_clipping.is_none(), "the cache goes");
 }
 
-fn dialog_harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn dialog_harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 
 /// The `clipping` field of the first open dialog as automation lists it: `"shadows"`, `"highlights"` or `None`.
-fn clipping(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Value> {
+fn clipping(h: &Harness<'static, Box<StillroomApp>>) -> Option<Value> {
     let dialogs = h.state().framework.dialogs.open_dialogs();
     dialogs.first().and_then(|d| d.fields.as_ref()).map(|fields| fields["clipping"].clone()).filter(|clip| !clip.is_null())
 }

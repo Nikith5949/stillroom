@@ -9,8 +9,8 @@ use craft::behavior::geometry::SnapLine;
 
 const BOARD_1: [f64; 4] = [100.0, 100.0, 400.0, 400.0];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     // The view fits the document, so every point these tests press lands on the canvas.
     app.sync_views();
@@ -26,16 +26,16 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn boards(app: &PhotocraftApp) -> Vec<photocraft_geom::Rect> {
+fn boards(app: &StillroomApp) -> Vec<photocraft_geom::Rect> {
     app.session.active().unwrap().doc.artboards().iter().map(|b| b.2.rect).collect()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// A press at `from` and moves through `path`, the button left down: the last move's snap lines.
-fn hold_drag(app: &mut PhotocraftApp, from: [f64; 2], path: &[[f64; 2]]) -> Vec<SnapLine> {
+fn hold_drag(app: &mut StillroomApp, from: [f64; 2], path: &[[f64; 2]]) -> Vec<SnapLine> {
     let m = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     let mut lines = Vec::new();
@@ -45,7 +45,7 @@ fn hold_drag(app: &mut PhotocraftApp, from: [f64; 2], path: &[[f64; 2]]) -> Vec<
     lines
 }
 
-fn release(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn release(app: &mut StillroomApp, at: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, egui::Modifiers::NONE);
 }
 

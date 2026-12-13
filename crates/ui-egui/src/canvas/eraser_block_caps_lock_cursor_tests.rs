@@ -7,7 +7,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -25,7 +25,7 @@ fn cursors_with(tool: Tool, eraser_mode: &str, painting: Option<&str>) -> (Curso
     h.state_mut().ui.tool_options.eraser_mode = eraser_mode.into();
     // A tip wide enough to draw its outline rather than the small-tip crosshair.
     h.state_mut().session.tools.brush.size = 40.0;
-    let at = |h: &mut Harness<'static, Box<PhotocraftApp>>, caps: bool, x: f32| {
+    let at = |h: &mut Harness<'static, Box<StillroomApp>>, caps: bool, x: f32| {
         WindowHost::of(&h.ctx).set_caps_lock(Some(caps));
         hover(h, x, 150.0, Modifiers::NONE);
         h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone()).expect("the tool cursor over the canvas")

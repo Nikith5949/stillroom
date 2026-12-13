@@ -10,18 +10,18 @@ use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
 use super::Answer;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::color_picker_ui;
 
 /// The whole app on a 160 x 120 document, with `setup` run on the session first. `system`: the system picker is
 /// chosen in Preferences.
-fn app_harness(system: bool, setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness(system: bool, setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width":160,"height":120})).unwrap();
     setup(&mut session);
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, Default::default())
     });
     let picker = if system { "system" } else { "adobe" };
     h.state_mut().run("prefs.set", json!({"values": {"general.colorPicker": picker}})).unwrap();
@@ -31,23 +31,23 @@ fn app_harness(system: bool, setup: impl FnOnce(&mut photocraft_engine::Session)
 }
 
 /// The starting colours of the system dialogs opened so far.
-fn asked(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[u8; 3]> {
+fn asked(h: &Harness<'static, Box<StillroomApp>>) -> Vec<[u8; 3]> {
     h.state().system_picks.fake.as_ref().map(|fake| fake.iter().map(|(start, _)| *start).collect()).unwrap_or_default()
 }
 
 /// The last system dialog answers `answer`, and the app runs a few passes.
-fn answer(h: &mut Harness<'static, Box<PhotocraftApp>>, answer: Answer) {
+fn answer(h: &mut Harness<'static, Box<StillroomApp>>, answer: Answer) {
     let (_, sender) = h.state().system_picks.fake.as_ref().and_then(|fake| fake.last()).expect("a system dialog is open");
     sender.send(answer).expect("the app waits for the answer");
     h.run_steps(4);
 }
 
 /// The app's own picker is drawn.
-fn own_picker_shown(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn own_picker_shown(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.query_by_label("Only Web Colors").is_some()
 }
 
-fn picker_open(h: &Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> bool {
+fn picker_open(h: &Harness<'static, Box<StillroomApp>>, id: DialogId) -> bool {
     h.state().framework.dialogs.get_by_id::<ColorPickerDialog>(id).is_some()
 }
 
@@ -56,11 +56,11 @@ fn rgb8(c: [f32; 4]) -> [u8; 3] {
 }
 
 /// The open Layer Style dialog's draft style.
-fn layer_style_draft(app: &PhotocraftApp, parent: DialogId) -> craft::imaging::layer_style::LayerStyle {
+fn layer_style_draft(app: &StillroomApp, parent: DialogId) -> craft::imaging::layer_style::LayerStyle {
     app.framework.dialogs.get_by_id::<HostedLayerStyle>(parent).expect("the Layer Style dialog is open").draft().style.clone()
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

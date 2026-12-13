@@ -8,7 +8,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The switcher's name and tooltip, as in the reference application.
@@ -24,10 +24,10 @@ const WIDTH: f32 = 1440.0;
 const ROWS: [Role; 3] = [Role::MenuItem, Role::MenuItemCheckBox, Role::MenuItemRadio];
 
 /// The app with a new document and `tool` chosen.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(WIDTH, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.ui.tool = tool;
         app
@@ -37,18 +37,18 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The switcher button's rect, if it is shown.
-fn switcher(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<Rect> {
+fn switcher(h: &Harness<'_, Box<StillroomApp>>) -> Option<Rect> {
     h.query_by_role_and_label(Role::Button, SWITCHER).map(|n| n.rect())
 }
 
 /// Opens the switcher's menu with a click on its button.
-fn open_menu(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn open_menu(h: &mut Harness<'_, Box<StillroomApp>>) {
     h.get_by_role_and_label(Role::Button, SWITCHER).click();
     h.run_steps(6);
 }
 
 /// The open menu's rows below the options bar, top to bottom: (name, checked, rect).
-fn menu_rows(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<(String, bool, Rect)> {
+fn menu_rows(h: &Harness<'_, Box<StillroomApp>>) -> Vec<(String, bool, Rect)> {
     let bar_bottom = switcher(h).map_or(0.0, |r| r.bottom());
     let mut rows: Vec<(String, bool, Rect)> = ROWS
         .iter()
@@ -61,7 +61,7 @@ fn menu_rows(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<(String, bool, Rect)> {
 }
 
 /// Clicks the open menu's row named `name`.
-fn pick(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn pick(h: &mut Harness<'_, Box<StillroomApp>>, name: &str) {
     let row = ROWS.iter().find_map(|role| h.query_by_role_and_label(*role, name)).unwrap_or_else(|| panic!("no row {name}: {:?}", menu_rows(h)));
     row.click();
     h.run_steps(6);

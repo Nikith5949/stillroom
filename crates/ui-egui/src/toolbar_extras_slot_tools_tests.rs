@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::toolbar::{extra_tools, toolbar};
 use crate::state::Tool;
 use crate::theme;
@@ -19,8 +19,8 @@ const EDIT: &str = "Edit Toolbar…";
 
 /// The toolbar of an app whose Extra Tools are `extras` (one group each) and whose current tool is Brush, drawn in a
 /// window tall enough for every slot. The first pass installs the theme and fonts.
-fn harness(extras: &[&str]) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(extras: &[&str]) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     if !extras.is_empty() {
         let groups: Vec<Vec<&str>> = extras.iter().map(|tool| vec![*tool]).collect();
         app.run("edit.toolbar", json!({ "extras": groups })).expect("edit.toolbar stores the extras");
@@ -28,7 +28,7 @@ fn harness(extras: &[&str]) -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.tool = Tool::Brush;
     let mut ready = false;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 1800.0)).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if !ready {
                 egui_extras::install_image_loaders(ui.ctx());
                 theme::install_fonts(ui.ctx());
@@ -45,13 +45,13 @@ fn harness(extras: &[&str]) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The rail button named `label`: the Extra Tools cell while it shows the edit icon (or a tool only that cell holds).
-fn button(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> (Pos2, Option<Toggled>) {
+fn button(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> (Pos2, Option<Toggled>) {
     let node = h.query_all_by_role(Role::Button).find(|n| n.accesskit_node().label().as_deref() == Some(label));
     let node = node.unwrap_or_else(|| panic!("a rail button is named {label}"));
     (node.rect().center(), node.accesskit_node().toggled())
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, button: PointerButton) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, button: PointerButton) {
     h.event(Event::PointerMoved(at));
     h.run_steps(1);
     for pressed in [true, false] {
@@ -62,12 +62,12 @@ fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, button: Pointer
 }
 
 /// Whether the Customize Toolbar dialog is open (the harness draws only the toolbar, the dialog host is not drawn).
-fn customize_open(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn customize_open(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.state().framework.dialogs.is_open::<crate::prefs_ui::CustomizeToolbarDialog>()
 }
 
 /// The open flyout's rows, top to bottom: their names and centres.
-fn rows(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(String, Pos2)> {
+fn rows(h: &Harness<'static, Box<StillroomApp>>) -> Vec<(String, Pos2)> {
     let mut rows: Vec<(String, Pos2)> = h
         .query_all_by_role(Role::MenuItem)
         .chain(h.query_all_by_role(Role::MenuItemCheckBox))
@@ -77,7 +77,7 @@ fn rows(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(String, Pos2)> {
     rows
 }
 
-fn row(h: &Harness<'static, Box<PhotocraftApp>>, name: &str) -> Pos2 {
+fn row(h: &Harness<'static, Box<StillroomApp>>, name: &str) -> Pos2 {
     rows(h).into_iter().find(|(row, _)| row == name).map(|(_, at)| at).unwrap_or_else(|| panic!("the flyout lists {name}"))
 }
 

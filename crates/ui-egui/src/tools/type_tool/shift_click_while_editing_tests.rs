@@ -8,19 +8,19 @@ use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
 use super::mask_replace_selection_tests::click;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 400 x 200 document with type layers Alpha (left) and Bravo (right), Alpha in edit mode with `tool`. Editing a
 /// layer selects the tool of its orientation, so the layers are vertical for the Vertical Type tool.
-fn editing_alpha(tool: Tool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing_alpha(tool: Tool) -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
     let orientation = if tool == Tool::VerticalType { "vertical" } else { "horizontal" };
-    let new = |app: &mut PhotocraftApp, text: &str, x: f64| {
+    let new = |app: &mut StillroomApp, text: &str, x: f64| {
         LayerId(app.run("type.create", json!({"text": text, "size": 24, "x": x, "y": 100, "orientation": orientation})).unwrap()["layer"].as_u64().unwrap())
     };
     let alpha = new(&mut app, "Alpha", 30.0);
@@ -34,15 +34,15 @@ fn editing_alpha(tool: Tool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, alpha, bravo)
 }
 
-fn history(app: &PhotocraftApp) -> Vec<String> {
+fn history(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
-fn order(app: &PhotocraftApp) -> Vec<LayerId> {
+fn order(app: &StillroomApp) -> Vec<LayerId> {
     app.session.active().unwrap().doc.layers.iter().map(|l| l.id).collect()
 }
 
-fn text_of(app: &PhotocraftApp, id: LayerId) -> String {
+fn text_of(app: &StillroomApp, id: LayerId) -> String {
     let LayerContent::Text(t) = &app.session.active().unwrap().doc.layer(id).unwrap().content else { panic!("not a type layer") };
     t.text.clone()
 }

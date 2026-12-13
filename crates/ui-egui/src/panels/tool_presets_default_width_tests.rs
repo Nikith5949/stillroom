@@ -1,16 +1,16 @@
 use egui::vec2;
 use serde_json::{Value, json};
 
-use super::{DockSpecs, PhotocraftApp, dock_specs, spec};
+use super::{DockSpecs, StillroomApp, dock_specs, spec};
 
-fn invoke(app: &mut PhotocraftApp, command: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, command: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, params).unwrap();
 }
 
 #[test]
 fn window_menu_opens_tool_presets_at_its_standalone_minimum_width() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let panel = "toolPresets";
     let original = dock_specs(&mut app);
     assert_eq!(spec(&original, panel).limits.min.x, 220.0);
@@ -30,7 +30,7 @@ fn window_menu_opens_tool_presets_at_its_standalone_minimum_width() {
 
 #[test]
 fn other_floating_panels_keep_their_widths_when_tool_presets_is_open() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     invoke(&mut app, "window.panel.toolPresets", json!({}));
     invoke(&mut app, "window.panel.cloneSource", json!({}));
     let panel = "cloneSource";

@@ -16,18 +16,18 @@ use crate::control::{ControlRequest, Reply, handle};
 const TITLE: &str = "Color Picker (Foreground Color)";
 
 /// A harness running the app's dialog pass, so keys reach the hosted dialogs.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(900.0, 640.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(2);
     h
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, &ctx, &req) else { panic!("{method} replies at once") };
@@ -35,17 +35,17 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 }
 
 /// The hosted dialogs as `ui.inspect` lists them, the top one last.
-fn dialogs(app: &mut PhotocraftApp) -> Vec<Value> {
+fn dialogs(app: &mut StillroomApp) -> Vec<Value> {
     call(app, "ui.inspect", json!({}))["result"]["dialogs"].as_array().cloned().unwrap_or_default()
 }
 
 /// The messages of the open alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// Types `text` over the picker field named `name` and commits it with Tab (Enter would confirm the picker).
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, role: Role, name: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, role: Role, name: &str, text: &str) {
     h.query_all_by_role(role).find(|n| n.accesskit_node().label().as_deref() == Some(name)).unwrap_or_else(|| panic!("the {name} field")).click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -56,14 +56,14 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, role: Role, name: &st
 }
 
 /// The foreground picker on #336699.
-fn picker(h: &mut Harness<'static, Box<PhotocraftApp>>) -> DialogId {
+fn picker(h: &mut Harness<'static, Box<StillroomApp>>) -> DialogId {
     let id = open(h.state_mut(), "foreground");
     testing::set_color(h.state_mut(), id, "#336699");
     h.run_steps(4);
     id
 }
 
-fn hex(h: &Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> Option<String> {
+fn hex(h: &Harness<'static, Box<StillroomApp>>, id: DialogId) -> Option<String> {
     testing::current(h.state(), id).map(|picked| picked.color.to_hex())
 }
 
@@ -114,16 +114,16 @@ fn in_range_input_opens_no_alert() {
 }
 
 /// [`harness`] on a 160 x 120 document, with `setup` run on the session first.
-fn doc_harness(setup: impl FnOnce(&mut photocraft_engine::Session)) -> Harness<'static, Box<PhotocraftApp>> {
+fn doc_harness(setup: impl FnOnce(&mut photocraft_engine::Session)) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width":160,"height":120})).unwrap();
     setup(&mut session);
-    let app = PhotocraftApp::new(session, Default::default());
+    let app = StillroomApp::new(session, Default::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(900.0, 640.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(2);
     h
 }

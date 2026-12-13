@@ -5,13 +5,13 @@ use serde_json::json;
 use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn new_doc(app: &mut PhotocraftApp, name: &str) {
+fn new_doc(app: &mut StillroomApp, name: &str) {
     app.run("file.new", json!({"width": 64, "height": 64, "name": name})).unwrap();
 }
 
 /// The `Window › Arrange` entries returned by `ui.menu.list` as `(id, label, shortcut)`.
 #[cfg(not(target_arch = "wasm32"))]
-fn arrange_list(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<(String, String, Option<String>)> {
+fn arrange_list(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<(String, String, Option<String>)> {
     let (req, _rx) = crate::control::ControlRequest::new("ui.menu.list", json!({}));
     let reply = match crate::control::handle(app, ctx, &req) {
         crate::control::Reply::Done(v) => v,
@@ -35,7 +35,7 @@ fn arrange_list(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<(String, St
 #[test]
 fn arrange_menu_matches_measured_order_and_active_document_label() {
     let ctx = egui::Context::default();
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
 
     // Without a document open, the final entry keeps its plain fallback label.
     let empty = arrange_list(&mut app, &ctx);

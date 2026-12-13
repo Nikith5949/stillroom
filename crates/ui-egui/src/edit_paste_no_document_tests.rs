@@ -9,9 +9,9 @@ use egui_kittest::Harness;
 use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply, handle};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn services(reads: Arc<AtomicUsize>) -> Services {
     Services {
@@ -23,7 +23,7 @@ fn services(reads: Arc<AtomicUsize>) -> Services {
     }
 }
 
-fn run_control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn run_control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, &ctx, &request) else { panic!("{method} must reply immediately") };
@@ -41,8 +41,8 @@ fn no_document_disables_paste_and_its_shortcut_stays_quiet() {
     let reads = Arc::new(AtomicUsize::new(0));
     let clipboard_reads = reads.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services(clipboard_reads.clone()))
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services(clipboard_reads.clone()))
     });
     h.run_steps(4);
 
@@ -76,13 +76,13 @@ fn no_document_disables_paste_and_its_shortcut_stays_quiet() {
 
 #[test]
 fn clipboard_file_commands_still_work_without_an_open_document() {
-    let mut from_clipboard = PhotocraftApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
+    let mut from_clipboard = StillroomApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
     let ctx = from_clipboard.ctx().clone();
     crate::menus::invoke(&mut from_clipboard, &ctx, "file.newFromClipboard", json!({})).unwrap();
     let doc = &from_clipboard.session.active().unwrap().doc;
     assert_eq!((doc.size.width, doc.size.height), (5, 3));
 
-    let mut from_preset = PhotocraftApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
+    let mut from_preset = StillroomApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
     let ctx = from_preset.ctx().clone();
     let dialog = crate::new_doc_ui::open(&mut from_preset);
     let new = from_preset.framework.dialogs.get_by_id::<HostedNewDocument>(dialog).unwrap();

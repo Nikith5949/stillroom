@@ -11,8 +11,8 @@ use crate::Services;
 const IDLE_STOPS: [&str; 10] =
     ["Find What:", "Change To:", "Search All Layers", "Forward", "Case Sensitive", "Whole Word Only", "Ignore Accents", "Done", "Find Next", "Change All"];
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("type.create", json!({"text": "cat cat", "x": 10, "y": 30})).unwrap();
     let mut h = Harness::builder().with_size(vec2(960.0, 660.0)).build_ui_state(
@@ -22,7 +22,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("cat")).unwrap();
     set_field(h.state_mut(), "replace", json!("dog")).unwrap();
@@ -30,11 +30,11 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn focused(h: &Harness<'static, Box<PhotocraftApp>>) -> String {
+fn focused(h: &Harness<'static, Box<StillroomApp>>) -> String {
     h.query_by(|node| node.is_focused()).and_then(|node| node.accesskit_node().label()).unwrap_or_default()
 }
 
-fn walk(h: &mut Harness<'static, Box<PhotocraftApp>>, modifiers: Modifiers, steps: usize) -> Vec<String> {
+fn walk(h: &mut Harness<'static, Box<StillroomApp>>, modifiers: Modifiers, steps: usize) -> Vec<String> {
     (0..steps)
         .map(|_| {
             h.key_press_modifiers(modifiers, Key::Tab);

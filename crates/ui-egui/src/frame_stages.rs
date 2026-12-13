@@ -306,13 +306,13 @@ mod tests {
 mod app_tests {
     use serde_json::json;
 
-    use crate::PhotocraftApp;
+    use crate::StillroomApp;
 
     /// One frame of `passes` egui passes of `pass_ms` each, through the app's hooks: the raw input
     /// hook starts the record once, and each pass's UI build ends in `finish_frame`. Every pass but
     /// the last asks egui for another, as a sizing pass does. `stroke`: each pass renders stroke
     /// points for 1 ms. Returns the first pass's input time, before any UI work.
-    fn frame(app: &mut PhotocraftApp, ctx: &egui::Context, passes: usize, pass_ms: u64, stroke: bool) -> Option<f64> {
+    fn frame(app: &mut StillroomApp, ctx: &egui::Context, passes: usize, pass_ms: u64, stroke: bool) -> Option<f64> {
         let mut first_input_ms = None;
         app.perf.stage.start(crate::gpu_canvas::now_ms(), 1);
         ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -335,7 +335,7 @@ mod app_tests {
 
     #[test]
     fn two_30_ms_passes_of_one_frame_are_one_60_ms_slow_frame() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         let first_input_ms = frame(&mut app, &ctx, 2, 30, false);
         let frames: Vec<_> = app.slow_frames.frames().cloned().collect();
@@ -350,7 +350,7 @@ mod app_tests {
 
     #[test]
     fn the_stroke_trace_gets_one_row_per_frame_not_per_pass() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.stroke_trace.output = crate::stroke_trace::Output::Stderr;
         let ctx = app.ctx().clone();
         for _ in 0..3 {
@@ -365,7 +365,7 @@ mod app_tests {
 
     #[test]
     fn a_stroke_live_only_in_a_discarded_pass_still_gets_its_frame_traced() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.stroke_trace.output = crate::stroke_trace::Output::Stderr;
         let ctx = app.ctx().clone();
         app.perf.stage.start(crate::gpu_canvas::now_ms(), 1);
@@ -394,8 +394,8 @@ mod app_tests {
         s.execute("file.new", json!({"width": w, "height": h, "background": "white"})).unwrap();
         let layer = s.active().and_then(|d| d.active_layer).expect("the background").0;
         let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(4).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
         });
         harness.run_steps(6);
         // Every frame counts as slow, so the test doesn't depend on the machine's speed.

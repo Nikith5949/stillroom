@@ -7,7 +7,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -19,8 +19,8 @@ const MOVE_MODIFIERS: &str = "Shift and Alt change the move options.";
 #[cfg(target_os = "macos")]
 const MOVE_MODIFIERS: &str = "Shift and Option change the move options.";
 
-fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn info_harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     app.ui.tool = Tool::Gradient;
     for panel in ["navigator", "histogram", "info"] {
@@ -35,7 +35,7 @@ fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
 
 /// Drags the splitter under the Info group down. The Info group opens at its default height, which scrolls the hint
 /// lines out of view and lays them out with no height, so a test that reads the lines' positions grows it first.
-pub(super) fn grow_info_group(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+pub(super) fn grow_info_group(h: &mut Harness<'static, Box<StillroomApp>>) {
     let info = h.get_by_role_and_label(Role::TabPanel, "Info").rect();
     let splitter = h
         .query_all_by_role_and_label(Role::Splitter, "Resize panels")
@@ -53,7 +53,7 @@ pub(super) fn grow_info_group(h: &mut Harness<'static, Box<PhotocraftApp>>) {
     assert!(h.get_by_role_and_label(Role::TabPanel, "Info").rect().height() > info.height(), "the Info group grew");
 }
 
-fn count_announcements(h: &mut Harness<'_, Box<PhotocraftApp>>, expected: &str) -> usize {
+fn count_announcements(h: &mut Harness<'_, Box<StillroomApp>>, expected: &str) -> usize {
     let mut count = 0;
     for _ in 0..4 {
         h.run_steps(1);

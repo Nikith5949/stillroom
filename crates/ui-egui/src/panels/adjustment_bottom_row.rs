@@ -12,7 +12,7 @@ use craft::ui::contract::{Props as _, Show as _};
 use photocraft_doc::{Adjustment, DocId, Document, LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Preview keys (`canvas::display_doc`) are `BASE` plus a hash of the revision and the layer.
 const BASE: u64 = 1 << 38;
@@ -22,7 +22,7 @@ const BASE: u64 = 1 << 38;
 pub(crate) struct PreviousState {
     doc: DocId,
     layer: LayerId,
-    /// `PhotocraftApp::properties_hidden` when the record started.
+    /// `StillroomApp::properties_hidden` when the record started.
     hidden: u64,
     /// The layer's settings when the panel started showing it.
     found: Adjustment,
@@ -39,7 +39,7 @@ pub(crate) struct PreviousState {
 
 /// Follows the layer the panel shows: starts the record, marks it changed once the settings differ from the ones
 /// found. Returns whether they changed.
-fn follow(app: &mut PhotocraftApp, id: LayerId) -> bool {
+fn follow(app: &mut StillroomApp, id: LayerId) -> bool {
     let hidden = app.properties_hidden;
     let Some(st) = app.session.active() else { return false };
     let (doc, revision) = (st.doc.id, st.revision);
@@ -61,7 +61,7 @@ fn follow(app: &mut PhotocraftApp, id: LayerId) -> bool {
 }
 
 /// The row under the layer's controls.
-pub(crate) fn row(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, adj: &Adjustment) {
+pub(crate) fn row(app: &mut StillroomApp, ui: &mut egui::Ui, id: LayerId, adj: &Adjustment) {
     let changed = follow(app, id);
     let Some((clipped, visible)) = app.session.active().and_then(|s| s.doc.layer(id).map(|l| (l.clipped, l.visible))) else { return };
     let reset = ui.horizontal(|ui| {
@@ -116,12 +116,12 @@ pub(crate) fn row(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, adj: 
 
 /// What the canvas shows of View previous state (`region_versions::canvas`): the layer whose previous state is held,
 /// `None` while it is not held, also once its row is no longer drawn.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<u64> {
     app.adjust_previous.as_ref().filter(|p| p.held.is_some_and(|f| f + 1 >= app.frame)).map(|p| p.layer.0)
 }
 
 /// Starts or ends showing the previous state.
-fn hold(app: &mut PhotocraftApp, held: bool) {
+fn hold(app: &mut StillroomApp, held: bool) {
     let frame = app.frame;
     if let Some(p) = app.adjust_previous.as_mut() {
         p.held = held.then_some(frame);
@@ -133,7 +133,7 @@ fn hold(app: &mut PhotocraftApp, held: bool) {
 
 /// The document to show while View previous state is held in document `idx` (`canvas::display_doc`): the layer with
 /// the settings the panel found. A row no longer drawn shows nothing.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let frame = app.frame;
     let st = app.session.documents().get(idx)?;
     let p = app.adjust_previous.as_mut().filter(|p| p.doc == st.doc.id)?;

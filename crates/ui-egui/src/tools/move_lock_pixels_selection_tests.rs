@@ -9,11 +9,11 @@ use serde_json::json;
 
 use super::MESSAGE;
 use super::move_lock_test_util::{alerts, move_app, set_locks};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// An 80×60 transparent document with one layer painted over (10..30)², (10..30)² selected, the Move tool picked
 /// with Auto-Select and snapping off.
-fn painted() -> (Box<PhotocraftApp>, LayerId) {
+fn painted() -> (Box<StillroomApp>, LayerId) {
     let mut app = move_app(json!({"width": 80, "height": 60, "background": "transparent"}));
     let id = app.session.active().unwrap().active_layer.unwrap();
     app.session
@@ -27,7 +27,7 @@ fn painted() -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// A Move-tool press inside the selection, a release at `to`, and the alerts it opens.
-fn drag_to(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<String> {
+fn drag_to(app: &mut StillroomApp, to: [f64; 2]) -> Vec<String> {
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
@@ -35,19 +35,19 @@ fn drag_to(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<String> {
     alerts(app)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn bounds(app: &PhotocraftApp, id: LayerId) -> Option<[f64; 4]> {
+fn bounds(app: &StillroomApp, id: LayerId) -> Option<[f64; 4]> {
     crate::snap_ui::tree_rect(&app.session.active().unwrap().doc, id)
 }
 
-fn alpha(app: &PhotocraftApp, id: LayerId, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, id: LayerId, x: i32, y: i32) -> f32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn floating_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+fn floating_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset)
 }
 
@@ -84,7 +84,7 @@ fn a_pixel_locked_layer_without_a_selection_still_moves_as_a_whole() {
 }
 
 /// Sets `id`'s locks without a history step: a piece floating over the document stays valid.
-fn lock_under_float(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut photocraft_doc::Locks)) {
+fn lock_under_float(app: &mut StillroomApp, id: LayerId, f: impl Fn(&mut photocraft_doc::Locks)) {
     let st = app.session.active_mut().unwrap();
     f(&mut std::sync::Arc::make_mut(st.doc_mut()).layer_mut(id).unwrap().locks);
     assert!(floating_offset(app).is_some(), "the piece still floats");

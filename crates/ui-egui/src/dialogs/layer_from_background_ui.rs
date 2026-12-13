@@ -12,7 +12,7 @@ use photocraft_doc::{BlendMode, LabelColor};
 use serde_json::{Value, json};
 
 use super::new_layer_ui;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The command the dialog stands for; it is also the dialog's key.
@@ -24,14 +24,14 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// Open the dialog for the active document, with the name the converted Background would get.
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp) -> Result<DialogId, String> {
     open_with(app, DialogFields::new(), Value::Null)
 }
 
 /// A request with a mode greyed in the document (#18167): the dialog opens with Mode Normal and the request's other
 /// values, as the reference application shows it even with dialogs turned off. `None`: the request runs as it is (a
 /// valid mode, or a document where the command refuses the mode by name): see [`asks_about`].
-pub fn open_for_greyed_mode(app: &mut PhotocraftApp, p: &Value) -> Result<DialogId, String> {
+pub fn open_for_greyed_mode(app: &mut StillroomApp, p: &Value) -> Result<DialogId, String> {
     let greyed = asks_about(app, p).ok_or("the request's mode is not greyed in the document")?;
     let mut fields = DialogFields::new();
     if let Some(name) = p.get("name").and_then(Value::as_str).map(|n| n.trim_matches(' ')).filter(|n| !n.is_empty()) {
@@ -48,14 +48,14 @@ pub fn open_for_greyed_mode(app: &mut PhotocraftApp, p: &Value) -> Result<Dialog
 
 /// The greyed mode a `layer.new.layerFromBackground` request with params `p` asks about with the dialog in the active
 /// document, if any (#18167).
-pub fn asks_about(app: &PhotocraftApp, p: &Value) -> Option<BlendMode> {
+pub fn asks_about(app: &StillroomApp, p: &Value) -> Option<BlendMode> {
     photocraft_engine::extra_cmds::layer_from_background_greyed_mode(&app.session.active()?.doc, p)
 }
 
 /// The captured value's key for the greyed mode a dialog was opened for; its Cancel is reported.
 const GREYED_MODE: &str = "greyedMode";
 
-fn open_with(app: &mut PhotocraftApp, fields: DialogFields, captured: Value) -> Result<DialogId, String> {
+fn open_with(app: &mut StillroomApp, fields: DialogFields, captured: Value) -> Result<DialogId, String> {
     // Where the command is greyed (no Background) the dialog opens nothing and says why, as the menu entry is greyed.
     if let Some(why) = app.session.disabled_reason(COMMAND) {
         return Err(why);
@@ -78,7 +78,7 @@ fn open_with(app: &mut PhotocraftApp, fields: DialogFields, captured: Value) -> 
 
 /// Cancel: the Background stays. A dialog a request with a greyed mode opened says so, as the reference application
 /// tells the script that the user cancelled the operation; a plain menu Cancel says nothing.
-pub(crate) fn cancel(app: &mut PhotocraftApp, _ctx: &egui::Context, _id: DialogId) {
+pub(crate) fn cancel(app: &mut StillroomApp, _ctx: &egui::Context, _id: DialogId) {
     if params::captured(app, COMMAND).get(GREYED_MODE).is_some() {
         app.ui.status = tl!("Layer from Background was cancelled").into();
         app.ui.status_error = true;
@@ -96,7 +96,7 @@ fn color_row() -> Param {
 }
 
 /// OK: converts the Background with the values the dialog holds.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let result = app.run(COMMAND, params(&result.fields));
     super::alerts::report(app, result);
 }

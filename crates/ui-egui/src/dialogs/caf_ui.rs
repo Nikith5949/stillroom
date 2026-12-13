@@ -29,7 +29,7 @@ use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_geom::Rect;
 use photocraft_raster::Interrupt;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use crate::dialogs::shared_picture::SharedPicture;
 
@@ -51,7 +51,7 @@ const CANCELLED: &str = "cancelled";
 /// The hosted workspace as the dialog host stores it.
 pub(crate) type Hosted = HostedWorkspace<ContentAwareFillWorkspace>;
 
-pub(crate) fn owns_history_shortcuts(app: &PhotocraftApp) -> bool {
+pub(crate) fn owns_history_shortcuts(app: &StillroomApp) -> bool {
     app.caf.as_ref().is_some_and(|workspace| app.top_dialog() == Some(workspace.id))
 }
 

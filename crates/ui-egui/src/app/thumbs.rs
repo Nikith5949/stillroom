@@ -4,7 +4,7 @@ use std::cell::OnceCell;
 use craft::behavior::PixelSize;
 use craft::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image as frame_image};
 
-use super::{DocId, Document, PhotocraftApp};
+use super::{DocId, Document, StillroomApp};
 use crate::channels_panel::Row;
 
 /// The History panel's snapshot thumbnails (#2966): the composite of each snapshot of one document. A snapshot's
@@ -17,7 +17,7 @@ pub(crate) struct SnapshotThumbs<'a> {
 
 impl<'a> SnapshotThumbs<'a> {
     /// The thumbnails of the snapshots of document `doc` (none when it is not open).
-    pub(crate) fn new(app: &'a PhotocraftApp, doc: DocId) -> Self {
+    pub(crate) fn new(app: &'a StillroomApp, doc: DocId) -> Self {
         let snapshots = app.session.documents().iter().find(|st| st.doc.id == doc).map_or(&[][..], |st| st.snapshots());
         Self { doc, snapshots }
     }
@@ -67,7 +67,7 @@ pub(crate) fn thumb_aspect_of(frame: photocraft_geom::Rect) -> craft::ui::list::
     craft::ui::list::ThumbAspect::of_size(frame.width().max(1) as f32, frame.height().max(1) as f32)
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Cached `Surface::content_bounds` keyed by an id and the surface's generation with the scratch read-error
     /// generation ([`bounds_revision`]).
     pub fn cached_bounds(&mut self, key: u64, surface: &photocraft_raster::Surface) -> photocraft_geom::Rect {
@@ -165,7 +165,7 @@ pub(crate) struct ChannelThumbs<'a> {
 
 impl<'a> ChannelThumbs<'a> {
     /// The thumbnails of `doc`, tinted as the preferences' Show Channels in Color says.
-    pub(crate) fn new(app: &'a PhotocraftApp, doc: &'a photocraft_engine::DocState) -> Self {
+    pub(crate) fn new(app: &'a StillroomApp, doc: &'a photocraft_engine::DocState) -> Self {
         Self { st: doc, show_color: app.session.prefs().interface.show_channels_in_color, reduced: OnceCell::new() }
     }
 

@@ -5,14 +5,14 @@ use craft::behavior::dock::{Action, DockPlacement};
 use craft::draw::ui::brush_presets::BrushPick;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::panel_docking::{self, is_front, is_shown, probe, show_panel};
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), Default::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), Default::default())
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap();
 }
@@ -81,7 +81,7 @@ fn the_button_right_of_size_switches_to_brush_settings() {
     assert_eq!(app.ui.flyout.as_deref(), Some("brushes"), "Brushes opens in its flyout");
     assert!(!is_shown(&app, "brushSettings"));
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -89,7 +89,7 @@ fn the_button_right_of_size_switches_to_brush_settings() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let size = h.query_all(egui_kittest::kittest::by().label("Size")).next().expect("the Size field").rect();
     let button = h.get_by_label("Brush Settings…");
@@ -149,7 +149,7 @@ fn a_short_group_keeps_the_brush_settings_buttons_in_view() {
     const ROOM: f32 = 260.0;
     let app = app();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(560.0, ROOM)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -157,7 +157,7 @@ fn a_short_group_keeps_the_brush_settings_buttons_in_view() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let room = h.ctx.content_rect();
     for label in ["Create new brush from these settings", "Reset the brush to the defaults", "Update the current brush with these settings"] {

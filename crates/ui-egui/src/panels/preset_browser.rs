@@ -34,7 +34,7 @@ use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::sync::Arc;
 
 use super::preset_panels::{PresetUi, current_tool_only, remember_current_tool_only, run, tool_presets};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A row of a preset browser: a folder by name, or a preset by its key in the panel (a pattern id, a style name).
@@ -187,7 +187,7 @@ fn patterns_stamp(library: &PatternLibrary) -> u64 {
 }
 
 /// The library's patterns as the preset views draw them: the held ones while the library is unchanged.
-fn held_patterns(app: &mut PhotocraftApp) -> HeldPatterns {
+fn held_patterns(app: &mut StillroomApp) -> HeldPatterns {
     let stamp = patterns_stamp(&app.session.patterns);
     if let Some((held, patterns)) = &app.preset_art.patterns
         && *held == stamp
@@ -203,7 +203,7 @@ fn held_patterns(app: &mut PhotocraftApp) -> HeldPatterns {
 /// preferences and the colours: the presets, the library's patterns that Patterns and Styles draw, the custom shapes,
 /// the tool whose presets Tool Presets lists, and the panel's own selection, folder order and browser state, which the
 /// options bar's pickers, the panel menu and the control channel change without running the panel.
-pub(crate) fn panel_key(app: &PhotocraftApp, panel: &str) -> u64 {
+pub(crate) fn panel_key(app: &StillroomApp, panel: &str) -> u64 {
     let presets = &app.ui.presets_ui;
     let own = (presets.selected.get(panel), presets.group_order.get(panel), presets.browsers.get(panel).map(super::region_versions::serialized));
     let mut hasher = DefaultHasher::new();
@@ -219,7 +219,7 @@ pub(crate) fn panel_key(app: &PhotocraftApp, panel: &str) -> u64 {
 }
 
 /// What the pattern picker shows: the library's patterns and the picker's view state.
-pub(crate) fn pattern_picker_key(app: &PhotocraftApp) -> u64 {
+pub(crate) fn pattern_picker_key(app: &StillroomApp) -> u64 {
     let state = app.ui.presets_ui.browsers.get(PATTERN_PICKER).map(super::region_versions::serialized);
     let mut hasher = DefaultHasher::new();
     (patterns_stamp(&app.session.patterns), state).hash(&mut hasher);
@@ -236,12 +236,12 @@ fn swatch_of<'a>(swatches: &'a [Swatch], key: &str) -> Option<&'a Swatch> {
 const THUMB_RANGE: TileZoom = TileZoom::bounded(20.0 / 48.0, 2.0, 6.0 / 48.0, 40.0 / 48.0);
 
 /// Where preset drops are accepted: the active canvas's content rect, rulers excluded; nothing with no document.
-pub(crate) fn canvas_drop_rect(app: &PhotocraftApp) -> Rect {
+pub(crate) fn canvas_drop_rect(app: &StillroomApp) -> Rect {
     crate::canvas::document_display::active_view(app).map_or(Rect::NOTHING, |view| view.rect)
 }
 
 /// Where preset drops land: the canvas proper, rulers excluded, on the canvas's layer.
-fn canvas_zone(app: &PhotocraftApp) -> DropZone {
+fn canvas_zone(app: &StillroomApp) -> DropZone {
     DropZone::new(app.last_canvas_layer, canvas_drop_rect(app))
 }
 
@@ -450,7 +450,7 @@ fn paint_gradient(cx: &ContentPainterCx, rect: Rect, stops: &[(f32, [f32; 4])]) 
 
 /// Window › Gradients: a click selects the gradient for the Gradient tool, a double click opens its inline rename,
 /// and a drop on the canvas applies it.
-pub fn gradients_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn gradients_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     // PLAN: the current-gradient strip above the browser needs a painter component; the browser's selected row shows it.
     let (names, inputs) = gradient_inputs(app);
     let grid = app.ui.presets_ui.browsers.get(GRADIENTS.id).is_none_or(|state| state.view == PresetView::Grid);
@@ -463,7 +463,7 @@ pub fn gradients_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Gradients panel's presets, which the gradient picker shows too: the folder names, and the folders in the panel's
 /// order with their stops resolved against the current colours.
-fn gradient_inputs(app: &PhotocraftApp) -> (Vec<String>, PanelInputs<Vec<ResolvedGradient>>) {
+fn gradient_inputs(app: &StillroomApp) -> (Vec<String>, PanelInputs<Vec<ResolvedGradient>>) {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let groups = &app.session.presets().gradients;
     let folders: Vec<Folder> = groups
@@ -499,7 +499,7 @@ fn gradient_diagonal_thumb(inputs: &PanelInputs<Vec<ResolvedGradient>>, cx: &Con
 
 /// Window › Patterns: the library's patterns in the panel's folders. A click selects, a double click or a drop on
 /// the canvas fills with the pattern.
-pub fn patterns_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn patterns_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     // Until the preset store has loaded the saved patterns, their folder entries would look deleted: don't prune
     // them yet.
     if app.services.preset_store.is_none() {
@@ -565,7 +565,7 @@ fn style_stamp(style: &StylePreset, patterns: u64) -> u64 {
 impl StyleLibrary {
     /// The app's styles and patterns now: the held library while the presets and the patterns are unchanged, so the
     /// views keyed by it settle.
-    pub(crate) fn held(app: &mut PhotocraftApp) -> Arc<Tracked<Self>> {
+    pub(crate) fn held(app: &mut StillroomApp) -> Arc<Tracked<Self>> {
         let patterns = patterns_stamp(&app.session.patterns);
         let stamp = (app.session.presets().revision(), patterns);
         if let Some((held, library)) = &app.preset_art.styles
@@ -601,7 +601,7 @@ fn style_thumb(inputs: &PanelInputs<Arc<Tracked<StyleLibrary>>>, cx: &ContentPai
 
 /// Window › Styles: a click applies the style to the selected layers (Shift adds its effects), a drop on the canvas
 /// applies it to the active layer.
-pub fn styles_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn styles_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let folders = style_folders(app);
     let names = names_of(&folders);
     let library = StyleLibrary::held(app);
@@ -613,7 +613,7 @@ pub fn styles_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// The Styles folders: each style group with its styles, keyed and named by the style's name.
-fn style_folders(app: &PhotocraftApp) -> Vec<Folder> {
+fn style_folders(app: &StillroomApp) -> Vec<Folder> {
     let groups = &app.session.presets().styles;
     groups
         .iter()
@@ -630,7 +630,7 @@ fn style_files(any: bool, export: Option<PresetExport>) -> PresetFiles<'static, 
 }
 
 /// What the Styles panel menu is built from: whether any style exists, the selected style and the browser's view.
-fn styles_menu_facts(app: &PhotocraftApp) -> (bool, Option<PresetKey>, PresetView) {
+fn styles_menu_facts(app: &StillroomApp) -> (bool, Option<PresetKey>, PresetView) {
     let any = app.session.presets().styles.iter().any(|group| !group.items.is_empty());
     let selected = app.ui.presets_ui.selected.get(STYLES.id).cloned().map(PresetKey::Item);
     let view = app.ui.presets_ui.browsers.get(STYLES.id).map_or(PresetView::Grid, |state| state.view);
@@ -639,14 +639,14 @@ fn styles_menu_facts(app: &PhotocraftApp) -> (bool, Option<PresetKey>, PresetVie
 
 /// The rows of the Styles panel menu: the framework's `PresetPanelMenu` rows. Save… writes the selected style, else
 /// every style.
-pub(crate) fn styles_rows(app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn styles_rows(app: &StillroomApp) -> Vec<PanelRow> {
     let (any, selected, view) = styles_menu_facts(app);
     let files = style_files(any, None);
     PresetPanelMenu::new(view).new_group(true).files(&files).selected(selected.as_ref()).rows()
 }
 
 /// The state of each command `styles_rows` offers, read from the same rows so the two lists cannot drift.
-pub(crate) fn styles_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn styles_states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     let (any, selected, view) = styles_menu_facts(app);
     let files = style_files(any, None);
     let menu = PresetPanelMenu::new(view).new_group(true).files(&files).selected(selected.as_ref());
@@ -666,14 +666,14 @@ pub(crate) fn styles_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandStat
 
 /// [`styles_states`], derived from what it reads: the presets the styles live in, the selected style and the browser's
 /// view.
-pub(crate) fn styles_source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn styles_source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let view = app.ui.presets_ui.browsers.get(STYLES.id).map_or(PresetView::Grid, |state| state.view);
     let facts = (app.session.presets().revision(), app.ui.presets_ui.selected.get(STYLES.id), view);
     crate::app::framework::derived_states(app, name, &facts, || styles_states(app))
 }
 
 /// Runs a Styles panel menu command; `false` when `cmd` is not one of its commands.
-pub(crate) fn styles_run(app: &mut PhotocraftApp, ctx: &egui::Context, cmd: &CommandRef) -> bool {
+pub(crate) fn styles_run(app: &mut StillroomApp, ctx: &egui::Context, cmd: &CommandRef) -> bool {
     let Some(command) = PresetCommands::from_ref(cmd) else { return false };
     let (any, selected, view) = styles_menu_facts(app);
     let files = style_files(any, None);
@@ -709,7 +709,7 @@ pub(crate) fn styles_run(app: &mut PhotocraftApp, ctx: &egui::Context, cmd: &Com
 
 /// The `.asl` of the `selected` style, else of every style, through `style.presets.exportAsl`, suggested as the
 /// style's name (or "Styles") without path-illegal characters; with the number of styles it holds.
-fn export_styles(app: &mut PhotocraftApp, selected: Option<&PresetKey>) -> Option<(PresetExport, u64)> {
+fn export_styles(app: &mut StillroomApp, selected: Option<&PresetKey>) -> Option<(PresetExport, u64)> {
     let name = match selected {
         Some(PresetKey::Item(name)) => Some(name.as_str()),
         _ => None,
@@ -723,7 +723,7 @@ fn export_styles(app: &mut PhotocraftApp, selected: Option<&PresetKey>) -> Optio
 
 /// Runs a Styles file request: Load… imports the picked style library, Save… writes the export (`count` styles) where
 /// the user picks.
-fn style_file(app: &mut PhotocraftApp, request: PresetFileRequest, count: u64) -> Result<Value, String> {
+fn style_file(app: &mut StillroomApp, request: PresetFileRequest, count: u64) -> Result<Value, String> {
     match request {
         PresetFileRequest::Open { extensions, .. } => {
             let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
@@ -785,7 +785,7 @@ fn shape_thumb(inputs: &PanelInputs<Vec<Swatch>>, cx: &ContentPainterCx, rect: R
 
 /// Window › Shapes: a click picks the shape for the Custom Shape tool, a double click places it, and a drop on the
 /// canvas places it where it lands.
-pub fn shapes_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn shapes_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let groups = photocraft_engine::presets::shapes::all_groups(&app.session);
     let folders: Vec<Folder> = groups
         .iter()
@@ -799,7 +799,7 @@ pub fn shapes_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     apply(app, ui.ctx(), SHAPES, &names, &keys, events);
 }
 
-fn shape_fill(app: &PhotocraftApp) -> Value {
+fn shape_fill(app: &StillroomApp) -> Value {
     let f = app.session.tools.foreground;
     let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     if app.ui.tool_options.shape_fill { json!(format!("#{:02x}{:02x}{:02x}", q(f[0]), q(f[1]), q(f[2]))) } else { Value::Null }
@@ -807,7 +807,7 @@ fn shape_fill(app: &PhotocraftApp) -> Value {
 
 /// The `shape.presets.place` params of `key`: at its default place, or in a square centred on the document point under
 /// the drop at `at`.
-fn shape_place(app: &PhotocraftApp, key: &str, at: Option<Pos2>) -> Value {
+fn shape_place(app: &StillroomApp, key: &str, at: Option<Pos2>) -> Value {
     let mut params = json!({"preset": key, "fill": shape_fill(app), "useAlignedRendering": app.ui.tool_options.align_edges});
     if let Some(pos) = at
         && let (Some(c), Some(d)) = (crate::canvas::document_display::doc_point_at(app, pos), app.session.active())
@@ -839,7 +839,7 @@ fn keep_picker_state(presets: &mut PresetUi, id: &str, state: PresetState<String
 }
 
 /// Options-bar shape picker for the Custom Shape tool.
-pub fn shape_picker(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn shape_picker(app: &mut StillroomApp, ui: &mut egui::Ui) {
     const ID: &str = "shapePicker";
     let source = PresetSource::new(shape_picker_data(&app.session), PresetFns::new(shape_rows));
     let mut value = Some(app.ui.presets_ui.shape().to_string());
@@ -881,7 +881,7 @@ fn shape_rows((groups, top): &(Vec<(String, Vec<Swatch>)>, Vec<Swatch>), _: &Env
 }
 
 /// Custom Shape tool drag: places the selected shape in the dragged rect (⇧ keeps proportions).
-pub fn finish_custom_shape(app: &mut PhotocraftApp, rect: [f64; 4], keep: bool, fill: Value, stroke: Value) {
+pub fn finish_custom_shape(app: &mut StillroomApp, rect: [f64; 4], keep: bool, fill: Value, stroke: Value) {
     let name = app.ui.presets_ui.shape().to_string();
     let r = run(
         app,
@@ -942,11 +942,11 @@ const TOOL_PRESETS_MENU: &[Option<ToolPresetsMenu>] = &[
 #[path = "tool_presets_panel_menu_tests.rs"]
 mod tool_presets_panel_menu_tests;
 
-pub(crate) fn tool_presets_rows(_: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn tool_presets_rows(_: &StillroomApp) -> Vec<PanelRow> {
     TOOL_PRESETS_MENU.iter().map(|row| row.map_or(PanelRow::Separator, |command| PanelRow::Command(command.into()))).collect()
 }
 
-fn has_selected_tool_preset(app: &PhotocraftApp) -> bool {
+fn has_selected_tool_preset(app: &StillroomApp) -> bool {
     app.ui.presets_ui.selected.get(TOOL_PRESETS.id).is_some_and(|name| {
         let only = current_tool_only(app);
         let current = app.ui.tool;
@@ -954,7 +954,7 @@ fn has_selected_tool_preset(app: &PhotocraftApp) -> bool {
     })
 }
 
-pub(crate) fn tool_presets_source_states(app: &PhotocraftApp, name: &'static str) -> Arc<crate::app::framework::SourceStates> {
+pub(crate) fn tool_presets_source_states(app: &StillroomApp, name: &'static str) -> Arc<crate::app::framework::SourceStates> {
     let only = current_tool_only(app);
     let selected = has_selected_tool_preset(app);
     let lang = crate::i18n::current();
@@ -978,7 +978,7 @@ pub(crate) fn tool_presets_source_states(app: &PhotocraftApp, name: &'static str
     })
 }
 
-pub(crate) fn tool_presets_run(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn tool_presets_run(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = ToolPresetsMenu::from_ref(command) else { return false };
     match command {
         ToolPresetsMenu::New => apply(app, ctx, TOOL_PRESETS, &[], &[], vec![PresetEvent::Footer(PresetFooterEvent::New)]),
@@ -1008,7 +1008,7 @@ pub(crate) fn tool_presets_run(app: &mut PhotocraftApp, ctx: &egui::Context, com
 
 /// Window › Tool Presets: a click applies the preset's tool and options. Current Tool Only lists the current tool's
 /// presets.
-pub fn tool_presets_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn tool_presets_panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let only = current_tool_only(app);
     let presets = tool_presets::listed(app);
     let source = PresetSource::new(presets.as_slice(), PresetFns::new(tool_preset_rows));
@@ -1058,7 +1058,7 @@ pub(super) fn tool_preset_rows(presets: &&[(String, String)], _: &Env) -> Vec<Pr
 
 struct PendingToolPresetDelete(ToolPreset);
 
-fn ask_to_delete_tool_preset(app: &mut PhotocraftApp, name: &str) {
+fn ask_to_delete_tool_preset(app: &mut StillroomApp, name: &str) {
     let Some(preset) = app.session.presets().tool_presets.iter().find(|preset| preset.name == name).cloned() else { return };
     let question = crate::i18n::fmt(tl!("Delete the tool preset \"{name}\"?"), &[("name", name)]);
     let prompt = StandardPrompt::custom(question)
@@ -1074,7 +1074,7 @@ fn ask_to_delete_tool_preset(app: &mut PhotocraftApp, name: &str) {
 }
 
 /// Handles the hosted prompt even if the Tool Presets panel is no longer being drawn.
-pub(crate) fn answer_tool_preset_delete(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer_tool_preset_delete(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(PendingToolPresetDelete(preset)) = answer.take_tag::<PendingToolPresetDelete>() else { return false };
     if answer.choice == PromptChoice::Proceed {
         if !app.session.presets().tool_presets.contains(&preset) {
@@ -1164,7 +1164,7 @@ pub(crate) fn act(panel: PresetPanel, event: &PresetEvent<PresetKey>, rows: &[Pr
 /// `panel`'s own handling of the events that use a preset (and, for Tool Presets, of New): Patterns select and fill,
 /// Styles apply, Gradients select, rename on a double click and apply on a drop, Shapes pick and place, Tool Presets
 /// apply.
-fn panel_act(app: &PhotocraftApp, panel: PresetPanel, event: &PresetEvent<PresetKey>) -> Option<Act> {
+fn panel_act(app: &StillroomApp, panel: PresetPanel, event: &PresetEvent<PresetKey>) -> Option<Act> {
     if panel.id == TOOL_PRESETS.id && matches!(event, PresetEvent::Footer(PresetFooterEvent::New)) {
         return Some(Act::NewToolPreset);
     }
@@ -1193,7 +1193,7 @@ fn panel_act(app: &PhotocraftApp, panel: PresetPanel, event: &PresetEvent<Preset
 
 /// Runs `events` for `panel`, in order, and keeps the panel's selection and folder order. `rows` are the keys of the
 /// rows the browser showed, which the events' positions count in.
-fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, panel: PresetPanel, names: &[String], rows: &[PresetKey], events: Vec<PresetEvent<PresetKey>>) {
+fn apply(app: &mut StillroomApp, ctx: &egui::Context, panel: PresetPanel, names: &[String], rows: &[PresetKey], events: Vec<PresetEvent<PresetKey>>) {
     for event in events {
         let selected = app.ui.presets_ui.selected.get(panel.id).cloned();
         let Some(act) = panel_act(app, panel, &event).or_else(|| act(panel, &event, rows, selected.as_deref())) else { continue };
@@ -1226,7 +1226,7 @@ fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, panel: PresetPanel, names
 
 /// What a command's reply changes in the panel: the selection follows a rename, a delete clears it, a new group and a
 /// new preset open their rename.
-fn after(app: &mut PhotocraftApp, ctx: &egui::Context, panel: PresetPanel, event: &PresetEvent<PresetKey>, reply: &Value) {
+fn after(app: &mut StillroomApp, ctx: &egui::Context, panel: PresetPanel, event: &PresetEvent<PresetKey>, reply: &Value) {
     let ui = &mut app.ui.presets_ui;
     match event {
         PresetEvent::Rename { key: PresetKey::Item(key), text, .. } if ui.selected.get(panel.id) == Some(key) => {
@@ -1254,7 +1254,7 @@ fn after(app: &mut PhotocraftApp, ctx: &egui::Context, panel: PresetPanel, event
 
 /// The library's patterns as swatches, in library order. The pattern picker and the dialogs' pattern lists show these
 /// through [`pattern_source`].
-pub(crate) fn pattern_swatches(app: &mut PhotocraftApp) -> Vec<Swatch> {
+pub(crate) fn pattern_swatches(app: &mut StillroomApp) -> Vec<Swatch> {
     held_patterns(app).iter().map(pattern_swatch).collect()
 }
 
@@ -1278,12 +1278,12 @@ const PATTERN_PICKER: &str = "patternPicker";
 
 /// Photoshop's pattern picker: a swatch of the library pattern `selected` (an id) that opens the library's swatches,
 /// each named in its tooltip. Returns the id of a newly picked pattern.
-pub(crate) fn pattern_picker(app: &mut PhotocraftApp, ui: &mut egui::Ui, selected: &str) -> Option<String> {
+pub(crate) fn pattern_picker(app: &mut StillroomApp, ui: &mut egui::Ui, selected: &str) -> Option<String> {
     pattern_picker_with_tip(app, ui, selected, None)
 }
 
 /// [`pattern_picker`] with `tip` as the swatch's tooltip when there is one.
-pub(crate) fn pattern_picker_with_tip(app: &mut PhotocraftApp, ui: &mut egui::Ui, selected: &str, tip: Option<String>) -> Option<String> {
+pub(crate) fn pattern_picker_with_tip(app: &mut StillroomApp, ui: &mut egui::Ui, selected: &str, tip: Option<String>) -> Option<String> {
     const ID: &str = PATTERN_PICKER;
     let source = pattern_source(pattern_swatches(app));
     let mut value = Some(selected.to_string()).filter(|id| app.session.patterns.items.iter().any(|pattern| &pattern.id == id));
@@ -1344,7 +1344,7 @@ fn gradient_gear(ui: &mut egui::Ui, view: PresetView, selected: bool) -> Option<
 /// click selects a gradient for the Gradient tool and keeps the picker open; a double click or Enter selects it and
 /// closes (`gradient.presets.select`: no history state, and the panel's selection follows). Escape or a press outside
 /// closes it and selects nothing. Renames, deletes and new presets run as the panel's do.
-pub(crate) fn gradient_picker_at(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: Pos2, open: &mut bool) {
+pub(crate) fn gradient_picker_at(app: &mut StillroomApp, ui: &mut egui::Ui, at: Pos2, open: &mut bool) {
     let (names, inputs) = gradient_inputs(app);
     let source = panel_source(inputs, gradient_thumb);
     let selected = app.ui.presets_ui.selected.get(GRADIENTS.id).cloned().map(PresetKey::Item);

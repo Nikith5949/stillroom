@@ -5,12 +5,12 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn polygon_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn polygon_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 500, "height": 400, "background": "transparent"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -18,25 +18,25 @@ fn polygon_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn down(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn down(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
 }
 
-fn drag(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn drag(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, m);
 }
 
-fn up(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn up(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn click(app: &mut StillroomApp, x: f64, y: f64) {
     down(app, x, y, Modifiers::NONE);
     up(app, x, y, Modifiers::NONE);
 }
 
 /// Whether document pixel `(x, y)` ended up selected.
-fn selected(app: &PhotocraftApp, x: i32, y: i32) -> bool {
+fn selected(app: &StillroomApp, x: i32, y: i32) -> bool {
     app.session.active().unwrap().doc.selection.as_ref().is_some_and(|s| s.sample_channel(x, y, 0) > 0.5)
 }
 

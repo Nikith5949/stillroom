@@ -19,7 +19,7 @@ use craft::ui::primitives::Draw;
 use super::cursor_policy::{alt_loads_mixer, alt_samples, click_tool_cursor, paint_cursor_blocked, sample_target};
 use super::document_display::CanvasHost;
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 use super::paint_mouse::{SecondaryUse, clears, secondary_takes, sync_tool_brush};
 use super::strokes::{
     HOLD_REPEAT_MS, begin_live_stroke, feed_live_stroke, live_stroke, live_stroke_busy, paint_target, snap_aliased_tip, stroke_params, stroke_wants_time,
@@ -146,14 +146,14 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut PaintState, _hos
 
 /// The stroke being drawn, for readers outside the host's run (tests, `retouch_ui`, the clone
 /// overlay's auto-hide). During the run the family state is out of the app.
-pub(crate) fn stroking(app: &PhotocraftApp) -> Option<&PaintStroke> {
+pub(crate) fn stroking(app: &StillroomApp) -> Option<&PaintStroke> {
     app.canvas_tools.paint.stroke.as_ref()
 }
 
 /// Feeds the live stroke the points the pass's moves added, once per pass and after the host ran,
 /// so the stroke shows them in the same pass. Only the points not yet fed are fed, so a second
 /// pass of the same frame (which sees only its own moves) never repeats the first one's.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut PaintState, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut PaintState, _response: &ToolHostResponse) {
     let Some(stroke) = state.stroke.as_ref() else { return };
     feed_live_stroke(app, stroke);
     let ctx = app.ctx().clone();
@@ -175,7 +175,7 @@ fn doc_point(cx: &ToolContext<'_>, pos: egui::Pos2) -> Option<[f64; 2]> {
 }
 
 /// Ends the running stroke without a commit.
-fn drop_stroke(app: &mut PhotocraftApp, state: &mut PaintState) {
+fn drop_stroke(app: &mut StillroomApp, state: &mut PaintState) {
     state.stroke = None;
     state.background_connection = None;
     app.live_stroke = None;
@@ -187,12 +187,12 @@ fn drop_stroke(app: &mut PhotocraftApp, state: &mut PaintState) {
 /// Is a held pen's repeat point due at `now_ms`, so the stroke's time keeps advancing? Only a
 /// stroke that changes while the pointer is still (airbrush, smoothing catching up) repeats. The
 /// last point's time is the pass's after it repeats, so a second pass of a frame repeats nothing.
-fn hold_due(app: &PhotocraftApp, now_ms: f64) -> bool {
+fn hold_due(app: &StillroomApp, now_ms: f64) -> bool {
     app.stylus.last_point_ms().is_some_and(|t| now_ms - t >= HOLD_REPEAT_MS) && stroke_wants_time(app)
 }
 
 /// Pushes a point of `stroke` at `at` with the stylus's pressure and records its pose.
-fn push_point(app: &mut PhotocraftApp, stroke: &mut PaintStroke, at: [f64; 2]) {
+fn push_point(app: &mut StillroomApp, stroke: &mut PaintStroke, at: [f64; 2]) {
     stroke.points.push([at[0], at[1], f64::from(app.stylus.pressure())]);
     app.stylus.record_point();
 }
@@ -201,7 +201,7 @@ fn push_point(app: &mut PhotocraftApp, stroke: &mut PaintStroke, at: [f64; 2]) {
 /// (#11897): at the press of a Brush stroke on the Background's own pixels, Clear (chosen in the
 /// options bar, not a held `~`) is turned off, so the stroke is sent as Normal. A Background whose
 /// pixels are locked refuses the stroke, so Clear stays chosen there.
-fn clear_off_on_background(app: &mut PhotocraftApp, tool: Tool) {
+fn clear_off_on_background(app: &mut StillroomApp, tool: Tool) {
     let on_background = app.session.active().is_some_and(|st| {
         st.active_layer.is_some_and(|id| {
             st.doc.is_background(id) && {
@@ -227,7 +227,7 @@ fn clear_off_on_background(app: &mut PhotocraftApp, tool: Tool) {
 
 /// Reports why a Mixer Brush press could not start: the two refusals every press would meet get
 /// one alert, anything else the status bar.
-fn mixer_press_failed(app: &mut PhotocraftApp, message: String) {
+fn mixer_press_failed(app: &mut StillroomApp, message: String) {
     use photocraft_engine::brush_cmds::mixer_live::{BITMAP_REFUSAL, INDEXED_REFUSAL};
     if message == INDEXED_REFUSAL || message == BITMAP_REFUSAL {
         // `alert` shows one alert even if more presses arrive while it is open.
@@ -239,7 +239,7 @@ fn mixer_press_failed(app: &mut PhotocraftApp, message: String) {
 }
 
 /// Runs `f` on the brush resize drag with the app, taking the resize out of the app for the call.
-fn with_resize<R>(app: &mut PhotocraftApp, f: impl FnOnce(&mut crate::brush_resize::PaintResize, &mut PhotocraftApp) -> R) -> R {
+fn with_resize<R>(app: &mut StillroomApp, f: impl FnOnce(&mut crate::brush_resize::PaintResize, &mut StillroomApp) -> R) -> R {
     let mut resize = std::mem::take(&mut app.brush_resize);
     let out = f(&mut resize, app);
     app.brush_resize = resize;
@@ -250,7 +250,7 @@ fn with_resize<R>(app: &mut PhotocraftApp, f: impl FnOnce(&mut crate::brush_resi
 /// that is done at once), or a stroke.
 /// A Paint Bucket click (run on its release, #17744) or a Magic Eraser press: the fill or the erase runs at the clicked
 /// pixel. Returns false for any other tool.
-fn click_tool(app: &mut PhotocraftApp, tool: Tool, at: [f64; 2]) -> bool {
+fn click_tool(app: &mut StillroomApp, tool: Tool, at: [f64; 2]) -> bool {
     match tool {
         Tool::PaintBucket => {
             // The press path returns before the stroke paths clear-off call, so the buckets
@@ -298,7 +298,7 @@ fn click_tool(app: &mut PhotocraftApp, tool: Tool, at: [f64; 2]) -> bool {
     }
 }
 
-fn bucket_targets_pasteboard(app: &PhotocraftApp, at: [f64; 2], mods: Mods) -> bool {
+fn bucket_targets_pasteboard(app: &StillroomApp, at: [f64; 2], mods: Mods) -> bool {
     let plain_shift = mods.shift && !mods.alt && !mods.ctrl && !mods.cmd;
     let Some(st) = app.session.active() else { return false };
     let (w, h) = (f64::from(st.doc.size.width), f64::from(st.doc.size.height));
@@ -312,7 +312,7 @@ fn bucket_targets_pasteboard(app: &PhotocraftApp, at: [f64; 2], mods: Mods) -> b
 /// Select Custom Color… does. It is a preference, so no history state and no document change.
 /// Only a plain ⇧ with no selection: other modifiers and an active selection were not measured and
 /// keep today's fill. True when it handled the click.
-pub(crate) fn bucket_pasteboard_click(app: &mut PhotocraftApp, at: [f64; 2], mods: Mods) -> bool {
+pub(crate) fn bucket_pasteboard_click(app: &mut StillroomApp, at: [f64; 2], mods: Mods) -> bool {
     if !bucket_targets_pasteboard(app, at, mods) {
         return false;
     }
@@ -325,7 +325,7 @@ pub(crate) fn bucket_pasteboard_click(app: &mut PhotocraftApp, at: [f64; 2], mod
     true
 }
 
-fn begin(app: &mut PhotocraftApp, state: &mut PaintState, pointer: &ToolPointer, at: [f64; 2], cx: &mut ToolContext<'_>) -> ToolAction {
+fn begin(app: &mut StillroomApp, state: &mut PaintState, pointer: &ToolPointer, at: [f64; 2], cx: &mut ToolContext<'_>) -> ToolAction {
     let tool = app.ui.tool;
     let (mods, button) = (pointer.mods, pointer.button);
     app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));

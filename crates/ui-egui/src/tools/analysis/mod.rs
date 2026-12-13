@@ -14,7 +14,7 @@ use photocraft_engine::color_cmds::ColorExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 pub(crate) mod bars;
@@ -128,7 +128,7 @@ pub fn handles(id: &str) -> bool {
 }
 
 /// Menu state for the Analysis front ends that act differently from their headless commands.
-pub(crate) fn enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub(crate) fn enabled(app: &StillroomApp, id: &str) -> Option<bool> {
     match id {
         // These menu items choose a tool; their engine counterparts read or edit a document.
         "image.analysis.rulerTool" | "image.analysis.countTool" => Some(true),
@@ -140,7 +140,7 @@ pub(crate) fn enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
 }
 
 /// The check mark of a menu item of this module.
-pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &StillroomApp, id: &str) -> Option<bool> {
     match id {
         // Ticked as every panel's Window row is: while it is the front tab of its group (#19813).
         "window.panel.measurementLog" => Some(crate::panel_docking::window_menu_checked(app, MEASUREMENT_LOG)),
@@ -167,7 +167,7 @@ fn no_params(p: &Value) -> bool {
 
 /// Menu front ends: panel toggles, tool selection, dialogs and pickers in front of the engine's
 /// analysis commands. `None` when `id` isn't ours (or the engine should run it directly).
-pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut StillroomApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if let "window.panel.measurementLog" | "window.panel.notes" = id {
         let panel = if id.ends_with("measurementLog") { MEASUREMENT_LOG } else { NOTES };
         let show = params.get("show").and_then(Value::as_bool);
@@ -247,7 +247,7 @@ pub(crate) struct NoDataPoints;
 
 /// The reference's warning when Record Measurements has no data point to record for the source named in `error`:
 /// OK, or Set Data Points… to open Select Data Points with the current set. Nothing was recorded.
-fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
+fn no_data_points_alert(app: &mut StillroomApp, error: &str) {
     let source = error.strip_prefix(analysis_cmds::NO_DATA_POINTS).and_then(|rest| rest.split_once('.')).map_or("", |(name, _)| name);
     let name = match source {
         "Ruler Tool" => tl!("Ruler Tool"),
@@ -256,7 +256,7 @@ fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
     };
     let message = crate::i18n::fmt(tl!("There are no measurement data points currently enabled for the {source}."), &[("source", name)]);
     let prompt = StandardPrompt::custom(message)
-        .title(tl!("PhotoCraft"))
+        .title(tl!("Stillroom"))
         .paragraph(tl!("Data points must be set before measurements can be recorded."))
         .icon(craft::behavior::IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK"))
@@ -267,7 +267,7 @@ fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
 }
 
 /// The `PROMPTS` entry of that alert: Set Data Points… opens Select Data Points, whose OK only stores the set.
-pub(crate) fn no_data_points_answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn no_data_points_answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     if answer.take_tag::<NoDataPoints>().is_none() {
         return false;
     }
@@ -280,7 +280,7 @@ pub(crate) fn no_data_points_answer(app: &mut PhotocraftApp, _ctx: &egui::Contex
 }
 
 /// Export the Measurement Log (or the given rows) as CSV through the save picker.
-pub(crate) fn export_log(app: &mut PhotocraftApp, rows: Option<Vec<u64>>) -> Result<Value, String> {
+pub(crate) fn export_log(app: &mut StillroomApp, rows: Option<Vec<u64>>) -> Result<Value, String> {
     let p = rows.map_or(json!({}), |r| json!({"rows": r}));
     let csv = app.run("measurementLog.export", p)?;
     let text = csv["csv"].as_str().unwrap_or_default().to_string();
@@ -294,7 +294,7 @@ pub(crate) fn export_log(app: &mut PhotocraftApp, rows: Option<Vec<u64>>) -> Res
 /// Create a note at the rounded document position using the Note tool's options.
 /// After `notes.add` succeeds, select the note and open the Notes panel. Enable Show Notes
 /// while leaving the master Extras switch alone.
-pub(crate) fn create_note(app: &mut PhotocraftApp, x: f64, y: f64) -> Result<Value, String> {
+pub(crate) fn create_note(app: &mut StillroomApp, x: f64, y: f64) -> Result<Value, String> {
     let a = &app.ui.analysis;
     let params = json!({"x": x.round(), "y": y.round(), "author": a.note_author, "color": a.note_color});
     let result = app.run("notes.add", params)?;
@@ -307,7 +307,7 @@ pub(crate) fn create_note(app: &mut PhotocraftApp, x: f64, y: f64) -> Result<Val
 
 /// Selecting note `i` shows its author and colour in the Note tool's options bar, as Photoshop
 /// does (#7940); a new note then takes them unless they are changed.
-pub(crate) fn show_note_options(app: &mut PhotocraftApp, i: usize) {
+pub(crate) fn show_note_options(app: &mut StillroomApp, i: usize) {
     let Some(note) = app.session.active().and_then(|d| d.doc.notes.get(i)) else { return };
     let (author, color) = (note.author.clone(), note.color.to_rgb());
     app.ui.analysis.note_author = author;
@@ -316,7 +316,7 @@ pub(crate) fn show_note_options(app: &mut PhotocraftApp, i: usize) {
 
 /// The Color Sampler point under document point `at` on the active document, by the hit test a click uses (the
 /// tool's reach), so the right-click menu acts on the sampler a click would grab.
-pub(crate) fn sampler_at(app: &PhotocraftApp, at: [f64; 2]) -> Option<usize> {
+pub(crate) fn sampler_at(app: &StillroomApp, at: [f64; 2]) -> Option<usize> {
     if !at.iter().all(|v| v.is_finite()) {
         return None;
     }
@@ -325,7 +325,7 @@ pub(crate) fn sampler_at(app: &PhotocraftApp, at: [f64; 2]) -> Option<usize> {
 }
 
 /// Show a command error in the status bar without treating the sample-limit message as a fault.
-pub(super) fn status_on_err(app: &mut PhotocraftApp, r: Result<Value, String>) {
+pub(super) fn status_on_err(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = false;

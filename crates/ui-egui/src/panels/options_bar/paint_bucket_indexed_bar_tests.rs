@@ -9,7 +9,7 @@ use photocraft_doc::BlendMode;
 use serde_json::json;
 
 use super::bucket_mode_entries;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::options_bar_mode_wheel_tests::harness;
 use crate::panels::options_bar::paint::PaintMode;
 use crate::state::Tool;
@@ -17,7 +17,7 @@ use crate::state::Tool;
 const INDEXED: &str = "image.mode.indexedColor";
 
 /// The Paint Bucket in a new RGB document; `convert` runs a mode command on it first.
-fn bar(convert: Option<(&str, serde_json::Value)>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(convert: Option<(&str, serde_json::Value)>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::PaintBucket);
     if let Some((id, params)) = convert {
         h.state_mut().run(id, params).unwrap();
@@ -26,17 +26,17 @@ fn bar(convert: Option<(&str, serde_json::Value)>) -> Harness<'static, Box<Photo
     h
 }
 
-fn indexed() -> Harness<'static, Box<PhotocraftApp>> {
+fn indexed() -> Harness<'static, Box<StillroomApp>> {
     bar(Some((INDEXED, json!({"palette": "exact", "forced": "none", "dither": "none"}))))
 }
 
 /// The Mode list as (label, enabled), a separator as "|".
-fn rows(app: &PhotocraftApp) -> Vec<(String, bool)> {
+fn rows(app: &StillroomApp) -> Vec<(String, bool)> {
     bucket_mode_entries(app).iter().map(|e| if e.is_separator() { ("|".into(), false) } else { (e.label().as_str().to_owned(), e.is_enabled()) }).collect()
 }
 
 /// The options bar's control named `name` ("Opacity:" in the Photoshop-look themes).
-fn control<'a>(h: &'a Harness<'_, Box<PhotocraftApp>>, role: Role, name: &str) -> Node<'a> {
+fn control<'a>(h: &'a Harness<'_, Box<StillroomApp>>, role: Role, name: &str) -> Node<'a> {
     h.query_all_by_role(role).find(|n| n.accesskit_node().label().is_some_and(|l| l.trim_end_matches(':') == name)).unwrap_or_else(|| panic!("{name}"))
 }
 

@@ -4,25 +4,25 @@
 use egui::{Modifiers, Pos2, pos2, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-type AppHarness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 const SIZE: [u32; 2] = [200, 150];
 
 /// The real canvas on a small document at 100 % in a large window, so pasteboard shows on every side; rulers on,
 /// snapping off, the Move tool.
 fn harness() -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": SIZE[0], "height": SIZE[1], "background": "transparent"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = true;
     app.ui.extras.snap = false;
     app.ui.tool = Tool::Move;
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1000.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -30,7 +30,7 @@ fn harness() -> AppHarness {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let v = &mut h.state_mut().ui.views[0];
     (v.zoom, v.center) = (1.0, [SIZE[0] as f32 / 2.0, SIZE[1] as f32 / 2.0]);
@@ -65,7 +65,7 @@ fn drag(h: &mut AppHarness, from: Pos2, to: Pos2) {
 }
 
 /// (vertical, horizontal) guide positions of the document.
-fn guides(app: &PhotocraftApp) -> (Vec<f64>, Vec<f64>) {
+fn guides(app: &StillroomApp) -> (Vec<f64>, Vec<f64>) {
     let g = &app.session.active().unwrap().doc.guides;
     (g.vertical.clone(), g.horizontal.clone())
 }

@@ -7,11 +7,11 @@ use photocraft_engine::{color_cmds::ColorExt, display_color::Display};
 use photocraft_geom::{Rect, Size};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::PhotoThumbs;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("edit.colorSettings", json!({"monitorProfile": "srgb", "workingGray": "dot-gain-20-compat"})).unwrap();
     app
 }
@@ -20,14 +20,14 @@ fn request() -> ThumbRequest {
     ThumbRequest::for_cell(64.0, 1.0)
 }
 
-fn thumbnail(app: &PhotocraftApp, layer: LayerId) -> ColorImage {
+fn thumbnail(app: &StillroomApp, layer: LayerId) -> ColorImage {
     let doc = &app.session.active().unwrap().doc;
     let key = LayerThumb::pixels(layer, ThumbContents::EntireDocument);
     let ThumbRender::Ready(image) = PhotoThumbs::new(app, doc).render(&key, &request()) else { panic!("the Layers thumbnail renders synchronously") };
     image
 }
 
-fn canvas(app: &PhotocraftApp) -> ColorImage {
+fn canvas(app: &StillroomApp) -> ColorImage {
     let doc = &app.session.active().unwrap().doc;
     let (display, _) = crate::canvas::canvas_display(app, doc, None);
     crate::canvas::display_image(display.as_deref(), &photocraft_compose::render(doc, doc.bounds()))
@@ -37,7 +37,7 @@ fn colours_agree(actual: Color32, expected: Color32) -> bool {
     actual.to_array().into_iter().zip(expected.to_array()).all(|(a, e)| a.abs_diff(e) <= 2)
 }
 
-fn gray_app() -> (Box<PhotocraftApp>, LayerId) {
+fn gray_app() -> (Box<StillroomApp>, LayerId) {
     let mut app = app();
     let format = PixelFormat { mode: ColorMode::Grayscale, sample: SampleType::U8, alpha: true };
     let mut doc = Document::new("Gray swatches", Size::new(64, 64), format.mode, format.sample);
@@ -63,7 +63,7 @@ fn gray_thumbnail_shows_the_canvas_tone_for_both_swatches() {
 #[test]
 fn gray_thumbnail_is_invalidated_when_the_canvas_working_gray_changes() {
     let (mut app, layer) = gray_app();
-    let revision = |app: &PhotocraftApp| {
+    let revision = |app: &StillroomApp| {
         let doc = &app.session.active().unwrap().doc;
         PhotoThumbs::new(app, doc).revision(&LayerThumb::pixels(layer, ThumbContents::EntireDocument), &request())
     };
@@ -113,7 +113,7 @@ fn rgb32_thumbnail_matches_canvas_over_both_checker_colours() {
     }
 
     app.run("edit.colorSettings", json!({"monitorProfile": "auto"})).unwrap();
-    let layers_version = |app: &PhotocraftApp| crate::panels::region_versions::panel(app, "layers");
+    let layers_version = |app: &StillroomApp| crate::panels::region_versions::panel(app, "layers");
     let before = layers_version(&app);
     let at = (16, 36);
     let original = thumbnail(&app, layer)[at];

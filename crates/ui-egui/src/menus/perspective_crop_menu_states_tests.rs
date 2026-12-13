@@ -7,13 +7,13 @@ use craft::ui::docking::WorkspaceCommands;
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply};
 use crate::perspective_crop_ui;
 use crate::state::Tool;
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Result<Value, String> {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let (request, _reply) = ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &request) {
@@ -23,7 +23,7 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Result<Value
     }
 }
 
-fn states(app: &mut PhotocraftApp) -> BTreeMap<String, bool> {
+fn states(app: &mut StillroomApp) -> BTreeMap<String, bool> {
     control(app, "ui.menu.list", json!({}))
         .unwrap()
         .as_array()
@@ -33,13 +33,13 @@ fn states(app: &mut PhotocraftApp) -> BTreeMap<String, bool> {
         .collect()
 }
 
-fn pointer(app: &mut PhotocraftApp, event: ToolEvent) {
+fn pointer(app: &mut StillroomApp, event: ToolEvent) {
     tool_event(app, event, Modifiers::NONE);
 }
 
 #[test]
 fn a_complete_quad_gates_file_and_window_actions_until_cleared() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     for name in ["First", "Second"] {
         app.run("file.new", json!({"name": name, "width": 200, "height": 150})).unwrap();
     }
@@ -124,7 +124,7 @@ fn a_complete_quad_gates_file_and_window_actions_until_cleared() {
 
 #[test]
 fn cycling_documents_remains_available_without_a_complete_quad() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     for name in ["First", "Second"] {
         app.run("file.new", json!({"name": name, "width": 200, "height": 150})).unwrap();
     }

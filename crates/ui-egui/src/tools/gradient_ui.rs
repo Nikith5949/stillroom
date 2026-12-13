@@ -17,7 +17,7 @@ use photocraft_doc::{Document, Fill, Layer, LayerContent, LayerId};
 use photocraft_engine::gradient_fill_cmds as cmds;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 mod bar;
@@ -62,7 +62,7 @@ pub struct LiveGradient {
 }
 
 /// Whether an uncommitted gradient gesture must finish before applying a saved vector.
-pub(crate) fn editing(app: &PhotocraftApp) -> bool {
+pub(crate) fn editing(app: &StillroomApp) -> bool {
     app.canvas_tools.gradient.from.is_some() || app.gradient.panel.is_some() || app.gradient.preset.is_some()
 }
 
@@ -70,7 +70,7 @@ pub(crate) fn editing(app: &PhotocraftApp) -> bool {
 /// Painting into a layer mask, an alpha channel or the Quick Mask stays classic (pixels), except
 /// that a selected gradient fill layer is always edited live (selecting it targets its mask), even
 /// with Classic gradient chosen ([`fill_layer_active`]).
-pub(crate) fn live_mode(app: &PhotocraftApp) -> bool {
+pub(crate) fn live_mode(app: &StillroomApp) -> bool {
     if app.ui.tool != Tool::Gradient || (app.ui.tool_options.gradient_classic && !fill_layer_active(app)) {
         return false;
     }
@@ -86,14 +86,14 @@ pub(crate) fn live_mode(app: &PhotocraftApp) -> bool {
 /// gradient choice, and the options bar greys that choice out (#12008). Hidden and locked fill
 /// layers (or ones in a hidden or locked group), and the Quick Mask or an alpha channel as the
 /// target, were not measured and keep the choice.
-pub(crate) fn fill_layer_active(app: &PhotocraftApp) -> bool {
+pub(crate) fn fill_layer_active(app: &StillroomApp) -> bool {
     let Some((l, ..)) = active_gradient(app) else { return false };
     matches!(crate::canvas::paint_target(app).as_str(), Some("pixels" | "mask"))
         && app.session.active().is_some_and(|st| st.doc.path_of(l.id).is_some_and(|p| st.doc.shown_at(&p) && !st.doc.locks_at(&p).any()))
 }
 
 /// The active layer when it is a gradient fill layer: (layer, its frame, the canvas).
-pub(crate) fn active_gradient(app: &PhotocraftApp) -> Option<(Layer, Rect32, photocraft_geom::Rect)> {
+pub(crate) fn active_gradient(app: &StillroomApp) -> Option<(Layer, Rect32, photocraft_geom::Rect)> {
     let st = app.session.active()?;
     let l = st.doc.layer(st.active_layer?)?;
     if !matches!(l.content, LayerContent::Fill(Fill::Gradient { .. })) || !l.visible {
@@ -113,7 +113,7 @@ pub(crate) fn fill_of(l: &Layer) -> Option<&Fill> {
 }
 
 /// The fill an in-progress edit shows (`None` when it can't apply, e.g. a stale index).
-fn edited_fill(app: &PhotocraftApp, layer: &Layer, canvas: Rect32, cmd: &str, p: &Value) -> Option<Fill> {
+fn edited_fill(app: &StillroomApp, layer: &Layer, canvas: Rect32, cmd: &str, p: &Value) -> Option<Fill> {
     let f = fill_of(layer)?;
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let edited = match cmd {
@@ -129,7 +129,7 @@ fn edited_fill(app: &PhotocraftApp, layer: &Layer, canvas: Rect32, cmd: &str, p:
 
 /// Options-bar params of a new live gradient. Its fill layer is Normal at 100 %: the options bar's
 /// blend Mode and Opacity belong to the Classic gradient (#12007).
-fn create_params(app: &PhotocraftApp, from: [f32; 2], to: [f32; 2]) -> Value {
+fn create_params(app: &StillroomApp, from: [f32; 2], to: [f32; 2]) -> Value {
     let o = &app.ui.tool_options;
     json!({"from": from, "to": to, "style": o.gradient_style, "reverse": o.gradient_reverse, "dither": o.gradient_dither})
 }
@@ -140,13 +140,13 @@ fn dist(a: [f32; 2], b: [f32; 2]) -> f32 {
 
 /// Opens the Color Picker on colour stop `i` from the Properties panel, titled "Color Picker (Stop Color)"; OK runs
 /// `gradient.fill.stop` (one history step, "Edit Gradient Fill": not measured, so as today, #17495).
-pub(crate) fn edit_stop_color(app: &mut PhotocraftApp, layer: LayerId, i: usize) {
+pub(crate) fn edit_stop_color(app: &mut StillroomApp, layer: LayerId, i: usize) {
     open_stop_picker(app, layer, i, &stop_color_picker_title(), None);
 }
 
 /// Opens the Color Picker on colour stop `i` from a double click on the canvas: Photoshop titles it plain
 /// "Color Picker" (#17505). OK runs `gradient.fill.stop` (one history step, "Change color stop color", #17495).
-pub(crate) fn edit_canvas_stop_color(app: &mut PhotocraftApp, layer: LayerId, i: usize) {
+pub(crate) fn edit_canvas_stop_color(app: &mut StillroomApp, layer: LayerId, i: usize) {
     open_stop_picker(app, layer, i, tl!("Color Picker"), Some(cmds::Gesture::ChangeStopColor));
 }
 
@@ -155,7 +155,7 @@ fn stop_color_picker_title() -> String {
 }
 
 /// The Color Picker on colour stop `i`, titled `title`. OK runs `gradient.fill.stop` naming `gesture`, the canvas's.
-fn open_stop_picker(app: &mut PhotocraftApp, layer: LayerId, i: usize, title: &str, gesture: Option<cmds::Gesture>) {
+fn open_stop_picker(app: &mut StillroomApp, layer: LayerId, i: usize, title: &str, gesture: Option<cmds::Gesture>) {
     let Some(st) = app.session.active() else { return };
     // Photoshop's own stops when the fill keeps them (#13557).
     let Some(Fill::Gradient { stops, .. }) = st.doc.layer(layer).and_then(fill_of).map(cmds::source_view) else { return };
@@ -175,7 +175,7 @@ fn preview_key(revision: u64, what: &str) -> u64 {
 }
 
 /// The cached preview document of `key`, if it is the one kept.
-fn cached_preview(app: &PhotocraftApp, key: u64) -> Option<(Arc<Document>, u64)> {
+fn cached_preview(app: &StillroomApp, key: u64) -> Option<(Arc<Document>, u64)> {
     match &app.gradient.preview {
         Some((k, d)) if *k == key => Some((d.clone(), key)),
         _ => None,
@@ -183,7 +183,7 @@ fn cached_preview(app: &PhotocraftApp, key: u64) -> Option<(Arc<Document>, u64)>
 }
 
 /// Keeps `shown` as the preview of `key`.
-fn keep_preview(app: &mut PhotocraftApp, key: u64, shown: Document) -> (Arc<Document>, u64) {
+fn keep_preview(app: &mut StillroomApp, key: u64, shown: Document) -> (Arc<Document>, u64) {
     let shown = Arc::new(shown);
     app.gradient.preview = Some((key, shown.clone()));
     (shown, key)
@@ -193,7 +193,7 @@ fn keep_preview(app: &mut PhotocraftApp, key: u64, shown: Document) -> (Arc<Docu
 /// gradient widget proposes this pass (`live_overlay::show`'s answer, `None` when none does); it comes first, then the
 /// drag drawing a gradient, then an edit from the Properties or Gradient Editor panel. Nothing is kept for the next pass but
 /// the cached document of the last key.
-pub fn display_doc(app: &mut PhotocraftApp, idx: usize, live: Option<&(LayerId, Fill)>) -> Option<(Arc<Document>, u64)> {
+pub fn display_doc(app: &mut StillroomApp, idx: usize, live: Option<&(LayerId, Fill)>) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
@@ -243,7 +243,7 @@ pub fn display_doc(app: &mut PhotocraftApp, idx: usize, live: Option<&(LayerId, 
 }
 
 /// What the canvas shows of a stop dragged in a panel, for its version (`region_versions::canvas`).
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<(u64, String)> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<(u64, String)> {
     app.gradient.panel.as_ref().map(|(layer, params)| (layer.0, params.to_string()))
 }
 
@@ -267,7 +267,7 @@ pub fn thumbnail_image(f: &Fill, side: u32) -> Option<egui::ColorImage> {
 
 /// The selected layer when it is a gradient fill layer. Unlike [`active_gradient`] it does not
 /// require the layer to be visible: the editor edits it either way.
-fn selected_gradient(app: &PhotocraftApp) -> Option<Layer> {
+fn selected_gradient(app: &StillroomApp) -> Option<Layer> {
     let st = app.session.active()?;
     let l = st.doc.layer(st.active_layer?)?;
     fill_of(l)?;
@@ -277,7 +277,7 @@ fn selected_gradient(app: &PhotocraftApp) -> Option<Layer> {
 /// Live mode: style, reverse and dither changes in the options bar also edit the selected gradient
 /// fill layer (one history step each), as in Photoshop. Its blend mode and opacity are the Layers
 /// panel's: the live bar has no Mode or Opacity (#12007).
-pub fn options_changed(app: &mut PhotocraftApp, before: &crate::state::ToolOptions) {
+pub fn options_changed(app: &mut StillroomApp, before: &crate::state::ToolOptions) {
     let o = app.ui.tool_options.clone();
     // A gradient fill layer is edited live whatever the stored choice (#12008).
     if app.ui.tool != Tool::Gradient || (o.gradient_classic && !fill_layer_active(app)) {
@@ -301,7 +301,7 @@ pub fn options_changed(app: &mut PhotocraftApp, before: &crate::state::ToolOptio
 }
 
 /// Properties panel for a live gradient. Every change uses the existing gradient commands.
-pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
+pub fn properties(app: &mut StillroomApp, ui: &mut egui::Ui, layer: &Layer) {
     properties_panel::show(app, ui, layer);
 }
 
@@ -310,7 +310,7 @@ pub(crate) mod testing {
     use super::*;
 
     /// Sets the edit that a drag in the Properties panel's gradient rows previews on `layer`.
-    pub(crate) fn drag_in_panel(app: &mut PhotocraftApp, layer: LayerId, params: Value) {
+    pub(crate) fn drag_in_panel(app: &mut StillroomApp, layer: LayerId, params: Value) {
         app.gradient.panel = Some((layer, params));
     }
 }

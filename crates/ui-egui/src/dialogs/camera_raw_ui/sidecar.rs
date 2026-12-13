@@ -1,5 +1,5 @@
 use super::open::RawOpen;
-use super::{CameraRaw, PhotocraftApp, Value, hosted_mut, json, settings};
+use super::{CameraRaw, StillroomApp, Value, hosted_mut, json, settings};
 
 /// The sidecar beside a raw file: `IMG_0001.xmp` for `IMG_0001.CR2`, as Camera Raw names it.
 pub fn sidecar_path(path: &str) -> String {
@@ -42,18 +42,18 @@ pub(super) fn read_sidecar(_: &str) -> Option<(CameraRaw, photocraft_io::camera_
 
 /// Read a sidecar for the app's automatic open and filmstrip paths, unless the user chose to
 /// ignore adjacent XMP files. Explicit Load Settings remains a separate file-picker action.
-pub(super) fn read_configured_sidecar(app: &PhotocraftApp, path: &str) -> Option<(CameraRaw, photocraft_io::camera_raw_xmp::LoadReport, String)> {
+pub(super) fn read_configured_sidecar(app: &StillroomApp, path: &str) -> Option<(CameraRaw, photocraft_io::camera_raw_xmp::LoadReport, String)> {
     if app.session.prefs().raw_defaults.ignore_xmp_sidecars { None } else { read_sidecar(path) }
 }
 
 /// Keep the develop settings beside the raw file (Camera Raw Defaults › Write xmp sidecars):
-/// written when the settings aren't the defaults or PhotoCraft's own sidecar is there, so a
+/// written when the settings aren't the defaults or Stillroom's own sidecar is there, so a
 /// file reopens as it was developed. `loaded` are the settings the open started from: nothing
 /// is written when they didn't change. Not for DNGs, never over a sidecar another application
-/// wrote (Lightroom's and Bridge's hold crops, masks, ratings and keywords PhotoCraft can't keep),
+/// wrote (Lightroom's and Bridge's hold crops, masks, ratings and keywords Stillroom can't keep),
 /// never for a control or MCP request (it has no authority to write beside the user's files), and
 /// never fatal: a folder that can't be written to is reported in a notice.
-pub(super) fn write_sidecar(app: &mut PhotocraftApp, raw: &RawOpen, params: &CameraRaw, loaded: Option<&CameraRaw>) {
+pub(super) fn write_sidecar(app: &mut StillroomApp, raw: &RawOpen, params: &CameraRaw, loaded: Option<&CameraRaw>) {
     let defaults = &app.session.prefs().raw_defaults;
     if defaults.ignore_xmp_sidecars || !defaults.write_xmp_sidecars || loaded == Some(params) {
         return;
@@ -77,7 +77,7 @@ pub(super) enum Stored {
 
 /// Writes `params`, with `raw`'s rating and label, to `raw`'s sidecar for the explicit Done action, even when automatic writing is
 /// off. Automation and Ignore remain hard stops.
-pub(super) fn store_sidecar(app: &mut PhotocraftApp, raw: &RawOpen, params: &CameraRaw) -> Stored {
+pub(super) fn store_sidecar(app: &mut StillroomApp, raw: &RawOpen, params: &CameraRaw) -> Stored {
     if app.automation_input || app.session.authorize.is_some() {
         log::info!("{}: sidecar not written for an automation request", raw.name);
         return Stored::Skipped;
@@ -109,7 +109,7 @@ pub(super) fn store_sidecar(app: &mut PhotocraftApp, raw: &RawOpen, params: &Cam
     Stored::Written(name)
 }
 
-/// `None` when there is no sidecar at `sidecar`, else whether PhotoCraft wrote it. One that
+/// `None` when there is no sidecar at `sidecar`, else whether Stillroom wrote it. One that
 /// can't be read or is too large to be ours counts as another application's.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn existing_sidecar_is_ours(sidecar: &str) -> Option<bool> {
@@ -134,7 +134,7 @@ fn existing_sidecar_is_ours(_: &str) -> Option<bool> {
 }
 
 /// Save Settings…: the dialog's settings as a Camera Raw `.xmp` settings file.
-pub(super) fn save_settings(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn save_settings(app: &mut StillroomApp) -> Result<Value, String> {
     let current = settings(app).ok_or(tl!("RAW Develop isn't open"))?;
     let bytes = photocraft_io::camera_raw_xmp::save(current).into_bytes();
     app.pick_save("RAW Develop Settings.xmp", move |app, path| {
@@ -146,7 +146,7 @@ pub(super) fn save_settings(app: &mut PhotocraftApp) -> Result<Value, String> {
 
 /// Load Settings…: applies a Camera Raw `.xmp` settings file's supported settings over the
 /// dialog's; the status bar names how many were not supported.
-pub(super) fn load_settings(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn load_settings(app: &mut StillroomApp) -> Result<Value, String> {
     settings(app).ok_or(tl!("RAW Develop isn't open"))?;
     app.pick_file_bytes_filtered(&["xmp"], |app, name, bytes| {
         let file = crate::file_open::display_name(&name);
@@ -174,7 +174,7 @@ pub(super) fn load_settings(app: &mut PhotocraftApp) -> Result<Value, String> {
     })
 }
 
-pub(super) fn report_file_error(app: &mut PhotocraftApp, r: Result<Value, String>) {
+pub(super) fn report_file_error(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r
         && e != crate::file_dialog::CANCELLED
     {

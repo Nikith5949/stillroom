@@ -11,48 +11,48 @@ use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
 use super::{CustomizeToolbarDialog, HELP, ToolLists};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, "edit.toolbar", json!({})).expect("Edit › Toolbar… opens a dialog");
     let want = reply["dialog"].as_str().expect("a dialog id").to_owned();
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).expect("the dialog is open")
 }
 
-fn lists(app: &PhotocraftApp, id: DialogId) -> ToolLists {
+fn lists(app: &StillroomApp, id: DialogId) -> ToolLists {
     app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).expect("the dialog is open").lists.clone()
 }
 
-fn edit(app: &mut PhotocraftApp, id: DialogId, change: impl FnOnce(&mut ToolLists)) {
+fn edit(app: &mut StillroomApp, id: DialogId, change: impl FnOnce(&mut ToolLists)) {
     change(&mut app.framework.dialogs.get_mut_by_id::<CustomizeToolbarDialog>(id).expect("the dialog is open").lists);
 }
 
-fn is_open(app: &PhotocraftApp, id: DialogId) -> bool {
+fn is_open(app: &StillroomApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).is_some()
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) -> Result<(), String> {
+fn confirm(app: &mut StillroomApp, id: DialogId) -> Result<(), String> {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id)
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::cancel(app, &ctx, id).unwrap();
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value)
 }
 
-fn stored(app: &PhotocraftApp) -> photocraft_engine::prefs::ToolbarLayout {
+fn stored(app: &StillroomApp) -> photocraft_engine::prefs::ToolbarLayout {
     app.session.prefs().toolbar.layout()
 }
 
@@ -60,7 +60,7 @@ fn defaults() -> photocraft_engine::prefs::ToolbarLayout {
     photocraft_engine::prefs::ToolbarCustomization::default().layout()
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     match handle(app, &ctx, &req) {
@@ -157,11 +157,11 @@ fn the_dialog_is_read_and_set_over_the_control_channel() {
 /// `restored` reads and sets that, and Cancel still drops it.
 #[test]
 fn the_pending_restore_is_read_and_set_over_the_control_channel() {
-    let flag = |app: &PhotocraftApp| app.session.prefs().get("toolbar.showColors");
+    let flag = |app: &StillroomApp| app.session.prefs().get("toolbar.showColors");
     let mut app = app();
     app.run("edit.toolbar", json!({"showColors": false})).unwrap();
     let id = open(&mut app);
-    let fields = |app: &PhotocraftApp| app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).unwrap().json_fields().unwrap();
+    let fields = |app: &StillroomApp| app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).unwrap().json_fields().unwrap();
     assert_eq!(fields(&app)["restored"], false);
     edit(&mut app, id, ToolLists::restore_defaults);
     assert_eq!(fields(&app)["restored"], true, "Restore Defaults shows, though the lists did not change");
@@ -196,7 +196,7 @@ fn a_malformed_list_is_refused_and_the_stored_layout_kept() {
     assert_eq!(stored(&app).toolbar, vec![vec!["Move".to_string()]]);
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness(height: f32) -> (H, DialogId) {
     let mut app = app();
@@ -205,8 +205,8 @@ fn harness(height: f32) -> (H, DialogId) {
         .with_size(egui::vec2(1100.0, height))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     (h, id)
 }
 

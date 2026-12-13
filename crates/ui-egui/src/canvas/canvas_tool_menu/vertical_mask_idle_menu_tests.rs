@@ -14,7 +14,7 @@ use serde_json::json;
 use super::count_tests::{call, listed, right_click};
 use super::tests::{labels, screen_of};
 use super::{COUNT_MENU, CanvasToolMenu, MEASURED_SELECTION_MENU, MenuKind, SELECTION_MENU, Tool, available, entry_enabled, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The reference document, small: 64 × 48 with committed "Hello" at the left and a pixel layer
 /// "Ink" active on top. Away from the glyphs: (30, 2) and (42, 32); over them: (16, 16).
@@ -26,8 +26,8 @@ const RECT: [i64; 4] = [40, 30, 10, 10];
 const EDIT_AT: [f64; 2] = [52.0, 40.0];
 
 /// A 64 × 48 document with committed type, a pixel layer "Ink" active, and `tool` chosen.
-fn mask_app(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn mask_app(tool: Tool) -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap();
@@ -40,7 +40,7 @@ fn mask_app(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// `mask_app` with a rectangular selection at [`RECT`].
-fn selected_mask_app(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
+fn selected_mask_app(tool: Tool) -> (Box<StillroomApp>, egui::Context) {
     let (mut app, ctx) = mask_app(tool);
     app.run("select.rect", json!({"x": RECT[0], "y": RECT[1], "width": RECT[2], "height": RECT[3]})).unwrap();
     app.sync_views();
@@ -48,7 +48,7 @@ fn selected_mask_app(tool: Tool) -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// The open menu, or panic with the app state.
-fn open_menu(app: &PhotocraftApp) -> CanvasToolMenu {
+fn open_menu(app: &StillroomApp) -> CanvasToolMenu {
     app.ui.canvas_tool_menu.clone().expect("the right-click opened a menu")
 }
 

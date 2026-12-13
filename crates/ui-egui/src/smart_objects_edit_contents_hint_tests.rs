@@ -4,12 +4,12 @@
 use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::alerts;
 use crate::smart_objects_edit_contents_hint::PREF;
 
-fn app(linked: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(linked: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.session
@@ -26,12 +26,12 @@ fn app(linked: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn hint(app: &PhotocraftApp) -> Option<DialogId> {
+fn hint(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<alerts::AlertOnce>(app)
 }
 
 /// Closes the open hint as OK, leaving its box as the prompt has it.
-fn ok(app: &mut PhotocraftApp) {
+fn ok(app: &mut StillroomApp) {
     let id = hint(app).expect("the hint is open");
     let ctx = egui::Context::default();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
@@ -39,7 +39,7 @@ fn ok(app: &mut PhotocraftApp) {
 }
 
 /// The parent document: edit its contents again after the contents document was closed.
-fn edit_again(app: &mut PhotocraftApp) {
+fn edit_again(app: &mut StillroomApp) {
     app.run("file.close", json!({})).unwrap();
     app.run("layer.smartObjects.editContents", json!({})).unwrap();
 }

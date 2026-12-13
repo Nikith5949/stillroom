@@ -10,23 +10,23 @@ use photocraft_doc::{Fill, Layer, LayerContent, LayerId, PixelFormat};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::PhotoThumbs;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn harness(s: Session) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(4);
     h
 }
 
 /// Every thumbnail the Layers panel can ask of the active document: each layer's picture and each mask.
-fn keys(app: &PhotocraftApp) -> Vec<LayerThumb<LayerId>> {
+fn keys(app: &StillroomApp) -> Vec<LayerThumb<LayerId>> {
     let doc = &app.session.active().unwrap().doc;
     let mut keys = Vec::new();
     for (_, _, l) in doc.walk() {
@@ -38,7 +38,7 @@ fn keys(app: &PhotocraftApp) -> Vec<LayerThumb<LayerId>> {
     keys
 }
 
-fn revisions(app: &PhotocraftApp, keys: &[LayerThumb<LayerId>]) -> Vec<u64> {
+fn revisions(app: &StillroomApp, keys: &[LayerThumb<LayerId>]) -> Vec<u64> {
     let doc = &app.session.active().unwrap().doc;
     let thumbs = PhotoThumbs::new(app, doc);
     keys.iter().map(|k| thumbs.revision(k, &ThumbRequest::for_cell(32.0, 1.0)).get()).collect()

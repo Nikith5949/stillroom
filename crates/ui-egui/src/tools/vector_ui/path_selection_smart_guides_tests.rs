@@ -10,7 +10,7 @@ use egui::Modifiers;
 use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
@@ -25,7 +25,7 @@ const S: [f64; 4] = [150.0, 450.0, 300.0, 600.0];
 const R: [f64; 4] = [150.0, 640.0, 250.0, 720.0];
 const SAVED: &str = "Path 1";
 
-fn pixel_layer(app: &mut PhotocraftApp, name: &str, r: [f64; 4]) {
+fn pixel_layer(app: &mut StillroomApp, name: &str, r: [f64; 4]) {
     app.run("layer.new.layer", json!({"name": name})).unwrap();
     app.run("select.rect", json!({"x": r[0] as i64, "y": r[1] as i64, "width": (r[2] - r[0]) as i64, "height": (r[3] - r[1]) as i64})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -34,8 +34,8 @@ fn pixel_layer(app: &mut PhotocraftApp, name: &str, r: [f64; 4]) {
 
 /// The issue's test document at 100 %: white Background, pixel layers A, C, B and the live ellipse S on top, active,
 /// with Snap on to guides, layers and document bounds, Smart Guides on and Path Selection.
-fn test_document() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn test_document() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": W, "height": H, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -62,7 +62,7 @@ fn centre(r: [f64; 4]) -> [f64; 2] {
 }
 
 /// A drag from `from` by `by`, with `mods` held once the button is down: the snap lines of its last move.
-fn drag_lines(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) -> Vec<SnapLine> {
+fn drag_lines(app: &mut StillroomApp, from: [f64; 2], by: [f64; 2], mods: Modifiers) -> Vec<SnapLine> {
     let to = [from[0] + by[0], from[1] + by[1]];
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, mods);
@@ -71,7 +71,7 @@ fn drag_lines(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: Modif
     lines
 }
 
-fn shape_bounds(app: &PhotocraftApp, id: LayerId) -> [f64; 4] {
+fn shape_bounds(app: &StillroomApp, id: LayerId) -> [f64; 4] {
     match &app.session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Shape(sh) => {
             let (x0, y0, x1, y1) = sh.path.control_bounds().unwrap();
@@ -87,7 +87,7 @@ fn line(lines: &[SnapLine], along: Axis, at: f64) -> Option<SnapLine> {
 
 /// The drag that puts S's left edge on A's left and its centre on B's bottom: the pointer alone leaves them 4 px and
 /// 5 px off.
-fn onto_a_and_b(app: &mut PhotocraftApp, mods: Modifiers) -> Vec<SnapLine> {
+fn onto_a_and_b(app: &mut StillroomApp, mods: Modifiers) -> Vec<SnapLine> {
     drag_lines(app, centre(S), [A[0] - S[0] + 4.0, 0.0], mods)
 }
 

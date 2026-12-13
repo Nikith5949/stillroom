@@ -15,15 +15,15 @@ use egui_kittest::{
 use photocraft_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const BATCH: &str = "file.automate.batch";
 const BATCH_ERRORS_MESSAGE: &str = "Batch completed with errors. See the error log for details.";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn app(files: Option<Arc<ScriptedFiles>>) -> Box<PhotocraftApp> {
+fn app(files: Option<Arc<ScriptedFiles>>) -> Box<StillroomApp> {
     let files = files.map(|files| -> Arc<dyn craft::host::Files> { files });
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
     app.run("file.new", json!({"width": 2, "height": 1})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -36,8 +36,8 @@ fn harness(files: Option<Arc<ScriptedFiles>>) -> H {
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -60,7 +60,7 @@ fn params(h: &H, id: DialogId) -> Value {
     crate::filter_dialog::command_params(BATCH, h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields())
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<Value> {
+fn alerts(app: &StillroomApp) -> Vec<Value> {
     app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).filter_map(|d| d.fields).collect()
 }
 

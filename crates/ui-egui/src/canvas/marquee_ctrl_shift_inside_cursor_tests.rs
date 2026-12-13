@@ -8,7 +8,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -20,12 +20,12 @@ const TOOLS: [Tool; 5] = [Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleR
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 const CTRL_ALT: Modifiers = Modifiers { alt: true, ..Modifiers::COMMAND };
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, mods: Modifiers) -> Option<Cursor> {
     hover(h, INSIDE[0], INSIDE[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 
-fn select_around(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn select_around(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().run("select.rect", json!({"x": 50, "y": 100, "width": 100, "height": 100})).unwrap();
 }
 

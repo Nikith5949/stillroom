@@ -8,7 +8,7 @@
 //! cargo run --release -p photocraft-ui-egui --example layout_bench -- [--reps 9] [--json out.json] [--direct] [--navigator] [--size 4000x3000]
 //! ```
 //!
-//! The real `PhotocraftApp` runs in an offscreen egui_kittest harness on wgpu (the GPU canvas
+//! The real `StillroomApp` runs in an offscreen egui_kittest harness on wgpu (the GPU canvas
 //! path, with the device the app requests). Interactions go through real input where the harness
 //! can reach it (key shortcuts, pointer drags and clicks on the canvas) and otherwise through the
 //! command a panel runs (`layer.select`, `layer.setProps`), then the frames that follow. Each row
@@ -29,10 +29,10 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::kittest::Queryable;
 use photocraft_doc::{LayerContent, LayerId};
 use photocraft_ui_egui::state::Tool;
-use photocraft_ui_egui::{PhotocraftApp, Services};
+use photocraft_ui_egui::{StillroomApp, Services};
 use serde_json::{Value, json};
 
-type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type H = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -209,8 +209,8 @@ fn main() {
     let t = Instant::now();
     let builder = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_pixels_per_point(ppp);
     let mut h: H = builder.wgpu_setup(photocraft_ui_egui::gpu_canvas::wgpu_setup()).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         if let Some(rs) = cc.wgpu_render_state.as_ref() {
             rs.device.set_device_lost_callback(|r, m| eprintln!("GPU device lost ({r:?}): {m}"));
             app.set_wgpu(rs.clone());

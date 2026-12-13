@@ -4,12 +4,12 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A 200 × 120 document with a type layer "Hello" active and the Rectangular Marquee chosen.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.sync_views();
     app.run("type.create", json!({"x": 20, "y": 60, "text": "Hello", "size": 36})).unwrap();
@@ -17,12 +17,12 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn type_bounds(app: &PhotocraftApp) -> photocraft_geom::Rect {
+fn type_bounds(app: &StillroomApp) -> photocraft_geom::Rect {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().content_bounds()
 }
 
-fn select_left_half(app: &mut PhotocraftApp) {
+fn select_left_half(app: &mut StillroomApp) {
     let b = type_bounds(app);
     app.run("select.rect", json!({"x": b.x0, "y": b.y0, "width": b.width() / 2, "height": b.height()})).unwrap();
 }
@@ -87,7 +87,7 @@ fn free_transform_with_a_selection_frames_and_moves_the_whole_type_layer() {
 #[test]
 fn distort_and_perspective_corner_drags_scale_editable_type() {
     use crate::canvas::{ToolEvent, tool_event};
-    let quad = |app: &PhotocraftApp| app.ui.transform.as_ref().unwrap().session.quad().map(|p| [p.x, p.y]);
+    let quad = |app: &StillroomApp| app.ui.transform.as_ref().unwrap().session.quad().map(|p| [p.x, p.y]);
     let cmd = egui::Modifiers::COMMAND;
     for mods in [cmd, cmd | egui::Modifiers::ALT | egui::Modifiers::SHIFT] {
         let mut app = app();
@@ -128,7 +128,7 @@ fn a_group_holding_type_is_not_distorted() {
     let ctx = crate::canvas::testing::ctx(&app);
     crate::menus::invoke(&mut app, &ctx, "edit.freeTransform", json!({})).unwrap();
     assert!(!crate::menus::is_enabled(&app, "edit.transform.distort"), "greyed in the open box too");
-    let quad = |app: &PhotocraftApp| app.ui.transform.as_ref().unwrap().session.quad().map(|p| [p.x, p.y]);
+    let quad = |app: &StillroomApp| app.ui.transform.as_ref().unwrap().session.quad().map(|p| [p.x, p.y]);
     let q0 = quad(&app);
     let [x, y] = q0[1];
     let cmd = egui::Modifiers::COMMAND;

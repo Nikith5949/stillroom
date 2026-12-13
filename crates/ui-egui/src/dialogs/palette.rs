@@ -6,7 +6,7 @@ use craft::ui::patterns::panels::CommandPalette;
 use craft::ui::runtime::commands::CommandRef;
 use craft::ui::runtime::env::Env;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// What the app keeps for the palette: whether it is open and the commands last run. Neither is saved: the palette
@@ -23,7 +23,7 @@ pub struct PaletteState {
 
 /// Every command the palette lists: the menu commands with their paths and English names, and one entry per tool's
 /// select command.
-pub(crate) fn entries(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<HelpEntry> {
+pub(crate) fn entries(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<HelpEntry> {
     let mut entries = crate::menus::help_entries(app, ctx);
     entries.extend(
         Tool::ALL.iter().map(|&tool| {
@@ -35,7 +35,7 @@ pub(crate) fn entries(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<HelpE
 
 /// Shows the palette while `app.ui.palette.open` is set. A pick fires through the runtime as a palette command and
 /// runs where a menu's fired command runs, so nothing is invoked here.
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StillroomApp, ui: &mut egui::Ui) {
     if !app.ui.palette.open {
         return;
     }
@@ -50,7 +50,7 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Records `id` as the most recently run command. The palette records its own picks; this covers commands run from
 /// a menu or a shortcut.
-pub(crate) fn note_recent(app: &mut PhotocraftApp, id: &str) {
+pub(crate) fn note_recent(app: &mut StillroomApp, id: &str) {
     CommandPalette::remember(&mut app.ui.palette.recents, CommandRef::new(id));
 }
 
@@ -59,7 +59,7 @@ mod tests {
     use serde_json::json;
 
     use super::entries;
-    use crate::PhotocraftApp;
+    use crate::StillroomApp;
 
     /// Every entry keeps the English name of its command, as its label or beside a translated label, so a query in
     /// English finds every command in any language.
@@ -68,7 +68,7 @@ mod tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         let english = entries(&mut app, &ctx);
         let az = crate::i18n::Lang::from_code("az").unwrap();
@@ -85,7 +85,7 @@ mod tests {
     /// not duplicate it.
     #[test]
     fn a_command_run_from_a_menu_is_remembered_once() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         let new = || json!({"width": 64, "height": 64});
         crate::menus::invoke(&mut app, &ctx, "file.new", new()).unwrap();

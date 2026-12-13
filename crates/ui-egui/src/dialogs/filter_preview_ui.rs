@@ -14,7 +14,7 @@ use egui::{Pos2, pos2};
 use photocraft_doc::Document;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::filter_dialog::FilterPreviewKey;
 
 /// What a dialog's preview shows: the command it edits, that command's params as the dialog holds them now,
@@ -28,7 +28,7 @@ struct Subject {
 
 /// What `dialog` previews, or `None` when it has no preview picture: a filter dialog, or the Blending Options
 /// dialog of a smart filter.
-fn subject(app: &PhotocraftApp, dialog: &HostedParamDialog) -> Option<Subject> {
+fn subject(app: &StillroomApp, dialog: &HostedParamDialog) -> Option<Subject> {
     let key = dialog.key()?;
     // The smart filter an open edits: the open's captured value, not a dialog field.
     let captured = crate::dialogs::params::captured(app, key);
@@ -47,7 +47,7 @@ fn subject(app: &PhotocraftApp, dialog: &HostedParamDialog) -> Option<Subject> {
 /// stacked dialog from showing another's preview; the Preview checkbox decides whether the filtered result
 /// (rather than the original) is shown.
 fn filtered_preview(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     id: DialogId,
     doc: photocraft_doc::DocId,
     previewed: &str,
@@ -64,7 +64,7 @@ fn filtered_preview(
 /// The fallback must be the factor the canvas will ask for, not the document's own: since #6326 the canvas caps it
 /// with the view's zoom, and a pane that sized its textures from the uncapped factor built a proxy the canvas never
 /// asked for, then rebuilt it the moment the first result arrived, shifting the pane's mapping for a frame.
-fn picture_factor(app: &PhotocraftApp, id: DialogId, dialog: &HostedParamDialog, doc: &Document, subject: &Subject) -> u32 {
+fn picture_factor(app: &StillroomApp, id: DialogId, dialog: &HostedParamDialog, doc: &Document, subject: &Subject) -> u32 {
     filtered_preview(app, id, doc.id, &subject.previewed, dialog.is_previewing()).map(|(key, _, _)| key.k).unwrap_or_else(|| {
         if subject.command == subject.previewed {
             crate::canvas::filter_preview::direct_filter_preview_factor(app, doc, &subject.command, &subject.params)
@@ -78,7 +78,7 @@ fn picture_factor(app: &PhotocraftApp, id: DialogId, dialog: &HostedParamDialog,
 ///
 /// A second pass in one frame hands the same picture: the first pass takes the one-shot pane composite, but the
 /// texture cache keeps the texture it uploaded and uploads nothing for a picture whose key did not change.
-pub(crate) fn feed(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn feed(app: &mut StillroomApp, ctx: &egui::Context) {
     let composite = app.filter_preview.as_mut().and_then(|p| p.pane_composite.take());
     let ids: Vec<DialogId> = app.framework.dialogs.stack().ids().collect();
     for id in ids {
@@ -91,7 +91,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// The picture of dialog `id`: `None` when the dialog has no preview pane, `Some(None)` when it has one and there
 /// is nothing to show.
-fn picture(app: &PhotocraftApp, ctx: &egui::Context, id: DialogId, composite: Option<&photocraft_compose::Buffer>) -> Option<Option<SizedTexture>> {
+fn picture(app: &StillroomApp, ctx: &egui::Context, id: DialogId, composite: Option<&photocraft_compose::Buffer>) -> Option<Option<SizedTexture>> {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id)?;
     let subject = subject(app, dialog)?;
     let Some(st) = app.session.active() else { return Some(None) };
@@ -137,7 +137,7 @@ fn picture(app: &PhotocraftApp, ctx: &egui::Context, id: DialogId, composite: Op
 /// The top dialog, when it has the preview pane: the image under it is then the preview's locator (another dialog
 /// opened over it takes the input). Not while the image is something else of the dialog's: the Blur Gallery's pins
 /// (`blur_pins`) or a dropper armed on the canvas.
-pub(crate) fn locator(app: &PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn locator(app: &StillroomApp) -> Option<DialogId> {
     if app.dialog_dropper.is_some() {
         return None;
     }
@@ -149,7 +149,7 @@ pub(crate) fn locator(app: &PhotocraftApp) -> Option<DialogId> {
 /// Centre the top dialog's preview pane on document point `point`, clamped to the image, as a click on the image
 /// does in Photoshop's filter dialogs (#9648). Only the pane's view moves: no command runs, the document and its
 /// history are untouched. `false` when no dialog with a preview pane is on top or the point is not finite.
-pub(crate) fn centre_on(app: &mut PhotocraftApp, point: [f64; 2]) -> bool {
+pub(crate) fn centre_on(app: &mut StillroomApp, point: [f64; 2]) -> bool {
     let Some(id) = locator(app) else { return false };
     if !point.iter().all(|v| v.is_finite()) {
         return false;
@@ -185,7 +185,7 @@ pub(crate) fn shows(command: &str) -> bool {
 }
 
 /// A composite as monitor pixels, matching the canvas (`canvas::display_image`).
-fn upload(ctx: &egui::Context, app: &PhotocraftApp, name: &str, doc: &Document, composite: Option<&photocraft_compose::Buffer>) -> egui::TextureHandle {
+fn upload(ctx: &egui::Context, app: &StillroomApp, name: &str, doc: &Document, composite: Option<&photocraft_compose::Buffer>) -> egui::TextureHandle {
     // Reduce only the display texture when a full-resolution result exceeds the device limit.
     // The cached document and the pane's document-pixel coordinates stay at full size.
     let factor = texture_factor(doc.size.width, doc.size.height, ctx.input(|i| i.max_texture_side));
@@ -247,18 +247,18 @@ mod tests {
     use super::*;
 
     /// The id of the dialog on top of the host's stack: the one a test just opened.
-    fn top_dialog(app: &PhotocraftApp) -> DialogId {
+    fn top_dialog(app: &StillroomApp) -> DialogId {
         app.framework.dialogs.stack().top().expect("a dialog is open")
     }
 
     /// Cancels the dialog on top.
-    fn close_top(app: &mut PhotocraftApp) {
+    fn close_top(app: &mut StillroomApp) {
         let (ctx, id) = (app.ctx().clone(), top_dialog(app));
         assert!(app.framework.dialogs.cancel_by_id(&ctx, id));
     }
 
     /// One frame of the dialogs: the picture fed first, as `dialogs::run` does, then the host's pass.
-    fn frame(app: &mut PhotocraftApp) -> egui::FullOutput {
+    fn frame(app: &mut StillroomApp) -> egui::FullOutput {
         let ctx = app.ctx().clone();
         ctx.run_ui(Default::default(), |ui| {
             feed(app, ui.ctx());
@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn full_resolution_preview_textures_respect_the_device_limit() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         let limit = ctx.input(|i| i.max_texture_side) as u32;
         let width = limit + 2;
@@ -301,7 +301,7 @@ mod tests {
     fn uploaded_preview_shows_the_filtered_alpha_at_every_depth_and_proxy_scale() {
         use photocraft_engine::channel_cmds::ChannelTarget;
         for depth in [8, 16, 32] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({"width": 16, "height": 16, "depth": depth})).unwrap();
             app.run("channel.new", json!({"name": "Alpha", "fill": "black"})).unwrap();
             app.session
@@ -344,7 +344,7 @@ mod tests {
     #[test]
     fn original_texture_refreshes_when_the_channel_view_changes_without_an_edit() {
         use photocraft_engine::channel_cmds::ChannelTarget;
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
         app.run("channel.new", json!({"name": "White", "fill": "white"})).unwrap();
         app.run("channel.new", json!({"name": "Black", "fill": "black"})).unwrap();
@@ -377,7 +377,7 @@ mod tests {
     /// does not keep the zeros it read during the error.
     #[test]
     fn original_texture_refreshes_after_a_scratch_read_error_transition() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
         crate::filter_dialog::open(&mut app, "filter.blur.gaussianBlur").unwrap();
         let id = top_dialog(&app);
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn a_point_on_the_image_centres_the_top_preview_pane() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 4000, "height": 3000})).unwrap();
         // No dialog: nothing to centre.
         assert!(!centre_on(&mut app, [10.0, 10.0]));
@@ -456,7 +456,7 @@ mod tests {
         let k = crate::canvas::filter_preview_factor(&app, &app.session.active().unwrap().doc, "filter.sharpen.unsharpMask", &params);
         // The pane shows its picture from the second pass on.
         frame(&mut app).textures_delta.clear();
-        let centre = |app: &PhotocraftApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().preview_centre();
+        let centre = |app: &StillroomApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().preview_centre();
         let near = |at: Option<Pos2>, document: [f64; 2]| {
             let want = picture_point(document, k);
             at.is_some_and(|at| (at.x - want.x).abs() < 1.0 && (at.y - want.y).abs() < 1.0)

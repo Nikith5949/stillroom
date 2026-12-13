@@ -4,15 +4,15 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const MESSAGE: &str = "Could not use the magic wand because the target is a group.";
 
 /// A 64 x 64 document with one painted layer, grouped and targeted as a group.
-fn grouped_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn grouped_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#dc1e1e"})).unwrap();
@@ -22,13 +22,13 @@ fn grouped_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn press(app: &mut PhotocraftApp) {
+fn press(app: &mut StillroomApp) {
     tool_event(app, ToolEvent::Down { x: 32.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 32.0, y: 32.0 }, Modifiers::NONE);
 }
 
 /// The messages of the alerts open on the framework's dialog host.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 

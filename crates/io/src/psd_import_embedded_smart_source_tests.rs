@@ -10,7 +10,7 @@ use photocraft_raster::Surface;
 
 use crate::linked::{embedded_uuids, is_embedded};
 
-/// A smart object embedding a 2×2 PhotoCraft document filled with `grey`.
+/// A smart object embedding a 2×2 Stillroom document filled with `grey`.
 fn smart_layer(name: &str, grey: f32) -> Layer {
     let mut contents = Document::new("contents", Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
     let mut pixels = Surface::new(contents.pixel_format());

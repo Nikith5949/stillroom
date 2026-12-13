@@ -11,7 +11,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{Tool, ToolOptions};
 
 const START: [f64; 2] = [10.3, 10.6];
@@ -19,8 +19,8 @@ const END: [f64; 2] = [40.7, 30.2];
 const GEAR: &str = "Set additional shape and path options";
 
 /// A 200 × 100 document with the Rectangle tool and its options set by `set`.
-fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool = Tool::Rectangle;
     set(&mut app.ui.tool_options);
@@ -29,17 +29,17 @@ fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
 
 /// A Rectangle drag the framework tool committed as the box from `from` to `to` with corner radius
 /// `radius`: the exact fractions go to `finish_drag` as the tool hands them over.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], radius: f64) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], radius: f64) {
     let rect = craft::behavior::kurbo::Rect::new(from[0], from[1], to[0], to[1]);
     super::shapes::finish_drag(app, ShapeKind::Rectangle, &ShapeGeometry::Rect { rect, radii: [radius; 4] }, Mods::default());
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// The active shape layer's live rectangle `[x, y, w, h]`, its kind and its path's `[x0, y0, x1, y1]`.
-fn drawn_layer(app: &mut PhotocraftApp) -> ([f64; 4], String, [f64; 4]) {
+fn drawn_layer(app: &mut StillroomApp) -> ([f64; 4], String, [f64; 4]) {
     let st = app.session.active().unwrap();
     let id = st.active_layer.unwrap();
     let path = match &st.doc.layer(id).unwrap().content {

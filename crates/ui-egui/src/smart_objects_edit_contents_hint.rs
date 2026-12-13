@@ -7,7 +7,7 @@ use photocraft_doc::SmartSource;
 use photocraft_engine::prefs::WARNING_DIALOG_RESTORED;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::alerts;
 
 /// The command the hint follows.
@@ -17,13 +17,13 @@ pub(crate) const PREF: &str = "smartObject.editContents.hint";
 
 /// What a run of [`COMMAND`] needs the hint to know before it runs: the open document count and whether a
 /// person (not automation, a script or an action step) asked.
-pub(crate) fn before(app: &PhotocraftApp, id: &str) -> Option<usize> {
+pub(crate) fn before(app: &StillroomApp, id: &str) -> Option<usize> {
     let by_hand = id == COMMAND && app.run_depth == 0 && !app.automation_input && !app.programmatic_playback && app.session.authorize.is_none();
     by_hand.then(|| app.session.documents().len())
 }
 
 /// Shows the hint after `reply` opened a new contents document of an embedded smart object.
-pub(crate) fn after(app: &mut PhotocraftApp, documents_before: usize, reply: &Value) {
+pub(crate) fn after(app: &mut StillroomApp, documents_before: usize, reply: &Value) {
     if app.session.documents().len() <= documents_before {
         return;
     }

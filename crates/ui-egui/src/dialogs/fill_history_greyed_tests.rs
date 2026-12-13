@@ -11,8 +11,8 @@ use crate::smart_filter_dialog::tests::cancel;
 
 /// A white 40×30 document with a pixel layer "Paint" active and a selection, so only History's rule can grey an entry.
 /// The current state is the History source, so the source has the layer Fill paints on.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("select.rect", json!({"x": 5, "y": 5, "width": 20, "height": 15})).unwrap();
@@ -21,7 +21,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Make the current state the History source.
-fn source_current(app: &mut PhotocraftApp) {
+fn source_current(app: &mut StillroomApp) {
     let current = app.session.active().unwrap().history.entries().len() - 1;
     app.run("history.setSource", json!({"state": current})).unwrap();
 }
@@ -42,14 +42,14 @@ fn conversions() -> Vec<(&'static str, Value)> {
 }
 
 /// [`app`] after `cmd`, with a selection again (Image Size drops it), so Content-Aware's own rule stays out.
-fn resized(cmd: &str, p: Value) -> Box<PhotocraftApp> {
+fn resized(cmd: &str, p: Value) -> Box<StillroomApp> {
     let mut app = app();
     app.run(cmd, p).unwrap();
     app.run("select.rect", json!({"x": 2, "y": 2, "width": 8, "height": 6})).unwrap();
     app
 }
 
-fn contents_row(app: &PhotocraftApp) -> Param {
+fn contents_row(app: &StillroomApp) -> Param {
     rows(app, None, None).into_iter().find(|r| r.key == "contents").expect("a Contents row")
 }
 
@@ -58,18 +58,18 @@ fn keys(row: &Param) -> Vec<String> {
     options.iter().map(|(k, _)| k.clone()).collect()
 }
 
-fn choosable(app: &mut PhotocraftApp, id: DialogId, key: &str) -> bool {
+fn choosable(app: &mut StillroomApp, id: DialogId, key: &str) -> bool {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "contents", json!(key)).is_ok()
 }
 
-fn contents(app: &PhotocraftApp, id: DialogId) -> Option<String> {
+fn contents(app: &StillroomApp, id: DialogId) -> Option<String> {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog");
     dialog.fields().text("contents").map(str::to_string)
 }
 
 /// Whether `edit.fill` with History succeeds, undone again so the document stays as it was.
-fn history_fill_succeeds(app: &mut PhotocraftApp) -> bool {
+fn history_fill_succeeds(app: &mut StillroomApp) -> bool {
     let ok = app.run(COMMAND, json!({"contents": "history"})).is_ok();
     if ok {
         app.run("edit.undo", json!({})).unwrap();

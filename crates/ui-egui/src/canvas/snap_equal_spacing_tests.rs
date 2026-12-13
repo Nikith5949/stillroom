@@ -9,12 +9,12 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// A 1000 x 800 document with white Background and the pixel layers `layers` (name, x, y, width, height), the last
 /// on top and active; the Move tool without Auto-Select, the view fitted.
-fn document(layers: &[(&str, [i32; 4])], snap: bool, smart_guides: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn document(layers: &[(&str, [i32; 4])], snap: bool, smart_guides: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, [x, y, width, height]) in layers {
@@ -31,12 +31,12 @@ fn document(layers: &[(&str, [i32; 4])], snap: bool, smart_guides: bool) -> Box<
 }
 
 /// The epic's test document: A (100,100)-(300,260), C (400,100)-(500,200) and B (600,400)-(750,520) on top.
-fn row(snap: bool, smart_guides: bool) -> Box<PhotocraftApp> {
+fn row(snap: bool, smart_guides: bool) -> Box<StillroomApp> {
     document(&[("A", [100, 100, 200, 160]), ("C", [400, 100, 100, 100]), ("B", [600, 400, 150, 120])], snap, smart_guides)
 }
 
 /// Drags the active layer from `from` by `by` with `mods` held and returns the measures of the last move.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: egui::Modifiers) -> Vec<Measure> {
+fn drag(app: &mut StillroomApp, from: [f64; 2], by: [f64; 2], mods: egui::Modifiers) -> Vec<Measure> {
     let [x, y] = from;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, egui::Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: x + by[0] / 2.0, y: y + by[1] / 2.0, pressure: 1.0 }, mods);
@@ -46,7 +46,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2], mods: egui::Modif
 }
 
 /// B dragged up from its centre so its top is at 100: A, C, B in a row with gaps of 100 and 100.
-fn drag_b_into_the_row(app: &mut PhotocraftApp, dx: f64, mods: egui::Modifiers) -> Vec<Measure> {
+fn drag_b_into_the_row(app: &mut StillroomApp, dx: f64, mods: egui::Modifiers) -> Vec<Measure> {
     drag(app, [675.0, 460.0], [dx, -300.0], mods)
 }
 

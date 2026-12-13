@@ -32,7 +32,7 @@ use photocraft_doc::{Adjustment, DocId, LayerContent, LayerId};
 use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A pixel counts where the selection covers at least this much (the command blends the rest).
 const SELECTED: f32 = 0.5;
@@ -217,13 +217,13 @@ struct Request {
 
 /// Whether a Levels dialog is open. A Smart Filter's Levels edits the filter, not the layer's pixels, so
 /// it has no display (`adjust_preview` keeps it off the layer path too).
-fn dialog(app: &PhotocraftApp) -> Option<&crate::adjust_dialog::OpenAdjust> {
+fn dialog(app: &StillroomApp) -> Option<&crate::adjust_dialog::OpenAdjust> {
     crate::adjust_dialog::open_value(app).filter(|open| open.kind == "levels" && open.smart_filter.is_none())
 }
 
 /// What the canvas shows of an open Levels dialog's clipping display, for the document area's version
 /// (`region_versions::canvas`): the dialog and its fields, which change with no command.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<(craft::ui::dialog::DialogId, String)> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<(craft::ui::dialog::DialogId, String)> {
     let open = dialog(app)?;
     Some((open.id, crate::adjust_dialog::open_params(app).map(|params| params.to_string()).unwrap_or_default()))
 }
@@ -231,7 +231,7 @@ pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<(craft::ui::dialog::Dial
 /// The display the open Levels dialog asks for on document `idx`. None when no Levels dialog
 /// shows clipping, `idx` isn't the active document, or the document can't show it: CMYK and Lab,
 /// a channel, mask or Quick Mask target, or a target that isn't a pixel layer.
-fn request(app: &PhotocraftApp, idx: usize) -> Option<Request> {
+fn request(app: &StillroomApp, idx: usize) -> Option<Request> {
     let open = dialog(app)?;
     let end = crate::adjust_dialog::hosted(app, open.id)?.clipping()?;
     let params = crate::adjust_dialog::open_params(app)?;
@@ -297,7 +297,7 @@ fn view_area(view: &CanvasView, bounds: Rect, ppp: f32, max_side: u32) -> Option
 /// The Levels clipping display over the image in canvas `view` of document `idx`, if one
 /// is asked for: the shapes the canvas paints under its controls. Drops the cache once no Levels dialog is open. Only the main canvas calls it:
 /// the one cache follows that view.
-pub fn shapes(app: &mut PhotocraftApp, ctx: &egui::Context, view: &CanvasView, idx: usize) -> Vec<egui::Shape> {
+pub fn shapes(app: &mut StillroomApp, ctx: &egui::Context, view: &CanvasView, idx: usize) -> Vec<egui::Shape> {
     if dialog(app).is_none() {
         app.levels_clipping = None;
         return Vec::new();
@@ -344,7 +344,7 @@ pub fn shapes(app: &mut PhotocraftApp, ctx: &egui::Context, view: &CanvasView, i
 
 /// [`shapes`] added to `painter`.
 #[cfg(test)]
-pub fn paint(app: &mut PhotocraftApp, ctx: &egui::Context, painter: &egui::Painter, view: &CanvasView, idx: usize) {
+pub fn paint(app: &mut StillroomApp, ctx: &egui::Context, painter: &egui::Painter, view: &CanvasView, idx: usize) {
     painter.extend(shapes(app, ctx, view, idx));
 }
 

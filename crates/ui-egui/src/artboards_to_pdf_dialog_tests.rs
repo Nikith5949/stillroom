@@ -8,14 +8,14 @@ use egui::accesskit::Role;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const COMMAND: &str = "file.export.artboardsToPdf";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn app(files: Option<Arc<ScriptedFiles>>) -> Box<PhotocraftApp> {
+fn app(files: Option<Arc<ScriptedFiles>>) -> Box<StillroomApp> {
     let files = files.map(|files| -> Arc<dyn craft::host::Files> { files });
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
     app.run("file.new", json!({"name": "Proof.v1.psd", "width": 32, "height": 24})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 8, 6], "name": "First"})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [12, 0, 4, 3], "name": "Second"})).unwrap();
@@ -29,8 +29,8 @@ fn harness(files: Option<Arc<ScriptedFiles>>) -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h
 }
 

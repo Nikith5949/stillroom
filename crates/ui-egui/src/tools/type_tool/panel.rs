@@ -11,7 +11,7 @@ use craft::ui::runtime::env::Env;
 use craft::ui::sections::Section;
 
 use super::defaults::{apply_defaults, formatting_params, target, target_text};
-use super::{PhotocraftApp, fonts, json, values};
+use super::{StillroomApp, fonts, json, values};
 
 /// The Character panel's OpenType buttons, in Photoshop's order: (feature tag, command id,
 /// tooltip). The tooltips are the Type › OpenType menu labels.
@@ -29,7 +29,7 @@ pub(crate) const OPENTYPE_BUTTONS: [(&str, &str, &str); 8] = [
 /// Runs an OpenType toggle command on the Character panel's scope: the edited layer's selected
 /// characters (or its whole text) while typing, else every selected type layer. The new state
 /// is explicit, so it follows the button the user saw rather than the layer's first run.
-pub(crate) fn toggle_opentype(app: &mut PhotocraftApp, id: &str, shown_on: bool) {
+pub(crate) fn toggle_opentype(app: &mut StillroomApp, id: &str, shown_on: bool) {
     let Some(mut p) = formatting_params(app) else {
         if let Some((tag, _, _)) = OPENTYPE_BUTTONS.iter().find(|(_, command, _)| *command == id) {
             let props = match *tag {
@@ -46,19 +46,19 @@ pub(crate) fn toggle_opentype(app: &mut PhotocraftApp, id: &str, shown_on: bool)
 }
 
 /// Properties panel sections for a type layer: Character, Paragraph and Type Options (#155).
-pub fn type_properties(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn type_properties(app: &mut StillroomApp, ui: &mut egui::Ui) {
     type_sections(app, ui, true, true, false);
     type_options(app, ui);
 }
 
 /// Window › Character / Paragraph (#150): the same controls as Properties, in their own dock
 /// group. Without a type target they edit the defaults for the next Type-tool layer.
-pub fn character_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, paragraph: bool) {
+pub fn character_panel(app: &mut StillroomApp, ui: &mut egui::Ui, paragraph: bool) {
     type_sections(app, ui, !paragraph, paragraph, true);
 }
 
 /// The Character and/or Paragraph sections.
-fn type_sections(app: &mut PhotocraftApp, ui: &mut egui::Ui, character: bool, paragraph: bool, standalone_panel: bool) {
+fn type_sections(app: &mut StillroomApp, ui: &mut egui::Ui, character: bool, paragraph: bool, standalone_panel: bool) {
     if !standalone_panel && target(app).is_none() {
         return;
     }
@@ -72,7 +72,7 @@ fn type_sections(app: &mut PhotocraftApp, ui: &mut egui::Ui, character: bool, pa
     }
 }
 
-fn character_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, unit: DocUnit, anti_alias: bool) {
+fn character_controls(app: &mut StillroomApp, ui: &mut egui::Ui, unit: DocUnit, anti_alias: bool) {
     let shown = values::character_values(app);
     let families = fonts::families();
     let styles = values::style_names(app, &shown);
@@ -100,7 +100,7 @@ fn character_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, unit: DocUnit,
 /// The Character panel's anti-aliasing select under an "aa" mark: the Type Options methods, the Windows ones after a
 /// separator. A pick goes the Type Options way: `type.antiAlias.*` on the selected type layers, else the Type tool's
 /// option alone.
-fn anti_alias_select(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn anti_alias_select(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let words = Env::of(ui).words::<TypeOptionWords>();
     let windows = |m: TextAntiAlias| matches!(m, TextAntiAlias::WindowsLcd | TextAntiAlias::Windows);
     let mut entries: Vec<Entry<TextAntiAlias>> = Vec::new();
@@ -121,16 +121,16 @@ fn anti_alias_select(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     values::apply_bar_events(app, &edits);
 }
 
-fn paragraph_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, unit: DocUnit, standalone_panel: bool) {
+fn paragraph_controls(app: &mut StillroomApp, ui: &mut egui::Ui, unit: DocUnit, standalone_panel: bool) {
     let shown = if standalone_panel { values::paragraph_panel_values(app) } else { values::paragraph_values(app) };
     let vertical = values::orientation(app) == TextOrientation::Vertical;
-    // PhotoCraft's layout does not hyphenate (#6710): the check box stays hidden.
+    // Stillroom's layout does not hyphenate (#6710): the check box stays hidden.
     let out = ParagraphControls::new(tl!("Paragraph"), &shown).unit(unit).point_text(values::point_text(app)).vertical(vertical).hyphenate(false).show(ui);
     values::apply_paragraph_events(app, &out.edits);
 }
 
 /// Type Options: anti-aliasing and orientation of the whole layer (the Type menu's commands).
-fn type_options(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn type_options(app: &mut StillroomApp, ui: &mut egui::Ui) {
     if target_text(app).is_none() {
         return;
     }

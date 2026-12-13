@@ -8,8 +8,8 @@ use photocraft_engine::Session;
 use super::*;
 use crate::Services;
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let mut h = Harness::builder().with_size(vec2(960.0, 660.0)).build_ui_state(
         |ui, app| {
@@ -17,17 +17,17 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     h.run_steps(4);
     h
 }
 
-fn field_text(h: &Harness<'static, Box<PhotocraftApp>>, key: &str) -> String {
+fn field_text(h: &Harness<'static, Box<StillroomApp>>, key: &str) -> String {
     inspect(h.state()).unwrap()["fields"][key].as_str().unwrap().to_owned()
 }
 
-fn input(h: &mut Harness<'static, Box<PhotocraftApp>>, event: Event) {
+fn input(h: &mut Harness<'static, Box<StillroomApp>>, event: Event) {
     h.event(event);
     h.run_steps(2);
 }
@@ -57,7 +57,7 @@ fn both_fields_keep_255_characters_of_a_paste_and_ignore_typing_at_the_limit() {
 
 #[test]
 fn the_control_channel_refuses_a_text_longer_than_the_field_by_name() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     open(&mut app).unwrap();
     for key in ["find", "replace"] {
@@ -70,7 +70,7 @@ fn the_control_channel_refuses_a_text_longer_than_the_field_by_name() {
 
 #[test]
 fn texts_of_255_characters_are_kept_for_the_next_opening() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     open(&mut app).unwrap();
     let (find, replace) = ("f".repeat(FIND_REPLACE_MAX_CHARS), "r".repeat(FIND_REPLACE_MAX_CHARS));

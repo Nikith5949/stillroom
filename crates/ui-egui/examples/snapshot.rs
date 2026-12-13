@@ -1,4 +1,4 @@
-//! Render the full PhotoCraft UI offscreen (no window, no focus stealing) and save a PNG.
+//! Render the full Stillroom UI offscreen (no window, no focus stealing) and save a PNG.
 //!
 //! ```sh
 //! cargo run --release -p photocraft-ui-egui --example snapshot -- \
@@ -28,7 +28,7 @@
 //! pass asked to run again, after the framework's `craft_ui::rerun` lines that name what changed.
 
 use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
-use photocraft_ui_egui::{PhotocraftApp, Services};
+use photocraft_ui_egui::{StillroomApp, Services};
 use serde_json::Value;
 
 /// Prints the framework's rerun diagnostics (`craft_ui::rerun`) to stderr.
@@ -49,7 +49,7 @@ impl log::Log for RerunLog {
 }
 
 /// Runs one frame; with `reruns`, prints its passes and why each pass after the first ran.
-fn step(harness: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>, reruns: Option<&str>) {
+fn step(harness: &mut egui_kittest::Harness<'_, Box<StillroomApp>>, reruns: Option<&str>) {
     harness.step();
     if let Some(label) = reruns {
         let output = &harness.output().platform_output;
@@ -110,11 +110,11 @@ fn main() {
         .with_render_options(render_options)
         .wgpu()
         .build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
             let mut services = services;
             services.is_wayland = wayland_notice;
             services.xwayland_command = wayland_notice.then(|| "WAYLAND_DISPLAY= photocraft".into());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
             if update_notice {
                 photocraft_ui_egui::updates_ui::preview_release(&mut app, "99.0.0", "https://github.com/storytold/photocraft/releases/tag/v99.0.0");
             }

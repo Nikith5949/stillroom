@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::print::{driver_properties, print_params};
 use super::tests::{app, pass};
 use super::{open_print, take};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Synthetic driver settings: a DEVMODEW of 220 bytes plus 16 private driver bytes, each a `seed` pattern so two sets
 /// differ, with `dmFields` saying only the paper size is set.
@@ -24,7 +24,7 @@ fn driver_settings(seed: u8) -> craft_print::rgb::DevMode {
 }
 
 /// Print opened over two listed printers, "Studio" the default and chosen.
-fn opened() -> (Box<PhotocraftApp>, DialogId) {
+fn opened() -> (Box<StillroomApp>, DialogId) {
     let mut app = app();
     let listed = |name: &str, default| craft::print::Printer { name: name.into(), default, two_sided: None, description: String::new() };
     *app.session.printer_source_mut() = Some(Arc::new(move || vec![listed("Studio", true), listed("Office", false)]));
@@ -36,7 +36,7 @@ fn opened() -> (Box<PhotocraftApp>, DialogId) {
 /// One pass of the dialogs and of the app's taker. The spooler is held around the taker only, where the printer list
 /// is asked for, so another print test holding it cannot leave the dialog without its list, and the passes between
 /// leave it free for the other print tests of this binary.
-fn turn(app: &mut PhotocraftApp) {
+fn turn(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     pass(app);
     photocraft_engine::print_cmds::with_spooler(|| take(app, &ctx));
@@ -45,12 +45,12 @@ fn turn(app: &mut PhotocraftApp) {
 
 /// Properties… with `driver` standing in for the driver's dialog. The spooler is held around the call only (the call
 /// takes it again on the same thread), so another print test of this binary holding it cannot skip the stand-in.
-fn properties(app: &mut PhotocraftApp, driver: impl FnOnce(&mut craft_print::Job) -> Result<bool, craft_print::Error>) {
+fn properties(app: &mut StillroomApp, driver: impl FnOnce(&mut craft_print::Job) -> Result<bool, craft_print::Error>) {
     photocraft_engine::print_cmds::with_spooler(|| driver_properties(app, driver));
 }
 
 /// The driver settings the print would hand the driver.
-fn printed_settings(app: &mut PhotocraftApp, id: DialogId) -> Value {
+fn printed_settings(app: &mut StillroomApp, id: DialogId) -> Value {
     let dialog = app.framework.dialogs.get_mut_by_id::<HostedPrint>(id).expect("Print is open");
     print_params(dialog.fields())["printerSettings"].clone()
 }

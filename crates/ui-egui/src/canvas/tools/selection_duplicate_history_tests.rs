@@ -3,12 +3,12 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 96, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({"name": "Source"})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 8, "width": 14, "height": 16})).unwrap();
@@ -19,14 +19,14 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, pressed: Modifiers, released: Modifiers) {
+fn drag(app: &mut StillroomApp, pressed: Modifiers, released: Modifiers) {
     tool_event(app, ToolEvent::Down { x: 16.0, y: 12.0, pressure: 1.0 }, pressed);
     tool_event(app, ToolEvent::Move { x: 32.0, y: 12.0, pressure: 1.0 }, pressed);
     tool_event(app, ToolEvent::Move { x: 48.0, y: 12.0, pressure: 1.0 }, released);
     tool_event(app, ToolEvent::Up { x: 48.0, y: 12.0 }, released);
 }
 
-fn pixel(app: &PhotocraftApp, x: i32) -> [f32; 4] {
+fn pixel(app: &StillroomApp, x: i32) -> [f32; 4] {
     let active = app.session.active().unwrap();
     active.doc.layer(active.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, 12)
 }

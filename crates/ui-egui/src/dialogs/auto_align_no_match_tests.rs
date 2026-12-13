@@ -5,11 +5,11 @@
 use serde_json::json;
 
 use super::filter_dialog::AUTO_ALIGN_NO_MATCH;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Two layers with nothing to match: a full red layer and a small blue rectangle, both selected.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "transparent"})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     let red = app.session.active().unwrap().active_layer.unwrap();
@@ -22,7 +22,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Edit › Auto-Align Layers… and OK in its dialog.
-fn auto_align_from_the_menu(app: &mut PhotocraftApp) {
+fn auto_align_from_the_menu(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, "edit.autoAlignLayers", json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -31,7 +31,7 @@ fn auto_align_from_the_menu(app: &mut PhotocraftApp) {
     let _ = crate::dialogs::confirm(app, &ctx, id);
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

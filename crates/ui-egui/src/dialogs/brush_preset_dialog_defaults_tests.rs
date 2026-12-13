@@ -8,19 +8,19 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use crate::state::Tool;
-use crate::{PhotocraftApp, dialogs::brush_preset_dialog};
+use crate::{StillroomApp, dialogs::brush_preset_dialog};
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
     });
     h.run_steps(6);
     h
 }
 
 /// The Brush tool with its Hard Round tip resized to 40 px (the issue's reset Brush), settled.
-fn hard_round(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn hard_round(h: &mut Harness<'static, Box<StillroomApp>>) {
     {
         let app = h.state_mut();
         // `tools.select.brush` is a UI alias, not a session command: the Brush tool is picked directly.
@@ -35,24 +35,24 @@ fn hard_round(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// The New Brush dialog for the tool's brush, settled.
-fn open(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn open(h: &mut Harness<'static, Box<StillroomApp>>) {
     hard_round(h);
     open_for(h, None);
 }
 
 /// The New Brush dialog for `brush` when it is `Some`: the Brush Settings panel opens it with its
 /// own working copy. Settled.
-fn open_for(h: &mut Harness<'static, Box<PhotocraftApp>>, brush: Option<&photocraft_paint::BrushSettings>) {
+fn open_for(h: &mut Harness<'static, Box<StillroomApp>>, brush: Option<&photocraft_paint::BrushSettings>) {
     brush_preset_dialog::open(h.state_mut(), brush);
     h.run_steps(6);
 }
 
 /// The name the open dialog's Name field shows, its suggestion until the user types.
-fn name_field(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn name_field(h: &Harness<'_, Box<StillroomApp>>) -> String {
     h.get_by_role_and_label(Role::TextInput, "Name").accesskit_node().value().expect("a name is suggested").to_string()
 }
 
-fn checkbox(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Toggled {
+fn checkbox(h: &Harness<'_, Box<StillroomApp>>, name: &str) -> Toggled {
     let node = h.get_by_role_and_label(Role::CheckBox, name);
     node.accesskit_node().toggled().expect("a checkbox has a toggle state")
 }

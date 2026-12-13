@@ -5,7 +5,7 @@
 //!
 //! The toggles and the OpenType rows do what the panel's own buttons do: they set the selected characters while
 //! typing, else every selected type layer, else the next type's style, and show their state as a check mark. Change
-//! Text Orientation runs Type › Orientation on the selected layers. The rows PhotoCraft has no command for yet are
+//! Text Orientation runs Type › Orientation on the selected layers. The rows Stillroom has no command for yet are
 //! greyed, Standard Vertical Roman Alignment and Fractional Widths with the check the reference shows for horizontal
 //! type. A panel menu submenu can't be greyed (`PanelRow::Submenu` has no enabled state), so Character Alignment and
 //! Middle Eastern Features are greyed rows of their own.
@@ -16,7 +16,7 @@ use craft::ui::runtime::commands::{CommandRef, CommandSet as _, CommandState};
 use serde_json::{Value, json};
 
 use super::panel::{OPENTYPE_BUTTONS, toggle_opentype};
-use super::{PhotocraftApp, values};
+use super::{StillroomApp, values};
 
 /// The Character panel menu's own commands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, craft::ui::contract::CommandSet)]
@@ -91,7 +91,7 @@ const OPENTYPE: [C; 8] = [
 /// The character toggles, in menu order.
 const TOGGLES: [C; 8] = [C::FauxBold, C::FauxItalic, C::AllCaps, C::SmallCaps, C::Superscript, C::Subscript, C::Underline, C::Strikethrough];
 
-/// The rows PhotoCraft has no command for yet: greyed, the first with its check.
+/// The rows Stillroom has no command for yet: greyed, the first with its check.
 const GREYED: [(C, bool); 8] = [
     (C::StandardVerticalRomanAlignment, true),
     (C::TateChuYoko, false),
@@ -110,7 +110,7 @@ fn opentype_id(command: C) -> Option<&'static str> {
 }
 
 /// The rows of the Character panel menu, before the dock's own rows.
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &StillroomApp) -> Vec<PanelRow> {
     let command = |c: C| PanelRow::Command(CommandRef::from(c));
     let mut rows = vec![
         command(C::ChangeTextOrientation),
@@ -148,7 +148,7 @@ const TOGGLE_AT: u32 = 2;
 const OPENTYPE_AT: u32 = TOGGLE_AT + TOGGLES.len() as u32;
 
 impl Shown {
-    fn of(app: &PhotocraftApp) -> Shown {
+    fn of(app: &StillroomApp) -> Shown {
         let v = values::character_values(app);
         let toggles = [
             v.faux_bold == Some(true),
@@ -201,7 +201,7 @@ impl Shown {
 }
 
 /// The state of each command of the menu, derived from the marks they show.
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let shown = Shown::of(app);
     crate::app::framework::derived_states(app, name, &shown.0, || shown.states())
 }
@@ -222,7 +222,7 @@ fn toggle_props(command: C, on: bool) -> Option<Value> {
     })
 }
 
-fn run(app: &mut PhotocraftApp, ctx: &egui::Context, command: C) -> Result<(), String> {
+fn run(app: &mut StillroomApp, ctx: &egui::Context, command: C) -> Result<(), String> {
     let shown = Shown::of(app);
     if let Some(id) = opentype_id(command) {
         toggle_opentype(app, id, shown.checked(command));
@@ -242,7 +242,7 @@ fn run(app: &mut PhotocraftApp, ctx: &egui::Context, command: C) -> Result<(), S
 }
 
 /// Runs a fired command of the Character menu; false for another set's command.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = C::from_ref(command) else { return false };
     if let Err(e) = run(app, ctx, command) {
         app.ui.status = e;

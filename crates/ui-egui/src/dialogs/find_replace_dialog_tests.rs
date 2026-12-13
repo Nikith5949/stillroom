@@ -3,17 +3,17 @@ use crate::{Services, state::Tool};
 use photocraft_doc::LayerContent;
 use photocraft_engine::Session;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn type_layer(app: &mut PhotocraftApp, text: &str) -> u64 {
+fn type_layer(app: &mut StillroomApp, text: &str) -> u64 {
     app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap()
 }
 
-fn text(app: &PhotocraftApp, layer: u64) -> &str {
+fn text(app: &StillroomApp, layer: u64) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(LayerId(layer)).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }
@@ -92,7 +92,7 @@ fn window_cursor_is_independent_of_headless_searches_and_bound_to_its_document()
     assert!(app.session.documents()[0].doc.layer(LayerId(layer)).is_some());
 }
 
-fn blocked_layer(app: &mut PhotocraftApp, name: &str, hidden: bool) -> u64 {
+fn blocked_layer(app: &mut StillroomApp, name: &str, hidden: bool) -> u64 {
     let layer = type_layer(app, "cat");
     app.run("layer.setProps", json!({"layer": layer, "name": name, "visible": !hidden, "locked": !hidden})).unwrap();
     layer
@@ -216,7 +216,7 @@ fn modeless_window_focus_enter_tab_and_escape() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("selected on open")).unwrap();
     set_field(h.state_mut(), "replace", json!("old")).unwrap();
@@ -283,7 +283,7 @@ fn enter_to_find_waits_for_a_second_enter_to_skip_a_layer() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("cat")).unwrap();
     h.run_steps(4);
@@ -312,7 +312,7 @@ fn warning_escape_cancels_the_search_and_enter_uses_skip() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open(h.state_mut()).unwrap();
     set_field(h.state_mut(), "find", json!("cat")).unwrap();
     set_field(h.state_mut(), "replace", json!("dog")).unwrap();

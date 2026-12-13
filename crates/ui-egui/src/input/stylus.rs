@@ -238,7 +238,7 @@ impl Stylus {
 
     /// Switch to the Eraser when the pen's eraser end comes in, and back to the previous tool when
     /// the tip does (Photoshop). Not during a drag. Returns whether the tool changed.
-    pub fn sync_eraser_tool(app: &mut crate::PhotocraftApp) -> bool {
+    pub fn sync_eraser_tool(app: &mut crate::StillroomApp) -> bool {
         use crate::state::Tool;
         // PLAN: `in_gesture(app)` is cw.P1's (canvas-widgets-w14, `canvas/tools/mod.rs`); the module path is theirs to make visible.
         if crate::canvas::tools::in_gesture(app) {
@@ -267,7 +267,7 @@ impl Stylus {
     /// A stroke-local tip patch: neither the Eraser nor the source tool's saved brush changes.
     /// The regular tool swap keeps the outgoing painting brush in `tool_brushes`; before that
     /// first swap its brush is still the session owner. Explicit tool choices clear the return tool.
-    pub(crate) fn eraser_tip_params(app: &crate::PhotocraftApp) -> Option<serde_json::Value> {
+    pub(crate) fn eraser_tip_params(app: &crate::StillroomApp) -> Option<serde_json::Value> {
         use crate::state::Tool;
         if !app.session.prefs().tools.erase_with_brush_tip_on_stylus_eraser || app.ui.tool != Tool::Eraser {
             return None;

@@ -55,8 +55,8 @@ fn each_preset_event_runs_its_edit_command_for_every_prefix() {
     }
 }
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.sync_views();
     app
@@ -64,7 +64,7 @@ fn app() -> Box<PhotocraftApp> {
 
 /// Shows the 64 x 48 document at 100 % with its centre (32, 24) at the centre of the view, set by hand: Overscroll is
 /// on, so no clamp moves it. A drop at the centre of the canvas's content rect lands on (32, 24).
-fn known_view(app: &mut PhotocraftApp) {
+fn known_view(app: &mut StillroomApp) {
     app.session.prefs.edit(|prefs| prefs.tools.overscroll = true);
     crate::canvas::testing::frame(app);
     let view = &mut app.ui.views[0];
@@ -207,7 +207,7 @@ fn pattern_and_style_pictures_follow_a_scratch_read_error_transition() {
 }
 
 /// The flat list of the app's style presets.
-fn styles(app: &PhotocraftApp) -> Vec<StylePreset> {
+fn styles(app: &StillroomApp) -> Vec<StylePreset> {
     app.session.presets().styles.iter().flat_map(|group| group.items.iter().cloned()).collect()
 }
 
@@ -267,7 +267,7 @@ fn the_patterns_are_held_until_the_library_changes() {
 #[test]
 fn selecting_a_shape_preset_commits_the_displayed_background_bucket_mode() {
     for behind in [false, true] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         app.ui.tool = Tool::PaintBucket;
         app.ui.tool_options.bucket_clear = !behind;

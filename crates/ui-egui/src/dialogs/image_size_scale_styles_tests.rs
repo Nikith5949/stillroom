@@ -6,12 +6,12 @@ use photocraft_doc::{Effect, FxCommon, FxPaint, StrokeFx, StrokePosition};
 use serde_json::json;
 
 use super::{HostedImageSize, IMAGE_COMMAND, open, open_with};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[test]
 fn image_size_dialog_and_recorded_steps_apply_the_scale_styles_choice() {
     for (recorded, scale) in [(false, false), (false, true), (true, false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 80, "height": 40, "background": "transparent"})).unwrap();
         let layer = app.session.active().unwrap().doc.layers[0].id;
         app.session

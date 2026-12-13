@@ -17,9 +17,9 @@ use super::super::panel::OPENTYPE_BUTTONS;
 use super::CharacterMenuCommand as C;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::{panel_docking, registry};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 /// A row of the open menu as it is drawn: a separator, or a label with its greyed and checked marks.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,8 +45,8 @@ fn submenu(label: &str) -> Shown {
 }
 
 /// A document with two horizontal Arial-like type layers, both selected.
-fn app() -> (Box<PhotocraftApp>, [LayerId; 2]) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> (Box<StillroomApp>, [LayerId; 2]) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let ids = std::array::from_fn(|i| {
         let made = app.run("type.create", json!({"text": "Abc", "font": "Inter", "size": 24, "x": 40, "y": 60 + i * 80})).unwrap();
@@ -57,14 +57,14 @@ fn app() -> (Box<PhotocraftApp>, [LayerId; 2]) {
     (app, ids)
 }
 
-fn style(app: &PhotocraftApp, id: LayerId) -> photocraft_doc::text::CharStyle {
+fn style(app: &StillroomApp, id: LayerId) -> photocraft_doc::text::CharStyle {
     let st = app.session.active().unwrap();
     let photocraft_doc::LayerContent::Text(t) = &st.doc.layer(id).unwrap().content else { panic!("a type layer") };
     t.char_runs()[0].style.clone()
 }
 
 /// The Character panel's menu rows (before the dock's own rows).
-fn rows(app: &PhotocraftApp) -> Vec<PanelRow> {
+fn rows(app: &StillroomApp) -> Vec<PanelRow> {
     (registry::entry("character").unwrap().rows)(app)
 }
 
@@ -78,23 +78,23 @@ fn listed(rows: &[PanelRow], command: &CommandRef) -> bool {
 }
 
 /// The command row of `command`, which the menu lists.
-fn command(app: &PhotocraftApp, command: C) -> CommandRef {
+fn command(app: &StillroomApp, command: C) -> CommandRef {
     let command = CommandRef::from(command);
     assert!(listed(&rows(app), &command), "the menu lists {command:?}");
     command
 }
 
-fn state(app: &PhotocraftApp, label: C) -> CommandState {
+fn state(app: &StillroomApp, label: C) -> CommandState {
     let entry = registry::entry("character").unwrap();
     let command = command(app, label);
     (entry.states)(app, entry.id).iter().find(|(c, _)| *c == command).map(|(_, s)| s.clone()).unwrap_or_else(|| panic!("{label:?} has a state"))
 }
 
-fn checked(app: &PhotocraftApp, label: C) -> bool {
+fn checked(app: &StillroomApp, label: C) -> bool {
     state(app, label) == state(app, label).checked(true)
 }
 
-fn fire(app: &mut PhotocraftApp, label: C) {
+fn fire(app: &mut StillroomApp, label: C) {
     let ctx = app.ctx().clone();
     let command = command(app, label);
     assert!(registry::run_fired(app, &ctx, &command), "{label:?} is the Character menu's");
@@ -281,7 +281,7 @@ fn an_opentype_row_toggles_its_feature_and_shows_its_check() {
 #[test]
 fn change_text_orientation_turns_the_selected_layers_and_back() {
     let (mut app, ids) = app();
-    let orientation = |app: &PhotocraftApp, id: LayerId| {
+    let orientation = |app: &StillroomApp, id: LayerId| {
         let st = app.session.active().unwrap();
         let photocraft_doc::LayerContent::Text(t) = &st.doc.layer(id).unwrap().content else { panic!("a type layer") };
         t.orientation
@@ -314,7 +314,7 @@ fn entries_without_a_command_are_greyed_and_change_nothing() {
 
 #[test]
 fn without_a_type_layer_change_text_orientation_is_greyed() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     assert_eq!(state(&app, C::ChangeTextOrientation), state(&app, C::ChangeTextOrientation).enabled(false));
     assert_eq!(state(&app, C::FauxBold), state(&app, C::FauxBold).enabled(true), "the toggles set the next type's style, as the panel's buttons do");
@@ -322,7 +322,7 @@ fn without_a_type_layer_change_text_orientation_is_greyed() {
 
 #[test]
 fn without_a_type_layer_an_opentype_row_shows_the_next_types_feature() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     let on = checked(&app, C::Swash);
     fire(&mut app, C::Swash);

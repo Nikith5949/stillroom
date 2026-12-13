@@ -18,13 +18,13 @@ type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 /// warning for names containing "warn", and fails for bytes "bad"; the exporter warns for ".png"
 /// and the writer records what it wrote. Its file picks answer with `answers`, in order; a pick past the
 /// last answer is cancelled.
-fn app_with(answers: Vec<Picked>) -> (Box<PhotocraftApp>, Written) {
+fn app_with(answers: Vec<Picked>) -> (Box<StillroomApp>, Written) {
     app_over(Arc::new(ScriptedFiles::answering(answers)))
 }
 
 /// [`app_with`] over a file service the test keeps, to read the requests it was asked. The framework takes the
 /// service when the app is built.
-fn app_over(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Written) {
+fn app_over(files: Arc<ScriptedFiles>) -> (Box<StillroomApp>, Written) {
     let written: Written = Rc::default();
     let w = written.clone();
     let services = Services {
@@ -46,11 +46,11 @@ fn app_over(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Written) {
         })),
         ..Default::default()
     };
-    (PhotocraftApp::new(photocraft_engine::Session::new(), services), written)
+    (StillroomApp::new(photocraft_engine::Session::new(), services), written)
 }
 
 /// The end of a frame: the dialog asked for is shown, and its answer acted on.
-fn answer(app: &mut PhotocraftApp) {
+fn answer(app: &mut StillroomApp) {
     app.poll_file_dialog();
 }
 
@@ -295,7 +295,7 @@ fn save_in_place_skips_files_it_would_write_back_with_less() {
         photocraft_io::import(name, bytes).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
     }));
     let ctx = egui::Context::default();
-    let save = |app: &mut PhotocraftApp| menus::invoke(app, &ctx, "file.save", json!({})).unwrap();
+    let save = |app: &mut StillroomApp| menus::invoke(app, &ctx, "file.save", json!({})).unwrap();
     // One icon size: written back.
     app.open_file("/pics/one.ico", &ico(1)).unwrap();
     assert_eq!(save(&mut app)["path"], "/pics/one.ico");
@@ -324,7 +324,7 @@ fn save_in_place_skips_files_it_would_write_back_with_less() {
 fn save_in_place_skips_alpha_profiles_and_layer_state_the_file_would_drop() {
     let (mut app, written) = app_with(vec![Picked::Cancelled; 3]);
     let ctx = egui::Context::default();
-    let edit = |app: &mut PhotocraftApp, f: &dyn Fn(&mut Document)| f(std::sync::Arc::make_mut(app.session.active_mut().unwrap().doc_mut()));
+    let edit = |app: &mut StillroomApp, f: &dyn Fn(&mut Document)| f(std::sync::Arc::make_mut(app.session.active_mut().unwrap().doc_mut()));
     // An RGB layer with transparency: DPX keeps its alpha, so it is written back.
     app.open_file("/pics/rgb.dpx", b"x").unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -516,7 +516,7 @@ fn raise_commands() -> Vec<egui::ViewportCommand> {
     app.services.os_events = Some(Box::new(move || std::mem::take(&mut queue)));
     let ctx = egui::Context::default();
     // PLAN: assumed `setup_context` installs the runtime whose shell reports window commands
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.drain_os_events(ui.ctx()));
     out.textures_delta.clear();
     out.viewport_output.get(&egui::ViewportId::ROOT).map(|v| v.commands.clone()).unwrap_or_default()
@@ -552,7 +552,7 @@ fn dropped(path: impl Into<std::path::PathBuf>, bytes: Result<Vec<u8>, String>) 
     f
 }
 
-fn doc_names(app: &PhotocraftApp) -> Vec<String> {
+fn doc_names(app: &StillroomApp) -> Vec<String> {
     app.session.documents().iter().map(|d| d.doc.name.clone()).collect()
 }
 
@@ -598,18 +598,18 @@ fn png_bytes(w: u32, h: u32) -> Vec<u8> {
 }
 
 /// An app with one open document whose canvas showed at (100, 50)–(700, 550) last frame.
-fn app_with_canvas() -> Box<PhotocraftApp> {
+fn app_with_canvas() -> Box<StillroomApp> {
     let (mut app, _) = app_with(Vec::new());
     app.open_bytes("canvas.psd", b"x").unwrap();
     app.drop_canvas_rect = Some(egui::Rect::from_min_max(egui::pos2(100.0, 50.0), egui::pos2(700.0, 550.0)));
     app
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
-fn history_steps(app: &PhotocraftApp) -> usize {
+fn history_steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -698,7 +698,7 @@ fn a_separate_drop_applies_the_open_transform_and_places_at_once() {
 }
 
 /// Apply the jobs that have finished, frame by frame, until `done` holds (or 30 s pass).
-fn tick_until(app: &mut PhotocraftApp, ctx: &egui::Context, done: impl Fn(&PhotocraftApp) -> bool) {
+fn tick_until(app: &mut StillroomApp, ctx: &egui::Context, done: impl Fn(&StillroomApp) -> bool) {
     let t = std::time::Instant::now();
     while !done(app) {
         assert!(t.elapsed() < std::time::Duration::from_secs(30), "not done after 30 s");
@@ -963,7 +963,7 @@ fn a_scripted_place_never_opens_free_transform() {
 }
 
 /// Frames with nothing to wait for: jobs applied and the drop queue served.
-fn idle_frames(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn idle_frames(app: &mut StillroomApp, ctx: &egui::Context) {
     for _ in 0..3 {
         crate::jobs_ui::tick(app, ctx);
         app.place_next_dropped(ctx);
@@ -972,7 +972,7 @@ fn idle_frames(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Drops two files on the canvas of document A (the app's only one) with background jobs on, starts
 /// placing the first, then opens document B, which becomes active. Returns A's id and layer count.
-fn two_drops_then_switch(app: &mut PhotocraftApp, ctx: &egui::Context) -> (photocraft_doc::DocId, usize) {
+fn two_drops_then_switch(app: &mut StillroomApp, ctx: &egui::Context) -> (photocraft_doc::DocId, usize) {
     app.background_jobs = true;
     let (a, layers) = (app.session.active().unwrap().doc.id, layer_count(app));
     app.open_dropped(ctx, vec![dropped("first.png", Ok(png_bytes(4, 4))), dropped("second.png", Ok(png_bytes(2, 2)))], DropTo::Canvas { at: None });
@@ -1315,9 +1315,9 @@ fn views_and_windows_stay_with_their_documents() {
     // Each document also has a floating window; a window follows its document through moves and closes.
     let ids: Vec<photocraft_doc::DocId> = app.session.documents().iter().map(|d| d.doc.id).collect();
     let made: Vec<u64> = ids.iter().map(|id| app.ui.document_windows.new_window_for(id, egui::Rect::NOTHING)).collect();
-    let zooms = |app: &PhotocraftApp| app.ui.views.iter().map(|v| v.zoom).collect::<Vec<_>>();
+    let zooms = |app: &StillroomApp| app.ui.views.iter().map(|v| v.zoom).collect::<Vec<_>>();
     // Each floating window with the index of the document it shows.
-    let windows = |app: &PhotocraftApp| {
+    let windows = |app: &StillroomApp| {
         let docs = app.session.documents();
         app.ui
             .document_windows
@@ -1345,8 +1345,8 @@ fn open_documents_as_tabs_preference_controls_floating_windows() {
     let (mut app, _) = app_with(Vec::new());
     app.session.edit_prefs(|p| p.workspace.open_documents_as_tabs = false);
     app.open_bytes("a.psd", b"x").unwrap();
-    let floating = |app: &PhotocraftApp| app.ui.document_windows.floating.iter().map(|(group, _)| group.documents.clone()).collect::<Vec<_>>();
-    let id = |app: &PhotocraftApp, at: usize| app.session.documents()[at].doc.id;
+    let floating = |app: &StillroomApp| app.ui.document_windows.floating.iter().map(|(group, _)| group.documents.clone()).collect::<Vec<_>>();
+    let id = |app: &StillroomApp, at: usize| app.session.documents()[at].doc.id;
     assert_eq!(floating(&app), [vec![id(&app, 0)]]);
 
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
@@ -1509,12 +1509,12 @@ fn export_as_is_recorded_and_replayed() {
         write: Some(Box::new(|_: &str, _: &[u8]| Ok(()))),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     app.run("actions.record", json!({})).unwrap();
     let id = menus::invoke(&mut app, &ctx, "file.export.exportAs", json!({})).unwrap()["dialog"].clone();
-    let control = |app: &mut PhotocraftApp, method: &str, params: serde_json::Value| {
+    let control = |app: &mut StillroomApp, method: &str, params: serde_json::Value| {
         let (request, _reply) = crate::control::ControlRequest::new(method, params);
         match crate::control::handle(app, &ctx, &request) {
             crate::control::Reply::Done(reply) => assert_eq!(reply["ok"], true, "{method}: {reply}"),
@@ -1594,7 +1594,7 @@ fn opening_type_in_a_missing_font_warns() {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let warnings = app.open_bytes("poster.psd", b"x").unwrap();
     assert_eq!(warnings, vec![warning.clone()]);
     assert!(app.ui.status.contains(MISSING), "{}", app.ui.status);
@@ -1728,11 +1728,11 @@ fn scratch(tag: &str) -> std::path::PathBuf {
     dir
 }
 
-fn error_titles(app: &PhotocraftApp) -> Vec<String> {
+fn error_titles(app: &StillroomApp) -> Vec<String> {
     app.ui.notices.iter().filter(|n| n.tone == craft::theme::variant::Tone::Bad).map(|n| n.title.clone()).chain(open_error_messages(app)).collect()
 }
 
-fn open_error_messages(app: &PhotocraftApp) -> Vec<String> {
+fn open_error_messages(app: &StillroomApp) -> Vec<String> {
     app.framework
         .dialogs
         .open_dialogs()
@@ -1887,7 +1887,7 @@ fn open_as_smart_object_dialog_opens_one_document_per_selected_file() {
     assert!(app.session.documents().iter().all(|d| d.path.is_none() && d.doc.layers.len() == 1));
     assert_eq!(
         open_error_messages(&app),
-        ["Could not open \"bad.png\" because PhotoCraft does not recognize this type of file."],
+        ["Could not open \"bad.png\" because Stillroom does not recognize this type of file."],
         "the unreadable file has one exact modal alert; status: {}",
         app.ui.status
     );
@@ -1914,7 +1914,7 @@ fn open_as_smart_object_opens_in_the_background_in_name_order() {
     assert!(app.session.documents().iter().all(|d| d.path.is_none() && d.doc.layers.len() == 1));
     assert_eq!(
         open_error_messages(&app),
-        ["Could not open \"bad.png\" because PhotoCraft does not recognize this type of file."],
+        ["Could not open \"bad.png\" because Stillroom does not recognize this type of file."],
         "the unreadable file has one exact modal alert; status: {}",
         app.ui.status
     );

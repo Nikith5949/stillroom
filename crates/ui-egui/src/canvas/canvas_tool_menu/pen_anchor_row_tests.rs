@@ -12,12 +12,12 @@ use serde_json::json;
 use super::delete_anchor_menu_tests::{assert_top_entry, saved, setup, steps};
 use super::tests::{harness, pen_clicks, right_click, screen_of};
 use super::{PEN_MENU, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use egui::Modifiers;
 
 /// The Pen in the measured configuration: reset (Auto Add/Delete on) in Path mode, Path 1 targeted.
-fn pen_setup() -> Box<PhotocraftApp> {
+fn pen_setup() -> Box<StillroomApp> {
     let mut app = setup(Tool::Pen);
     app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Path;
     app.ui.tool_options.pen_auto_add_delete = true;
@@ -25,7 +25,7 @@ fn pen_setup() -> Box<PhotocraftApp> {
 }
 
 /// A harness over [`pen_setup`] with a Pen right-click at document point `at` done.
-fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut h = harness(pen_setup());
     let p = screen_of(h.state(), at);
     right_click(&mut h, p, Modifiers::NONE);
@@ -33,7 +33,7 @@ fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<Photocr
 }
 
 /// The Pen's list is open with no anchor-point entry above it.
-fn assert_no_top_entry(h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>, tool: Tool) {
+fn assert_no_top_entry(h: &egui_kittest::Harness<'static, Box<StillroomApp>>, tool: Tool) {
     assert!(h.state().ui.canvas_tool_menu.as_ref().is_some_and(|m| m.tool == tool && rows(m) == PEN_MENU), "{tool:?}: the path menu is open");
     assert!(h.query_by_label("Add Anchor Point").is_none() && h.query_by_label("Delete Anchor Point").is_none(), "{tool:?}: no anchor row on top");
 }

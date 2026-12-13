@@ -18,8 +18,8 @@ fn sampled() -> serde_json::Value {
 
 /// A 200 x 100 white document with the Brush active: a 25 px brush of `tip`, hardness 0 %, opacity `opacity`, and
 /// "Vary Round Brush Hardness on HUD" `vary`.
-fn brush(tip: serde_json::Value, opacity: f32, vary: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn brush(tip: serde_json::Value, opacity: f32, vary: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 25, "hardness": 0.0, "opacity": opacity}})).unwrap();
     app.run("tools.setBrush", json!({"brush": tip})).unwrap();
@@ -36,7 +36,7 @@ fn chord() -> Mods {
 }
 
 /// Runs frames until the window host has delivered the queued input.
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut StillroomApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -47,12 +47,12 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 }
 
 /// A vertical resize drag from the document point 100,50: `down` screen points in four movements, then released.
-fn drag(app: &mut PhotocraftApp, down: f32) {
+fn drag(app: &mut StillroomApp, down: f32) {
     drag_by(app, 0.0, down);
 }
 
 /// A resize drag from the document point 100,50 by `right`, `down` screen points in four movements, then released.
-fn drag_by(app: &mut PhotocraftApp, right: f32, down: f32) {
+fn drag_by(app: &mut StillroomApp, right: f32, down: f32) {
     testing::shown(app);
     let host = WindowHost::of(&testing::ctx(app));
     let mut at = testing::to_screen(app, [100.0, 50.0]);
@@ -72,13 +72,13 @@ fn percent(v: f32) -> i32 {
 }
 
 /// (opacity, hardness) as whole percents.
-fn levels(app: &PhotocraftApp) -> (i32, i32) {
+fn levels(app: &StillroomApp) -> (i32, i32) {
     let brush = &app.session.tools.brush;
     (percent(brush.opacity), percent(brush.hardness))
 }
 
 /// The readout's labels on a press.
-fn readout_labels(app: &mut PhotocraftApp) -> Vec<String> {
+fn readout_labels(app: &mut StillroomApp) -> Vec<String> {
     let mods = egui::Modifiers { alt: true, ctrl: true, ..Default::default() };
     let rows = crate::canvas::tool_event_response(app, ToolEvent::Down { x: 100.0, y: 50.0, pressure: 1.0 }, mods)
         .readout

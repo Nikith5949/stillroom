@@ -8,11 +8,11 @@ use egui_kittest::Harness;
 use photocraft_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 400 × 300 document with a 48 pt point type layer holding "ABCDEFGH\nIJKLMNOP".
-fn harness() -> (Harness<'static, Box<PhotocraftApp>>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> (Harness<'static, Box<StillroomApp>>, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("type.create", json!({"text": "ABCDEFGH\nIJKLMNOP", "size": 48, "x": 40, "y": 120})).unwrap()["layer"].as_u64().unwrap();
     app.sync_views();
@@ -22,7 +22,7 @@ fn harness() -> (Harness<'static, Box<PhotocraftApp>>, u64) {
     (h, id)
 }
 
-fn edit_at_caret(h: &mut Harness<'static, Box<PhotocraftApp>>, caret: usize) {
+fn edit_at_caret(h: &mut Harness<'static, Box<StillroomApp>>, caret: usize) {
     let ctx = h.ctx.clone();
     crate::type_tool::edit_active(h.state_mut(), &ctx).unwrap();
     if let Some(ed) = h.state_mut().ui.text_edit.as_mut() {
@@ -31,12 +31,12 @@ fn edit_at_caret(h: &mut Harness<'static, Box<PhotocraftApp>>, caret: usize) {
     h.run_steps(3);
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, modifiers: Modifiers, key: Key) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, modifiers: Modifiers, key: Key) {
     h.key_press_modifiers(modifiers, key);
     h.run_steps(2);
 }
 
-fn runs(h: &Harness<'static, Box<PhotocraftApp>>, id: u64) -> Vec<(String, f32, f32, Option<f32>)> {
+fn runs(h: &Harness<'static, Box<StillroomApp>>, id: u64) -> Vec<(String, f32, f32, Option<f32>)> {
     let LayerContent::Text(t) = &h.state().session.active().unwrap().doc.layer(LayerId(id)).unwrap().content else {
         panic!("not a type layer");
     };
@@ -89,7 +89,7 @@ fn check_bare_caret_baseline_shift(baseline: &str) {
     edit_at_caret(&mut h, 4);
 
     let caret_top =
-        |app: &mut PhotocraftApp, at| crate::tools::type_tool::host::LayerHost::new(app, LayerId(id)).caret(at, CaretAffinity::Downstream).unwrap().top.y;
+        |app: &mut StillroomApp, at| crate::tools::type_tool::host::LayerHost::new(app, LayerId(id)).caret(at, CaretAffinity::Downstream).unwrap().top.y;
     let initial = caret_top(h.state_mut(), 4);
     let neighbor = caret_top(h.state_mut(), 3);
     press(&mut h, Modifiers::SHIFT | Modifiers::ALT, Key::ArrowUp);

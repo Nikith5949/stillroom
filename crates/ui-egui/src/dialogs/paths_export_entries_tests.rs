@@ -14,8 +14,8 @@ fn path(x: f64) -> Value {
 
 /// Saved `Rect A` and `all` (a reserved word as a name), a Work Path and the shape layer
 /// `Rectangle 1` active.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     for (name, x) in [("Rect A", 10.0), ("all", 60.0), ("work", 110.0)] {
         app.run("path.set", json!({"name": name, "path": path(x)})).unwrap();
@@ -39,7 +39,7 @@ fn entries_labels_and_separators_follow_the_reference_order() {
 
 #[test]
 fn a_document_without_paths_offers_document_bounds_alone_without_separators() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let (entries, groups) = paths_export_entries(&app);
     assert_eq!(values(&entries), ["documentBounds"]);
@@ -100,7 +100,7 @@ fn every_entry_has_its_own_value_even_for_awkward_names() {
 /// guessing; without such a saved path it opens on the selected row.
 #[test]
 fn a_selection_that_names_a_saved_path_and_a_reserved_row_opens_on_all_paths() {
-    let opens_on = |app: &mut PhotocraftApp, selected: &str| {
+    let opens_on = |app: &mut StillroomApp, selected: &str| {
         app.ui.selected_path = Some(selected.into());
         let ctx = app.ctx().clone();
         let r = crate::dialogs::file_ui::invoke(app, &ctx, COMMAND, &json!({})).unwrap().unwrap();

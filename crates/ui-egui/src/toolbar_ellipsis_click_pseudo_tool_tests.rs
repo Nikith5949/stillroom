@@ -8,25 +8,25 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::options_bar::options_bar;
 use crate::panels::toolbar::toolbar;
 use crate::state::Tool;
 use crate::theme;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 const EDIT: &str = "Edit Toolbar…";
 const NOTE: &str = "This tool has no options.";
 
 /// `show` drawn for an app whose current tool is `tool`, in a window tall enough for every toolbar slot. The first
 /// pass installs the theme and fonts.
-fn panel(tool: Tool, show: fn(&mut PhotocraftApp, &mut egui::Ui)) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel(tool: Tool, show: fn(&mut StillroomApp, &mut egui::Ui)) -> AppHarness {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.ui.tool = tool;
     let mut ready = false;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 1800.0)).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if !ready {
                 egui_extras::install_image_loaders(ui.ctx());
                 theme::install_fonts(ui.ctx());
@@ -113,7 +113,7 @@ fn the_options_bar_shows_the_tool_icon_and_a_no_options_note() {
 
 /// The whole app with a 400×300 document, the pointer and keys going through its frame hook.
 fn app(tool: Tool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.sync_views();
@@ -188,7 +188,7 @@ fn the_canvas_does_nothing_with_it_under_an_arrow_cursor() {
 /// makes the pseudo-tool current again.
 #[test]
 fn a_tool_preset_of_the_edit_toolbar_tool_reads_back() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("tool.presets.new", json!({"name": "Toolbar", "tool": Tool::EditToolbar.id(), "options": {"toolOptions": {}}})).expect("the preset is stored");
     app.ui.tool = Tool::Brush;
     crate::preset_panels::tool_presets::select(&mut app, "Toolbar");

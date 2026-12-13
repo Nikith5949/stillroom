@@ -5,15 +5,15 @@ use egui::{Color32, Modifiers, Pos2, Shape};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, document_display::active_view, tool_event};
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
 const GUIDE_COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     for (name, x, y, width, height) in [("E", 550, 350, 300, 260), ("A", 100, 100, 200, 160), ("D", 700, 480, 200, 200), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -40,7 +40,7 @@ fn draws_guide(shape: &Shape) -> bool {
     }
 }
 
-fn hover(h: &mut Harness<'_, Box<PhotocraftApp>>, point: Pos2, modifiers: Modifiers) -> bool {
+fn hover(h: &mut Harness<'_, Box<StillroomApp>>, point: Pos2, modifiers: Modifiers) -> bool {
     h.event(egui::Event::ModifiersChanged(modifiers));
     h.hover_at(point);
     h.run_steps(2);

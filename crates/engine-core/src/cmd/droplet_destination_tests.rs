@@ -214,7 +214,7 @@ fn destination_none_ignores_a_call_output_override_and_writes_nothing() {
     assert!(!std::path::Path::new(&format!("{dir}/forced")).exists(), "the override folder was not even created");
 }
 
-/// #13711: headless (the `photocraft-cli droplet` kind: a bare session, no preset store attached)
+/// #13711: headless (the `stillroom-cli droplet` kind: a bare session, no preset store attached)
 /// the run returns an error saying None needs the app, instead of writing anything.
 #[test]
 fn destination_none_is_refused_when_no_app_is_involved() {
@@ -495,7 +495,7 @@ fn a_none_droplet_opens_a_raw_at_the_raw_defaults_resolution() {
 }
 
 /// #13711 review MEDIUM-4: a none droplet gets no Unix `.command` shim, even one asked for: the
-/// shim runs `photocraft-cli droplet`, and a headless run of a none droplet is always refused, so
+/// shim runs `stillroom-cli droplet`, and a headless run of a none droplet is always refused, so
 /// the launcher could only ever fail. A folder droplet still gets the shim as today.
 #[test]
 fn a_none_droplet_gets_no_shim_even_when_one_is_asked_for() {

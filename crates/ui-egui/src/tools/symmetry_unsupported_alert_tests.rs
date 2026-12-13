@@ -8,7 +8,7 @@ use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::symmetry_ui::{UNSUPPORTED_TOOL_ALERT, UNSUPPORTED_TOOL_PREF};
@@ -18,8 +18,8 @@ const LEFT: &[[f64; 2]] = &[[40.0, 50.0], [60.0, 50.0], [80.0, 50.0]];
 
 /// A 200 x 100 white document with an empty layer "Paint" above the Background, black foreground, `tool` and, when
 /// `symmetry`, a vertical painting symmetry about x 100.
-fn app(tool: Tool, symmetry: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool, symmetry: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#000000", "background": "#ffffff"})).unwrap();
@@ -31,7 +31,7 @@ fn app(tool: Tool, symmetry: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag_with(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: Modifiers) {
+fn drag_with(app: &mut StillroomApp, points: &[[f64; 2]], mods: Modifiers) {
     let [x, y] = points[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     for &[x, y] in &points[1..] {
@@ -41,30 +41,30 @@ fn drag_with(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
-fn stroke(app: &mut PhotocraftApp) {
+fn stroke(app: &mut StillroomApp) {
     drag_with(app, LEFT, Modifiers::NONE);
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &StillroomApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
 /// The open "Don't show again" alerts: a Mixer stroke opens no other, and the harness test reads the text.
-fn symmetry_alerts(app: &PhotocraftApp) -> usize {
+fn symmetry_alerts(app: &StillroomApp) -> usize {
     crate::dialogs::alerts::prompt_tagged::<crate::dialogs::alerts::AlertOnce>(app).into_iter().count()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The alpha of the Paint layer at `x`, `y` (0 where the layer has no pixels).
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }

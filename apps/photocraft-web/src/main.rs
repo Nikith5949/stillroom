@@ -1,6 +1,6 @@
-//! PhotoCraft in the browser.
+//! Stillroom in the browser.
 //!
-//! Runs the same [`photocraft_ui_egui::PhotocraftApp`] as the desktop app through eframe's web
+//! Runs the same [`photocraft_ui_egui::StillroomApp`] as the desktop app through eframe's web
 //! runner (wgpu: WebGPU where available, WebGL2 otherwise). Build with `trunk build --release`
 //! from this directory; see `docs/development.md` ("Web build").
 //!

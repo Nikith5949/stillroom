@@ -8,18 +8,18 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 2000 x 1500 px document at 100 %, its status bar in view.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).with_pixels_per_point(1.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut session = photocraft_engine::Session::new();
         session.prefs.edit(|prefs| {
             prefs.interface.language = "en".into();
             prefs.general.animated_zoom = false;
         });
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         app.run("file.new", json!({"width": 2000, "height": 1500})).unwrap();
         app
     });
@@ -33,12 +33,12 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The open alerts' messages.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// Closes every open alert with OK.
-fn close_alerts(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn close_alerts(h: &mut Harness<'static, Box<StillroomApp>>) {
     while let Some(id) = h.state().framework.dialogs.open_dialogs().first().map(|d| d.id) {
         let ctx = h.ctx.clone();
         crate::dialogs::confirm(h.state_mut(), &ctx, id).unwrap();
@@ -48,7 +48,7 @@ fn close_alerts(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 
 /// Types `entry` into the status bar's Zoom field, over its whole text, and presses Enter; returns the view's zoom
 /// (1.0 is 100 %) and the alerts that opened.
-fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>, entry: &str) -> (f64, Vec<String>) {
+fn enter(h: &mut Harness<'static, Box<StillroomApp>>, entry: &str) -> (f64, Vec<String>) {
     let bottom = crate::canvas::document_display::active_view(h.state()).expect("the document is shown").rect.bottom();
     let field = h
         .query_all_by_role(Role::SpinButton)

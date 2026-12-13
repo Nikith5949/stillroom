@@ -3,13 +3,13 @@
 
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const CMD: &str = "layer.layerStyle.globalLight";
 
 #[test]
 fn a_scripted_global_light_angle_wraps_into_a_turn_and_keeps_180() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     // A document holding only the Background greys Global Light (#14681).
     app.run("layer.new.layer", json!({})).unwrap();

@@ -7,20 +7,20 @@ use serde_json::{Value, json};
 
 use super::tests::{app_with_layer, cancel, draft, edit, first_of, ok};
 use super::{DialogId, open, reset_to_default, style_params_json};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Opens the dialog on a new Inner Glow of the active layer.
-fn new_glow(app: &mut PhotocraftApp) -> DialogId {
+fn new_glow(app: &mut StillroomApp) -> DialogId {
     open(app, Some(EffectKind::InnerGlow.key())).unwrap()
 }
 
-fn values(app: &PhotocraftApp, id: DialogId) -> Value {
+fn values(app: &StillroomApp, id: DialogId) -> Value {
     let glow = first_of(app, id, EffectKind::InnerGlow);
     style_params_json(&draft(app, id).style.effect(glow).unwrap().params)
 }
 
 /// OK on a new Inner Glow with Normal, Opacity 100, black and Size 10; returns the committed values.
-fn commit_glow(app: &mut PhotocraftApp) -> Value {
+fn commit_glow(app: &mut StillroomApp) -> Value {
     let id = new_glow(app);
     let glow = first_of(app, id, EffectKind::InnerGlow);
     edit(app, id, |d| {
@@ -35,7 +35,7 @@ fn commit_glow(app: &mut PhotocraftApp) -> Value {
 }
 
 /// A new document with a layer.
-fn other_document(app: &mut PhotocraftApp) {
+fn other_document(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 48, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
 }
@@ -67,7 +67,7 @@ fn cancel_does_not_change_the_starting_values() {
 }
 
 /// The values Reset to Default gives a new Inner Glow; the dialog stays open.
-fn reset_values(app: &mut PhotocraftApp) -> Value {
+fn reset_values(app: &mut StillroomApp) -> Value {
     let id = new_glow(app);
     let glow = first_of(app, id, EffectKind::InnerGlow);
     reset_to_default(app, id, glow);

@@ -13,7 +13,7 @@ use photocraft_doc::{Document, Layer, LayerContent, Size};
 use photocraft_engine::display_color::Display;
 use photocraft_geom::Rect;
 use photocraft_raster::Surface;
-use photocraft_ui_egui::{PhotocraftApp, gpu_canvas};
+use photocraft_ui_egui::{StillroomApp, gpu_canvas};
 
 // D50-adapted sRGB and Display P3 colourants. ICC stores them as signed 15.16 values.
 const SOURCE_MATRIX: [[f64; 3]; 3] =
@@ -158,8 +158,8 @@ fn gpu_display_shadows_match_independent_icc_reference_at_all_depths() {
     let mut harness =
         egui_kittest::Harness::builder().with_size(egui::vec2(1000.0, 700.0)).with_pixels_per_point(1.0).with_max_steps(64).renderer(renderer).build_eframe(
             move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+                let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
                 app.set_wgpu(cc.wgpu_render_state.as_ref().expect("render state").clone());
                 app.session.color_mut().set_displays(Ok(vec![Display {
                     id: 1,

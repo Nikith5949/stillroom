@@ -17,7 +17,7 @@ use photocraft_engine::presets::PresetsExt;
 use super::path_menus::{path_alignment_menu, path_arrangement_menu, path_operations_menu};
 use super::path_ops::{active_path_name, indexed_document};
 use super::shapes::is_shape_tool;
-use super::{LayerContent, PhotocraftApp, Tool, Value, copy_arrow_to_tool_defaults, json};
+use super::{LayerContent, StillroomApp, Tool, Value, copy_arrow_to_tool_defaults, json};
 use crate::history_keys;
 
 // ---------------------------------------------------------------------------------------------
@@ -37,7 +37,7 @@ fn label(text: &str) -> Label {
 }
 
 /// The document's pixels per inch, which sizes lengths typed in inches or points.
-fn document_ppi(app: &PhotocraftApp) -> f64 {
+fn document_ppi(app: &StillroomApp) -> f64 {
     app.session.active().map_or(72.0, |st| f64::from(st.doc.resolution_dpi))
 }
 
@@ -52,7 +52,7 @@ const SHAPE_TOOL_MODES: [(VectorMode, bool); 2] = [(VectorMode::Shape, true), (V
 const SHAPE_ONLY: [(VectorMode, bool); 1] = [(VectorMode::Shape, true)];
 
 /// Options bar for vector tools; false for other tools.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub fn options_bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if !(is_shape_tool(tool)
         || matches!(
             tool,
@@ -70,7 +70,7 @@ pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bo
 }
 
 /// The cells of the bar for `tool`.
-fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
+fn bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
     let target = selected_shape(&app.session);
     // Select: which layers' shapes a press picks, first on the Path Selection bar (#13272). Direct Selection's picking
     // does not read it, so its bar leaves it out.
@@ -186,7 +186,7 @@ fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpe
 }
 
 /// The Pen, Freeform Pen and Curvature Pen bar.
-fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
+fn pen_bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
     // Photoshop's Pen lists Shape, Path and a greyed Pixels; the other pens keep theirs.
     let offered: &[(VectorMode, bool)] = if tool == Tool::Pen { &PEN_MODES } else { &OTHER_PEN_MODES };
     let mode_before = app.ui.tool_options.vector_mode;
@@ -303,7 +303,7 @@ fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut Ba
 /// them into a path only when the pass ends, so that tool's row measures the draft's points and
 /// falls back to `app.ui.pen` (the fitted path of a trace whose commit failed) once no trace is in
 /// progress.
-fn pen_shape_size(app: &PhotocraftApp, tool: Tool) -> (f64, f64) {
+fn pen_shape_size(app: &StillroomApp, tool: Tool) -> (f64, f64) {
     if tool == Tool::FreeformPen
         && let Some(size) = freeform_trace_size(&app.canvas_tools.vector.freeform.draft)
     {
@@ -325,7 +325,7 @@ fn freeform_trace_size(draft: &OutlineDraft) -> Option<(f64, f64)> {
 
 /// Path mode's "Make:" row, as in Photoshop's options bar: Selection…, Mask and Shape, from the
 /// path being drawn or the active path; all greyed without one.
-fn make_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn make_buttons(app: &mut StillroomApp, ui: &mut egui::Ui) {
     hint(ui, tl!("Make:"));
     let pending = app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2);
     let has_path = pending || active_path_name(app).is_some();
@@ -356,7 +356,7 @@ fn make_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Make: Mask: a vector mask on the active layer from the path being drawn (finished
 /// first, as the canvas menu's Create Vector Mask does) or the active path. The command records
 /// the History step Add Vector Mask and turns the Background into a normal layer in that edit.
-fn make_mask(app: &mut PhotocraftApp) -> Result<(), String> {
+fn make_mask(app: &mut StillroomApp) -> Result<(), String> {
     if app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2) && !super::pen::pen_commit(app, false) {
         return Err(app.ui.status.clone());
     }
@@ -516,7 +516,7 @@ fn edit_of(change: &fw::ShapeChange, sh: &photocraft_doc::ShapeLayer, gradients:
 ///
 /// Each pass reads the layer fresh and applies only the events the panel reports in that pass, so a
 /// second pass in the same frame applies nothing the first already did.
-pub fn shape_properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: photocraft_doc::LayerId) {
+pub fn shape_properties(app: &mut StillroomApp, ui: &mut egui::Ui, id: photocraft_doc::LayerId) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.id;
     let locks = st.doc.effective_locks(id);

@@ -10,11 +10,11 @@ use serde_json::{Value, json};
 
 use super::tests::{app, harness, labels, open_here, right_click};
 use super::{NO_SELECTION_MENU, SELECTION_MENU, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A pixel layer filled red, active, with `select` run first when given.
-fn pixel_layer(select: &[(&str, Value)]) -> Box<PhotocraftApp> {
+fn pixel_layer(select: &[(&str, Value)]) -> Box<StillroomApp> {
     let mut app = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -26,7 +26,7 @@ fn pixel_layer(select: &[(&str, Value)]) -> Box<PhotocraftApp> {
 }
 
 /// Right-click the middle of the canvas: the open menu's entries as `ui.inspect` lists them.
-fn right_click_entries(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Vec<Value> {
+fn right_click_entries(h: &mut Harness<'static, Box<StillroomApp>>) -> Vec<Value> {
     let center = h.state().last_canvas_rect.center();
     right_click(h, center, Modifiers::NONE);
     let inspected = crate::control::inspect(h.state(), &h.ctx);

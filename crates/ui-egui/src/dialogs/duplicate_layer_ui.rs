@@ -9,7 +9,7 @@ use craft::ui::runtime::focus::FocusRequest;
 use craft::ui::text::TextField;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The command the dialog runs; also the dialog's key.
@@ -31,7 +31,7 @@ enum Destination {
 /// The destination the `document` field names; one rule for the held OK's check and for the run.
 /// The field holds the document's id, looked up again here, so closing or reordering tabs while
 /// the dialog is open never sends the copy to whichever document took the chosen one's place.
-fn destination(app: &PhotocraftApp, fields: &DialogFields) -> Result<Destination, String> {
+fn destination(app: &StillroomApp, fields: &DialogFields) -> Result<Destination, String> {
     match fields.text("document") {
         Some("new") => Ok(Destination::New),
         Some(id) => {
@@ -48,7 +48,7 @@ fn destination(app: &PhotocraftApp, fields: &DialogFields) -> Result<Destination
 }
 
 /// Opens the dialog on the selected layers. The document and the selection are captured for [`check`].
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp) -> Result<DialogId, String> {
     let st = app.session.active().ok_or("no document")?;
     let source = st.doc.id.0;
     let selected = st.selected_layers();
@@ -168,7 +168,7 @@ fn set_document_name(fields: &mut DialogFields, key: &str, value: Value) -> Resu
 /// their document id, without those `layer.copyToDocument` refuses (Indexed Color and the other modes
 /// outside `layered`), as Photoshop leaves them out (#14612). The source stays: copying within it
 /// is a plain duplicate.
-pub(crate) fn destinations(app: &PhotocraftApp) -> Vec<(String, String)> {
+pub(crate) fn destinations(app: &StillroomApp) -> Vec<(String, String)> {
     let source = app.session.active_index();
     app.session
         .documents()
@@ -180,7 +180,7 @@ pub(crate) fn destinations(app: &PhotocraftApp) -> Vec<(String, String)> {
 }
 
 /// Refuses an OK after the document, the selection or the destination changed, so the dialog stays open with the reason.
-pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+pub(crate) fn check(app: &mut StillroomApp, result: &ParamResult) -> Result<(), Label> {
     let captured = params::captured(app, KEY);
     let st = app.session.active().ok_or_else(|| Label::from(tl!("The document is closed")))?;
     let selected: Vec<u64> = st.selected_layers().iter().map(|id| id.0).collect();
@@ -191,12 +191,12 @@ pub(crate) fn check(app: &mut PhotocraftApp, result: &ParamResult) -> Result<(),
 }
 
 /// OK: duplicates into the chosen document.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let outcome = duplicate(app, &result.fields);
     super::alerts::report(app, outcome);
 }
 
-fn duplicate(app: &mut PhotocraftApp, fields: &DialogFields) -> Result<Value, String> {
+fn duplicate(app: &mut StillroomApp, fields: &DialogFields) -> Result<Value, String> {
     let index = app.session.active_index().ok_or("The document is closed")?;
     let mut params = serde_json::Map::new();
     let destination = destination(app, fields)?;
@@ -236,34 +236,34 @@ mod tests {
     use super::*;
     use crate::new_layer_ui::testing::{set, top};
 
-    fn make_app() -> Box<PhotocraftApp> {
+    fn make_app() -> Box<StillroomApp> {
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width":8,"height":8,"name":"Poster"})).unwrap();
         s.execute("layer.new.layer", json!({"name":"Ink"})).unwrap();
-        PhotocraftApp::new(s, crate::Services::default())
+        StillroomApp::new(s, crate::Services::default())
     }
-    fn invoke(app: &mut PhotocraftApp) -> DialogId {
+    fn invoke(app: &mut StillroomApp) -> DialogId {
         let ctx = app.ctx().clone();
         crate::menus::invoke(app, &ctx, "layer.duplicate", json!({})).unwrap();
         top(app)
     }
     /// OK on `dialog`; the passes after it deliver the held answer to the family that runs it.
-    fn confirm(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId) -> Result<(), String> {
+    fn confirm(app: &mut StillroomApp, ctx: &egui::Context, dialog: DialogId) -> Result<(), String> {
         let answered = crate::dialogs::confirm(app, ctx, dialog);
         for _ in 0..2 {
             crate::dialogs::testing::show(app);
         }
         answered
     }
-    fn names(app: &PhotocraftApp, i: usize) -> Vec<String> {
+    fn names(app: &StillroomApp, i: usize) -> Vec<String> {
         app.session.documents()[i].doc.walk().into_iter().map(|(_, _, l)| l.name.clone()).collect()
     }
     /// The Document choice's value for the document at tab `i`: its id.
-    fn key(app: &PhotocraftApp, i: usize) -> serde_json::Value {
+    fn key(app: &StillroomApp, i: usize) -> serde_json::Value {
         json!(app.session.documents()[i].doc.id.0.to_string())
     }
     /// Poster (active, with Ink), Card and Spare.
-    fn three_docs() -> Box<PhotocraftApp> {
+    fn three_docs() -> Box<StillroomApp> {
         let mut app = make_app();
         for name in ["Card", "Spare"] {
             app.session.execute("file.new", json!({"width":8,"height":8,"name":name})).unwrap();

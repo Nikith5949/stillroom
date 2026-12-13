@@ -1,7 +1,7 @@
 //! #18268: the right-click menu of a text field in Find and Replace Text follows that field: Cut, Copy and Delete
 //! with its selection, Paste, Select All unless all its text is selected, and Undo after an edit; the right-click
 //! focuses the field, and Escape closes the menu with the window left open. The window is modeless (#14656).
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
@@ -9,13 +9,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 const ROWS: [&str; 5] = ["Cut", "Copy", "Paste", "Delete", "Select All"];
 
 /// The app with a type layer and Find and Replace Text open.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("type.create", json!({"text": "cat dog", "size": 8})).unwrap();
     let mut h = app_harness(app);

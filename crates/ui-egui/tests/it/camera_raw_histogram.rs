@@ -1,17 +1,17 @@
 //! Camera Raw through the real app shell and its existing agent entry point.
 use egui_kittest::Harness;
-use photocraft_ui_egui::{PhotocraftApp, camera_raw_ui, control, theme::AppTheme};
+use photocraft_ui_egui::{StillroomApp, camera_raw_ui, control, theme::AppTheme};
 use serde_json::{Value, json};
 
 /// The open dialog's description as the agent entry point reports it.
-fn described(h: &Harness<'_, Box<PhotocraftApp>>) -> Value {
+fn described(h: &Harness<'_, Box<StillroomApp>>) -> Value {
     control::inspect(h.state(), &h.ctx)["cameraRaw"].clone()
 }
 
 /// Runs the app's frames until the develop of the settings in force has landed, and returns the dialog's
 /// description. The develop waits on the framework's queue until a request finishes it, as the agent entry
 /// point's `waitPreview` does.
-fn settled(h: &mut Harness<'_, Box<PhotocraftApp>>, previous_revision: u64) -> Value {
+fn settled(h: &mut Harness<'_, Box<StillroomApp>>, previous_revision: u64) -> Value {
     for _ in 0..2000 {
         craft::ui::runtime::pending::finish_jobs(&h.ctx, std::time::Duration::from_secs(30));
         h.run_steps(1);
@@ -25,7 +25,7 @@ fn settled(h: &mut Harness<'_, Box<PhotocraftApp>>, previous_revision: u64) -> V
     panic!("the Camera Raw preview never finished");
 }
 
-fn request(h: &mut Harness<'_, Box<PhotocraftApp>>, params: Value) {
+fn request(h: &mut Harness<'_, Box<StillroomApp>>, params: Value) {
     let ctx = h.ctx.clone();
     camera_raw_ui::menu(h.state_mut(), &ctx, "filter.cameraRaw", &params).unwrap().unwrap();
 }
@@ -33,8 +33,8 @@ fn request(h: &mut Harness<'_, Box<PhotocraftApp>>, params: Value) {
 #[test]
 fn histogram_matches_visible_preview_at_all_supported_depths_and_cancel_commit_are_reversible() {
     let mut h = Harness::builder().with_step_dt(1.0 / 60.0).with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        StillroomApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
     });
     for mode in ["rgb", "grayscale"] {
         for depth in [8, 16, 32] {

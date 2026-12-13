@@ -5,15 +5,15 @@
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const SHIFT_ALT: Modifiers = Modifiers { alt: true, ctrl: false, shift: true, mac_cmd: false, command: false };
 
 /// A 400 × 300 document, a red layer to sample, blue foreground.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff"})).unwrap();
@@ -22,23 +22,23 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     // A click's own jitter: a move or two on the spot.
     tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
-fn samplers(app: &mut PhotocraftApp) -> Vec<Value> {
+fn samplers(app: &mut StillroomApp) -> Vec<Value> {
     let r = app.run("view.colorSamplers.list", json!({})).unwrap();
     r.get("samplers").and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-fn foreground(app: &PhotocraftApp) -> [f32; 4] {
+fn foreground(app: &StillroomApp) -> [f32; 4] {
     app.session.tools.foreground
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

@@ -30,7 +30,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::distort_ui::surface_image;
 
 #[cfg(test)]
@@ -517,7 +517,7 @@ impl VanishingScene for PcVanishingScene {
 }
 
 /// Starts Vanishing Point on the active pixel layer.
-pub fn begin(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Result<(), String> {
+pub fn begin(app: &mut StillroomApp, _ctx: &egui::Context) -> Result<(), String> {
     if app.ui.transform.is_some() {
         return Err("finish Free Transform first".into());
     }
@@ -558,7 +558,7 @@ fn in_flight<T>(event: &EditEvent<T>) -> bool {
 
 /// Runs OK's command: `filter.vanishingPoint` with the planes, the paste and the strokes, on the layer the workspace
 /// opened on. With nothing to paste or clone there is nothing to run.
-fn apply(app: &mut PhotocraftApp, layer: LayerId, command: &VanishingPointCommand) -> Result<(), String> {
+fn apply(app: &mut StillroomApp, layer: LayerId, command: &VanishingPointCommand) -> Result<(), String> {
     if command.paste.is_empty() && command.clone.is_empty() {
         return Ok(());
     }
@@ -575,7 +575,7 @@ fn apply(app: &mut PhotocraftApp, layer: LayerId, command: &VanishingPointComman
 
 /// The workspace's pump (a `TAKERS` row): paints the strokes the workspace reported, shows its refusals, answers a held
 /// OK, and drops the app's side once the workspace closed.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     let Some(vp) = app.vanishing.as_ref() else { return };
     let (id, layer, source) = (vp.dialog, vp.layer, vp.source.clone());
     let Some(hosted) = app.framework.dialogs.get_mut_by_id::<Hosted>(id) else {
@@ -621,7 +621,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
 }
 
 /// The open workspace's command fields for the automation surface, with the document and layer it works on.
-pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn describe(app: &StillroomApp) -> Option<Value> {
     let vp = app.vanishing.as_ref()?;
     let hosted = app.framework.dialogs.get_by_id::<Hosted>(vp.dialog)?;
     let mut fields: Value = serde_json::to_value(hosted.workspace().command(vp.source.has_paste())).ok()?;

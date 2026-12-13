@@ -20,7 +20,7 @@ struct Layers {
 /// 100 x 80 with, bottom to top: Background, `Empty` (no pixels), an Invert adjustment layer,
 /// `Gone` (pixels only past the right edge), `Red` and `Blue` (filled). Its file dialogs stay open
 /// until the test answers them.
-fn app() -> (Box<PhotocraftApp>, Layers, Written, Arc<ScriptedFiles>) {
+fn app() -> (Box<StillroomApp>, Layers, Written, Arc<ScriptedFiles>) {
     let written = Written::default();
     let capture = written.clone();
     let files = Arc::new(ScriptedFiles::held());
@@ -35,9 +35,9 @@ fn app() -> (Box<PhotocraftApp>, Layers, Written, Arc<ScriptedFiles>) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
-    let active = |app: &PhotocraftApp| app.session.active().unwrap().active_layer.unwrap();
+    let active = |app: &StillroomApp| app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.new.layer", json!({"name": "Empty"})).unwrap();
     let empty = active(&app);
     app.run("layer.newAdjustmentLayer.invert", json!({})).unwrap();
@@ -61,7 +61,7 @@ fn app() -> (Box<PhotocraftApp>, Layers, Written, Arc<ScriptedFiles>) {
 }
 
 /// The user answers the open file dialog with `path`, and the app takes the answer.
-fn answer(app: &mut PhotocraftApp, files: &ScriptedFiles, path: &std::path::Path) {
+fn answer(app: &mut StillroomApp, files: &ScriptedFiles, path: &std::path::Path) {
     files.answer(Picked::Paths(vec![path.to_path_buf()])).expect("a file dialog is open");
     app.poll_file_dialog();
 }

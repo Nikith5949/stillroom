@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::{GenerativeMode, Tool};
 
@@ -22,17 +22,17 @@ const PROCESSING: &str = "Generative AI processing";
 const CLOUD: &str = "Cloud";
 const DEVICE: &str = "Device";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
     app.ui.tool = Tool::Remove;
     app
 }
 
 /// A settled options bar of `app`.
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 400.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -40,17 +40,17 @@ fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The node named `label` with `role`.
-fn node<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &'a str, role: Role) -> egui_kittest::Node<'a> {
+fn node<'a>(h: &'a Harness<'static, Box<StillroomApp>>, label: &'a str, role: Role) -> egui_kittest::Node<'a> {
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() == role).unwrap_or_else(|| panic!("no {role:?} named {label:?}"))
 }
 
-fn radio<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &'a str) -> egui_kittest::Node<'a> {
+fn radio<'a>(h: &'a Harness<'static, Box<StillroomApp>>, label: &'a str) -> egui_kittest::Node<'a> {
     node(h, label, Role::RadioButton)
 }
 
@@ -63,7 +63,7 @@ fn disabled(n: &egui_kittest::Node<'_>) -> bool {
 }
 
 /// The bar with the mode popup opened by a click on the button named `label`.
-fn opened(app: Box<PhotocraftApp>, label: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn opened(app: Box<StillroomApp>, label: &str) -> Harness<'static, Box<StillroomApp>> {
     let mut h = bar(app);
     node(&h, label, Role::Button).click();
     h.run_steps(4);

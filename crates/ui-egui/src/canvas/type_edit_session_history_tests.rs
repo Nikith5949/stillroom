@@ -12,14 +12,14 @@ use photocraft_doc::{LayerContent, LayerId, TextLayer, text::AntiAlias};
 use serde_json::{Value, json};
 
 use super::canvas_tool_menu::{self, FAUX_BOLD, FAUX_ITALIC};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type Editor = Harness<'static, Box<PhotocraftApp>>;
+type Editor = Harness<'static, Box<StillroomApp>>;
 
 fn editor() -> (Editor, LayerId) {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app

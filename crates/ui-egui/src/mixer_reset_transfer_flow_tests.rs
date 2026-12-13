@@ -1,11 +1,11 @@
 use photocraft_engine::paint::brush::Control;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn painting_app(tool: Tool) -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn painting_app(tool: Tool) -> Result<Box<StillroomApp>, String> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 64, "height": 64, "background": "white"}))?;
     app.run("layer.new.layer", json!({"name": "Paint"}))?;
@@ -15,7 +15,7 @@ fn painting_app(tool: Tool) -> Result<Box<PhotocraftApp>, String> {
     Ok(app)
 }
 
-fn reset(app: &mut PhotocraftApp, command: &str, params: Value) -> Result<(), String> {
+fn reset(app: &mut StillroomApp, command: &str, params: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, params).map(|_| ())
 }

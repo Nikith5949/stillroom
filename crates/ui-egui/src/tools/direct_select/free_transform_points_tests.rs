@@ -12,15 +12,15 @@ use egui::Modifiers;
 use photocraft_doc::vector::Path;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// The epic's document: 800 x 600 on white, a layer "Red", and saved path Path 1 holding the closed
 /// corner square (100,300) (300,300) (300,500) (100,500) and the open line (400,300)-(700,300),
 /// targeted in the Paths panel, Direct Selection on.
-fn saved_path_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn saved_path_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
@@ -35,8 +35,8 @@ fn saved_path_app() -> Box<PhotocraftApp> {
 }
 
 /// A square work path whose knot 1 at (120,40) is smooth, with handles at (100,40) and (140,40).
-fn work_path_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn work_path_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::DirectSelection;
@@ -51,8 +51,8 @@ fn work_path_app() -> Box<PhotocraftApp> {
 }
 
 /// A live rectangle shape layer "Rectangle 1" at 550,50 to 750,200, Direct Selection on.
-fn shape_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn shape_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.run("shape.create", json!({"kind": "rect", "rect": [550, 50, 200, 150]})).unwrap();
@@ -60,55 +60,55 @@ fn shape_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn click(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     testing::click(app, at, mods);
 }
 
 /// The measured two-anchor selection: (300,300) and (100,500) of the square.
-fn select_two_corners(app: &mut PhotocraftApp) {
+fn select_two_corners(app: &mut StillroomApp) {
     click(app, [300.0, 300.0], Modifiers::NONE);
     click(app, [100.0, 500.0], Modifiers::SHIFT);
     assert_eq!(app.ui.direct_selection.anchors, vec![[0, 1], [0, 3]], "both corners are selected");
 }
 
 /// ⌘T / Edit ▸ Free Transform.
-fn open_box(app: &mut PhotocraftApp) {
+fn open_box(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.freeTransform", json!({})).expect("the path is transformable");
     assert!(app.ui.transform.is_some(), "the box opened");
 }
 
 /// The box's source frame.
-fn box_rect(app: &PhotocraftApp) -> [f64; 4] {
+fn box_rect(app: &StillroomApp) -> [f64; 4] {
     app.ui.transform.as_ref().expect("a Free Transform is open").rect_array()
 }
 
 /// What the box will send to `path.transform`.
-fn box_params(app: &PhotocraftApp) -> serde_json::Value {
+fn box_params(app: &StillroomApp) -> serde_json::Value {
     app.ui.transform.as_ref().expect("a Free Transform is open").path.clone().unwrap_or(serde_json::Value::Null)
 }
 
 /// Puts the box on `quad`, as the transform controls do.
-fn set_box(app: &mut PhotocraftApp, quad: [[f64; 2]; 4]) {
+fn set_box(app: &mut StillroomApp, quad: [[f64; 2]; 4]) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = BoxState::new(quad.map(|[x, y]| Point::new(x, y)), b.pivot));
 }
 
 /// Moves the box and its reference point, as a drag inside the box does.
-fn move_box(app: &mut PhotocraftApp, dx: f64, dy: f64) {
+fn move_box(app: &mut StillroomApp, dx: f64, dy: f64) {
     app.ui.transform.as_mut().unwrap().edit_box(|b| *b = b.moved(Vec2::new(dx, dy)));
 }
 
 /// OK: commit the open box.
-fn commit_box(app: &mut PhotocraftApp) {
+fn commit_box(app: &mut StillroomApp) {
     crate::transform_tool::commit(app);
     assert!(app.ui.transform.is_none(), "the box closed: {}", app.ui.status);
 }
 
-fn path1(app: &PhotocraftApp) -> Path {
+fn path1(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Path 1").map(|p| p.path.clone()).expect("Path 1 is there")
 }
 
-fn work_path(app: &PhotocraftApp) -> Path {
+fn work_path(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.work_path.clone().expect("the work path is there")
 }
 
@@ -121,11 +121,11 @@ fn knot(path: &Path, sub: usize, knot: usize) -> (photocraft_geom::Point, photoc
     (k.anchor, k.in_ctrl, k.out_ctrl)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_string)
 }
 

@@ -12,23 +12,23 @@ use photocraft_engine::prefs::SavedPrefsExt;
 use photocraft_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The app under a window, as a frame runs it.
-pub(crate) type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+pub(crate) type AppHarness = Harness<'static, Box<StillroomApp>>;
 
-pub(crate) fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+pub(crate) fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
 /// `app` with the hosted dialogs run each frame, the way the app's frame runs them (their pumps included).
-pub(crate) fn harness(app: Box<PhotocraftApp>) -> AppHarness {
+pub(crate) fn harness(app: Box<StillroomApp>) -> AppHarness {
     let ctx = app.ctx().clone();
     let mut h = Harness::builder()
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h
 }
@@ -41,12 +41,12 @@ pub(crate) fn open(h: &mut AppHarness) -> DialogId {
 }
 
 /// The settings the open dialog `id` shows, by their serde keys.
-pub(crate) fn fields(app: &PhotocraftApp, id: DialogId) -> Value {
+pub(crate) fn fields(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).expect("the New Document dialog is open")
 }
 
 /// The settings the open dialog `id` shows.
-pub(crate) fn options(app: &PhotocraftApp, id: DialogId) -> DocumentOptions {
+pub(crate) fn options(app: &StillroomApp, id: DialogId) -> DocumentOptions {
     serde_json::from_value(fields(app, id)).expect("the dialog's fields are its settings")
 }
 
@@ -80,7 +80,7 @@ fn create(h: &mut AppHarness, edit: impl FnOnce(&mut DocumentOptions)) -> Dialog
 #[test]
 fn new_document_starts_from_the_last_settings() {
     let mut h = harness(app());
-    // The first time: PhotoCraft's defaults (1920 × 1080, 72 ppi).
+    // The first time: Stillroom's defaults (1920 × 1080, 72 ppi).
     let first = h.state_mut().new_document_options();
     assert_eq!((first.size, first.pixels_per_inch, first.name.as_str()), (PixelSize::new(1920, 1080), 72.0, "Untitled-1"));
     create(&mut h, |o| {

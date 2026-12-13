@@ -10,13 +10,13 @@ use super::*;
 const SCREEN_BUTTON: &str = "Sample color from the screen";
 
 /// The whole app with a screen capture service, so the platform could sample the screen and the button would show.
-fn app_harness(setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness(setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width":160,"height":120})).unwrap();
     setup(&mut session);
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, Default::default());
         app.services.screen_capture = Some(std::sync::Arc::new(|| Box::new(StillCapture::color(Srgba::rgb(1.0, 136.0 / 255.0, 0.0)))));
         app
     });
@@ -25,7 +25,7 @@ fn app_harness(setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) ->
 }
 
 /// The picker is drawn in its full layout (Only Web Colors under the field) and has no screen eyedropper button.
-fn assert_no_screen_button(h: &Harness<'static, Box<PhotocraftApp>>, opener: &str) {
+fn assert_no_screen_button(h: &Harness<'static, Box<StillroomApp>>, opener: &str) {
     assert!(h.query_by_label("Only Web Colors").is_some(), "{opener}: the full Color Picker is shown");
     assert!(h.query_by_label(SCREEN_BUTTON).is_none(), "{opener}: the Color Picker shows a screen eyedropper button");
 }

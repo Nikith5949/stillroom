@@ -4,7 +4,7 @@
 //! the entry point the canvas pass uses (`ensure_filter_preview`), computed inline (no worker
 //! thread) so each pass is deterministic.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::{DialogId, StackDialog as _};
 use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
 use serde_json::{Value, json};
@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 const COMMAND: &str = "image.mode.colorTable";
 
 /// The measured test document: four 2x2 bars, red, green, blue and yellow, as an Indexed Color image.
-fn bars_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bars_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 8, "height": 2, "background": "white"})).expect("a document");
     app.session
@@ -33,7 +33,7 @@ fn bars_app() -> Box<PhotocraftApp> {
 }
 
 /// Image › Mode › Color Table… as its menu item opens it, then the first pass that loads the form.
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, json!({})).expect("the command opens its dialog");
     crate::dialogs::testing::show(app);
@@ -42,17 +42,17 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
     dialog.id()
 }
 
-fn previewing(app: &PhotocraftApp, id: DialogId) -> bool {
+fn previewing(app: &StillroomApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("the dialog is open").is_previewing()
 }
 
-fn set_field(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set_field(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap_or_else(|error| panic!("the Color Table form takes {key}: {error}"));
 }
 
 /// The document the canvas shows from the open dialog's preview, or None while it shows the document.
-fn previewed(app: &mut PhotocraftApp) -> Option<photocraft_doc::Document> {
+fn previewed(app: &mut StillroomApp) -> Option<photocraft_doc::Document> {
     let ctx = app.ctx().clone();
     crate::canvas::ensure_filter_preview(app, 0, &ctx)?;
     app.filter_preview.as_ref().and_then(|preview| preview.result.clone()).map(|doc| (*doc).clone())

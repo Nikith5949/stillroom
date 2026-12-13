@@ -3,22 +3,22 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use super::{tab_title_at, titled_name};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "name": "oracle"})).unwrap();
     app
 }
 
 /// The tab's title; the tab's modified mark is not part of the text.
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &StillroomApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 
-fn status(app: &mut PhotocraftApp, status: &str) {
+fn status(app: &mut StillroomApp, status: &str) {
     app.run("file.fileInfo", json!({"copyrightStatus": status})).unwrap();
 }
 
@@ -58,23 +58,23 @@ fn undo_and_redo_take_the_prefix_with_them() {
 fn the_main_window_title_has_the_prefix() {
     let window = crate::panels::window_title;
     let mut app = app();
-    assert_eq!(window(&app), "oracle \u{2014} PhotoCraft");
+    assert_eq!(window(&app), "oracle \u{2014} Stillroom");
     status(&mut app, "copyrighted");
-    assert_eq!(window(&app), "*\u{a9} oracle \u{2014} PhotoCraft");
+    assert_eq!(window(&app), "*\u{a9} oracle \u{2014} Stillroom");
     assert_eq!(crate::panels::title_bar::title_text(&app), "\u{a9} oracle  \u{2022}", "the app-drawn title bar has it too");
     // With the file name hidden the prefix stays, before the app name that stands in for it.
     app.session.prefs.edit(|p| p.interface.show_file_name_in_title = false);
-    assert_eq!(window(&app), "*\u{a9} PhotoCraft");
-    assert_eq!(crate::panels::title_bar::title_text(&app), "\u{a9} PhotoCraft  \u{2022}");
+    assert_eq!(window(&app), "*\u{a9} Stillroom");
+    assert_eq!(crate::panels::title_bar::title_text(&app), "\u{a9} Stillroom  \u{2022}");
     for s in ["publicDomain", "unknown"] {
         status(&mut app, s);
-        assert_eq!(window(&app), "*PhotoCraft", "{s}");
-        assert_eq!(crate::panels::title_bar::title_text(&app), "PhotoCraft  \u{2022}", "{s}");
+        assert_eq!(window(&app), "*Stillroom", "{s}");
+        assert_eq!(crate::panels::title_bar::title_text(&app), "Stillroom  \u{2022}", "{s}");
     }
     app.session.prefs.edit(|p| p.interface.show_file_name_in_title = true);
     for s in ["publicDomain", "copyrighted", "unknown"] {
         status(&mut app, s);
-        let want = if s == "copyrighted" { "*\u{a9} oracle \u{2014} PhotoCraft" } else { "*oracle \u{2014} PhotoCraft" };
+        let want = if s == "copyrighted" { "*\u{a9} oracle \u{2014} Stillroom" } else { "*oracle \u{2014} Stillroom" };
         assert_eq!(window(&app), want, "{s}");
     }
     // An XMP packet with Marked False, or none at all: no prefix.
@@ -82,7 +82,7 @@ fn the_main_window_title_has_the_prefix() {
     for packet in [Some(xmp), None] {
         let mut app = self::app();
         std::sync::Arc::make_mut(app.session.active_mut().unwrap().doc_mut()).metadata.xmp = packet.map(Into::into);
-        assert_eq!(window(&app), "oracle \u{2014} PhotoCraft", "{packet:?}");
+        assert_eq!(window(&app), "oracle \u{2014} Stillroom", "{packet:?}");
     }
 }
 
@@ -93,15 +93,15 @@ fn undo_and_redo_take_the_main_window_title_prefix_with_them() {
     status(&mut app, "copyrighted");
     assert!(window(&app).contains("\u{a9} oracle"), "{}", window(&app));
     assert!(app.session.undo());
-    assert_eq!(window(&app).trim_start_matches('*'), "oracle \u{2014} PhotoCraft");
+    assert_eq!(window(&app).trim_start_matches('*'), "oracle \u{2014} Stillroom");
     assert!(app.session.redo());
-    assert_eq!(window(&app).trim_start_matches('*'), "\u{a9} oracle \u{2014} PhotoCraft");
+    assert_eq!(window(&app).trim_start_matches('*'), "\u{a9} oracle \u{2014} Stillroom");
     // The same with the file name hidden.
     app.session.prefs.edit(|p| p.interface.show_file_name_in_title = false);
     assert!(app.session.undo());
-    assert_eq!(window(&app).trim_start_matches('*'), "PhotoCraft");
+    assert_eq!(window(&app).trim_start_matches('*'), "Stillroom");
     assert!(app.session.redo());
-    assert_eq!(window(&app).trim_start_matches('*'), "\u{a9} PhotoCraft");
+    assert_eq!(window(&app).trim_start_matches('*'), "\u{a9} Stillroom");
 }
 
 #[test]

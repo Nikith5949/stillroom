@@ -7,13 +7,13 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const CMD: &str = "layer.new.artboardFromLayers";
 
 /// A 100 x 80 document whose new layer holds 20 x 30 px of red, with the dialog open over it.
-fn dialog() -> (Harness<'static, Box<PhotocraftApp>>, craft::ui::dialog::DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn dialog() -> (Harness<'static, Box<StillroomApp>>, craft::ui::dialog::DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 5, "width": 20, "height": 30})).unwrap();
@@ -23,23 +23,23 @@ fn dialog() -> (Harness<'static, Box<PhotocraftApp>>, craft::ui::dialog::DialogI
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     (h, id)
 }
 
-fn int(h: &Harness<'static, Box<PhotocraftApp>>, id: craft::ui::dialog::DialogId, key: &str) -> Option<i64> {
+fn int(h: &Harness<'static, Box<StillroomApp>>, id: craft::ui::dialog::DialogId, key: &str) -> Option<i64> {
     h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).and_then(|d| d.fields().int(key))
 }
 
 /// The open alerts' messages.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// Types `text` into the number field labelled `name` and leaves it with Tab.
-fn type_and_tab(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &str) {
+fn type_and_tab(h: &mut Harness<'static, Box<StillroomApp>>, name: &str, text: &str) {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.trim_end_matches(':') == name))
         .unwrap_or_else(|| panic!("the {name} field"))
@@ -71,7 +71,7 @@ fn width_and_height_clamp_to_4_to_32000_when_the_field_is_left() {
 /// A union of 30000 to 32000 px fits the field now, so the dialog opens at it.
 #[test]
 fn a_union_up_to_32000_px_opens_at_its_size() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 31_000, "height": 8})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -83,7 +83,7 @@ fn a_union_up_to_32000_px_opens_at_its_size() {
 #[test]
 fn a_union_wider_than_32000_px_still_opens_at_0_to_keep_the_bounds() {
     // Not measured in the reference: today's 0 x 0 ("keep the layers' bounds") stays, now past 32000 px.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 33_000, "height": 8})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();

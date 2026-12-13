@@ -12,9 +12,9 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use super::{CustomizeToolbarDialog, SHOW, ToolLists};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The four flags in the row's order.
 const FLAGS: [&str; 4] = ["showMore", "showColors", "showQuickMask", "showScreenMode"];
@@ -23,65 +23,65 @@ const FLAGS: [&str; 4] = ["showMore", "showColors", "showQuickMask", "showScreen
 const TIPS: [&str; 4] =
     ["Toggle showing extra tools in the last toolbar slot", "Show Foreground/Background Colors", "Show Quick Mask Mode", "Show Screen Mode"];
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, "edit.toolbar", json!({})).expect("Edit › Toolbar… opens a dialog");
     let want = reply["dialog"].as_str().expect("a dialog id").to_owned();
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).expect("the dialog is open")
 }
 
-fn lists(app: &PhotocraftApp, id: DialogId) -> ToolLists {
+fn lists(app: &StillroomApp, id: DialogId) -> ToolLists {
     app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).expect("the dialog is open").lists.clone()
 }
 
-fn edit(app: &mut PhotocraftApp, id: DialogId, change: impl FnOnce(&mut ToolLists)) {
+fn edit(app: &mut StillroomApp, id: DialogId, change: impl FnOnce(&mut ToolLists)) {
     change(&mut app.framework.dialogs.get_mut_by_id::<CustomizeToolbarDialog>(id).expect("the dialog is open").lists);
 }
 
-fn is_open(app: &PhotocraftApp, id: DialogId) -> bool {
+fn is_open(app: &StillroomApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).is_some()
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::cancel(app, &ctx, id).unwrap();
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value)
 }
 
 /// The four stored Show flags, in the row's order.
-fn stored(app: &PhotocraftApp) -> [bool; 4] {
+fn stored(app: &StillroomApp) -> [bool; 4] {
     let toolbar = &app.session.prefs().toolbar;
     [toolbar.show_more, toolbar.show_colors, toolbar.show_quick_mask, toolbar.show_screen_mode]
 }
 
 /// Stores the four flags through `edit.toolbar`, as the control channel would.
-fn store(app: &mut PhotocraftApp, flags: [bool; 4]) {
+fn store(app: &mut StillroomApp, flags: [bool; 4]) {
     let params: serde_json::Map<String, Value> = FLAGS.iter().zip(flags).map(|(flag, on)| ((*flag).to_string(), json!(on))).collect();
     app.run("edit.toolbar", Value::Object(params)).unwrap();
 }
 
-fn harness(app: Box<PhotocraftApp>) -> (H, DialogId) {
+fn harness(app: Box<StillroomApp>) -> (H, DialogId) {
     let mut app = app;
     let id = open(&mut app);
     let mut h = Harness::builder()
         .with_size(egui::vec2(1100.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     (h, id)
 }
@@ -255,7 +255,7 @@ fn changing_the_toggles_adds_no_history_state() {
 fn the_toggles_are_read_and_set_over_the_control_channel_and_bad_values_are_refused() {
     let mut app = app();
     let id = open(&mut app);
-    let fields = |app: &PhotocraftApp| app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).unwrap().json_fields().unwrap();
+    let fields = |app: &StillroomApp| app.framework.dialogs.get_by_id::<CustomizeToolbarDialog>(id).unwrap().json_fields().unwrap();
     for flag in FLAGS {
         assert_eq!(fields(&app)[flag], true, "{flag} reads on");
     }

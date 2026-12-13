@@ -9,11 +9,11 @@ use photocraft_raster::Surface;
 use serde_json::json;
 
 use super::commit_tests::type_new;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-fn new_app(tool: Tool, use_esc_to_commit: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn new_app(tool: Tool, use_esc_to_commit: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("prefs.set", json!({"path": "type.useEscToCommit", "value": use_esc_to_commit})).unwrap();
     // Away from the text, so New, Add, Subtract and Intersect each leave a different selection.
@@ -23,12 +23,12 @@ fn new_app(tool: Tool, use_esc_to_commit: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn press(mut app: Box<PhotocraftApp>, k: egui::Key, modifiers: Modifiers) -> Box<PhotocraftApp> {
+fn press(mut app: Box<StillroomApp>, k: egui::Key, modifiers: Modifiers) -> Box<StillroomApp> {
     crate::canvas::testing::key(&mut app, k, modifiers);
     app
 }
 
-pub(super) fn escape(app: Box<PhotocraftApp>) -> Box<PhotocraftApp> {
+pub(super) fn escape(app: Box<StillroomApp>) -> Box<StillroomApp> {
     press(app, egui::Key::Escape, Modifiers::NONE)
 }
 
@@ -48,7 +48,7 @@ impl std::fmt::Debug for Snapshot {
     }
 }
 
-fn snapshot(app: &PhotocraftApp) -> Snapshot {
+fn snapshot(app: &StillroomApp) -> Snapshot {
     let st = app.session.active().unwrap();
     Snapshot { selection: st.doc.selection.clone(), history: st.history.entries(), layers: st.doc.layers.len() }
 }

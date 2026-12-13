@@ -7,21 +7,21 @@ use photocraft_doc::{LayerContent, LayerId};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{menu_position as at, row_menu_values as menu};
 use crate::panels::layers_tree::COLLAPSE_ALL;
 
-fn doc_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn doc_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32, "background": "white"})).unwrap();
     app
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().and_then(|st| st.active_layer).expect("a layer is active")
 }
 
-fn background(app: &PhotocraftApp) -> LayerId {
+fn background(app: &StillroomApp) -> LayerId {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().map(|(_, _, l)| l.id).find(|id| st.doc.is_background(*id)).expect("Background")
 }

@@ -5,7 +5,7 @@ use craft::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
 use photocraft_doc::{DocId, Note};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The "Don't show again" choice of the delete question, kept with the other dialog preferences.
@@ -29,14 +29,14 @@ pub(crate) enum NoteQuestion {
     },
 }
 
-fn report(app: &mut PhotocraftApp, message: String) {
+fn report(app: &mut StillroomApp, message: String) {
     app.ui.status = message;
     app.ui.status_error = true;
 }
 
 /// The note index Delete and Backspace act on: the Note tool is active, a note of the active document
 /// is selected and no text is being edited. The tool host adds the focus and modifier rules.
-pub(crate) fn deletable(app: &PhotocraftApp) -> Option<usize> {
+pub(crate) fn deletable(app: &StillroomApp) -> Option<usize> {
     let index = app.ui.analysis.note_selected?;
     let in_range = app.session.active().is_some_and(|s| index < s.doc.notes.len());
     (app.ui.tool == Tool::Note && app.ui.text_edit.is_none() && in_range).then_some(index)
@@ -44,7 +44,7 @@ pub(crate) fn deletable(app: &PhotocraftApp) -> Option<usize> {
 
 /// The Note tool's Clear All: asks first; OK deletes every note in one "Delete all Notes" step.
 /// Nothing happens without notes in the active document.
-pub(crate) fn ask_clear_notes(app: &mut PhotocraftApp) {
+pub(crate) fn ask_clear_notes(app: &mut StillroomApp) {
     let Some(document) = app.session.active().filter(|s| !s.doc.notes.is_empty()).map(|s| s.doc.id.0) else { return };
     app.framework.dialogs.open(
         StandardPrompt::custom(tl!("Are you sure you want to delete all notes?"))
@@ -57,7 +57,7 @@ pub(crate) fn ask_clear_notes(app: &mut PhotocraftApp) {
 
 /// Deletes note `index` of the active document after the alert "Delete this note?", or at once when
 /// "Don't show again" was ticked before. Nothing is selected afterwards.
-pub(crate) fn ask_delete_note(app: &mut PhotocraftApp, index: usize) {
+pub(crate) fn ask_delete_note(app: &mut StillroomApp, index: usize) {
     let skip = app.session.prefs().dialogs.get(DELETE_NOTE_PREF).and_then(|v| v.get("skip")).and_then(Value::as_bool) == Some(true);
     let Some(state) = app.session.active() else { return };
     if skip {
@@ -79,7 +79,7 @@ pub(crate) fn ask_delete_note(app: &mut PhotocraftApp, index: usize) {
 }
 
 /// The `PROMPTS` entry: acts on the answer of a note question and says whether the prompt was one.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(question) = answer.take_tag::<NoteQuestion>() else { return false };
     if !matches!(answer.choice, PromptChoice::Proceed) {
         return true;
@@ -95,7 +95,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// OK of the delete question: the note goes (one "Delete Note" step) and "Don't show again" is kept.
-fn delete_confirmed(app: &mut PhotocraftApp, document: DocId, notes: &[Note], index: usize, skip: bool) -> Result<(), String> {
+fn delete_confirmed(app: &mut StillroomApp, document: DocId, notes: &[Note], index: usize, skip: bool) -> Result<(), String> {
     // Notes have positional indices. A still-valid index can point to a different note after an edit.
     if app.session.active().is_none_or(|s| s.doc.id != document || index >= s.doc.notes.len() || s.doc.notes.as_slice() != notes) {
         return Err(tl!("The document or its notes changed. Please delete the note again.").into());
@@ -115,7 +115,7 @@ fn delete_confirmed(app: &mut PhotocraftApp, document: DocId, notes: &[Note], in
 
 /// OK of Clear All: every note goes in one step, nothing stays selected, and the options bar shows the
 /// tool defaults again (a selected note had put its author and colour there).
-fn clear_confirmed(app: &mut PhotocraftApp, document: u64) -> Result<(), String> {
+fn clear_confirmed(app: &mut StillroomApp, document: u64) -> Result<(), String> {
     if app.session.active().map(|s| s.doc.id.0) != Some(document) {
         return Err(tl!("The document changed. Please choose Clear All again.").into());
     }

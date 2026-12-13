@@ -23,7 +23,7 @@ use photocraft_doc::{Document, Effect, Layer, LayerContent, LayerId};
 use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Rough cost of compositing one work pixel with `layer`'s style, in nanoseconds: measured per
 /// effect at default settings on an Apple M3 Pro, release build. A Stroke costs the most by far
@@ -74,7 +74,7 @@ impl<'a> LayerStyleSource<'a> {
     /// The source of the open session's moving layer. `None` for a layer without a style (also
     /// once it is switched off while the box is open) or a hidden one: the bare pixels are drawn
     /// instead.
-    pub fn new(app: &'a PhotocraftApp) -> Option<Self> {
+    pub fn new(app: &'a StillroomApp) -> Option<Self> {
         let (t, pv) = (app.ui.transform.as_ref()?, app.transform_preview.as_ref()?);
         let st = app.session.active().filter(|st| st.doc.id == pv.doc.id)?;
         let layer = st.doc.layer(LayerId(t.layer)).filter(|l| l.visible && effects::has_effects(l))?;

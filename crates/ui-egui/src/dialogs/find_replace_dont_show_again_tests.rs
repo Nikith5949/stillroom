@@ -6,29 +6,29 @@ use crate::dialogs::alerts::{dismissed, remember_skip};
 use photocraft_doc::LayerContent;
 use photocraft_engine::Session;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn type_layer(app: &mut PhotocraftApp, text: &str) -> u64 {
+fn type_layer(app: &mut StillroomApp, text: &str) -> u64 {
     app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap()
 }
 
 /// A hidden (`hidden`) or locked type layer saying "cat".
-fn blocked_layer(app: &mut PhotocraftApp, hidden: bool) -> u64 {
+fn blocked_layer(app: &mut StillroomApp, hidden: bool) -> u64 {
     let layer = type_layer(app, "cat");
     app.run("layer.setProps", json!({"layer": layer, "visible": !hidden, "locked": !hidden})).unwrap();
     layer
 }
 
-fn text(app: &PhotocraftApp, layer: u64) -> &str {
+fn text(app: &StillroomApp, layer: u64) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(LayerId(layer)).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }
 
-fn search(app: &mut PhotocraftApp) {
+fn search(app: &mut StillroomApp) {
     open(app).unwrap();
     set_field(app, "find", json!("cat")).unwrap();
     set_field(app, "replace", json!("dog")).unwrap();
@@ -109,7 +109,7 @@ fn with_all_three_silenced_change_all_changes_the_open_layers_and_closes_without
 #[test]
 fn the_three_settings_survive_a_restart_and_the_warning_reset_restores_them_ticked() {
     let files = std::sync::Arc::new(craft::settings::testing::MemoryFiles::new());
-    let mut first = PhotocraftApp::new(Session::new(), crate::testing::services_over(&files));
+    let mut first = StillroomApp::new(Session::new(), crate::testing::services_over(&files));
     first.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     type_layer(&mut first, "cat");
     search(&mut first);
@@ -120,7 +120,7 @@ fn the_three_settings_survive_a_restart_and_the_warning_reset_restores_them_tick
     remember_skip(&mut first, "findReplaceLocked");
     drop(first);
 
-    let mut app = PhotocraftApp::new(Session::new(), crate::testing::services_over(&files));
+    let mut app = StillroomApp::new(Session::new(), crate::testing::services_over(&files));
     for pref in ["findReplaceHidden", "findReplaceLocked", END_PREF] {
         assert!(dismissed(&app, pref), "{pref} is kept after a restart");
     }

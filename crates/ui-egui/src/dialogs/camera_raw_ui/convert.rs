@@ -6,7 +6,7 @@ use craft::imaging::ui::raw_develop::{RawDevelopOpen, RawDevelopSource, RawDevel
 use craft::ui::dialog::HostedWorkspace;
 
 use super::open::{Coverage, RawOpen, Target};
-use super::{CameraRaw, LayerId, PROXY_SIDE, PcRawSource, PhotocraftApp, RawSession, Rect, SourceInit, hosted_mut, to_framework};
+use super::{CameraRaw, LayerId, PROXY_SIDE, PcRawSource, StillroomApp, RawSession, Rect, SourceInit, hosted_mut, to_framework};
 use serde_json::json;
 
 /// Camera Raw Defaults › Sharpen For: output sharpening, folded into the Camera Raw step `rest`
@@ -36,7 +36,7 @@ pub(super) fn raw_conversions(d: &photocraft_engine::prefs::RawDefaults) -> Vec<
 
 /// Camera Raw Defaults (Preferences) after the Camera Raw step: the colour space and bit depth
 /// the developed document opens in, and Open as Smart Object.
-pub(super) fn apply_raw_conversions(app: &mut PhotocraftApp, index: usize, d: &photocraft_engine::prefs::RawDefaults) -> Result<(), String> {
+pub(super) fn apply_raw_conversions(app: &mut StillroomApp, index: usize, d: &photocraft_engine::prefs::RawDefaults) -> Result<(), String> {
     app.session.set_active(index);
     for step in raw_conversions(d) {
         if step == "colorSpace" {
@@ -135,7 +135,7 @@ fn tone_curve(raw: &RawOpen) -> Option<Arc<Vec<[f32; 2]>>> {
 
 /// The filmstrip tiles of the open-time dialog (one per queued raw, with its rating, label and sort
 /// data; with `settings`, each with the settings it opens with) and the one shown.
-fn film_items(app: &PhotocraftApp, raw: &RawOpen, settings: bool) -> (Vec<RawFilmItem>, usize) {
+fn film_items(app: &StillroomApp, raw: &RawOpen, settings: bool) -> (Vec<RawFilmItem>, usize) {
     let tile = |h: &super::filmstrip::HeldRaw| {
         let item = super::filmstrip::film_item(app, &h.raw);
         if settings { super::filmstrip::with_settings(app, h, item) } else { item }
@@ -153,7 +153,7 @@ fn film_items(app: &PhotocraftApp, raw: &RawOpen, settings: bool) -> (Vec<RawFil
 
 /// Opens RAW Develop as a filter (`target` is [`Target::NewFilter`] or [`Target::SmartFilter`]) on `surf`.
 pub(super) fn open_pixels(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     layer: LayerId,
     surf: photocraft_raster::Surface,
@@ -166,7 +166,7 @@ pub(super) fn open_pixels(
 
 /// Opens, or on a filmstrip pick shows in the open workspace, the open-time dialog of `start.raw` on `surf`.
 pub(super) fn open_raw_pixels(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     layer: LayerId,
     surf: photocraft_raster::Surface,
@@ -178,7 +178,7 @@ pub(super) fn open_raw_pixels(
 
 #[allow(clippy::too_many_arguments)]
 fn open_session(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     layer: LayerId,
     surf: photocraft_raster::Surface,

@@ -1,4 +1,4 @@
-//! The Layers panel's blend and opacity rows (craft-layers' `BlendRows`) as PhotoCraft applies
+//! The Layers panel's blend and opacity rows (craft-layers' `BlendRows`) as Stillroom applies
 //! them: what the rows report becomes a canvas preview, one history step or nothing (#970,
 //! #1481, #9065). How the rows look and read their input is craft-layers'.
 
@@ -15,7 +15,7 @@ use photocraft_color::BlendMode;
 use photocraft_doc::{Layer, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 fn blend(e: EditEvent<String>) -> LayersEvent<LayerId> {
@@ -44,7 +44,7 @@ struct After {
     preview: Option<BlendMode>,
 }
 
-/// What the rows report, pass by pass, and what PhotoCraft makes of it.
+/// What the rows report, pass by pass, and what Stillroom makes of it.
 #[test]
 fn blend_rows_edits_become_previews_and_history_steps() {
     let g = GestureId::new(1);
@@ -91,7 +91,7 @@ fn blend_rows_edits_become_previews_and_history_steps() {
         s.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
         let top = LayerId(s.execute("layer.new.layer", json!({"name": "top"})).unwrap()["layer"].as_u64().unwrap());
         s.execute("edit.fill", json!({"color": "#cc3366"})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         let ctx = app.ctx().clone();
         let steps = app.session.active().unwrap().history.past_len();
         for event in events {
@@ -105,10 +105,10 @@ fn blend_rows_edits_become_previews_and_history_steps() {
 }
 
 /// A document of `width` × `height` with one more layer, the Move tool active, in the real window.
-fn harness(width: u32, height: u32) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(width: u32, height: u32) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": width, "height": height})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.ui.tool = Tool::Move;
@@ -118,17 +118,17 @@ fn harness(width: u32, height: u32) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn active_blend(h: &Harness<'_, Box<PhotocraftApp>>) -> BlendMode {
+fn active_blend(h: &Harness<'_, Box<StillroomApp>>) -> BlendMode {
     let st = h.state().session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().blend
 }
 
-fn list_open(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn list_open(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     h.query_all_by_label("Multiply").next().is_some()
 }
 
 /// Opens the Layers panel's Blend Mode list with a click.
-fn open_list(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn open_list(h: &mut Harness<'_, Box<StillroomApp>>) {
     let select = h
         .query_all_by_role(Role::ComboBox)
         .filter(|n| n.accesskit_node().label().as_deref() == Some("Blend Mode"))
@@ -166,20 +166,20 @@ fn a_command_shortcut_closes_the_open_blend_list_and_runs() {
 }
 
 /// The active layer's mode, its document's revision and its history steps.
-fn recorded(h: &Harness<'_, Box<PhotocraftApp>>) -> (BlendMode, u64, usize) {
+fn recorded(h: &Harness<'_, Box<StillroomApp>>) -> (BlendMode, u64, usize) {
     let st = h.state().session.active().unwrap();
     (active_blend(h), st.revision, st.history.past_len())
 }
 
 /// The mode the canvas shows the active layer in, when it previews one.
-fn previewed(h: &mut Harness<'_, Box<PhotocraftApp>>) -> Option<BlendMode> {
+fn previewed(h: &mut Harness<'_, Box<StillroomApp>>) -> Option<BlendMode> {
     let app = h.state_mut();
     let layer = app.session.active().unwrap().active_layer.unwrap();
     super::blend_preview::display_doc(app, 0).map(|(doc, _)| doc.layer(layer).unwrap().blend)
 }
 
 /// The centre of the open list's row named `label`.
-fn option(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> egui::Pos2 {
+fn option(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> egui::Pos2 {
     h.query_all_by_label(label)
         .find(|n| n.accesskit_node().role() == Role::ListBoxOption)
         .map(|n| n.rect().center())

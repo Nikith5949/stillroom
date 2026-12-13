@@ -7,17 +7,17 @@ use photocraft_doc::{SmartFilter, SmartObject};
 use super::*;
 
 /// The newest open dialog.
-pub(crate) fn newest(app: &PhotocraftApp) -> DialogId {
+pub(crate) fn newest(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.open_dialogs().pop().expect("an open dialog").id
 }
 
 /// How many dialogs are open.
-pub(crate) fn open_count(app: &PhotocraftApp) -> usize {
+pub(crate) fn open_count(app: &StillroomApp) -> usize {
     app.framework.dialogs.open_dialogs().len()
 }
 
 /// Sets `field` of dialog `id` as `ui.dialog.set` does.
-pub(crate) fn set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) {
+pub(crate) fn set(app: &mut StillroomApp, id: DialogId, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     for (field, value) in crate::control::dialogs::map_request(app, id, field, value) {
         app.framework.dialogs.set_json_field(&ctx, id, &field, value).unwrap();
@@ -25,29 +25,29 @@ pub(crate) fn set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Val
 }
 
 /// OK on dialog `id` through the dispatcher; a refused OK leaves the dialog open.
-pub(crate) fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+pub(crate) fn confirm(app: &mut StillroomApp, id: DialogId) {
     let _ = crate::dialogs::testing::confirm(app, id);
 }
 
 /// Cancel on dialog `id` through the dispatcher.
-pub(crate) fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+pub(crate) fn cancel(app: &mut StillroomApp, id: DialogId) {
     let _ = crate::dialogs::testing::cancel(app, id);
 }
 
 /// One frame of the app's dialogs.
-pub(crate) fn pass(app: &mut PhotocraftApp) {
+pub(crate) fn pass(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };
     crate::testing::run_ui(&ctx, input, |ui| crate::dialogs::run(app, ui));
 }
 
 /// The values of the hosted dialog `id`.
-fn fields_of(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn fields_of(app: &StillroomApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog").fields().clone()
 }
 
 /// A document with one Smart Object holding Box Blur and Smart Sharpen, wrapped in an app that renders on the calling thread.
-pub(crate) fn app(depth: u32, mode: &str) -> (Box<PhotocraftApp>, LayerId) {
+pub(crate) fn app(depth: u32, mode: &str) -> (Box<StillroomApp>, LayerId) {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "depth": depth, "mode": mode})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Smart Object"})).unwrap();
@@ -59,19 +59,19 @@ pub(crate) fn app(depth: u32, mode: &str) -> (Box<PhotocraftApp>, LayerId) {
     let layer = s.active().unwrap().active_layer.unwrap();
     s.execute("filter.blur.boxBlur", json!({"radius": 4})).unwrap();
     s.execute("filter.sharpen.smartSharpen", json!({"amount": 125, "radius": 2})).unwrap();
-    let mut app = PhotocraftApp::new(s, Default::default());
+    let mut app = StillroomApp::new(s, Default::default());
     app.background_jobs = false;
     (app, layer)
 }
 
 /// The Smart Object content of `layer` in the active document.
-pub(crate) fn smart(app: &PhotocraftApp, layer: LayerId) -> &SmartObject {
+pub(crate) fn smart(app: &StillroomApp, layer: LayerId) -> &SmartObject {
     let LayerContent::Smart(sm) = &app.session.active().unwrap().doc.layer(layer).unwrap().content else { panic!("smart") };
     sm
 }
 
 /// A copy of the Smart Object's filters, for comparing before and after an edit.
-fn filters(app: &PhotocraftApp, layer: LayerId) -> Vec<SmartFilter> {
+fn filters(app: &StillroomApp, layer: LayerId) -> Vec<SmartFilter> {
     smart(app, layer).smart_filters.clone()
 }
 
@@ -255,7 +255,7 @@ fn invert_blending_keeps_transparency_at_every_depth() {
         let layer = s.active().unwrap().active_layer.unwrap();
         let before = s.active().unwrap().doc.layer(layer).unwrap().surface().unwrap().pixel(3, 3);
         s.execute("image.adjustments.invert", json!({})).unwrap();
-        let mut app = PhotocraftApp::new(s, Default::default());
+        let mut app = StillroomApp::new(s, Default::default());
         app.background_jobs = false;
         let id = open(&mut app, layer, 0).unwrap();
         set(&mut app, id, "opacity", json!(1));

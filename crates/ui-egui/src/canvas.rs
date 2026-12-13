@@ -8,7 +8,7 @@ use craft::behavior::PressPhase;
 use egui::Rect;
 use photocraft_doc::Document;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::View;
 
 #[cfg(test)]
@@ -166,7 +166,7 @@ pub fn mode_name(mode: photocraft_doc::ColorMode) -> &'static str {
 
 /// Per-frame reconciliation of the camera with its document: a resize re-centres it. Returns the pixel aspect the view
 /// is drawn with.
-fn sync_view_to_document(app: &PhotocraftApp, view: &mut View, doc: &Document) -> f32 {
+fn sync_view_to_document(app: &StillroomApp, view: &mut View, doc: &Document) -> f32 {
     let size = [doc.size.width, doc.size.height];
     if view.doc_size != size {
         // Like Photoshop: keep the zoom level, re-centre the resized document.
@@ -183,7 +183,7 @@ fn sync_view_to_document(app: &PhotocraftApp, view: &mut View, doc: &Document) -
 /// window); `primary` is the main window's, where the tools are active. Returns the view after the pass and the
 /// canvas's output, whose press the caller reads (a press activates its document).
 pub fn canvas_view(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ui: &mut egui::Ui,
     host: document_display::CanvasHost,
     rect: Rect,
@@ -320,7 +320,7 @@ mod rotation_preview_isolation_tests {
 
     /// Opens the filter dialog of `command` with its Preview box and returns its id. Rotate Canvas has no Preview
     /// (#14462); its size-changing preview (#1436) is reached through `open_previewing`.
-    fn open(app: &mut PhotocraftApp, command: &str) -> DialogId {
+    fn open(app: &mut StillroomApp, command: &str) -> DialogId {
         let id = crate::filter_dialog::open_previewing(app, command).expect("the dialog opens");
         // The Preview box is on from the dialog's first drawn pass.
         for _ in 0..2 {
@@ -330,30 +330,30 @@ mod rotation_preview_isolation_tests {
     }
 
     /// A harness running the app's dialogs, for the Preview box's clicks.
-    fn dialogs_harness(app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+    fn dialogs_harness(app: Box<StillroomApp>) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
         let mut h = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 900.0))
             .with_context(app.ctx().clone())
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+            .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
         h.run_steps(2);
         h
     }
 
     /// Clicks the open dialog's Preview box.
-    fn toggle_preview(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>) {
+    fn toggle_preview(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>) {
         use egui_kittest::kittest::Queryable;
         h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Preview").click();
         h.run_steps(2);
     }
 
     /// Writes a field of the hosted dialog `id`, as the form's control would.
-    fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, field: &str, value: serde_json::Value) {
+    fn set(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, field: &str, value: serde_json::Value) {
         app.framework.dialogs.set_json_field(ctx, id, field, value).unwrap_or_else(|e| panic!("the dialog has a `{field}` field: {e}"));
     }
 
     #[test]
     fn channel_overlay_shows_filter_preview_and_restores_on_cancel() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width":16,"height":16})).unwrap();
         app.run("channel.new", json!({"name":"Alpha","fill":"black"})).unwrap();
@@ -388,7 +388,7 @@ mod rotation_preview_isolation_tests {
     }
 
     /// The whole of document 0's channel view as the canvas draws it over the composite.
-    fn overlay_pixels(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<Color32> {
+    fn overlay_pixels(app: &mut StillroomApp, ctx: &egui::Context) -> Vec<Color32> {
         use craft::ui::canvas::{PixelRect, RasterSource};
         let source = raster_source::OverlayPrep::new(app, ctx, 0, None, None).expect("a channel view").source(app);
         let size = source.size();
@@ -421,7 +421,7 @@ mod rotation_preview_isolation_tests {
                 })
                 .unwrap();
             session.active_mut().unwrap().channel_view.target = target;
-            let mut app = PhotocraftApp::new(session, crate::Services::default());
+            let mut app = StillroomApp::new(session, crate::Services::default());
             app.background_jobs = false;
             let ctx = app.ctx().clone();
             let dialog = open(&mut app, "filter.blur.gaussianBlur");
@@ -454,7 +454,7 @@ mod rotation_preview_isolation_tests {
 
     #[test]
     fn filter_preview_refreshes_when_channel_target_changes() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width":16,"height":16})).unwrap();
         for name in ["First", "Second"] {
@@ -492,7 +492,7 @@ mod rotation_preview_isolation_tests {
     #[test]
     fn filter_preview_overlay_matches_quick_mask_and_mixed_color_views() {
         for quick_mask in [false, true] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             app.background_jobs = false;
             app.run("file.new", json!({"width":16,"height":16})).unwrap();
             app.session
@@ -552,14 +552,14 @@ mod rotation_preview_isolation_tests {
                 Ok(())
             })
             .unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
-        let shown_pixels = |app: &PhotocraftApp, doc: &Document| {
+        let mut app = StillroomApp::new(session, crate::Services::default());
+        let shown_pixels = |app: &StillroomApp, doc: &Document| {
             let (display, _) = canvas_display(app, doc, None);
             display_image(display.as_deref(), &photocraft_compose::flatten(doc)).pixels[0]
         };
         let original = app.session.active().unwrap().doc.clone();
         let before = shown_pixels(&app, &original);
-        let preview = |app: &mut PhotocraftApp, command: &str, profile: &str| {
+        let preview = |app: &mut StillroomApp, command: &str, profile: &str| {
             let ctx = app.ctx().clone();
             let dialog = open(app, command);
             set(app, &ctx, dialog, "profile", json!(profile));
@@ -593,7 +593,7 @@ mod rotation_preview_isolation_tests {
     fn rotation_preview_is_computed_headlessly_without_mutating_document() {
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width": 96, "height": 48})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         assert!(app.gpu.is_none());
         let ctx = app.ctx().clone();
         let dialog = open(&mut app, "image.rotation.arbitrary");
@@ -619,7 +619,7 @@ mod rotation_preview_isolation_tests {
     fn filter_preview_is_not_returned_for_inactive_document() {
         let mut session = photocraft_engine::Session::new();
         session.execute("file.new", json!({"width": 96, "height": 48})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         let ctx = app.ctx().clone();
         let dialog = open(&mut app, "image.rotation.arbitrary");
         set(&mut app, &ctx, dialog, "angle", json!(90.0));
@@ -696,8 +696,8 @@ mod crop_orientation_shared_tests;
 #[cfg(test)]
 mod multi_channel_ui_tests {
     use super::*;
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width":64,"height":64})).unwrap();
         app.sync_views();
         app.run("channel.target", json!({"colors":[0,2]})).unwrap();
@@ -716,7 +716,7 @@ mod multi_channel_ui_tests {
         for depth in [8, 16, 32] {
             for view in ["gray", "overlay"] {
                 for colors in [vec![0], vec![0, 2]] {
-                    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+                    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
                     app.run("file.new", json!({"width":64,"height":64,"depth":depth})).unwrap();
                     app.run("layer.layerMask.revealAll", json!({})).unwrap();
                     app.run("channel.target", json!({"colors":colors})).unwrap();
@@ -754,7 +754,7 @@ mod multi_channel_ui_tests {
     #[test]
     fn colour_rows_left_selected_still_paint_an_adjustment_layers_mask() {
         for colors in [vec![0], vec![0, 2]] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({"width":64,"height":64})).unwrap();
             app.run("channel.target", json!({"colors":colors})).unwrap();
             app.run("layer.newAdjustmentLayer.levels", json!({})).unwrap();
@@ -781,7 +781,7 @@ mod multi_channel_ui_tests {
     /// rasterizing, which paints only after the prompt.
     #[test]
     fn targeting_a_mask_over_colour_rows_edits_the_mask_everywhere() {
-        let set = |app: &mut PhotocraftApp, p: serde_json::Value| {
+        let set = |app: &mut StillroomApp, p: serde_json::Value| {
             let (req, _) = crate::control::ControlRequest::new("ui.set", p);
             let ctx = app.ctx().clone();
             assert!(matches!(crate::control::handle(app, &ctx, &req), crate::control::Reply::Done(v) if v["ok"] != false));

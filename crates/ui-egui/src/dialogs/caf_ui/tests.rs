@@ -12,8 +12,8 @@ use crate::control::dialogs::workspace_ui;
 mod undo_keys_tests;
 
 /// A textured layer (a checker of two colours over a gradient) with a 20 px square selected.
-fn app_with_selection() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with_selection() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 200, "height": 160, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -39,24 +39,24 @@ fn app_with_selection() -> Box<PhotocraftApp> {
     app
 }
 
-fn px(app: &PhotocraftApp, layer: LayerId, x: i32, y: i32) -> Vec<f32> {
+fn px(app: &StillroomApp, layer: LayerId, x: i32, y: i32) -> Vec<f32> {
     app.session.active().unwrap().doc.layer(layer).unwrap().surface().unwrap().pixel(x, y)
 }
 
 /// The app's own context, which the dialog host and the remembered values run on.
-fn ctx(app: &PhotocraftApp) -> egui::Context {
+fn ctx(app: &StillroomApp) -> egui::Context {
     app.ctx().clone()
 }
 
 /// One pass of the host with the app's taker, as a frame runs them.
-fn pass(app: &mut PhotocraftApp) {
+fn pass(app: &mut StillroomApp) {
     let ctx = ctx(app);
     crate::canvas::testing::frame(app);
     take(app, &ctx);
 }
 
 /// A `{ui: …}` request to the open workspace, then the passes that report what it queued.
-fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
+fn ui(app: &mut StillroomApp, request: Value) -> Result<Value, String> {
     let ctx = ctx(app);
     let r = workspace_ui(app, &ctx, CMD, &request);
     pass(app);
@@ -64,16 +64,16 @@ fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
     r
 }
 
-fn facts(app: &PhotocraftApp) -> Value {
+fn facts(app: &StillroomApp) -> Value {
     describe(app).expect("the workspace is open")
 }
 
-fn sampled(app: &PhotocraftApp) -> u64 {
+fn sampled(app: &StillroomApp) -> u64 {
     facts(app)["sampledProxyPixels"].as_u64().unwrap()
 }
 
 /// Runs passes until `done` holds of the facts (the preview job runs on another thread).
-fn settle(app: &mut PhotocraftApp, done: impl Fn(&Value) -> bool) -> Value {
+fn settle(app: &mut StillroomApp, done: impl Fn(&Value) -> bool) -> Value {
     for _ in 0..600 {
         pass(app);
         // The preview job waits on the framework's queue until a request finishes it, as `waitPreview` does.
@@ -88,7 +88,7 @@ fn settle(app: &mut PhotocraftApp, done: impl Fn(&Value) -> bool) -> Value {
     panic!("the workspace did not settle: {}", facts(app));
 }
 
-fn close_all(app: &mut PhotocraftApp) {
+fn close_all(app: &mut StillroomApp) {
     for _ in 0..20 {
         if app.caf.is_none() {
             return;
@@ -97,7 +97,7 @@ fn close_all(app: &mut PhotocraftApp) {
     }
 }
 
-fn hosted(app: &mut PhotocraftApp) -> &mut Hosted {
+fn hosted(app: &mut StillroomApp) -> &mut Hosted {
     let id = app.caf.as_ref().unwrap().id;
     app.framework.dialogs.get_mut_by_id::<Hosted>(id).unwrap()
 }
@@ -220,7 +220,7 @@ fn undo_and_redo_of_a_stroke_clear_a_failed_oks_error() {
 }
 
 /// The preview picture's pixel at document point `(x, y)`.
-fn preview_pixel(app: &PhotocraftApp, x: i32, y: i32) -> egui::Color32 {
+fn preview_pixel(app: &StillroomApp, x: i32, y: i32) -> egui::Color32 {
     let mut out = egui::ColorImage::new([1, 1], vec![egui::Color32::TRANSPARENT]);
     app.caf.as_ref().unwrap().picture.read(PixelRect::new(x, y, x + 1, y + 1), 1, &mut out);
     out.pixels[0]
@@ -263,7 +263,7 @@ fn apply_fills_and_stays_open_ok_closes_cancel_keeps_what_was_applied() {
 #[test]
 fn apply_and_ok_keep_the_settings_for_an_empty_recorded_step() {
     let mut app = app_with_selection();
-    let saved = |app: &PhotocraftApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
+    let saved = |app: &StillroomApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
     assert_eq!(saved(&app), Some(json!({})), "a new profile has no settings yet");
     open(&mut app).unwrap();
     ui(&mut app, json!({"output": "current", "colorAdaptation": "high", "rotation": "medium", "mirror": true})).unwrap();
@@ -285,7 +285,7 @@ fn apply_and_ok_keep_the_settings_for_an_empty_recorded_step() {
 #[test]
 fn a_refused_fill_keeps_the_last_remembered_settings() {
     let mut app = app_with_selection();
-    let saved = |app: &PhotocraftApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
+    let saved = |app: &StillroomApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
     open(&mut app).unwrap();
     ui(&mut app, json!({"output": "current", "colorAdaptation": "none", "apply": true})).unwrap();
     let remembered = saved(&app).expect("the Apply that ran remembers its settings");
@@ -308,7 +308,7 @@ fn a_refused_fill_keeps_the_last_remembered_settings() {
 fn a_background_fill_remembers_its_settings_only_when_its_job_is_applied() {
     use photocraft_engine::jobs::{JobEvent, JobId, JobOutcome};
     let mut app = app_with_selection();
-    let saved = |app: &PhotocraftApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
+    let saved = |app: &StillroomApp| app.session.prefs().dialogs.get(photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS).cloned();
     open(&mut app).unwrap();
     ui(&mut app, json!({"output": "current", "colorAdaptation": "none", "apply": true})).unwrap();
     let remembered = saved(&app).expect("the Apply that ran remembers its settings");
@@ -408,7 +408,7 @@ fn an_empty_recorded_step_after_a_custom_fill_stops_and_says_why() {
 }
 
 /// A new app over the saved preferences `prefs`, moved as startup does.
-fn restart(prefs: photocraft_engine::prefs::Preferences) -> Box<PhotocraftApp> {
+fn restart(prefs: photocraft_engine::prefs::Preferences) -> Box<StillroomApp> {
     let mut restarted = app_with_selection();
     restarted.session.edit_prefs(|p| *p = prefs);
     restarted.framework.move_memories(&mut restarted.session);
@@ -416,7 +416,7 @@ fn restart(prefs: photocraft_engine::prefs::Preferences) -> Box<PhotocraftApp> {
 }
 
 /// Plays an action of one empty recorded Content-Aware Fill step and returns how many layers it added.
-fn play_empty_recorded_step(app: &mut PhotocraftApp) -> usize {
+fn play_empty_recorded_step(app: &mut StillroomApp) -> usize {
     let layers = app.session.active().unwrap().doc.layers.len();
     let result = play_empty_step(app);
     assert_eq!(result["ran"], 1, "{result}");
@@ -424,7 +424,7 @@ fn play_empty_recorded_step(app: &mut PhotocraftApp) -> usize {
 }
 
 /// Plays an action of one empty recorded Content-Aware Fill step and returns what `actions.play` answers.
-fn play_empty_step(app: &mut PhotocraftApp) -> Value {
+fn play_empty_step(app: &mut StillroomApp) -> Value {
     use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
     use craft_psd::descriptor::{Descriptor, UnicodeString};
     let item = AtnItem {
@@ -444,7 +444,7 @@ fn play_empty_step(app: &mut PhotocraftApp) -> Value {
 }
 
 /// The engine's sampling area over the plan's rectangle (what the fill samples) and its fill area.
-fn engine_source(app: &PhotocraftApp) -> (Rect, Vec<bool>, Vec<bool>) {
+fn engine_source(app: &StillroomApp) -> (Rect, Vec<bool>, Vec<bool>) {
     let c = app.caf.as_ref().unwrap();
     let id = c.id;
     let command = app.framework.dialogs.get_by_id::<Hosted>(id).unwrap().workspace().command();
@@ -504,7 +504,7 @@ fn ui_params_with_the_workspace_closed_are_an_error_not_a_fill() {
 /// is still drawn over the plan's rectangle.
 #[test]
 fn the_preview_texture_respects_the_device_limit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 2200, "height": 40, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -563,7 +563,7 @@ fn a_failing_preview_is_reported_once_not_restarted() {
 fn the_view_shows_the_document_after_an_apply_to_a_new_layer() {
     let mut app = app_with_selection();
     open(&mut app).unwrap();
-    let red = |app: &PhotocraftApp| {
+    let red = |app: &StillroomApp| {
         let mut out = egui::ColorImage::new([1, 1], vec![egui::Color32::TRANSPARENT]);
         let source = app.framework.dialogs.get_by_id::<Hosted>(app.caf.as_ref().unwrap().id).unwrap().source().clone();
         source.image().read(PixelRect::new(100, 80, 101, 81), 1, &mut out);
@@ -590,7 +590,7 @@ fn keys_wait_while_the_overlay_colour_picker_is_open() {
     let less = sampled(&app);
     let app_ctx = ctx(&app);
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context(app_ctx).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             app.framework.dialogs.run(ui);
             let ctx = ui.ctx().clone();
             take(app, &ctx);

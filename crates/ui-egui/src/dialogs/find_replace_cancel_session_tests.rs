@@ -6,24 +6,24 @@ use crate::Services;
 use photocraft_doc::LayerContent;
 use photocraft_engine::Session;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn type_layer(app: &mut PhotocraftApp, name: &str, text: &str) -> u64 {
+fn type_layer(app: &mut StillroomApp, name: &str, text: &str) -> u64 {
     let layer = app.run("type.create", json!({"text": text, "x": 10, "y": 30})).unwrap()["layer"].as_u64().unwrap();
     app.run("layer.setProps", json!({"layer": layer, "name": name})).unwrap();
     layer
 }
 
-fn text(app: &PhotocraftApp, layer: u64) -> &str {
+fn text(app: &StillroomApp, layer: u64) -> &str {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(LayerId(layer)).unwrap().content else { panic!("expected a type layer") };
     &text.text
 }
 
-fn history(app: &PhotocraftApp) -> Vec<String> {
+fn history(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
@@ -37,7 +37,7 @@ struct Doc {
 
 /// The issue's test document, bottom to top: T1, H1 (hidden), L1 (locked), H2 (hidden), L2 (locked), T2; T1 active,
 /// the window open with Find What "cat" and Change To "dog".
-fn document() -> (Box<PhotocraftApp>, Doc) {
+fn document() -> (Box<StillroomApp>, Doc) {
     let mut app = app();
     let t1 = type_layer(&mut app, "T1", "cat one");
     let mut blocked = |name: &str, text: &str, hidden: bool| {

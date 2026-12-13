@@ -14,7 +14,7 @@ use photocraft_engine::jobs::{JobCtx, JobEvent, JobId, JobOutcome, Started};
 use super::filmstrip::first_settings;
 use super::open::document_index;
 use super::sidecar::read_configured_sidecar;
-use super::{PhotocraftApp, RawOpen, Value, from_framework, hosted, hosted_mut, json, workspace_demosaic};
+use super::{StillroomApp, RawOpen, Value, from_framework, hosted, hosted_mut, json, workspace_demosaic};
 
 /// A Save Images job that is running.
 pub(crate) struct RawSave {
@@ -29,7 +29,7 @@ pub(super) fn formats() -> Vec<SaveFormat> {
 }
 
 /// What the file names read from `raw`: its file name, the name of its folder and its capture date.
-fn name_input(app: &PhotocraftApp, raw: &RawOpen) -> NameInput {
+fn name_input(app: &StillroomApp, raw: &RawOpen) -> NameInput {
     let mut input = NameInput::new(raw.name.clone());
     if let Some(path) = raw.path.as_deref() {
         let parent = std::path::Path::new(path).parent().and_then(|dir| dir.file_name()).map(|name| name.to_string_lossy().into_owned());
@@ -46,7 +46,7 @@ fn name_input(app: &PhotocraftApp, raw: &RawOpen) -> NameInput {
 }
 
 /// The raws of the filmstrip in its order (the raws held, then `raw` when it is not among them), or `raw` alone.
-fn raws_in_order(app: &PhotocraftApp, raw: &RawOpen) -> Vec<RawOpen> {
+fn raws_in_order(app: &StillroomApp, raw: &RawOpen) -> Vec<RawOpen> {
     let mut raws: Vec<RawOpen> = app.raw_shelf.iter().map(|held| held.raw.clone()).collect();
     if !raws.iter().any(|held| held.document == raw.document) {
         raws.push(raw.clone());
@@ -55,14 +55,14 @@ fn raws_in_order(app: &PhotocraftApp, raw: &RawOpen) -> Vec<RawOpen> {
 }
 
 /// What the file names read from each raw of the filmstrip, in its order: the workspace's `save_inputs`.
-pub(super) fn name_inputs(app: &PhotocraftApp, raw: &RawOpen) -> Vec<NameInput> {
+pub(super) fn name_inputs(app: &StillroomApp, raw: &RawOpen) -> Vec<NameInput> {
     raws_in_order(app, raw).iter().map(|held| name_input(app, held)).collect()
 }
 
 /// Asks whoever judges automation requests whether this one may write files, as a Save is judged
 /// (`discard_ui::authorize_save`): a control client's request must not write a file its policy keeps
 /// it from. A request with no judge is refused.
-fn authorize(app: &PhotocraftApp) -> Result<(), String> {
+fn authorize(app: &StillroomApp) -> Result<(), String> {
     if !(app.automation_input || app.session.authorize.is_some()) {
         return Ok(());
     }
@@ -80,7 +80,7 @@ fn authorize(app: &PhotocraftApp) -> Result<(), String> {
 
 /// The raws `raws` (filmstrip places) to save: each with its file, the settings the workspace holds for it and its
 /// demosaic.
-fn inputs(app: &PhotocraftApp, raws: &[usize]) -> Vec<RawSaveInput> {
+fn inputs(app: &StillroomApp, raws: &[usize]) -> Vec<RawSaveInput> {
     let (Some(session_raw), Some(hosted)) = (app.raw.as_ref().and_then(|s| s.raw_open.clone()), hosted(app)) else { return Vec::new() };
     let workspace = hosted.workspace();
     let order = raws_in_order(app, &session_raw);
@@ -127,8 +127,8 @@ fn inputs(app: &PhotocraftApp, raws: &[usize]) -> Vec<RawSaveInput> {
 }
 
 /// Starts saving raws `raws` with `options`: in the background where the app has workers, else at once. A refusal
-/// (an automation policy, an option PhotoCraft can't honour) ends the save in the workspace and is the error.
-pub(super) fn start(app: &mut PhotocraftApp, raws: &[usize], options: SaveImagesOptions) -> Result<Value, String> {
+/// (an automation policy, an option Stillroom can't honour) ends the save in the workspace and is the error.
+pub(super) fn start(app: &mut StillroomApp, raws: &[usize], options: SaveImagesOptions) -> Result<Value, String> {
     let checked = authorize(app).and_then(|()| raw_save_problem(&options).map_or(Ok(()), Err));
     if let Err(error) = checked {
         end(app, Label::from(crate::i18n::fmt(tl!("Save Images failed: {error}"), &[("error", &error)])));
@@ -160,7 +160,7 @@ pub(super) fn start(app: &mut PhotocraftApp, raws: &[usize], options: SaveImages
 }
 
 /// Shows how far the running save has got in the workspace.
-pub(super) fn sync_progress(app: &mut PhotocraftApp) {
+pub(super) fn sync_progress(app: &mut StillroomApp) {
     let Some(save) = app.raw_save.as_ref() else { return };
     let Some(info) = app.session.job(save.job) else { return };
     let done = ((info.progress.clamp(0.0, 1.0) * save.count as f32).floor() as usize).min(save.count);
@@ -171,14 +171,14 @@ pub(super) fn sync_progress(app: &mut PhotocraftApp) {
 }
 
 /// Stop Saving: the job ends after the file it is writing.
-pub(super) fn stop(app: &mut PhotocraftApp) {
+pub(super) fn stop(app: &mut StillroomApp) {
     if let Some(job) = app.raw_save.as_ref().map(|save| save.job) {
         crate::jobs_ui::cancel(app, job);
     }
 }
 
 /// The end of a Save Images job: reports it. `false` for any other job.
-pub fn on_save_event(app: &mut PhotocraftApp, e: &JobEvent) -> bool {
+pub fn on_save_event(app: &mut StillroomApp, e: &JobEvent) -> bool {
     if app.raw_save.as_ref().is_none_or(|save| save.job != e.id) {
         return false;
     }
@@ -194,7 +194,7 @@ pub fn on_save_event(app: &mut PhotocraftApp, e: &JobEvent) -> bool {
 
 /// Reports a save of `count` raws: `Ok` with the writer's report, `Err(Some)` when it failed, `Err(None)` when it was
 /// stopped. Each file that failed gets a notice; the summary shows in the workspace and is announced.
-fn finish(app: &mut PhotocraftApp, count: usize, outcome: Result<Value, Option<String>>) {
+fn finish(app: &mut StillroomApp, count: usize, outcome: Result<Value, Option<String>>) {
     let message = match outcome {
         Ok(report) => {
             let written = report.get("files").and_then(Value::as_array).map_or(0, Vec::len);
@@ -250,7 +250,7 @@ fn finish(app: &mut PhotocraftApp, count: usize, outcome: Result<Value, Option<S
 }
 
 /// Ends the save in the workspace with `message`, or in the status line once the workspace has closed.
-fn end(app: &mut PhotocraftApp, message: Label) {
+fn end(app: &mut StillroomApp, message: Label) {
     let ctx = app.ctx().clone();
     app.ui.status = message.as_str().to_owned();
     app.ui.status_error = false;

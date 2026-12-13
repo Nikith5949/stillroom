@@ -5,11 +5,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 use crate::shortcut_dispatch::{Outcome, take_log, tests::app_harness};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn control(h: &mut AppHarness, method: &str, params: Value) -> Result<Value, String> {
     let (request, _) = ControlRequest::new(method, params);
@@ -27,8 +27,8 @@ fn at_minimum(width: u32, height: u32, zoom: f32) -> Result<AppHarness, String> 
     let ctx = egui::Context::default();
     let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut h = app_harness(PhotocraftApp::with_context(ctx, session, crate::Services::default()));
+    StillroomApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut h = app_harness(StillroomApp::with_context(ctx, session, crate::Services::default()));
     assert_eq!(control(&mut h, "ui.set", json!({"zoom": zoom}))?["ok"], true);
     h.run_steps(4);
     assert_eq!(h.state().current_zoom(), zoom);

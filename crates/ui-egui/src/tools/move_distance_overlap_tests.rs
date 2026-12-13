@@ -7,15 +7,15 @@ use egui::{Color32, Modifiers, Pos2, Shape, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use super::{PhotocraftApp, Tool};
+use super::{StillroomApp, Tool};
 use crate::app::framework::BuildApp as _;
 
 const COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
 /// The issue's test document on a white 1000 × 800 Background: E (encloses B), A, C, D (overlaps B) and B on top and
 /// selected, B `b_width` × `b_height` px at (600, 400); the Move tool, Smart Guides on in `COLOR`, at 100 %.
-fn harness(b_width: u32, b_height: u32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(b_width: u32, b_height: u32) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800, "background": "white"})).unwrap();
     let layers =
         [("E", 550, 350, 300, 260), ("A", 100, 100, 200, 160), ("C", 400, 100, 100, 100), ("D", 700, 480, 200, 200), ("B", 600, 400, b_width, b_height)];
@@ -30,7 +30,7 @@ fn harness(b_width: u32, b_height: u32) -> Harness<'static, Box<PhotocraftApp>> 
     app.ui.view.extras = true;
     app.ui.view.show.smart_guides = true;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 1000.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -47,7 +47,7 @@ fn harness(b_width: u32, b_height: u32) -> Harness<'static, Box<PhotocraftApp>> 
 }
 
 /// The screen point of document point (x, y), which the canvas shows.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Pos2 {
+fn screen(h: &Harness<'static, Box<StillroomApp>>, x: f64, y: f64) -> Pos2 {
     let view = crate::canvas::testing::view(h.state()).unwrap();
     let at = view.to_screen(Point::new(x, y));
     assert!(view.rect.expand(1.0).contains(at), "({x}, {y}) shows: {view:?}");
@@ -74,7 +74,7 @@ fn collect(shape: &Shape, out: &mut Painted) {
 }
 
 /// Rests the pointer on document point (x, y) with ⌘ held and no button down, and returns what that painted.
-fn command_hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Painted {
+fn command_hover(h: &mut Harness<'static, Box<StillroomApp>>, x: f64, y: f64) -> Painted {
     let at = screen(h, x, y);
     h.event(egui::Event::ModifiersChanged(Modifiers::COMMAND));
     h.event(egui::Event::PointerMoved(at));
@@ -87,14 +87,14 @@ fn command_hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -
 }
 
 /// The screen row of the level rule that runs from document x `x0` to `x1` (within a pixel and a half at each end).
-fn level(h: &Harness<'static, Box<PhotocraftApp>>, out: &Painted, x0: f64, x1: f64) -> Option<f32> {
+fn level(h: &Harness<'static, Box<StillroomApp>>, out: &Painted, x0: f64, x1: f64) -> Option<f32> {
     let (s0, s1) = (screen(h, x0, 460.0).x, screen(h, x1, 460.0).x);
     let spans = |a: f32, b: f32| (a.min(b) - s0).abs() <= 1.5 && (a.max(b) - s1).abs() <= 1.5;
     out.rules.iter().find(|[a, b]| a.y == b.y && spans(a.x, b.x)).map(|[a, _]| a.y)
 }
 
 /// The screen column of the upright rule that runs from document y `y0` to `y1` (within a pixel and a half at each end).
-fn upright(h: &Harness<'static, Box<PhotocraftApp>>, out: &Painted, y0: f64, y1: f64) -> Option<f32> {
+fn upright(h: &Harness<'static, Box<StillroomApp>>, out: &Painted, y0: f64, y1: f64) -> Option<f32> {
     let (s0, s1) = (screen(h, 675.0, y0).y, screen(h, 675.0, y1).y);
     let spans = |a: f32, b: f32| (a.min(b) - s0).abs() <= 1.5 && (a.max(b) - s1).abs() <= 1.5;
     out.rules.iter().find(|[a, b]| a.x == b.x && spans(a.y, b.y)).map(|[a, _]| a.x)

@@ -1,4 +1,4 @@
-//! The panel registry: every panel PhotoCraft shows in its workspace, with its name, icon, size policy, body and
+//! The panel registry: every panel Stillroom shows in its workspace, with its name, icon, size policy, body and
 //! panel menu, and the built-in workspaces those panels are arranged in.
 //!
 //! The dock (`panel_docking`) reads a panel's spec and body from here; the framework reads each panel's menu states as
@@ -17,7 +17,7 @@ use egui::{Rect, pos2, vec2};
 
 use std::sync::Arc;
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 use crate::app::framework::{SourceStates, StatesOf, derived_states, no_states};
 
 /// One registered panel.
@@ -35,14 +35,14 @@ pub(crate) struct PanelEntry {
     /// The size the panel floats at, for the panels that float by default.
     pub float_size: Option<[f32; 2]>,
     /// Draws the panel's contents.
-    pub body: fn(&mut PhotocraftApp, &mut egui::Ui),
+    pub body: fn(&mut StillroomApp, &mut egui::Ui),
     /// The rows of the panel's menu, before the dock's own rows.
-    pub rows: fn(&PhotocraftApp) -> Vec<PanelRow>,
+    pub rows: fn(&StillroomApp) -> Vec<PanelRow>,
     /// The state of each command the rows name, for a panel whose rows are a framework command set: a value derived
     /// under the panel's id from what the states read, so one panel's change builds only its own.
     pub states: StatesOf,
     /// Runs a fired command of the panel's command set; `false` when the command is not the panel's.
-    pub run: fn(&mut PhotocraftApp, &egui::Context, &CommandRef) -> bool,
+    pub run: fn(&mut StillroomApp, &egui::Context, &CommandRef) -> bool,
 }
 
 /// The toolbar: a column of tool buttons that docks, floats and resizes in whole tool columns like a panel of its own.
@@ -61,30 +61,30 @@ const MIN_WIDTH: f32 = 220.0;
 /// The standalone Tool Presets window, one list cell and its scrollbar gutter wide.
 pub(super) const TOOL_PRESETS_FLOAT_WIDTH: f32 = 208.0;
 
-fn no_rows(_: &PhotocraftApp) -> Vec<PanelRow> {
+fn no_rows(_: &StillroomApp) -> Vec<PanelRow> {
     Vec::new()
 }
 
 /// The body of a panel whose group view draws it.
-fn drawn_by_group_view(_: &mut PhotocraftApp, _: &mut egui::Ui) {}
+fn drawn_by_group_view(_: &mut StillroomApp, _: &mut egui::Ui) {}
 
-fn runs_nothing(_: &mut PhotocraftApp, _: &egui::Context, _: &CommandRef) -> bool {
+fn runs_nothing(_: &mut StillroomApp, _: &egui::Context, _: &CommandRef) -> bool {
     false
 }
 
 /// A panel with no menu rows, a 220-point least width and `least` points of body height, docked by default.
-const fn panel(id: &'static str, label: fn() -> String, icon: &'static str, least: f32, body: fn(&mut PhotocraftApp, &mut egui::Ui)) -> PanelEntry {
+const fn panel(id: &'static str, label: fn() -> String, icon: &'static str, least: f32, body: fn(&mut StillroomApp, &mut egui::Ui)) -> PanelEntry {
     PanelEntry { id, label, icon, heights: None, min: [MIN_WIDTH, least], float_size: None, body, rows: no_rows, states: no_states, run: runs_nothing }
 }
 
 /// A panel that floats by default at `size`.
-const fn floating(id: &'static str, label: fn() -> String, icon: &'static str, size: [f32; 2], body: fn(&mut PhotocraftApp, &mut egui::Ui)) -> PanelEntry {
+const fn floating(id: &'static str, label: fn() -> String, icon: &'static str, size: [f32; 2], body: fn(&mut StillroomApp, &mut egui::Ui)) -> PanelEntry {
     PanelEntry { float_size: Some(size), ..panel(id, label, icon, LEAST, body) }
 }
 
 /// Shows `body`, whose content neither fills the group nor scrolls itself, in a stack that fills the group and scrolls
 /// vertically. Bodies whose root fills the group scroll themselves and are shown as they are.
-fn scrolled(app: &mut PhotocraftApp, ui: &mut egui::Ui, body: fn(&mut PhotocraftApp, &mut egui::Ui)) {
+fn scrolled(app: &mut StillroomApp, ui: &mut egui::Ui, body: fn(&mut StillroomApp, &mut egui::Ui)) {
     Stack::new().fill().scroll(Scroll::vertical()).show(ui, |ui, _| body(app, ui));
 }
 
@@ -255,7 +255,7 @@ enum InfoCommand {
     ColorSamplers,
 }
 
-fn has_color_samplers(app: &PhotocraftApp) -> bool {
+fn has_color_samplers(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|doc| !doc.color_samplers.is_empty())
 }
 
@@ -265,14 +265,14 @@ struct InfoMenuFacts {
     visible: bool,
 }
 
-fn info_source_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+fn info_source_states(app: &StillroomApp, name: &'static str) -> Arc<SourceStates> {
     let facts = InfoMenuFacts { available: has_color_samplers(app), visible: !app.ui.analysis.hide_color_samplers };
     derived_states(app, name, &facts, || {
         vec![(CommandRef::from(InfoCommand::ColorSamplers), CommandState::new().enabled(facts.available).checked(!facts.available || facts.visible))]
     })
 }
 
-fn info_run(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+fn info_run(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     if InfoCommand::from_ref(command) != Some(InfoCommand::ColorSamplers) {
         return false;
     }
@@ -284,7 +284,7 @@ fn info_run(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) 
 }
 
 /// The Color panel menu's states, from the panel's own state.
-fn color_states(app: &PhotocraftApp) -> SourceStates {
+fn color_states(app: &StillroomApp) -> SourceStates {
     let state = &app.ui.color_panel.panel;
     // Photoshop's layout: the views follow the state's mode, and the foreground and background always hold a colour.
     ColorPanelMenu::states(ColorPanelLayout::ForegroundBackground, state, &ColorPanelShown::Mode(state.mode), true)
@@ -294,13 +294,13 @@ fn color_states(app: &PhotocraftApp) -> SourceStates {
 }
 
 /// [`color_states`], derived from the panel's state.
-fn color_source_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+fn color_source_states(app: &StillroomApp, name: &'static str) -> Arc<SourceStates> {
     derived_states(app, name, &app.ui.color_panel.panel, || color_states(app))
 }
 
 /// Runs a fired Color panel menu command; Copy Color as HTML and Copy Color's Hex Code put their text on the
 /// clipboard.
-fn color_run(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+fn color_run(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = ColorPanelCommand::from_ref(command) else { return false };
     if let Some(text) = super::color::run_menu_command(app, command) {
         ctx.copy_text(text);
@@ -350,7 +350,7 @@ pub(crate) fn permissions(panel: &str) -> Permissions {
 }
 
 /// Runs a fired panel menu command through the panel whose command set it belongs to; `false` when none takes it.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     PANELS.iter().any(|panel| (panel.run)(app, ctx, command))
 }
 

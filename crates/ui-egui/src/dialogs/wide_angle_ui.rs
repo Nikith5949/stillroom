@@ -24,7 +24,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::gallery_ui::SharedPicture;
 
 const PROXY_SIDE: usize = 800;
@@ -200,7 +200,7 @@ pub(crate) struct WideAngleApp {
 }
 
 /// The open workspace's fields for automation, with the layer it edits.
-pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn describe(app: &StillroomApp) -> Option<Value> {
     let w = app.wide_angle.as_ref()?;
     let mut v: Value = crate::distort_ui::workspace_fields(app, KEY).unwrap_or_else(|| json!({}));
     if let Some(o) = v.as_object_mut() {
@@ -212,7 +212,7 @@ pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
 
 /// Runs OK's session as `filter.adaptiveWideAngle` when the workspace finished. The constraint
 /// events need no action: the workspace applied and recorded them already.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     let Some(id) = app.wide_angle.as_ref().map(|w| w.id) else { return };
 
     if let Some(h) = app.framework.dialogs.get_mut_by_id::<Hosted>(id) {
@@ -229,7 +229,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
     }
 }
 
-pub fn open(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Result<(), String> {
+pub fn open(app: &mut StillroomApp, _ctx: &egui::Context) -> Result<(), String> {
     photocraft_engine::commands::find(KEY).map(|c| (c.enabled)(&app.session)).unwrap_or(Err("unknown command".into()))?;
     let (layer, surf, _) = crate::distort_ui::active_filter_target(app)?;
     let st = app.session.active().ok_or("no document")?;
@@ -274,7 +274,7 @@ pub fn open(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Result<(), String>
 
 /// Opens the workspace for the menu command; a `{ui}` request addresses the open workspace (`workspace_ui`), and is an
 /// error while it is closed rather than a run with the defaults.
-pub fn menu(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     #[cfg(not(target_arch = "wasm32"))]
     let request = workspace_request;
     #[cfg(target_arch = "wasm32")]
@@ -283,11 +283,11 @@ pub fn menu(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Val
 }
 
 fn menu_with_workspace_request(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     id: &str,
     params: &Value,
-    request: impl FnOnce(&mut PhotocraftApp, &egui::Context, &Value) -> Option<Result<Value, String>>,
+    request: impl FnOnce(&mut StillroomApp, &egui::Context, &Value) -> Option<Result<Value, String>>,
 ) -> Option<Result<Value, String>> {
     if id != KEY {
         return None;
@@ -302,13 +302,13 @@ fn menu_with_workspace_request(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn workspace_request(app: &mut PhotocraftApp, ctx: &egui::Context, params: &Value) -> Option<Result<Value, String>> {
+fn workspace_request(app: &mut StillroomApp, ctx: &egui::Context, params: &Value) -> Option<Result<Value, String>> {
     let ui = params.get("ui")?;
     Some(if app.wide_angle.is_some() { crate::control::dialogs::workspace_ui(app, ctx, KEY, ui) } else { Err("Adaptive Wide Angle is not open".into()) })
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
-fn browser_workspace_request(_app: &mut PhotocraftApp, _ctx: &egui::Context, params: &Value) -> Option<Result<Value, String>> {
+fn browser_workspace_request(_app: &mut StillroomApp, _ctx: &egui::Context, params: &Value) -> Option<Result<Value, String>> {
     // A workspace control must never fall through to an engine edit with default parameters.
     params.get("ui").map(|_| Err("Workspace controls are unavailable in the browser".into()))
 }
@@ -341,25 +341,25 @@ mod tests {
         assert_eq!(app.session.active().unwrap().history.past_len(), before);
     }
 
-    fn ui(app: &mut PhotocraftApp, v: Value) -> Result<Value, String> {
+    fn ui(app: &mut StillroomApp, v: Value) -> Result<Value, String> {
         let ctx = app.ctx().clone();
 
         crate::control::dialogs::workspace_ui(app, &ctx, KEY, &v)
     }
 
     /// The session the open workspace holds.
-    fn session_of(app: &PhotocraftApp) -> WideAngle {
+    fn session_of(app: &StillroomApp) -> WideAngle {
         let id = app.wide_angle.as_ref().unwrap().id;
         app.framework.dialogs.get_by_id::<Hosted>(id).unwrap().workspace().session().clone()
     }
 
-    fn source_of(app: &PhotocraftApp) -> Arc<PcWideAngleSource> {
+    fn source_of(app: &StillroomApp) -> Arc<PcWideAngleSource> {
         app.wide_angle.as_ref().unwrap().source.clone()
     }
 
     /// A 160 × 100 grey layer to open the workspace on.
-    fn grey_layer() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    fn grey_layer() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 160, "height": 100})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"color": "#808080"})).unwrap();
@@ -367,7 +367,7 @@ mod tests {
     }
 
     /// Open the workspace with one free constraint across the middle of the layer.
-    fn open_with_a_constraint(app: &mut PhotocraftApp) {
+    fn open_with_a_constraint(app: &mut StillroomApp) {
         let ctx = app.ctx().clone();
         open(app, &ctx).unwrap();
         ui(app, json!({"add": {"a": [20, 50], "b": [140, 50]}})).unwrap();

@@ -3,7 +3,7 @@
 use photocraft_engine::{Session, ToolState};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const PIXELS: [[f32; 4]; 2] = [[0.0, 0.0, 1.0, 1.0], [1.0, 1.0, 0.0, 1.0]];
 const MASK: [[f32; 4]; 2] = [[0.25, 0.25, 0.25, 1.0], [0.75, 0.75, 0.75, 1.0]];
@@ -14,7 +14,7 @@ fn pair(session: &Session) -> [[f32; 4]; 2] {
 
 #[test]
 fn alpha_and_layer_masks_share_the_pair_but_keep_distinct_edit_targets() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
@@ -39,7 +39,7 @@ fn alpha_and_layer_masks_share_the_pair_but_keep_distinct_edit_targets() {
 
 #[test]
 fn changing_from_alpha_to_spot_or_quick_mask_keeps_the_existing_pairs() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("tools.setColors", json!({"foreground": PIXELS[0], "background": PIXELS[1]})).unwrap();
     app.run("channel.new", json!({"name": "Alpha 1"})).unwrap();

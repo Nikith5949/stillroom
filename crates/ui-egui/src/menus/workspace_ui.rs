@@ -19,7 +19,7 @@ use photocraft_engine::prefs::Preferences;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::panel_docking;
 
 /// A View › Pixel Aspect Ratio › Custom entry.
@@ -73,7 +73,7 @@ pub fn handles(id: &str) -> bool {
 }
 
 /// The check mark of a menu id of this module.
-pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &StillroomApp, id: &str) -> Option<bool> {
     match id {
         // Ticked as every panel's Window row is: while it is the front tab of its group (#19813).
         "window.panel.modifierKeys" => Some(panel_docking::window_menu_checked(app, "modifierKeys")),
@@ -83,7 +83,7 @@ pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
 }
 
 /// Whether a menu id of this module is enabled; `None` when it is not ours.
-pub fn is_enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn is_enabled(app: &StillroomApp, id: &str) -> Option<bool> {
     Some(match id {
         PREVIEW32 => app.session.is_enabled(id),
         i if handles(i) => true,
@@ -109,7 +109,7 @@ fn builtin_workspaces() -> Vec<NamedWorkspace<String>> {
     if crate::i18n::current().code() == "en" { DEFAULT_BUILTIN_EN.get_or_init(build).clone() } else { build() }
 }
 
-pub fn load(app: &mut PhotocraftApp) {
+pub fn load(app: &mut StillroomApp) {
     let prefs = app.session.prefs();
     let mut set = WorkspaceSet::new(builtin_workspaces());
     if prefs.workspace_set.is_null() && prefs.workspaces.is_empty() && !prefs.workspace_locked && prefs.panel_layout.get("workspace").is_none() {
@@ -139,7 +139,7 @@ pub fn load(app: &mut PhotocraftApp) {
 }
 
 /// The one-time move of the earlier format into `set`; true when something moved.
-fn migrate(app: &mut PhotocraftApp, prefs: &Preferences, set: &mut WorkspaceSet<String>) -> bool {
+fn migrate(app: &mut StillroomApp, prefs: &Preferences, set: &mut WorkspaceSet<String>) -> bool {
     let current = prefs.panel_layout.get("workspace").and_then(Value::as_str).map(str::to_owned);
     if prefs.workspaces.is_empty() && !prefs.workspace_locked && current.is_none() {
         return false;
@@ -171,7 +171,7 @@ fn migrate(app: &mut PhotocraftApp, prefs: &Preferences, set: &mut WorkspaceSet<
 
 /// Writes the set to the preferences. The one writer of `Preferences::workspace_set`: every change of the set ends
 /// here.
-fn store(app: &mut PhotocraftApp) {
+fn store(app: &mut StillroomApp) {
     let value = serde_json::to_value(&app.workspaces.set).unwrap_or_default();
     app.session.prefs.edit(|p| {
         p.workspace_set = value;
@@ -194,7 +194,7 @@ fn captured(prefs: &Preferences, keeps: WorkspaceKeeps) -> Map<String, Value> {
 }
 
 /// Restores the captured shortcuts, menus and toolbar of workspace `id`, as far as its keeps name them.
-fn restore_extras(app: &mut PhotocraftApp, id: &str) {
+fn restore_extras(app: &mut StillroomApp, id: &str) {
     let Some(keeps) = app.workspaces.set.find(id).map(|w| w.keeps) else { return };
     let Some(extras) = app.session.prefs().workspace_extras.get(id).cloned() else { return };
     let take = |key: &str, on: bool| on.then(|| extras.get(key).cloned()).flatten();
@@ -215,7 +215,7 @@ fn restore_extras(app: &mut PhotocraftApp, id: &str) {
 /// Makes workspace `id` current: its layout replaces the live one, its captured extras are restored, the dock's
 /// layout is remembered. The host's chrome flags (menu bar, rail) stay as the host has them. A built-in workspace
 /// takes the toolbar's current width in tool columns over (#13045); a saved one keeps its own.
-pub fn select(app: &mut PhotocraftApp, id: &str) -> Result<(), String> {
+pub fn select(app: &mut StillroomApp, id: &str) -> Result<(), String> {
     let toolbar_steps = toolbar_steps(&app.ui.docking);
     let locked = app.workspaces.set.locked;
     app.workspaces.set.select(id, std::sync::Arc::make_mut(&mut app.ui.docking)).map_err(refused)?;
@@ -237,11 +237,11 @@ fn toolbar_steps(docking: &craft::behavior::dock::Workspace<String>) -> Option<u
 }
 
 /// Saves the live layout under `name` and makes it current; no extras are captured. Returns its id.
-pub fn save(app: &mut PhotocraftApp, name: &str) -> Result<String, String> {
+pub fn save(app: &mut StillroomApp, name: &str) -> Result<String, String> {
     save_keeping(app, name, WorkspaceKeeps::new(false, false, false))
 }
 
-fn save_keeping(app: &mut PhotocraftApp, name: &str, keeps: WorkspaceKeeps) -> Result<String, String> {
+fn save_keeping(app: &mut StillroomApp, name: &str, keeps: WorkspaceKeeps) -> Result<String, String> {
     let live = craft::behavior::dock::Workspace::clone(&app.ui.docking);
     let id = app.workspaces.set.save(name, live, WorkspaceChrome::default(), keeps).map_err(refused)?;
     let extras = captured(app.session.prefs(), keeps);
@@ -257,7 +257,7 @@ fn save_keeping(app: &mut PhotocraftApp, name: &str, keeps: WorkspaceKeeps) -> R
 }
 
 /// Deletes the saved workspace named `name` (any case).
-pub fn delete(app: &mut PhotocraftApp, name: &str) -> Result<(), String> {
+pub fn delete(app: &mut StillroomApp, name: &str) -> Result<(), String> {
     let wanted = name.trim().to_lowercase();
     let id = app
         .workspaces
@@ -270,7 +270,7 @@ pub fn delete(app: &mut PhotocraftApp, name: &str) -> Result<(), String> {
     delete_id(app, &id)
 }
 
-fn delete_id(app: &mut PhotocraftApp, id: &str) -> Result<(), String> {
+fn delete_id(app: &mut StillroomApp, id: &str) -> Result<(), String> {
     app.workspaces.set.delete(id).map_err(refused)?;
     app.session.prefs.edit(|p| {
         p.workspace_extras.remove(id);
@@ -280,7 +280,7 @@ fn delete_id(app: &mut PhotocraftApp, id: &str) -> Result<(), String> {
 }
 
 /// Runs a workspace command. New and Delete without a name open their hosted dialog and return its id.
-pub fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, command: WorkspaceCommands) -> Result<Value, String> {
+pub fn run(app: &mut StillroomApp, _ctx: &egui::Context, command: WorkspaceCommands) -> Result<Value, String> {
     let ask = run_workspace(&mut app.workspaces.set, std::sync::Arc::make_mut(&mut app.ui.docking), command);
     match ask {
         Some(WorkspaceAsk::Name) => {
@@ -308,7 +308,7 @@ pub fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, command: WorkspaceComm
 
 /// Runs the workspace command `command` and says what it did; `None` when it is not a workspace command. New and
 /// Delete with a `name` param act on it at once (the control protocol's form); without one they ask.
-pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> Option<Result<Value, String>> {
+pub(crate) fn run_command(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> Option<Result<Value, String>> {
     let parsed = WorkspaceCommands::from_ref(command)?;
     let name = command.params.get("name").and_then(Value::as_str).map(str::to_owned);
     let flag = |key: &str| command.params.get(key).and_then(Value::as_bool).unwrap_or(false);
@@ -323,7 +323,7 @@ pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command:
 }
 
 /// The `run` of the workspace command source: a fired `WorkspaceCommands` row or key. A refusal shows in the status.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(result) = run_command(app, ctx, command) else { return false };
     if let Err(message) = result {
         app.ui.status = message;
@@ -333,7 +333,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &
 }
 
 /// A `TAKERS` row: the answers of the hosted New and Delete Workspace dialogs.
-pub fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     while let Some(result) = app.framework.dialogs.take::<HostedNewWorkspace<String>>() {
         if let DialogResult::Ok(NewWorkspace { name, keeps, .. }) = result {
             // `confirm` refused what `check_name` refuses, so a refusal here has nothing to reopen.
@@ -394,12 +394,12 @@ pub(crate) fn switcher_entries(set: &WorkspaceSet<String>) -> Vec<Entry<Switcher
 }
 
 /// The state of each workspace command, for the command source.
-pub fn states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub fn states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     workspace_states(&app.workspaces.set).into_iter().map(|(command, state)| (CommandRef::from(command), state)).collect()
 }
 
 /// [`states`], derived from the workspaces.
-pub fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     crate::app::framework::derived_states(app, name, &app.workspaces, || states(app))
 }
 
@@ -417,7 +417,7 @@ pub(crate) fn owns_param(key: &str) -> bool {
 }
 
 /// A shell parameter dialog's OK: runs its command with the fields; an error goes to the status line.
-pub(crate) fn run_param(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run_param(app: &mut StillroomApp, ctx: &egui::Context, result: ParamResult) {
     let params = serde_json::to_value(&result.fields).unwrap_or_default();
     if let Err(message) = crate::menus::invoke(app, ctx, &result.key, params) {
         app.ui.status = message;
@@ -426,7 +426,7 @@ pub(crate) fn run_param(app: &mut PhotocraftApp, ctx: &egui::Context, result: Pa
 }
 
 /// Opens the parameter dialog `key` over `fields`; the reply names its id.
-fn open_form(app: &mut PhotocraftApp, key: &'static str, title: &'static str, fields: DialogFields, params: Vec<Param>) -> Result<Value, String> {
+fn open_form(app: &mut StillroomApp, key: &'static str, title: &'static str, fields: DialogFields, params: Vec<Param>) -> Result<Value, String> {
     // PLAN: assumed dialogs-w2 `params::open_param(app, key, fields, captured: Value, build) -> DialogId`. A held OK
     // with a name check for Save Pixel Aspect Ratio needs a `ParamFamily::check` row (dialogs-w19); `custom_par`
     // refuses an empty name and the status line shows it.
@@ -436,14 +436,14 @@ fn open_form(app: &mut PhotocraftApp, key: &'static str, title: &'static str, fi
     Ok(json!({"dialog": id.value().to_string()}))
 }
 
-fn open_custom_par(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn open_custom_par(app: &mut StillroomApp) -> Result<Value, String> {
     let fields = DialogFields::from_pairs([("name", FieldValue::Text(String::new())), ("ratio", FieldValue::Number(1.0))]);
     let params =
         vec![Param::new("name", tl!("Name:"), ParamKind::text("")), Param::new("ratio", tl!("Factor:"), ParamKind::range(0.1, 10.0, 1.0, SliderScale::Linear))];
     open_form(app, CUSTOM_PAR, "Save Pixel Aspect Ratio", fields, params)
 }
 
-fn open_extras(app: &mut PhotocraftApp) -> Result<Value, String> {
+fn open_extras(app: &mut StillroomApp) -> Result<Value, String> {
     let show = serde_json::to_value(app.ui.view.show).unwrap_or_default();
     let mut fields = DialogFields::new();
     let mut params = Vec::new();
@@ -455,7 +455,7 @@ fn open_extras(app: &mut PhotocraftApp) -> Result<Value, String> {
     open_form(app, EXTRAS_OPTIONS, "Show Extras Options", fields, params)
 }
 
-fn open_preview32(app: &mut PhotocraftApp) -> Option<Result<Value, String>> {
+fn open_preview32(app: &mut StillroomApp) -> Option<Result<Value, String>> {
     let d = app.session.active()?;
     let h = app.session.color().hdr.get(&d.doc.id).copied().unwrap_or_default();
     let method = if h.highlight_compression { "highlightCompression" } else { "exposureGamma" };
@@ -475,7 +475,7 @@ fn open_preview32(app: &mut PhotocraftApp) -> Option<Result<Value, String>> {
 }
 
 /// Run a shell command, or open its dialog. `None` when `id` isn't ours.
-pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut StillroomApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == PREVIEW32 && no_params(params) {
         return open_preview32(app);
     }
@@ -534,7 +534,7 @@ fn parse_custom_par(p: &Value) -> Result<CustomPar, String> {
 }
 
 /// Judges a shell parameter dialog's OK before it closes: the Custom Pixel Aspect Ratio needs a name and a ratio in range.
-pub(crate) fn check_param(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), craft::ui::runtime::env::Label> {
+pub(crate) fn check_param(_app: &mut StillroomApp, result: &ParamResult) -> Result<(), craft::ui::runtime::env::Label> {
     if result.key == CUSTOM_PAR {
         parse_custom_par(&serde_json::to_value(&result.fields).unwrap_or_default()).map_err(craft::ui::runtime::env::Label::from)?;
     }
@@ -543,7 +543,7 @@ pub(crate) fn check_param(_app: &mut PhotocraftApp, result: &ParamResult) -> Res
 
 /// Custom Pixel Aspect Ratio: `{name, ratio}` adds (or updates) and selects; `{delete: name}`
 /// removes; `{select: name}` selects a saved one.
-fn custom_par(app: &mut PhotocraftApp, p: &Value) -> Result<Value, String> {
+fn custom_par(app: &mut StillroomApp, p: &Value) -> Result<Value, String> {
     let s = &mut app.ui.shell;
     if let Some(n) = p.get("delete").and_then(Value::as_str) {
         let before = s.custom_pars.len();
@@ -598,13 +598,13 @@ mod workspace_reset_captured_toolbar_tests;
 mod tests {
     use super::*;
 
-    fn app() -> (Box<PhotocraftApp>, egui::Context) {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> (Box<StillroomApp>, egui::Context) {
+        let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         (app, ctx)
     }
 
-    fn shown(app: &PhotocraftApp, panel: &str) -> bool {
+    fn shown(app: &StillroomApp, panel: &str) -> bool {
         panel_docking::is_shown(app, panel)
     }
 
@@ -669,8 +669,8 @@ mod tests {
     #[test]
     fn shell_view_commands_take_their_params() {
         let (mut app, _ctx) = app();
-        let ok = |app: &mut PhotocraftApp, id: &str, p: Value| menu(app, id, &p).expect("handled").unwrap();
-        let err = |app: &mut PhotocraftApp, id: &str, p: Value| menu(app, id, &p).expect("handled").unwrap_err();
+        let ok = |app: &mut StillroomApp, id: &str, p: Value| menu(app, id, &p).expect("handled").unwrap();
+        let err = |app: &mut StillroomApp, id: &str, p: Value| menu(app, id, &p).expect("handled").unwrap_err();
 
         ok(&mut app, CUSTOM_PAR, json!({"name": "Cinema", "ratio": 1.25}));
         assert_eq!(crate::view_cmds::pixel_aspect_ratio(&app.ui.view.pixel_aspect), 1.25);

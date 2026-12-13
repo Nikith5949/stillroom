@@ -4,14 +4,14 @@
 use craft::ui::dialog::DialogId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const ID: &str = "layer.new.artboardFromLayers";
 
 /// A white 800 x 600 document with one red pixel layer at 100,100 to 300,250, the Move tool current.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();
@@ -22,20 +22,20 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn passes(app: &mut PhotocraftApp, n: usize) {
+fn passes(app: &mut StillroomApp, n: usize) {
     let ctx = app.ctx().clone();
     for _ in 0..n {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let id = crate::filter_dialog::open(app, ID).expect("the dialog opens");
     passes(app, 2);
     id
 }
 
-fn boards(app: &PhotocraftApp) -> Vec<photocraft_geom::Rect> {
+fn boards(app: &StillroomApp) -> Vec<photocraft_geom::Rect> {
     app.session.active().unwrap().doc.artboards().iter().map(|b| b.2.rect).collect()
 }
 

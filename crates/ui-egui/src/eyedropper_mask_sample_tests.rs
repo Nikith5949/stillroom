@@ -5,13 +5,13 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 
 /// Select the Eyedropper and target a fully revealed mask on a red pixel layer or an Invert adjustment above it.
-fn app_with_mask(adjustment: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_mask(adjustment: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "transparent"})).unwrap();
     app.session
         .edit("Paint red", |doc, _| {
@@ -28,11 +28,11 @@ fn app_with_mask(adjustment: bool) -> Box<PhotocraftApp> {
 }
 
 /// Set the Sample setting from its `sampleLayer` id.
-fn set_source(app: &mut PhotocraftApp, id: &str) {
+fn set_source(app: &mut StillroomApp, id: &str) {
     app.ui.tool_options.eyedropper.source = SampleSource::from_id(id).unwrap();
 }
 
-fn paint_mask(app: &mut PhotocraftApp, rect: Rect, gray: f32) {
+fn paint_mask(app: &mut StillroomApp, rect: Rect, gray: f32) {
     let layer = app.session.active().unwrap().active_layer.unwrap();
     app.session
         .edit("Paint mask", |doc, _| {
@@ -42,7 +42,7 @@ fn paint_mask(app: &mut PhotocraftApp, rect: Rect, gray: f32) {
         .unwrap();
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
@@ -167,7 +167,7 @@ fn invalid_mask_samples_leave_both_swatches_unchanged() {
     set_source(&mut app, "current");
     app.run("tools.setColors", json!({"foreground": [0.2, 0.2, 0.2, 1.0], "background": [0.8, 0.8, 0.8, 1.0]})).unwrap();
     let before = (app.session.tools.foreground, app.session.tools.background);
-    let assert_unchanged = |app: &PhotocraftApp| assert_eq!((app.session.tools.foreground, app.session.tools.background), before);
+    let assert_unchanged = |app: &StillroomApp| assert_eq!((app.session.tools.foreground, app.session.tools.background), before);
     for (x, y) in [(-0.1, 1.0), (1.0, 8.0)] {
         for mods in [Modifiers::NONE, Modifiers::ALT] {
             click(&mut app, x, y, mods);

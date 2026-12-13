@@ -6,7 +6,7 @@
 use photocraft_engine::actions_cmds::ActionsExt;
 use std::io::Write;
 
-use photocraft_automation::{AuthorizedWorkspace, PhotocraftMcp};
+use photocraft_automation::{AuthorizedWorkspace, StillroomMcp};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
@@ -30,7 +30,7 @@ async fn connect(root: &std::path::Path) -> (Conn, Server) {
     let (s, c) = tokio::io::duplex(1 << 20);
     let workspace = AuthorizedWorkspace::new(Some(root), Some(root)).expect("test workspace");
     let server = tokio::spawn(async move {
-        if let Ok(running) = PhotocraftMcp::headless_with_workspace(workspace).serve(s).await {
+        if let Ok(running) = StillroomMcp::headless_with_workspace(workspace).serve(s).await {
             let _ = running.waiting().await;
         }
     });
@@ -283,7 +283,7 @@ async fn connect_headless(headless: photocraft_automation::Headless) -> (Conn, S
     let (s, c) = tokio::io::duplex(1 << 20);
     let server = tokio::spawn(async move {
         let backend = photocraft_automation::Backend::Headless(std::sync::Arc::new(std::sync::Mutex::new(headless)));
-        if let Ok(running) = PhotocraftMcp::with_backend(backend).serve(s).await {
+        if let Ok(running) = StillroomMcp::with_backend(backend).serve(s).await {
             let _ = running.waiting().await;
         }
     });

@@ -5,7 +5,7 @@ use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
 use super::lens_batch_layout_tests::{field, open_in, opened, set};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 #[test]
 fn match_best_profile_disables_choose_until_unticked() {
@@ -21,7 +21,7 @@ fn match_best_profile_disables_choose_until_unticked() {
 #[test]
 fn choosing_a_profile_shows_its_name_and_cancel_keeps_it() {
     let files = Arc::new(ScriptedFiles::held());
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
     let (mut h, id) = open_in(app);
     set(&mut h, id, "matchBestProfile", json!(false));
     h.get_by_label("Choose…").click();
@@ -46,7 +46,7 @@ fn choosing_a_profile_shows_its_name_and_cancel_keeps_it() {
 #[test]
 fn a_late_picker_answer_cannot_change_a_reopened_dialog() {
     let files = Arc::new(ScriptedFiles::held());
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
     let (mut h, id) = open_in(app);
     super::choose(h.state_mut(), id);
     let ctx = h.ctx.clone();
@@ -76,7 +76,7 @@ fn automation_path_changes_clear_retained_contents_only_after_validation() {
 #[test]
 fn contents_picker_still_retains_xml_after_setting_its_display_path() {
     let files = Arc::new(ScriptedFiles::held());
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
+    let app = StillroomApp::new(photocraft_engine::Session::new(), Services { files: Some(files.clone()), ..Default::default() });
     let (mut h, id) = open_in(app);
     set(&mut h, id, "matchBestProfile", json!(false));
     h.get_by_label("Choose…").click();

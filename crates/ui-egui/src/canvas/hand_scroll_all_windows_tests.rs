@@ -9,15 +9,15 @@ use serde_json::json;
 
 use super::CanvasHost;
 use crate::state::{Tool, ToolOptions};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-type Window = Harness<'static, Box<PhotocraftApp>>;
+type Window = Harness<'static, Box<StillroomApp>>;
 
 /// Two shown 3000 × 2000 documents, at 100% and 50%, with the second one active.
 fn window() -> Window {
     let mut window = Harness::builder().with_size(vec2(1400.0, 900.0)).with_pixels_per_point(1.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
         app.background_jobs = false;
         for name in ["oracle", "second"] {
             app.run("file.new", json!({"width": 3000, "height": 2000, "name": name})).unwrap();

@@ -8,8 +8,8 @@ use crate::control::{ControlRequest, Reply};
 const LAYER_FROM: &str = "layer.new.layerFromBackground";
 const BACKGROUND_FROM: &str = "layer.new.backgroundFromLayer";
 
-fn app(doc: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(doc: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     if doc {
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.sync_views();
@@ -18,12 +18,12 @@ fn app(doc: bool) -> Box<PhotocraftApp> {
 }
 
 /// The Layer › New rows the menu bar shows, as (id, label, enabled).
-fn layer_new(app: &PhotocraftApp) -> Vec<(String, String, bool)> {
+fn layer_new(app: &StillroomApp) -> Vec<(String, String, bool)> {
     menu_rows(app).into_iter().filter(|r| r.path == ["Layer", "New"]).map(|r| (r.command.id, r.label, r.enabled)).collect()
 }
 
 /// Which of the two entries `ui.menu.list` and Help search report.
-fn listed_and_searched(app: &mut PhotocraftApp) -> (Vec<String>, Vec<String>) {
+fn listed_and_searched(app: &mut StillroomApp) -> (Vec<String>, Vec<String>) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.list", json!({}));
     let Reply::Done(listed) = crate::control::handle(app, &ctx, &req) else { panic!("ui.menu.list: expected an immediate reply") };

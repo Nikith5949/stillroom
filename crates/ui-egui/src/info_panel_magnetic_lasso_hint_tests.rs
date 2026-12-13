@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -19,8 +19,8 @@ const PLAIN: &str = if cfg!(target_os = "macos") {
 const SHIFT: &str = "Shift adds to the selection; with the button up it constrains a straight segment.";
 const MOVE: &str = "Drag to move the layer or selection.";
 
-fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn info_harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     crate::tool_memory::select(&mut app, Tool::MagneticLasso);
     for panel in ["navigator", "histogram", "info"] {
@@ -32,7 +32,7 @@ fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Which of the three hints the panel shows after `mods` go down.
-fn hint_with(h: &mut Harness<'_, Box<PhotocraftApp>>, mods: Modifiers) -> [bool; 3] {
+fn hint_with(h: &mut Harness<'_, Box<StillroomApp>>, mods: Modifiers) -> [bool; 3] {
     h.event(Event::ModifiersChanged(mods));
     h.run_steps(4);
     [PLAIN, SHIFT, MOVE].map(|hint| h.query_by_role_and_label(Role::Label, hint).is_some())

@@ -10,12 +10,12 @@ use serde_json::json;
 use super::convert::open_pixels;
 use super::open::Coverage;
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::camera_raw_detail_ui::{Coverage as DetailCoverage, DetailPreview};
 
 /// A 600 × 400 layer with some structure, and the dialog open on it.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -30,7 +30,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn source(app: &PhotocraftApp) -> Arc<PcRawSource> {
+fn source(app: &StillroomApp) -> Arc<PcRawSource> {
     app.raw.as_ref().expect("RAW Develop is open").source.clone()
 }
 

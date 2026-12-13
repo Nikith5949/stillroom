@@ -1,12 +1,12 @@
-//! PhotoCraft's side of agents in the open desktop app: its agent settings as `photocraft-cli mcp`
+//! Stillroom's side of agents in the open desktop app: its agent settings as `stillroom-cli mcp`
 //! reads them from the saved preferences, and whether the person lets agents in now. The switch,
 //! the connection file and the link host are the framework's (`craft::automation::agents`): the
 //! app serves its control channel on loopback while agents may connect and publishes where in its
-//! settings folder, and `photocraft-cli mcp` ([`crate::live`]) reads that file on every tool call,
-//! so MCP client configurations never hold a port or a token. Adding PhotoCraft to MCP clients is
+//! settings folder, and `stillroom-cli mcp` ([`crate::live`]) reads that file on every tool call,
+//! so MCP client configurations never hold a port or a token. Adding Stillroom to MCP clients is
 //! the ArtCraft Launcher's job (one entry for every Craft app).
 //!
-//! PhotoCraft's bridge uses challenge authentication: the listener proves it holds the token
+//! Stillroom's bridge uses challenge authentication: the listener proves it holds the token
 //! before the client sends its own proof, and the token itself is never sent. The connection's
 //! process id identifies the publisher and distinguishes restarts; it does not authenticate the
 //! listener. See [`crate::bridge::BridgeClient`] and `docs/control-protocol.md`.
@@ -26,8 +26,8 @@ pub fn read_integrations(dir: &Path) -> Integrations {
 
 // ---- The agents switch -------------------------------------------------------------------------
 
-/// The id the ArtCraft Launcher's app list names PhotoCraft by.
-pub const LAUNCHER_APP_ID: &str = "photocraft";
+/// The id the ArtCraft Launcher's app list names Stillroom by.
+pub const LAUNCHER_APP_ID: &str = "stillroom";
 
 /// Whether agents may use the open window now ([`agents::agents_allowed`]): with the suite's
 /// `AI-MCP` flag the launcher's switch, without it a Control Port saved in the preferences

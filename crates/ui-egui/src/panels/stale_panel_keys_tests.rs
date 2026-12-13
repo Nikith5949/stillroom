@@ -7,14 +7,14 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::region_versions;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A document with a second layer in the real window, the Move tool active.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.ui.tool = Tool::Move;
@@ -60,7 +60,7 @@ fn a_font_scan_result_moves_the_layers_version() {
 }
 
 /// The centre of the Background's row in the Layers panel (the name also labels other controls).
-fn background_row(h: &Harness<'static, Box<PhotocraftApp>>) -> egui::Pos2 {
+fn background_row(h: &Harness<'static, Box<StillroomApp>>) -> egui::Pos2 {
     let row = h
         .query_all_by_label("Background")
         .find(|n| matches!(n.accesskit_node().role(), Role::Row | Role::ListItem | Role::TreeItem | Role::ListBoxOption))

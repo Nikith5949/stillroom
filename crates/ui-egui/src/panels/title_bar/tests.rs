@@ -5,22 +5,22 @@ use egui::{ViewportCommand, ViewportId, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The window size most trials use, in points.
 const WINDOW: egui::Vec2 = vec2(1100.0, 600.0);
 
 /// The whole app in a window of `size` points at `pixels_per_point` whose frame the app draws (the Windows decision),
 /// with `setup` run on the app before the first frame.
-fn integrated_app(size: egui::Vec2, pixels_per_point: f32, setup: impl FnOnce(&mut PhotocraftApp) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
+fn integrated_app(size: egui::Vec2, pixels_per_point: f32, setup: impl FnOnce(&mut StillroomApp) + 'static) -> Harness<'static, Box<StillroomApp>> {
     let mut setup = Some(setup);
     let mut h = Harness::builder().with_size(size).with_pixels_per_point(pixels_per_point).with_max_steps(64).build_eframe(move |cc| {
         let desktop = Desktop::detect(Backend::X11);
         let decision = decide(Os::Windows, Runtime::Native, Backend::X11, &desktop, WindowKind::Main, TitleBarPref::Integrated, None);
-        PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), decision, None);
+        StillroomApp::setup_window(&cc.egui_ctx, Default::default(), decision, None);
         let mut session = photocraft_engine::Session::new();
         session.edit_prefs(|p| p.general.auto_show_home_screen = false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         if let Some(setup) = setup.take() {
             setup(&mut app);
         }
@@ -31,7 +31,7 @@ fn integrated_app(size: egui::Vec2, pixels_per_point: f32, setup: impl FnOnce(&m
 }
 
 /// The viewport commands the root window got over `steps` frames.
-fn commands(h: &mut Harness<'static, Box<PhotocraftApp>>, steps: usize) -> Vec<ViewportCommand> {
+fn commands(h: &mut Harness<'static, Box<StillroomApp>>, steps: usize) -> Vec<ViewportCommand> {
     let mut all = Vec::new();
     for _ in 0..steps {
         h.step();
@@ -42,7 +42,7 @@ fn commands(h: &mut Harness<'static, Box<PhotocraftApp>>, steps: usize) -> Vec<V
     all
 }
 
-fn with_unsaved_work(app: &mut PhotocraftApp) {
+fn with_unsaved_work(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
 }
@@ -68,7 +68,7 @@ fn the_close_caption_asks_about_unsaved_work_unless_the_device_is_lost() {
 }
 
 /// The whole app with the menu bar set as given.
-fn whole_app(menu_bar: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn whole_app(menu_bar: bool) -> Harness<'static, Box<StillroomApp>> {
     integrated_app(WINDOW, 1.0, move |app| app.ui.panels.menu_bar = menu_bar)
 }
 
@@ -100,7 +100,7 @@ fn the_top_bar_has_no_appearance_search_or_workspace_controls() {
 }
 
 /// Where `text` was painted in the last frame, and whether it was cut.
-fn painted(h: &Harness<'static, Box<PhotocraftApp>>, text: &str) -> Option<(egui::Rect, bool)> {
+fn painted(h: &Harness<'static, Box<StillroomApp>>, text: &str) -> Option<(egui::Rect, bool)> {
     fn find(shape: &egui::Shape, text: &str) -> Option<(egui::Rect, bool)> {
         match shape {
             egui::Shape::Text(shape) if shape.galley.text() == text => Some((shape.visual_bounding_rect(), shape.galley.elided)),

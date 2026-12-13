@@ -5,10 +5,10 @@
 //! and change-driven: `remember_brush` watches `ToolState::brush_rev`, so an unchanged brush
 //! costs a counter compare per frame, not a clone and a JSON serialisation of the whole brush.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Remember the current brush once the pointer is up.
-pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn persist(app: &mut StillroomApp, ctx: &egui::Context) {
     if !ctx.input(|i| i.pointer.any_down()) {
         photocraft_engine::brush_cmds::remember_brush(&mut app.session);
     }
@@ -16,6 +16,6 @@ pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Restore the remembered brush at launch; stored tips load when the preset store attaches
 /// (`PresetStoreExt::attach_preset_store`).
-pub fn restore(app: &mut PhotocraftApp) {
+pub fn restore(app: &mut StillroomApp) {
     photocraft_engine::brush_cmds::restore_brush(&mut app.session);
 }

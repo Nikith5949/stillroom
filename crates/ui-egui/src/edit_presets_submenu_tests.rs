@@ -3,14 +3,14 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn presets_rows(app: &PhotocraftApp) -> Vec<(String, String)> {
+fn presets_rows(app: &StillroomApp) -> Vec<(String, String)> {
     crate::menus::menu_rows(app).into_iter().filter(|r| r.path == ["Edit", "Presets"]).map(|r| (r.command.id, r.label)).collect()
 }
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
 #[test]

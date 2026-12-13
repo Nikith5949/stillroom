@@ -5,16 +5,16 @@ use craft::behavior::IconId;
 use craft::ui::patterns::panels::{HistoryEvent, HistoryFooter, HistoryKey, HistoryPanel, HistoryRow};
 use craft::ui::primitives::textures::{ThumbSource, ThumbnailOptions, Thumbnails};
 
-use super::{HistorySource, PhotocraftApp, json};
+use super::{HistorySource, StillroomApp, json};
 use crate::app::thumbs::SnapshotThumbs;
 
-pub(super) fn history(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn history(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     forget_stale_selection(app);
     let reveal = take(app);
     let thumbnails = Thumbnails::<u64>::in_context(&ctx, "photocraft.history", ThumbnailOptions::new());
     let events = {
-        let shown: &PhotocraftApp = app;
+        let shown: &StillroomApp = app;
         let st = shown.session.active();
         let rows: std::sync::Arc<[HistoryRow]> = st.map_or_else(|| Vec::new().into(), |st| shown.doc_queries.history_rows(&shown.session, st, || rows(st)));
         let thumbs = st.map(|st| SnapshotThumbs::new(shown, st.doc.id));
@@ -63,7 +63,7 @@ pub(crate) fn step_text(label: &str) -> String {
 }
 
 /// The row shown selected: the selected snapshot, else the current state (Photoshop highlights one row).
-fn current_key(app: &PhotocraftApp) -> Option<HistoryKey> {
+fn current_key(app: &StillroomApp) -> Option<HistoryKey> {
     if let Some(id) = selected_snapshot(app) {
         return Some(HistoryKey::Snapshot(id));
     }
@@ -81,7 +81,7 @@ pub(crate) fn source_key(st: &photocraft_engine::DocState) -> Option<HistoryKey>
 
 /// Which rows the trash takes (#5324): a snapshot always; a state never the oldest; a later (redo)
 /// state only with Allow Non-Linear History, when the engine offers it.
-pub(crate) fn can_delete(app: &PhotocraftApp, key: &HistoryKey) -> bool {
+pub(crate) fn can_delete(app: &StillroomApp, key: &HistoryKey) -> bool {
     let Some(st) = app.session.active() else { return false };
     match *key {
         HistoryKey::Snapshot(id) => st.snapshots().iter().any(|snap| snap.id == id),
@@ -95,7 +95,7 @@ pub(crate) fn can_delete(app: &PhotocraftApp, key: &HistoryKey) -> bool {
 }
 
 /// The footer buttons: with a snapshot selected the trash deletes it; otherwise it needs a past state.
-fn footer(app: &PhotocraftApp) -> HistoryFooter {
+fn footer(app: &StillroomApp) -> HistoryFooter {
     let Some(st) = app.session.active() else { return HistoryFooter::default() };
     HistoryFooter::default()
         .delete(selected_snapshot(app).is_some() || st.history.past_len() > 0)
@@ -112,7 +112,7 @@ pub(crate) struct HistoryMark {
 }
 
 /// The active document and its history spot now.
-pub(crate) fn mark(app: &PhotocraftApp) -> HistoryMark {
+pub(crate) fn mark(app: &StillroomApp) -> HistoryMark {
     let st = app.session.active();
     HistoryMark { document: st.map(|st| st.doc.id), spot: st.map(history_spot) }
 }
@@ -122,7 +122,7 @@ pub(crate) fn mark(app: &PhotocraftApp) -> HistoryMark {
 /// draw, which scrolls it into view only if it is hidden (#5909). Other changes (a layer click, a
 /// channel eye) and a selected snapshot leave the list where the user put it. The command dispatch
 /// calls this beside `layer_reveal::file`.
-pub(crate) fn file(app: &mut PhotocraftApp, before: HistoryMark) {
+pub(crate) fn file(app: &mut StillroomApp, before: HistoryMark) {
     if before != mark(app) && selected_snapshot(app).is_none() {
         app.ui.history_reveal = current_key(app);
     }
@@ -130,14 +130,14 @@ pub(crate) fn file(app: &mut PhotocraftApp, before: HistoryMark) {
 
 /// The pending reveal, for the panel's draw. The first pass of a frame takes it, so a second pass in
 /// the same frame reveals nothing again, and a hidden panel reveals when it is shown again.
-pub(crate) fn take(app: &mut PhotocraftApp) -> Option<HistoryKey> {
+pub(crate) fn take(app: &mut StillroomApp) -> Option<HistoryKey> {
     app.ui.history_reveal.take()
 }
 
 /// Runs what the user did in the panel as engine commands. Rows that move the document and the footer's
 /// buttons wait while Free Transform is open: it owns Undo (`transform_tool::intercept`), and stepping
 /// the history under its box would leave it transforming pixels that changed.
-pub(crate) fn apply(app: &mut PhotocraftApp, event: HistoryEvent) {
+pub(crate) fn apply(app: &mut StillroomApp, event: HistoryEvent) {
     let Some(st) = app.session.active() else { return };
     let waits = app.ui.transform.is_some();
     let selected = selected_snapshot(app);
@@ -260,7 +260,7 @@ fn history_spot(st: &photocraft_engine::DocState) -> HistorySpot {
 }
 
 /// Select snapshot `id` at the history's current state, as a click on its row does (#5324).
-pub(crate) fn select_snapshot(app: &mut PhotocraftApp, id: u64) {
+pub(crate) fn select_snapshot(app: &mut StillroomApp, id: u64) {
     let Some(st) = app.session.active() else { return };
     app.ui.history_snapshot = Some((st.doc.id, id, history_spot(st)));
     // The command that made the state filed a reveal before the snapshot was selected; the list stays on the snapshot row.
@@ -270,7 +270,7 @@ pub(crate) fn select_snapshot(app: &mut PhotocraftApp, id: u64) {
 /// The selected snapshot: the one last clicked, while it still exists and the history is still at
 /// the state that click made. Any other step (an edit, Undo, a state row) deselects it, as in
 /// Photoshop.
-pub(crate) fn selected_snapshot(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn selected_snapshot(app: &StillroomApp) -> Option<u64> {
     let st = app.session.active()?;
     let (doc, id, spot) = app.ui.history_snapshot.as_ref()?;
     (*doc == st.doc.id && *spot == history_spot(st) && st.snapshots().iter().any(|snap| snap.id == *id)).then_some(*id)
@@ -278,7 +278,7 @@ pub(crate) fn selected_snapshot(app: &PhotocraftApp) -> Option<u64> {
 
 /// Drops a selection that no longer holds, so the history returning to the same spot later does not
 /// bring it back.
-fn forget_stale_selection(app: &mut PhotocraftApp) {
+fn forget_stale_selection(app: &mut StillroomApp) {
     if app.ui.history_snapshot.is_some() && selected_snapshot(app).is_none() {
         app.ui.history_snapshot = None;
     }

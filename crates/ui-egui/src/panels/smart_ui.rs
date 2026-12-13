@@ -8,10 +8,10 @@
 use photocraft_doc::{Document, Layer, LayerContent, LayerId, SmartObject};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The display name of a smart filter (its command's label without the ellipsis). A Photoshop
-/// filter PhotoCraft doesn't implement shows its own name and is marked as kept as is.
+/// filter Stillroom doesn't implement shows its own name and is marked as kept as is.
 pub(crate) fn filter_label(f: &photocraft_doc::SmartFilter) -> String {
     let command = f.command.as_str();
     if command == photocraft_engine::smart_cmds::UNSUPPORTED_FILTER {
@@ -108,7 +108,7 @@ pub(crate) fn trash_action((layer, filter): FilterDrag) -> (String, Value) {
 /// The fired Delete command (Delete or Backspace, which the shortcut route has taken from the input) while a filter's
 /// row is selected removes that filter (the Smart Filters row: all of them), as the panel's Delete button does
 /// (#4751), instead of deleting the smart object or reaching Edit › Clear.
-pub(crate) fn keys(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn keys(app: &mut StillroomApp) -> bool {
     // A text edit keeps its keys. Text fields and widgets that delete with these keys themselves
     // take them before the key reaches here (#1534).
     if app.ui.text_edit.is_some() {
@@ -132,7 +132,7 @@ pub(crate) fn keys(app: &mut PhotocraftApp) -> bool {
 
 /// Re-opens a smart filter's dialog with its recorded parameters; OK runs
 /// `layer.smartFilter.setParams` instead of adding another filter (see [`confirm_command`]).
-pub fn open_editor(app: &mut PhotocraftApp, ctx: &egui::Context, layer: u64, sm: &SmartObject, index: usize) {
+pub fn open_editor(app: &mut StillroomApp, ctx: &egui::Context, layer: u64, sm: &SmartObject, index: usize) {
     let Some(f) = sm.smart_filters.get(index) else { return };
     // Camera Raw has its own full-window dialog rather than a generic parameter form.
     if f.command == photocraft_engine::lens_cmds::RAW {
@@ -197,7 +197,7 @@ pub fn preview_command<'a>(key: &str, command: &'a str, captured: &Value) -> &'a
 }
 
 /// The command a confirmed filter dialog runs: smart-filter edits update the recorded filter.
-pub fn confirm_command(app: &PhotocraftApp, captured: &Value, command: String, params: Value) -> Result<(String, Value), String> {
+pub fn confirm_command(app: &StillroomApp, captured: &Value, command: String, params: Value) -> Result<(String, Value), String> {
     // One builder for the preview and for OK, so the two cannot differ.
     if crate::smart_filter_dialog::is_target(captured) {
         return crate::smart_filter_dialog::params_command(app, captured, &command, params);
@@ -215,7 +215,7 @@ mod tests {
     use super::*;
     use crate::Services;
 
-    fn smart(app: &PhotocraftApp) -> (photocraft_doc::Layer, photocraft_doc::SmartObject) {
+    fn smart(app: &StillroomApp) -> (photocraft_doc::Layer, photocraft_doc::SmartObject) {
         let st = app.session.active().unwrap();
         let l = st.doc.layer(st.active_layer.unwrap()).unwrap().clone();
         let LayerContent::Smart(sm) = l.content.clone() else { panic!("not a smart object") };
@@ -226,7 +226,7 @@ mod tests {
     /// the layer mask, no rasterize prompt), and clicking the layer thumbnail goes back.
     #[test]
     fn the_filter_mask_thumbnail_targets_the_filter_mask() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = StillroomApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -259,7 +259,7 @@ mod tests {
 
     #[test]
     fn selecting_the_filter_mask_replaces_a_layer_mask_view() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = StillroomApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -297,7 +297,7 @@ mod tests {
         s.execute("edit.fill", json!({"contents": "black"})).unwrap();
         let id = s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap()["layer"].as_u64().unwrap();
         s.execute("image.adjustments.brightnessContrast", json!({"brightness": 40, "contrast": -10})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         let sm = match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
             LayerContent::Smart(sm) => sm.clone(),
             other => panic!("expected a smart object, got {other:?}"),
@@ -333,9 +333,9 @@ mod tests {
         s.execute("edit.fill", json!({"contents": "color", "color": "#2030c0"})).unwrap();
         let id = s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap()["layer"].as_u64().unwrap();
         s.execute("image.adjustments.selectiveColor", json!({"colors": "blues", "cyan": 30, "relative": false})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         app.background_jobs = false;
-        let recorded = |app: &PhotocraftApp| match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
+        let recorded = |app: &StillroomApp| match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
             LayerContent::Smart(sm) => sm.clone(),
             other => panic!("expected a smart object, got {other:?}"),
         };
@@ -345,10 +345,10 @@ mod tests {
             .with_context(app.ctx().clone())
             .with_size(egui::vec2(1200.0, 900.0))
             .build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
         let ctx = h.ctx.clone();
         // The open dialog's fields, whatever its type.
-        let fields_of = |app: &PhotocraftApp, dialog| match crate::adjust_dialog::hosted(app, dialog) {
+        let fields_of = |app: &StillroomApp, dialog| match crate::adjust_dialog::hosted(app, dialog) {
             Some(_) => crate::adjust_dialog::command_params(app, dialog),
             None => app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == dialog).and_then(|d| d.fields).unwrap(),
         };
@@ -400,9 +400,9 @@ mod tests {
         s.execute("select.deselect", json!({})).unwrap();
         let id = s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap()["layer"].as_u64().unwrap();
         s.execute("filter.blur.gaussianBlur", json!({"radius": 1.0})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = StillroomApp::new(s, crate::Services::default());
         app.background_jobs = false;
-        let smart = |app: &PhotocraftApp, doc: &Document| match &doc.layer(LayerId(id)).unwrap().content {
+        let smart = |app: &StillroomApp, doc: &Document| match &doc.layer(LayerId(id)).unwrap().content {
             LayerContent::Smart(sm) => sm.clone(),
             other => panic!("expected a smart object, got {other:?} ({})", app.ui.status),
         };
@@ -438,7 +438,7 @@ mod tests {
     /// still edit the filter mask.
     #[test]
     fn only_filter_mask_edits_carry_the_filter_mask_target() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = StillroomApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();

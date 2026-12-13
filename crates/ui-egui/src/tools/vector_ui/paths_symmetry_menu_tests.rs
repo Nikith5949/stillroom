@@ -10,8 +10,8 @@ use super::*;
 use crate::direct_select::PathRef;
 
 /// A document with two saved paths, "Path 1" and "Path 2".
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     for name in ["Path 1", "Path 2"] {
         app.session.execute("path.set", json!({"name": name, "path": {"subpaths": [{"knots": [[20, 20], [120, 160]]}]}})).unwrap();
@@ -22,7 +22,7 @@ fn app() -> Box<PhotocraftApp> {
 
 /// The row menu's app entries for `key`: each entry's command and whether it is enabled; a
 /// separator is `("-", false)`.
-fn entries(app: &PhotocraftApp, key: &PathRef) -> Vec<(String, bool)> {
+fn entries(app: &StillroomApp, key: &PathRef) -> Vec<(String, bool)> {
     symmetry_entries(app, key)
         .into_iter()
         .map(|row| match row {
@@ -33,7 +33,7 @@ fn entries(app: &PhotocraftApp, key: &PathRef) -> Vec<(String, bool)> {
         .collect()
 }
 
-fn source(app: &PhotocraftApp) -> Option<String> {
+fn source(app: &StillroomApp) -> Option<String> {
     app.session.active()?.symmetry.as_ref()?.path_source().map(str::to_owned)
 }
 
@@ -73,7 +73,7 @@ fn the_entries_run_their_commands_on_the_rows_path() {
 fn a_layer_row_is_the_symmetry_only_for_the_layer_it_was_taken_from() {
     let mut app = app();
     let mask = json!({"subpaths": [{"knots": [[30, 0], [30, 80]]}]});
-    let layer = |app: &mut PhotocraftApp, name: &str| {
+    let layer = |app: &mut StillroomApp, name: &str| {
         app.session.execute("layer.new.layer", json!({"name": name})).unwrap();
         app.session.execute("layer.vectorMask.add", json!({"path": mask.clone()})).unwrap();
         app.session.active().unwrap().active_layer.unwrap()
@@ -81,7 +81,7 @@ fn a_layer_row_is_the_symmetry_only_for_the_layer_it_was_taken_from() {
     let a = layer(&mut app, "A");
     app.run(MAKE_SYMMETRY_PATH, json!({"name": "layer"})).unwrap();
     let b = layer(&mut app, "B");
-    let make = |app: &PhotocraftApp, id: photocraft_doc::LayerId| entries(app, &PathRef::Layer(id.0))[1].1;
+    let make = |app: &StillroomApp, id: photocraft_doc::LayerId| entries(app, &PathRef::Layer(id.0))[1].1;
     assert!(make(&app, b), "layer B's path is not the symmetry");
     app.session.execute("layer.select", json!({"layer": a.0, "mode": "replace"})).unwrap();
     assert!(!make(&app, a), "layer A's path is");

@@ -12,7 +12,7 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use super::sample_target;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -23,7 +23,7 @@ const AT: [f32; 2] = [100.0, 150.0];
 const CTRL_ALT: Modifiers = Modifiers { alt: true, ctrl: true, shift: false, mac_cmd: false, command: false };
 
 /// The cursor the tool host was asked for at `AT` with `m` held.
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, m: Modifiers) -> Option<Cursor> {
     hover(h, AT[0], AT[1], m);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -36,11 +36,11 @@ fn centre_marked(c: &Option<Cursor>) -> Option<bool> {
     }
 }
 
-fn tip_size(h: &mut Harness<'static, Box<PhotocraftApp>>, size: f32) {
+fn tip_size(h: &mut Harness<'static, Box<StillroomApp>>, size: f32) {
     h.state_mut().session.tools.brush.size = size;
 }
 
-fn painting(h: &mut Harness<'static, Box<PhotocraftApp>>, value: &str) {
+fn painting(h: &mut Harness<'static, Box<StillroomApp>>, value: &str) {
     h.state_mut().run("prefs.set", json!({"path": "cursors.painting", "value": value})).unwrap();
 }
 

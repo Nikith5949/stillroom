@@ -20,7 +20,7 @@ use craft::ui::primitives::Draw;
 use serde_json::{Value, json};
 
 use super::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::magnetic_lasso_ui::{self, PcEdges};
 use crate::state::Tool;
@@ -219,7 +219,7 @@ impl InsideSelectionDrag {
     }
 
     /// Runs what the drag reported during the run; `tool` is the tool whose drag it was.
-    pub(crate) fn drain(&mut self, app: &mut PhotocraftApp, tool: Tool) {
+    pub(crate) fn drain(&mut self, app: &mut StillroomApp, tool: Tool) {
         for event in self.marquee.take_events() {
             apply(app, &mut self.lock_prompted, tool, event);
         }
@@ -379,7 +379,7 @@ struct Piece {
 
 impl PcSelection {
     /// The snapshot of the active document.
-    pub(crate) fn of(app: &PhotocraftApp) -> Self {
+    pub(crate) fn of(app: &StillroomApp) -> Self {
         let st = app.session.active();
         let (document, size) = st.map_or((0, PixelSize::new(0, 0)), |st| {
             let b = st.doc.bounds();
@@ -393,7 +393,7 @@ impl PcSelection {
     }
 
     #[cfg(test)]
-    pub(crate) fn classified_for_test(app: &PhotocraftApp) -> Self {
+    pub(crate) fn classified_for_test(app: &StillroomApp) -> Self {
         let mut probe = Self::of(app);
         if app.current_zoom() == 1.0
             && let Some(selection) = &probe.selection
@@ -502,7 +502,7 @@ fn marquee_tool(kind: MarqueeKind) -> Tool {
 }
 
 /// The options bar's Style, Width and Height as the marquee's constraint.
-fn constraint(app: &PhotocraftApp) -> Constraint {
+fn constraint(app: &StillroomApp) -> Constraint {
     let o = &app.ui.tool_options;
     let (w, h) = (f64::from(o.marquee_width), f64::from(o.marquee_height));
     match o.marquee_style.as_str() {
@@ -518,7 +518,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut SelectionTools, 
     let (mut probe, tool, bar, constraint, zoom) = scope.with_app(|app| {
         let tool = app.ui.tool;
         if tool == Tool::MagneticLasso {
-            // PLAN: assumed `magnetic_lasso_ui::prepare(app: &mut PhotocraftApp, tool: &mut MagneticLassoTool<PcEdges>)` (tools-w64).
+            // PLAN: assumed `magnetic_lasso_ui::prepare(app: &mut StillroomApp, tool: &mut MagneticLassoTool<PcEdges>)` (tools-w64).
             magnetic_lasso_ui::prepare(app, &mut state.magnetic);
         }
         (
@@ -797,7 +797,7 @@ impl CanvasTool for WandPass<'_> {
 }
 
 /// Runs an engine command; an error goes to the status line.
-fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> bool {
+fn run(app: &mut StillroomApp, command: &str, params: Value) -> bool {
     match app.run(command, params) {
         Ok(_) => true,
         Err(e) => {
@@ -808,13 +808,13 @@ fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> bool {
     }
 }
 
-pub(crate) fn deselect(app: &mut PhotocraftApp) {
+pub(crate) fn deselect(app: &mut StillroomApp) {
     if app.session.is_enabled("select.deselect") {
         run(app, "select.deselect", json!({}));
     }
 }
 
-fn piece_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+fn piece_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     app.session.active().and_then(photocraft_engine::float_cmds::floating).map(|f| f.offset)
 }
 
@@ -842,7 +842,7 @@ fn inside_canvas(rect: Rect, width: u32, height: u32) -> Rect {
 
 /// The engine command of a selection a tool made: the one `SelectEvent::Commit` mapping. `tool` names the History
 /// step (Single Row, Polygonal Lasso, Patch Tool) and picks the options the bar has for it.
-pub(crate) fn run_commit(app: &mut PhotocraftApp, tool: Tool, shape: SelectionShape, op: SelectionOperation) {
+pub(crate) fn run_commit(app: &mut StillroomApp, tool: Tool, shape: SelectionShape, op: SelectionOperation) {
     // With no selection to intersect, a single-line marquee starts a new selection (#18176).
     let op = if matches!(tool, Tool::SingleRowMarquee | Tool::SingleColumnMarquee)
         && op == SelectionOperation::Intersect
@@ -959,7 +959,7 @@ mod lasso_backspace_drag_tests;
 
 /// Turns what the selection tools reported during the run into engine commands, in order. Each tool's events are
 /// taken once, so a second pass in the same frame finds nothing left to run.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut SelectionTools, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut SelectionTools, _response: &ToolHostResponse) {
     let marquee = marquee_tool(state.marquee.marquee_kind());
     let mut events = state.marquee.take_events().into_iter().peekable();
     while let Some(event) = events.next() {
@@ -1009,13 +1009,13 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut SelectionTools, _respon
     for click in std::mem::take(&mut state.wand.clicks) {
         wand_click(app, &click);
     }
-    // PLAN: assumed `magnetic_lasso_ui::store(app: &mut PhotocraftApp, tool: &MagneticLassoTool<PcEdges>)` (tools-w64).
+    // PLAN: assumed `magnetic_lasso_ui::store(app: &mut StillroomApp, tool: &MagneticLassoTool<PcEdges>)` (tools-w64).
     magnetic_lasso_ui::store(app, &state.magnetic);
 }
 
 /// A click's line Commit deselects when it lands on the selected line. A click that snapped to
 /// another line, say a guide's, selects that line as the commit says.
-fn deselect_or_apply(app: &mut PhotocraftApp, prompted: &mut bool, tool: Tool, kind: MarqueeKind, commit: SelectEvent) {
+fn deselect_or_apply(app: &mut StillroomApp, prompted: &mut bool, tool: Tool, kind: MarqueeKind, commit: SelectEvent) {
     let on_selected = match &commit {
         SelectEvent::Commit { shape: SelectionShape::Rectangle(rect), .. } => selected_line(&PcSelection::of(app), kind, rect.center()),
         _ => false,
@@ -1035,7 +1035,7 @@ mod single_line_marquee_click_deselect_tests;
 #[path = "marquee_fixed_size_edge_tests.rs"]
 mod marquee_fixed_size_edge_tests;
 
-fn apply(app: &mut PhotocraftApp, prompted: &mut bool, tool: Tool, event: SelectEvent) {
+fn apply(app: &mut StillroomApp, prompted: &mut bool, tool: Tool, event: SelectEvent) {
     match event {
         SelectEvent::Commit { shape, operation, .. } => match (tool, shape) {
             // PLAN: assumed `magnetic_lasso_ui::commit(app, points: &[Point], mode: &str)` (tools-w64).
@@ -1049,7 +1049,7 @@ fn apply(app: &mut PhotocraftApp, prompted: &mut bool, tool: Tool, event: Select
 }
 
 /// A Magic Wand click: a New click off the document deselects (Photoshop's "Deselect", #11782), any other samples.
-fn wand_click(app: &mut PhotocraftApp, click: &WandClick) {
+fn wand_click(app: &mut StillroomApp, click: &WandClick) {
     let (x, y) = (click.at.x.floor(), click.at.y.floor());
     let on_canvas = app.session.active().is_some_and(|st| st.doc.bounds().contains(x as i32, y as i32));
     if click.operation == SelectionOperation::New && !on_canvas {
@@ -1085,7 +1085,7 @@ fn wand_click(app: &mut PhotocraftApp, click: &WandClick) {
 /// The "Don't show again" key of the Magic Wand's "No pixels are selected." alert.
 pub(crate) const WAND_NO_PIXELS_PREF: &str = "magicWand.noPixelsSelected";
 
-fn drag_event(app: &mut PhotocraftApp, prompted: &mut bool, edit: EditEvent<SelectionDrag>) {
+fn drag_event(app: &mut StillroomApp, prompted: &mut bool, edit: EditEvent<SelectionDrag>) {
     match edit {
         EditEvent::Begin { before: Mixed::Same(drag), .. } => {
             *prompted = false;
@@ -1109,7 +1109,7 @@ fn drag_event(app: &mut PhotocraftApp, prompted: &mut bool, edit: EditEvent<Sele
 
 /// The press of a pixel drag cuts the selected pixels into a floating piece (Cmd+Alt: a copy, leaving a piece
 /// already there where it is). A layer that cannot float refuses at the drag's first move instead (`refuse_pixel_drag`).
-fn begin_drag(app: &mut PhotocraftApp, kind: DragKind) {
+fn begin_drag(app: &mut StillroomApp, kind: DragKind) {
     let DragKind::Pixels { copy, .. } = kind else { return };
     let floating = piece_offset(app).is_some();
     if floating && !copy {
@@ -1118,7 +1118,7 @@ fn begin_drag(app: &mut PhotocraftApp, kind: DragKind) {
     if floating && !run(app, "select.drop", json!({})) {
         return;
     }
-    // PLAN: assumed `move_lock::pixels_locked(app: &PhotocraftApp) -> bool` (tools-w65).
+    // PLAN: assumed `move_lock::pixels_locked(app: &StillroomApp) -> bool` (tools-w65).
     if crate::move_lock::pixels_locked(app) {
         return;
     }
@@ -1131,7 +1131,7 @@ fn begin_drag(app: &mut PhotocraftApp, kind: DragKind) {
 }
 
 /// The lock message of a pixel drag that could not cut: shown at the first move, never for a click.
-fn refuse_pixel_drag(app: &mut PhotocraftApp, prompted: &mut bool, drag: SelectionDrag) {
+fn refuse_pixel_drag(app: &mut StillroomApp, prompted: &mut bool, drag: SelectionDrag) {
     let pixels = matches!(drag.kind, DragKind::Pixels { .. });
     if pixels && drag.delta != [0, 0] && !*prompted && piece_offset(app).is_none() && crate::move_lock::pixels_locked(app) {
         crate::move_lock::prompt(app);
@@ -1141,7 +1141,7 @@ fn refuse_pixel_drag(app: &mut PhotocraftApp, prompted: &mut bool, drag: Selecti
 
 /// The release of a selection drag: the outline moves (`Move Selection`) or the piece does. A click deselects; a
 /// click on a piece that never moved puts it back.
-fn finish_drag(app: &mut PhotocraftApp, drag: SelectionDrag) {
+fn finish_drag(app: &mut StillroomApp, drag: SelectionDrag) {
     let pixels = matches!(drag.kind, DragKind::Pixels { .. });
     let [dx, dy] = drag.delta;
     let offset = piece_offset(app);
@@ -1165,7 +1165,7 @@ fn finish_drag(app: &mut PhotocraftApp, drag: SelectionDrag) {
 /// The selection a floating piece on document `idx` shows its ants for, before its offset: the moved pixels' outline,
 /// as in Photoshop (#7538); `None` outlines the document's selection. The surface's tiles are shared, so the clone is
 /// cheap.
-pub(crate) fn floating_outline(app: &PhotocraftApp, idx: usize) -> Option<photocraft_raster::Surface> {
+pub(crate) fn floating_outline(app: &StillroomApp, idx: usize) -> Option<photocraft_raster::Surface> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
@@ -1174,7 +1174,7 @@ pub(crate) fn floating_outline(app: &PhotocraftApp, idx: usize) -> Option<photoc
 
 /// Where the selection is drawn relative to where it is: a floating piece's offset plus a drag in progress, else the
 /// selection drag, else the offset of Move-tool layers that carry the selection along (#7538).
-pub(crate) fn shown_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+pub(crate) fn shown_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     crate::move_ui::floating_offset(app)
         .or_else(|| app.canvas_tools.selection.drag_offset())
         .or_else(|| app.canvas_tools.retouch.drag_offset())
@@ -1374,8 +1374,8 @@ mod tests {
         ]
     }
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.sync_views();
         app.ui.extras.snap = false;
@@ -1392,10 +1392,10 @@ mod tests {
         }
     }
 
-    fn drive(app: &mut PhotocraftApp, row: &Row) {
+    fn drive(app: &mut StillroomApp, row: &Row) {
         let m = row.mods;
-        let down = |app: &mut PhotocraftApp, p: [f64; 2]| tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, m);
-        let up = |app: &mut PhotocraftApp, p: [f64; 2]| tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, m);
+        let down = |app: &mut StillroomApp, p: [f64; 2]| tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, m);
+        let up = |app: &mut StillroomApp, p: [f64; 2]| tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, m);
         if row.clicks {
             // Frames between the clicks pass egui's double-click delay, so no click pair is a double click.
             let delay = app.ctx().options(|o| o.input_options.max_double_click_delay);
@@ -1475,7 +1475,7 @@ mod rectangle_runtime_tests {
         use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::{Arc, mpsc};
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("select.rect", json!({"x": 20, "y": 20, "width": 300, "height": 200})).unwrap();
         app.run("view.actualPixels", json!({})).unwrap();

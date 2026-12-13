@@ -5,10 +5,10 @@ use craft::imaging::raw::RawDevelopSettings as CameraRaw;
 use serde_json::{Value, json};
 
 use super::tests::raw_app;
-use super::{PhotocraftApp, filmstrip, menu};
+use super::{StillroomApp, filmstrip, menu};
 
 /// Three raws in the filmstrip, the first shown.
-pub(super) fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
+pub(super) fn three_raws() -> (Box<StillroomApp>, egui::Context) {
     let (mut app, dng) = raw_app();
     let ctx = app.ctx().clone();
     for name in ["one.dng", "two.dng", "three.dng"] {
@@ -20,7 +20,7 @@ pub(super) fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// A RAW Develop control request, then frames so the workspace reports what it did and the app takes it.
-pub(super) fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
+pub(super) fn ui(app: &mut StillroomApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
     let reply = menu(app, ctx, "filter.cameraRaw", &json!({ "ui": request })).expect("RAW Develop answers");
     for _ in 0..3 {
         crate::canvas::testing::frame(app);
@@ -29,12 +29,12 @@ pub(super) fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -
 }
 
 /// The settings filmstrip raw `index` keeps.
-pub(super) fn kept(app: &PhotocraftApp, index: usize) -> Option<CameraRaw> {
+pub(super) fn kept(app: &StillroomApp, index: usize) -> Option<CameraRaw> {
     app.raw_shelf.get(index).and_then(|held| held.kept.as_ref()).map(|(settings, _)| settings.clone())
 }
 
 /// The settings RAW Develop shows.
-pub(super) fn shown(app: &PhotocraftApp) -> CameraRaw {
+pub(super) fn shown(app: &StillroomApp) -> CameraRaw {
     super::settings(app).cloned().expect("RAW Develop is open")
 }
 

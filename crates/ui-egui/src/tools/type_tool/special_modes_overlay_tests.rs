@@ -5,7 +5,7 @@ use egui::Modifiers;
 use photocraft_doc::{ColorMode, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::panels::layers_tree;
 use crate::state::Tool;
@@ -13,8 +13,8 @@ use crate::state::Tool;
 use super::host::type_text;
 use super::mask_replace_selection_tests::{click, selection};
 
-fn app(mode: ColorMode, tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: ColorMode, tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 400, "height": 240, "background": "white"})).unwrap();
     match mode {
@@ -39,7 +39,7 @@ fn app(mode: ColorMode, tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn visible_rows(app: &PhotocraftApp) -> Vec<LayerId> {
+fn visible_rows(app: &StillroomApp) -> Vec<LayerId> {
     let st = app.session.active_tracked().unwrap();
     let model = layers_tree::model(app, st, &app.ui.layer_filter, false, None);
     model.as_ref().as_ref().unwrap().children(None)

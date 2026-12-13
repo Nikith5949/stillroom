@@ -3,7 +3,7 @@ use photocraft_doc::{ColorMode, DocId, Document, SampleType, Size};
 use photocraft_engine::Session;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 
 use super::DOCUMENT_ITEM;
@@ -14,7 +14,7 @@ fn entry(tab: usize, label: &str, checked: bool) -> Entry {
     (format!("{DOCUMENT_ITEM}{tab}"), label.to_owned(), checked)
 }
 
-fn request(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn request(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _response) = ControlRequest::new(method, params);
     let Reply::Done(answer) = crate::control::handle(app, &ctx, &request) else { panic!("the menu request replies immediately") };
@@ -22,7 +22,7 @@ fn request(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     answer["result"].clone()
 }
 
-fn listed(app: &mut PhotocraftApp) -> Vec<Entry> {
+fn listed(app: &mut StillroomApp) -> Vec<Entry> {
     request(app, "ui.menu.list", json!({}))
         .as_array()
         .unwrap()
@@ -37,7 +37,7 @@ fn listed(app: &mut PhotocraftApp) -> Vec<Entry> {
         .collect()
 }
 
-fn native_mac_entries(app: &mut PhotocraftApp) -> Vec<Entry> {
+fn native_mac_entries(app: &mut StillroomApp) -> Vec<Entry> {
     let ctx = app.ctx().clone();
     let laid = super::native_menu::laid_out(app, &ctx);
     laid.bar
@@ -62,7 +62,7 @@ fn window_document_numbers_keep_opening_order_and_current_tab_targets() {
         doc.id = DocId(id);
         session.add_document(doc, None);
     }
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = StillroomApp::new(session, Default::default());
     app.sync_views();
     let initial = [entry(0, "1 Duplicate.psd", false), entry(1, "2 Duplicate.psd", false), entry(2, "3 Third", true)];
     assert_eq!(listed(&mut app), initial);
@@ -93,7 +93,7 @@ fn window_document_numbers_keep_opening_order_and_current_tab_targets() {
 
 #[test]
 fn window_document_numbers_continue_past_nine() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     for n in 1..=11 {
         app.run("file.new", json!({"name": format!("Image {n}"), "width": 32, "height": 32})).unwrap();
     }

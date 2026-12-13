@@ -13,7 +13,7 @@ use photocraft_engine::gradient_fill_cmds as cmds;
 use serde_json::{Value, json};
 
 use super::{active_gradient, edit_canvas_stop_color, edited_fill, live_mode, stops};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The overlay's style for a document fill style: Radial and Angle share the circle the overlay draws.
@@ -99,7 +99,7 @@ fn fill_of(layer: &Layer) -> Option<&Fill> {
 /// committed (the document then holds the value). `at` is the canvas body rect, as the canvas's other controls take
 /// it. A pass applies only its own events, so a second pass in one frame,
 /// which carries none of the first pass's input, runs no command twice.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut Ui, at: Rect) -> Option<(LayerId, Fill)> {
+pub(crate) fn show(app: &mut StillroomApp, ui: &mut Ui, at: Rect) -> Option<(LayerId, Fill)> {
     if !live_mode(app) {
         return None;
     }

@@ -7,15 +7,15 @@ use egui::Modifiers;
 use photocraft_engine::paint::{BrushSettings, Control, Dynamic, Pose, ShapeDynamics, Transfer};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), Default::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), Default::default())
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, command: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, params).unwrap();
 }
@@ -33,14 +33,14 @@ fn assert_defaults(brush: &BrushSettings) {
 }
 
 /// Load the real settings-store startup path from a small synthetic TOML preferences file.
-fn stored(mut prefs: Value) -> Box<PhotocraftApp> {
+fn stored(mut prefs: Value) -> Box<StillroomApp> {
     const DIR: &str = "/memory/brush-default-pressure";
     prefs["schema_version"] = json!(<photocraft_engine::prefs::SavedPrefs as Settings>::SCHEMA_VERSION);
     let files = Arc::new(MemoryFiles::new());
     files.write(&std::path::Path::new(DIR).join("config.toml"), &toml::to_string(&prefs).unwrap()).unwrap();
     let options = OpenOptions::new(Location::Dir(DIR.into())).files(files);
     let services = crate::Services { settings: Some(SettingsStore::<photocraft_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() };
-    PhotocraftApp::new(photocraft_engine::Session::new(), services)
+    StillroomApp::new(photocraft_engine::Session::new(), services)
 }
 
 #[test]
@@ -188,7 +188,7 @@ fn generic_defaults_and_explicit_scripted_brushes_are_unchanged() {
     assert_eq!(session.tools.brush.shape_dynamics, ShapeDynamics::default());
     session.execute("tools.setBrush", json!({"brush": {"size": 43}})).unwrap();
     let before = (*session.tools.brush).clone();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = StillroomApp::new(session, Default::default());
     invoke(&mut app, "tools.select.brush", json!({}));
     assert_eq!(*app.session.tools.brush, before);
     app.run("tools.setBrush", json!({"reset":true})).unwrap();

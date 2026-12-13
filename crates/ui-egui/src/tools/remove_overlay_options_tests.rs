@@ -12,7 +12,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::{Tool, ToolOptions};
@@ -24,14 +24,14 @@ const GEAR: &str = "Set additional options";
 const CHOSEN: [f32; 3] = [0.25, 0.5, 0.75];
 
 /// A settled options bar with `tool`, plus the dialog host that draws a field's range alert.
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -42,20 +42,20 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The bar's control with `role` and `label`, found by role so tooltip text never matches.
-fn control<'h>(h: &'h Harness<'static, Box<PhotocraftApp>>, role: Role, label: &str) -> egui_kittest::Node<'h> {
+fn control<'h>(h: &'h Harness<'static, Box<StillroomApp>>, role: Role, label: &str) -> egui_kittest::Node<'h> {
     h.query_all_by_role(role)
         .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.trim_end_matches(':') == label))
         .unwrap_or_else(|| panic!("missing {role:?} {label:?}"))
 }
 
 /// Opens Remove's Overlay options popup.
-fn open_gear(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn open_gear(h: &mut Harness<'static, Box<StillroomApp>>) {
     control(h, Role::Button, GEAR).click();
     h.run_steps(3);
 }
 
 /// Types `text` into the number field named `name` and commits it with Enter.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, name: &str, text: &str) {
     control(h, Role::SpinButton, name).click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -66,7 +66,7 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &st
 }
 
 /// The messages of the open framework alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
@@ -151,7 +151,7 @@ fn the_colour_well_opens_the_color_picker_and_ok_keeps_what_it_answers() {
 
 #[test]
 fn the_tint_holds_the_opacity_as_a_share_and_a_fresh_start_holds_neither() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = Tool::Remove;
     assert!(OverlayTint::of(&app, TrailTone::Danger).is_plain(), "a fresh Remove overlay shows the tone's own colour and share");
@@ -205,13 +205,13 @@ fn a_remembered_pair_the_field_could_never_hold_comes_back_inside_its_range() {
 
 #[test]
 fn the_chosen_pair_colours_the_live_and_the_waiting_overlay_at_once() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Remove;
     app.ui.tool_options.remove_after_each_stroke = false;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 600.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::document_area(app, ui));
         },
         app,
@@ -276,7 +276,7 @@ fn flatten<'a>(shape: &'a Shape, out: &mut Vec<&'a Shape>) {
 
 /// The ink of every footprint quad the canvas painted this frame: a four-corner mesh whose four
 /// corners carry one colour.
-fn overlay_inks(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<Color32> {
+fn overlay_inks(h: &Harness<'static, Box<StillroomApp>>) -> Vec<Color32> {
     let mut inks = Vec::new();
     for clipped in &h.output().shapes {
         let mut flat = Vec::new();
@@ -294,7 +294,7 @@ fn overlay_inks(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<Color32> {
 }
 
 /// The inks `h` shows now that it did not show with `before`.
-fn changed_inks(h: &Harness<'static, Box<PhotocraftApp>>, before: &[Color32]) -> Vec<Color32> {
+fn changed_inks(h: &Harness<'static, Box<StillroomApp>>, before: &[Color32]) -> Vec<Color32> {
     overlay_inks(h).into_iter().filter(|ink| !before.contains(ink)).collect()
 }
 

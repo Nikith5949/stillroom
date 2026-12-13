@@ -9,20 +9,20 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{AccessKitNode, Queryable};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::theme::AppTheme;
 
 /// The whole app, empty or with one document open.
-fn harness(document: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(document: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     if document {
         session.execute("file.new", serde_json::json!({"width": 64, "height": 48})).unwrap();
     }
-    crate::shortcut_dispatch::tests::app_harness(PhotocraftApp::new(session, crate::Services::default()))
+    crate::shortcut_dispatch::tests::app_harness(StillroomApp::new(session, crate::Services::default()))
 }
 
 /// The theme the framework's root takes each frame (`frame_input`) and the panel fill the theme installs.
-fn shown(h: &Harness<'_, Box<PhotocraftApp>>) -> (String, bool, egui::Color32) {
+fn shown(h: &Harness<'_, Box<StillroomApp>>) -> (String, bool, egui::Color32) {
     let theme = &h.state().ui.theme;
     (theme.id().as_str().to_string(), theme.is_dark(), h.ctx.global_style().visuals.panel_fill)
 }
@@ -35,12 +35,12 @@ fn classic() -> (AppTheme, ThemeChoice) {
 }
 
 /// Runs the frames that take a fired command and show its result.
-fn settle(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn settle(h: &mut Harness<'_, Box<StillroomApp>>) {
     h.run_steps(6);
 }
 
 /// The centre of the top-most menu title or row labelled `label`.
-fn top(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> egui::Pos2 {
+fn top(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> egui::Pos2 {
     let named = |node: &AccessKitNode<'_>| {
         node.label().as_deref() == Some(label) && matches!(node.role(), Role::MenuItem | Role::MenuItemRadio | Role::MenuItemCheckBox)
     };
@@ -49,14 +49,14 @@ fn top(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> egui::Pos2 {
 }
 
 /// Moves the pointer over the top-most node labelled `label`.
-fn hover_top(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
+fn hover_top(h: &mut Harness<'_, Box<StillroomApp>>, label: &str) {
     let at = top(h, label);
     h.event(egui::Event::PointerMoved(at));
     settle(h);
 }
 
 /// Clicks the top-most node labelled `label` with the pointer, a frame for the press and one for the release.
-fn click_top(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
+fn click_top(h: &mut Harness<'_, Box<StillroomApp>>, label: &str) {
     let at = top(h, label);
     h.event(egui::Event::PointerMoved(at));
     h.step();
@@ -68,7 +68,7 @@ fn click_top(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
 }
 
 /// Asserts the app shows Classic light after a pick, with the panel fill it installs.
-fn assert_classic(h: &Harness<'_, Box<PhotocraftApp>>, before: &(String, bool, egui::Color32), document: bool) {
+fn assert_classic(h: &Harness<'_, Box<StillroomApp>>, before: &(String, bool, egui::Color32), document: bool) {
     let (theme, _) = classic();
     let after = shown(h);
     assert_eq!((after.0.as_str(), after.1), (theme.id().as_str(), false), "document {document}; status: {}", h.state().ui.status);

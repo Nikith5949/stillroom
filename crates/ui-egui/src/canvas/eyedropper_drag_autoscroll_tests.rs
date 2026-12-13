@@ -6,13 +6,13 @@ use craft::behavior::CanvasView;
 use egui::{Modifiers, Pos2, Vec2, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{self, shown};
 use crate::state::Tool;
 
 /// A 4000 × 3000 document at 100 %, larger than the window, with `tool` selected.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4000, "height": 3000})).unwrap();
     app.run("view.actualPixels", json!({})).unwrap();
     app.ui.tool = tool;
@@ -21,47 +21,47 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn view(app: &PhotocraftApp) -> CanvasView {
+fn view(app: &StillroomApp) -> CanvasView {
     testing::view(app).expect("the canvas shows the document")
 }
 
 /// The view's right edge: past it, and over the vertical scroll bar inside it, the pointer is outside the image area.
-fn image_right(app: &PhotocraftApp) -> f32 {
+fn image_right(app: &StillroomApp) -> f32 {
     view(app).rect.right()
 }
 
 /// The document point under the window point `pos`, through the view the canvas last showed.
-fn doc_at(app: &PhotocraftApp, pos: Pos2) -> [f64; 2] {
+fn doc_at(app: &StillroomApp, pos: Pos2) -> [f64; 2] {
     let p = view(app).to_doc(pos);
     [p.x, p.y]
 }
 
-fn press_at(app: &mut PhotocraftApp, pos: Pos2) {
+fn press_at(app: &mut StillroomApp, pos: Pos2) {
     let at = doc_at(app, pos);
     testing::press(app, at, Modifiers::NONE);
     shown(app);
 }
 
-fn move_at(app: &mut PhotocraftApp, pos: Pos2) {
+fn move_at(app: &mut StillroomApp, pos: Pos2) {
     let at = doc_at(app, pos);
     testing::move_to(app, at, Modifiers::NONE);
     shown(app);
 }
 
-fn release_at(app: &mut PhotocraftApp, pos: Pos2) {
+fn release_at(app: &mut StillroomApp, pos: Pos2) {
     let at = doc_at(app, pos);
     testing::release(app, at, Modifiers::NONE);
     shown(app);
 }
 
 /// How far the view moved since `from`, in screen points.
-fn scrolled(app: &PhotocraftApp, from: CanvasView) -> Vec2 {
+fn scrolled(app: &StillroomApp, from: CanvasView) -> Vec2 {
     let now = view(app);
     vec2(((now.center.x - from.center.x) * now.zoom) as f32, ((now.center.y - from.center.y) * now.zoom) as f32)
 }
 
 /// Two moves 1 point apart at `x` on the view's middle line; returns the scroll per move.
-fn two_moves(app: &mut PhotocraftApp, x: f32) -> Vec2 {
+fn two_moves(app: &mut StillroomApp, x: f32) -> Vec2 {
     let before = view(app);
     let y = before.rect.center().y;
     move_at(app, Pos2::new(x, y));

@@ -5,14 +5,14 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const MODES: [&str; 3] = ["brush", "pencil", "block"];
 
-fn app(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 600, "height": 500, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -28,7 +28,7 @@ fn app(mode: &str) -> Box<PhotocraftApp> {
 }
 
 /// A Shift+drag through `points` (the first is the press, the last the release).
-fn shift_drag(app: &mut PhotocraftApp, points: &[[f64; 2]]) {
+fn shift_drag(app: &mut StillroomApp, points: &[[f64; 2]]) {
     let shift = Modifiers::SHIFT;
     let [x, y] = points[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, shift);
@@ -40,7 +40,7 @@ fn shift_drag(app: &mut PhotocraftApp, points: &[[f64; 2]]) {
 }
 
 /// Whether the pixel at (x, y) of the active layer is erased.
-fn erased(app: &PhotocraftApp, x: i32, y: i32) -> bool {
+fn erased(app: &StillroomApp, x: i32, y: i32) -> bool {
     let state = app.session.active().unwrap();
     let path = state.doc.layers.index().path(state.active_layer.unwrap()).unwrap();
     state.doc.layer_at(path).unwrap().surface().unwrap().rgba(x, y)[3] < 0.5

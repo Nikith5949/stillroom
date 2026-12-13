@@ -16,7 +16,7 @@ use craft::ui::menu::PanelRow;
 use craft::ui::primitives::textures::{ThumbnailOptions, Thumbnails};
 use craft::ui::runtime::commands::{CommandRef, CommandState};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::thumbs::ChannelThumbs;
 use crate::theme::Tokens;
 
@@ -139,7 +139,7 @@ fn gray_view(st: &photocraft_engine::DocState) -> bool {
 
 /// The rows of the active document in display order: Composite (not in Multichannel), the colour channels when
 /// there is more than one, the active layer's mask, the alpha and spot channels, Quick Mask. Empty without a document.
-pub(crate) fn rows(app: &PhotocraftApp) -> Vec<ChannelRow<Row>> {
+pub(crate) fn rows(app: &StillroomApp) -> Vec<ChannelRow<Row>> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let doc = &st.doc;
     let view = &st.channel_view;
@@ -185,7 +185,7 @@ pub(crate) fn rows(app: &PhotocraftApp) -> Vec<ChannelRow<Row>> {
 /// With Use Legacy Channel Shortcuts on, the key column shows the legacy keys (#18436): RGB `Ctrl+~`, Red `Ctrl+1` …,
 /// Alpha 1 `Ctrl+4`; Grayscale Gray `Ctrl+1`, Alpha 1 `Ctrl+2`. `None` while the default keys apply, which the panel
 /// numbers itself.
-pub(crate) fn legacy_shortcut_labels(app: &PhotocraftApp, rows: &[ChannelRow<Row>]) -> Option<Vec<Option<String>>> {
+pub(crate) fn legacy_shortcut_labels(app: &StillroomApp, rows: &[ChannelRow<Row>]) -> Option<Vec<Option<String>>> {
     let layout = crate::shortcut_dispatch::legacy_channel_layout(app)?;
     let colors = rows.iter().filter(|row| matches!(row.key, Row::Color(_))).count();
     let label = |row: &ChannelRow<Row>| {
@@ -211,7 +211,7 @@ fn legacy_chord_text(key: &str) -> Option<String> {
 }
 
 /// The layer whose mask the temporary mask row shows.
-fn masked_layer(app: &PhotocraftApp) -> Option<u64> {
+fn masked_layer(app: &StillroomApp) -> Option<u64> {
     let st = app.session.active()?;
     st.active_layer.and_then(|id| st.doc.layer(id)).filter(|l| l.mask.is_some()).map(|l| l.id.0)
 }
@@ -222,7 +222,7 @@ fn rename_request() -> egui::Id {
 }
 
 /// The Channels panel body.
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     if app.session.active().is_none() {
         let t = Tokens::get(&ctx);
@@ -252,7 +252,7 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Runs the engine command of `event`. `ctx` serves the commands that ask first (`menus::invoke`).
 // PLAN: the sheet's `apply(app, event)` has no context; `menus::invoke` needs one, so it is a parameter.
-pub(crate) fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, event: ChannelsEvent<Row>) {
+pub(crate) fn apply(app: &mut StillroomApp, ctx: &egui::Context, event: ChannelsEvent<Row>) {
     match event {
         ChannelsEvent::Target { key, extend, .. } => target(app, key, extend),
         ChannelsEvent::Visibility(step) => {
@@ -283,14 +283,14 @@ pub(crate) fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, event: Channel
 
 /// An eye set to `on`: the engine command takes the value the eye had before.
 // PLAN: `ChannelsEvent` variants are `#[non_exhaustive]`, so tests cannot build them; the event arms delegate to these functions.
-fn apply_visibility(app: &mut PhotocraftApp, key: Row, on: bool) {
+fn apply_visibility(app: &mut StillroomApp, key: Row, on: bool) {
     let Some(st) = app.session.active() else { return };
     let (cmd, params) = eye_action(key, !on, gray_view(st), masked_layer(app));
     let _ = app.run(&cmd, params);
 }
 
 /// A footer click. `rows` is the targeted row's key (empty without rows); Alt on New asks for the channel's options first.
-fn apply_footer(app: &mut PhotocraftApp, ctx: &egui::Context, button: ChannelsFooterButton, rows: &[Row], mods: Mods) {
+fn apply_footer(app: &mut StillroomApp, ctx: &egui::Context, button: ChannelsFooterButton, rows: &[Row], mods: Mods) {
     match button {
         ChannelsFooterButton::New if mods.alt => {
             let asked = crate::menus::invoke(app, ctx, "channel.new", json!({}));
@@ -308,13 +308,13 @@ fn apply_footer(app: &mut PhotocraftApp, ctx: &egui::Context, button: ChannelsFo
 }
 
 /// A row dropped on a footer button (or the button acting on the targeted row): the first of `rows` is acted on.
-fn apply_footer_drop(app: &mut PhotocraftApp, button: ChannelsFooterButton, rows: &[Row]) {
+fn apply_footer_drop(app: &mut StillroomApp, button: ChannelsFooterButton, rows: &[Row]) {
     if let Some(&key) = rows.first() {
         run_drop(app, key, button);
     }
 }
 
-fn report<T>(app: &mut PhotocraftApp, result: Result<T, String>) {
+fn report<T>(app: &mut StillroomApp, result: Result<T, String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -322,7 +322,7 @@ fn report<T>(app: &mut PhotocraftApp, result: Result<T, String>) {
 }
 
 /// A click on a row targets its channel; the mask row targets the layer mask, the composite and colour rows the pixels.
-fn target(app: &mut PhotocraftApp, key: Row, extend: bool) {
+fn target(app: &mut StillroomApp, key: Row, extend: bool) {
     let Some(mode) = app.session.active().map(|st| st.doc.pixel_format().mode) else { return };
     if key == Row::LayerMask {
         let _ = app.run("channel.target", json!({ "channel": "mask" }));
@@ -336,14 +336,14 @@ fn target(app: &mut PhotocraftApp, key: Row, extend: bool) {
     app.sync_mask_targets();
 }
 
-fn open_options(app: &mut PhotocraftApp, key: Row) {
+fn open_options(app: &mut StillroomApp, key: Row) {
     let _ = crate::channel_options_ui::open(app, &key.reference());
 }
 
 /// An alpha or spot row moved. `to` of the event counts the rows that remain once the moved row is out, over every
 /// row of the panel; `channel.move` counts alpha and spot channels only, so it is the number of moving rows among
 /// the first `to` remaining rows.
-fn reorder(app: &mut PhotocraftApp, edit: craft::behavior::value::EditEvent<craft::ui::contract::ReorderMove<Row>>) {
+fn reorder(app: &mut StillroomApp, edit: craft::behavior::value::EditEvent<craft::ui::contract::ReorderMove<Row>>) {
     use craft::behavior::value::EditEvent;
     let mv = match edit {
         EditEvent::Commit { after, .. } | EditEvent::Set { after, .. } => after,
@@ -363,7 +363,7 @@ fn reorder(app: &mut PhotocraftApp, edit: craft::behavior::value::EditEvent<craf
 fn drop_action(row: Row, name: &str, mask_layer: Option<u64>, on: ChannelsFooterButton) -> Option<(String, Value)> {
     match (on, row) {
         (ChannelsFooterButton::Delete, Row::Alpha(i)) => Some(("channel.delete".into(), json!({ "channel": i }))),
-        // `PhotocraftApp::run` asks "Apply mask to layer before removing?", like dropping the mask's Layers thumbnail.
+        // `StillroomApp::run` asks "Apply mask to layer before removing?", like dropping the mask's Layers thumbnail.
         (ChannelsFooterButton::Delete, Row::LayerMask) => {
             Some(crate::mask_trash_prompt::drop_action(mask_layer?, crate::mask_thumbs_ui::MaskKind::Pixel, false))
         }
@@ -380,7 +380,7 @@ fn drop_action(row: Row, name: &str, mask_layer: Option<u64>, on: ChannelsFooter
 }
 
 /// Runs what `button` does to `key`: a footer click on the targeted row, or the row dropped on it.
-fn run_drop(app: &mut PhotocraftApp, key: Row, button: ChannelsFooterButton) {
+fn run_drop(app: &mut StillroomApp, key: Row, button: ChannelsFooterButton) {
     let name = rows(app).into_iter().find(|r| r.key == key).map(|r| r.name).unwrap_or_default();
     if let Some((cmd, params)) = drop_action(key, &name, masked_layer(app), button) {
         // Leaving Quick Mask goes where the Quick Mask button goes, so an empty mask warns "No pixels are selected.".
@@ -389,7 +389,7 @@ fn run_drop(app: &mut PhotocraftApp, key: Row, button: ChannelsFooterButton) {
 }
 
 /// Runs a command of the set on `key`, the row it was opened on (the targeted row for the panel menu).
-fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command: ChannelsCommands, key: Option<Row>) {
+fn run_command(app: &mut StillroomApp, ctx: &egui::Context, command: ChannelsCommands, key: Option<Row>) {
     // New Channel… and Merge Channels… ask first.
     match command {
         ChannelsCommands::NewChannel => {
@@ -472,13 +472,13 @@ fn mask_row_name(layer: &photocraft_doc::Layer) -> String {
 }
 
 /// The Channels entries of the panel menu: Photoshop's fixed list.
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &StillroomApp) -> Vec<PanelRow> {
     channels::panel_rows()
 }
 
 /// The state of each command of the set: the framework's rule over the rows, with engine
 /// preconditions for New Channel… and Merge Channels….
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     let merge = crate::menus::is_enabled(app, "channel.merge");
     let rows = rows(app);
     // A composite of several colour channels, or several targeted rows, have nothing to duplicate; the gray composite
@@ -508,13 +508,13 @@ struct StatesFacts<'a> {
 }
 
 /// [`command_states`], derived from [`StatesFacts`].
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = StatesFacts { rules: crate::menus::facts::RuleFacts::of(app), mask_target: app.ui.mask_target };
     crate::app::framework::derived_states(app, name, &facts, || command_states(app))
 }
 
 /// Runs a fired command of the Channels set; false for another set's command.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = ChannelsCommands::from_ref(command) else { return false };
     // The panel opens the rename field itself, so the command has no event: leave the request for the next pass.
     if command == ChannelsCommands::RenameChannel {

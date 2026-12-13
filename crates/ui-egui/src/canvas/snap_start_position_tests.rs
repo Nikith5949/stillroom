@@ -15,8 +15,8 @@ const M: [f64; 4] = [600.0, 420.0, 750.0, 540.0];
 /// A quiet other layer, far from the drag paths used here.
 const S: [f64; 4] = [100.0, 100.0, 300.0, 260.0];
 
-fn app_with_mover() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_mover() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -39,34 +39,34 @@ fn app_with_mover() -> Box<PhotocraftApp> {
     app
 }
 
-fn bounds_of(app: &PhotocraftApp, name: &str) -> photocraft_geom::Rect {
+fn bounds_of(app: &StillroomApp, name: &str) -> photocraft_geom::Rect {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().find(|(_, _, l)| l.name == name).unwrap().2.surface().unwrap().content_bounds()
 }
 
-fn mover_id(app: &PhotocraftApp) -> LayerId {
+fn mover_id(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
 /// The press at the mover's centre; the Move to `to`, with the drag left live, giving that move's snap lines.
-fn drag_move(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<SnapLine> {
+fn drag_move(app: &mut StillroomApp, to: [f64; 2]) -> Vec<SnapLine> {
     let m = egui::Modifiers::NONE;
     let at = [(M[0] + M[2]) / 2.0, (M[1] + M[3]) / 2.0];
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, m);
     tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, m).snapped
 }
 
-fn drag_up(app: &mut PhotocraftApp, to: [f64; 2]) {
+fn drag_up(app: &mut StillroomApp, to: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, egui::Modifiers::NONE);
 }
 
 /// Another Move sample of a drag that is already down, giving that sample's snap lines.
-fn drag_more(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<SnapLine> {
+fn drag_more(app: &mut StillroomApp, to: [f64; 2]) -> Vec<SnapLine> {
     tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, egui::Modifiers::NONE).snapped
 }
 
 /// The id of the layer named `name`.
-fn layer_id(app: &PhotocraftApp, name: &str) -> LayerId {
+fn layer_id(app: &StillroomApp, name: &str) -> LayerId {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().find(|(_, _, l)| l.name == name).unwrap().2.id
 }
@@ -82,7 +82,7 @@ fn v_line(lines: &[SnapLine], at: f64) -> Option<&SnapLine> {
 }
 
 /// A target of kind at `at`, with the mover excluded as during a layers drag.
-fn near(app: &PhotocraftApp, exclude: &[LayerId], along: Axis, at: f64) -> Option<(SnapKind, f64)> {
+fn near(app: &StillroomApp, exclude: &[LayerId], along: Axis, at: f64) -> Option<(SnapKind, f64)> {
     targets(app, 0, exclude).nearest(along, at + 0.5, 1.0).map(|t| (t.kind, t.position))
 }
 

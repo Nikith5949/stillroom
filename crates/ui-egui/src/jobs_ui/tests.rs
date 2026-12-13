@@ -16,21 +16,21 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::jobs::{JobId, Started};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app_harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness() -> Harness<'static, Box<StillroomApp>> {
     app_harness_with(crate::Services::default())
 }
 
 /// [`app_harness`] over the given services (the beep test records the hook's calls).
-fn app_harness_with(services: crate::Services) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness_with(services: crate::Services) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(8).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 320, "height": 240})).unwrap();
         s.execute("layer.new.layer", json!({})).unwrap();
         s.execute("edit.fill", json!({"color": "#3366cc"})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, services);
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, services);
         app.background_jobs = true;
         app
     });
@@ -39,7 +39,7 @@ fn app_harness_with(services: crate::Services) -> Harness<'static, Box<Photocraf
 }
 
 /// A fake document job that runs until `gate` opens (or it is cancelled), reporting 40 %.
-fn slow_job(app: &mut PhotocraftApp, gate: &Arc<AtomicBool>) -> JobId {
+fn slow_job(app: &mut StillroomApp, gate: &Arc<AtomicBool>) -> JobId {
     let gate = gate.clone();
     let r = app
         .session
@@ -69,13 +69,13 @@ fn slow_job(app: &mut PhotocraftApp, gate: &Arc<AtomicBool>) -> JobId {
 }
 
 /// Step frames for `ms` of wall time; returns (frames, slowest frame in ms).
-fn frames_for(h: &mut Harness<'_, Box<PhotocraftApp>>, ms: u64) -> (u64, f64) {
+fn frames_for(h: &mut Harness<'_, Box<StillroomApp>>, ms: u64) -> (u64, f64) {
     frames_for_at_least(h, ms, 0)
 }
 
 /// Prove the frame loop advances while a gated worker stays blocked, without assuming a
 /// minimum frame rate on software-rendered CI machines. Also wait for the progress modal.
-fn frames_for_at_least(h: &mut Harness<'_, Box<PhotocraftApp>>, ms: u64, min_frames: u64) -> (u64, f64) {
+fn frames_for_at_least(h: &mut Harness<'_, Box<StillroomApp>>, ms: u64, min_frames: u64) -> (u64, f64) {
     let t = Instant::now();
     let (mut n, mut worst) = (0, 0.0f64);
     while t.elapsed() < Duration::from_millis(ms) || n < min_frames {
@@ -90,7 +90,7 @@ fn frames_for_at_least(h: &mut Harness<'_, Box<PhotocraftApp>>, ms: u64, min_fra
 
 /// Step at least `min` frames and until `ready` holds; returns (frames, slowest frame in ms).
 /// The test fails when `ready` still does not hold after 60 s.
-fn frames_until(h: &mut Harness<'_, Box<PhotocraftApp>>, min: u64, ready: impl Fn(&Harness<'_, Box<PhotocraftApp>>) -> bool) -> (u64, f64) {
+fn frames_until(h: &mut Harness<'_, Box<StillroomApp>>, min: u64, ready: impl Fn(&Harness<'_, Box<StillroomApp>>) -> bool) -> (u64, f64) {
     let t = Instant::now();
     let (mut n, mut worst) = (0, 0.0f64);
     while n < min || !ready(h) {
@@ -222,7 +222,7 @@ fn accepted_control_job_applies_after_its_dispatch_deadline() {
 }
 
 /// A control request waiting for `job` to end, as a waiting `engine.execute` leaves one.
-fn wait_for_job(app: &mut PhotocraftApp, job: JobId) -> std::sync::mpsc::Receiver<Value> {
+fn wait_for_job(app: &mut StillroomApp, job: JobId) -> std::sync::mpsc::Receiver<Value> {
     let (req, reply) = crate::ControlRequest::new("engine.execute", json!({}));
     let channel = app.control.get_or_insert_with(|| craft::automation::ControlChannel::new(std::sync::mpsc::channel().1));
     channel.settle(req, crate::control::Reply::AfterJob(job.0), None, 0.0);
@@ -230,7 +230,7 @@ fn wait_for_job(app: &mut PhotocraftApp, job: JobId) -> std::sync::mpsc::Receive
 }
 
 /// The control reply for `job`, once the app's frame loop has applied it.
-fn job_reply(h: &mut Harness<'static, Box<PhotocraftApp>>, job: JobId) -> Value {
+fn job_reply(h: &mut Harness<'static, Box<StillroomApp>>, job: JobId) -> Value {
     let rx = wait_for_job(h.state_mut(), job);
     let t = Instant::now();
     loop {
@@ -248,13 +248,13 @@ fn job_reply(h: &mut Harness<'static, Box<PhotocraftApp>>, job: JobId) -> Value 
 fn menu_and_dialog_requests_wait_for_jobs_unless_asked_not_to() {
     let mut h = app_harness();
     let ctx = h.ctx.clone();
-    let control = |h: &mut Harness<'static, Box<PhotocraftApp>>, method: &str, params: Value| {
+    let control = |h: &mut Harness<'static, Box<StillroomApp>>, method: &str, params: Value| {
         let (req, _rx) = crate::ControlRequest::new(method, params);
         crate::control::handle(h.state_mut(), &ctx, &req)
     };
     // The job a request started: deferred while waiting, `{job, pending}` at once otherwise.
     // Lets it land and checks the filter's result.
-    let land = |h: &mut Harness<'static, Box<PhotocraftApp>>, what: &str, outcome: crate::control::Reply, wait: bool| {
+    let land = |h: &mut Harness<'static, Box<StillroomApp>>, what: &str, outcome: crate::control::Reply, wait: bool| {
         let job = match (outcome, wait) {
             (crate::control::Reply::AfterJob(job), true) => JobId(job),
             (crate::control::Reply::Done(v), false) => {
@@ -266,7 +266,7 @@ fn menu_and_dialog_requests_wait_for_jobs_unless_asked_not_to() {
         let reply = job_reply(h, job);
         assert!(reply["result"]["filter"].is_object(), "{what}: {reply}");
     };
-    let steps = |h: &Harness<'static, Box<PhotocraftApp>>| h.state().session.active().unwrap().history.past_len();
+    let steps = |h: &Harness<'static, Box<StillroomApp>>| h.state().session.active().unwrap().history.past_len();
     for wait in [true, false] {
         let before = steps(&h);
         let outcome = control(&mut h, "ui.menu.invoke", json!({"id": "filter.blur.blurMore", "wait": wait}));
@@ -377,11 +377,11 @@ impl Gates {
 }
 
 /// A notice (or toast card) carrying `text` is up after the harness's passes.
-fn noticed(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> bool {
+fn noticed(h: &Harness<'_, Box<StillroomApp>>, text: &str) -> bool {
     crate::notices::shown(h.state(), &h.ctx).iter().any(|(title, lines, _)| title.contains(text) || lines.iter().any(|l| l.contains(text)))
 }
 
-fn step_until(h: &mut Harness<'_, Box<PhotocraftApp>>, done: impl Fn(&PhotocraftApp) -> bool) {
+fn step_until(h: &mut Harness<'_, Box<StillroomApp>>, done: impl Fn(&StillroomApp) -> bool) {
     let t = Instant::now();
     while !done(h.state()) && t.elapsed() < Duration::from_secs(30) {
         h.step();
@@ -532,7 +532,7 @@ fn a_failed_save_or_one_cancelled_while_encoding_leaves_the_document_unsaved() {
 }
 
 /// Step until the save in `h` has started writing.
-fn until_writing(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn until_writing(h: &mut Harness<'_, Box<StillroomApp>>) {
     let t = Instant::now();
     while h.state().session.jobs().first().is_none_or(|j| j.message != "Writing") && t.elapsed() < Duration::from_secs(30) {
         h.step();
@@ -589,7 +589,7 @@ fn old_file(test: &str) -> String {
     path.to_string_lossy().into_owned()
 }
 
-fn control(h: &mut Harness<'static, Box<PhotocraftApp>>, method: &str, params: Value) -> Value {
+fn control(h: &mut Harness<'static, Box<StillroomApp>>, method: &str, params: Value) -> Value {
     let (req, _rx) = crate::ControlRequest::new(method, params);
     let ctx = h.ctx.clone();
     let crate::control::Reply::Done(v) = crate::control::handle(h.state_mut(), &ctx, &req) else { panic!("{method} replies at once") };
@@ -649,7 +649,7 @@ fn jobs_cancel_during_the_write_reports_the_save_as_not_cancelled_and_it_finishe
 }
 
 /// One frame with the window's close button pressed; whether the close path cancelled the close.
-fn press_window_close(app: &mut PhotocraftApp) -> bool {
+fn press_window_close(app: &mut StillroomApp) -> bool {
     let mut info = egui::ViewportInfo::default();
     info.events.push(egui::ViewportEvent::Close);
     let mut input = egui::RawInput::default();
@@ -660,7 +660,7 @@ fn press_window_close(app: &mut PhotocraftApp) -> bool {
 }
 
 /// A clean document (so the close prompt has nothing to ask) saved as a copy in the background.
-fn save_a_copy(h: &mut Harness<'static, Box<PhotocraftApp>>, gates: &Gates, path: &str) {
+fn save_a_copy(h: &mut Harness<'static, Box<StillroomApp>>, gates: &Gates, path: &str) {
     h.state_mut().services.save_file = Some(gates.save(None));
     let st = h.state_mut().session.active_mut().unwrap();
     st.saved_revision = st.revision;
@@ -935,12 +935,12 @@ fn printing_keeps_drawing_and_reports_only_the_final_spooler_result() {
     assert_eq!(photocraft_engine::print_cmds::system_printer_listings(), 0, "a test asked the system spooler for its printers");
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// Free Transform the active layer to the right half of the canvas, then ↩.
-fn transform_and_commit(h: &mut Harness<'static, Box<PhotocraftApp>>, copy: bool) {
+fn transform_and_commit(h: &mut Harness<'static, Box<StillroomApp>>, copy: bool) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     if copy { crate::transform_tool::begin_copy(app, &ctx) } else { crate::transform_tool::begin(app, &ctx) }.unwrap();
@@ -949,7 +949,7 @@ fn transform_and_commit(h: &mut Harness<'static, Box<PhotocraftApp>>, copy: bool
 }
 
 /// Sets the open box's corners as one edit of the session.
-fn move_box(app: &mut PhotocraftApp, corners: [[f64; 2]; 4]) {
+fn move_box(app: &mut StillroomApp, corners: [[f64; 2]; 4]) {
     let session = &mut app.ui.transform.as_mut().unwrap().session;
     let before = *session.state();
     let mut after = before;
@@ -1007,7 +1007,7 @@ fn esc_cancels_a_background_free_transform_commit() {
 }
 
 /// Warp the active layer into an arc, then ↩.
-fn warp_and_commit(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn warp_and_commit(h: &mut Harness<'static, Box<StillroomApp>>) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     crate::transform_tool::begin(app, &ctx).unwrap();
@@ -1070,7 +1070,7 @@ fn background_open_warns_about_missing_fonts() {
     s.execute("file.new", json!({"width": 40, "height": 20})).unwrap();
     s.execute("type.create", json!({"text": "Hi", "x": 2, "y": 12, "size": 10, "font": "NoSuchFamily4559"})).unwrap();
     let doc = (*s.active().unwrap().doc).clone();
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     // What the open job leaves behind: the decoded document in the session, then its result.
     let (index, _) = app.session.open_document(doc, None);
     let id = app.session.documents()[index].doc.id;
@@ -1079,14 +1079,14 @@ fn background_open_warns_about_missing_fonts() {
     assert!(app.ui.notices.last().is_some_and(|n| n.title.contains("poster.psd") && n.lines == want), "{:?}", app.ui.notices);
 }
 
-fn identity_app() -> Box<PhotocraftApp> {
+fn identity_app() -> Box<StillroomApp> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 8, "height": 6})).unwrap();
     session.execute("layer.new.layer", json!({})).unwrap();
     session.execute("edit.fill", json!({"color": "#336699"})).unwrap();
     session.active_mut().unwrap().path = Some("accepted-control.pcraft".into());
     assert!(session.active().unwrap().is_dirty());
-    PhotocraftApp::new(session, crate::Services::default())
+    StillroomApp::new(session, crate::Services::default())
 }
 
 fn identity_png(profile: Option<craft::cms::Builtin>) -> Vec<u8> {
@@ -1098,7 +1098,7 @@ fn identity_png(profile: Option<craft::cms::Builtin>) -> Vec<u8> {
 
 /// Complete the real decoder/apply path without delivering its result to the UI yet. This is
 /// the same boundary as a poll that applies all ready jobs before handling their UI events.
-fn completed_identity_open(app: &mut PhotocraftApp, name: &str, bytes: Vec<u8>) -> Value {
+fn completed_identity_open(app: &mut StillroomApp, name: &str, bytes: Vec<u8>) -> Value {
     match app.session.start_open(name, photocraft_engine::jobs::OpenSource::Bytes(Arc::new(bytes))).unwrap() {
         Started::Done(result) => result,
         Started::Job(job) => app.session.wait_job(job).unwrap(),
@@ -1115,7 +1115,7 @@ struct IdentityControl {
 }
 
 impl IdentityControl {
-    fn capture(app: &PhotocraftApp) -> Self {
+    fn capture(app: &StillroomApp) -> Self {
         let state = app.session.active().unwrap();
         Self {
             doc: state.doc.clone(),
@@ -1127,7 +1127,7 @@ impl IdentityControl {
         }
     }
 
-    fn assert_untouched(&self, app: &PhotocraftApp) {
+    fn assert_untouched(&self, app: &StillroomApp) {
         let state = app.session.documents().iter().find(|state| state.doc.id == self.doc.id).expect("the accepted control remains open");
         assert!(Arc::ptr_eq(&state.doc, &self.doc), "the accepted control's pixels and document data must not change");
         assert_eq!(state.path, self.path, "an import must not rebind another document's save path");
@@ -1141,7 +1141,7 @@ impl IdentityControl {
 
 /// Exercise the consumer separately from the engine result-schema regression: the identity is
 /// observed from the real imported document, then supplied even on the old producer.
-fn identified_result(app: &PhotocraftApp, mut result: Value) -> (Value, photocraft_doc::DocId) {
+fn identified_result(app: &StillroomApp, mut result: Value) -> (Value, photocraft_doc::DocId) {
     let id = app.session.documents()[result["document"].as_u64().unwrap() as usize].doc.id;
     result["docId"] = json!(id.0);
     (result, id)
@@ -1237,7 +1237,7 @@ fn open_identity_keeps_same_poll_results_in_the_profile_queue() {
 
 #[test]
 fn asynchronous_place_completion_displays_result_warnings() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width":2,"height":2})).unwrap();
     let doc = app.session.active().unwrap().doc.id;
     let warning = "SVG: 1 embedded image was omitted";

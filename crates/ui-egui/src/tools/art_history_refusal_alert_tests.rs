@@ -10,7 +10,7 @@ use super::*;
 
 /// The fixture's history: 0 Open, 1 New Layer, 2 Fill; the source is the Open state, which holds
 /// only the Background, so a stroke paints from row 1, which holds the active layer.
-fn art_history() -> Box<PhotocraftApp> {
+fn art_history() -> Box<StillroomApp> {
     let mut app = app(Tool::ArtHistoryBrush);
     app.run("history.setSource", json!({"state": 1})).unwrap();
     app
@@ -87,7 +87,7 @@ fn the_history_brush_keeps_the_status_bar() {
 }
 
 /// Targets `layer`'s mask, as a click on the mask thumbnail does.
-fn target_the_mask(app: &mut PhotocraftApp) {
+fn target_the_mask(app: &mut StillroomApp) {
     app.run("layer.layerMask.revealAll", json!({})).unwrap();
     app.session.active_mut().unwrap().channel_view.target = photocraft_engine::channel_cmds::ChannelTarget::LayerMask;
 }

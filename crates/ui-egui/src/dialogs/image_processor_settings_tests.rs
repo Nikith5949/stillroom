@@ -10,7 +10,7 @@ use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::{Value, json};
 
 use super::{COMMAND, settings};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 #[test]
 fn settings_xml_follows_the_reference_order_and_formats() {
@@ -135,10 +135,10 @@ fn escaped_ampersands_and_literal_cdata_remain_valid() {
     assert_eq!(fields.text("input"), Some("A & B"));
 }
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, json!({})).unwrap();
     app.framework.dialogs.stack().top().unwrap()
@@ -156,17 +156,17 @@ fn harness() -> (AppHarness, DialogId, Arc<ScriptedFiles>, Written) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     let id = open(&mut app);
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 1000.0)).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             app.poll_file_dialog();
             crate::dialogs::run(app, ui);
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     (h, id, files, written)
 }

@@ -5,15 +5,15 @@ use craft::behavior::geometry::SnapLine;
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
 /// The measured test document: 1000 × 800 with layers A (100,100 to 300,260), C (400,100 to 500,200) and B
 /// (600,400 to 750,520, top and active), fitted in the window, with Snap, Snap To › Layers and Smart Guides on and the Rectangle
 /// tool picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     crate::canvas::testing::open_fitted(&mut app);
     for (name, [x, y, width, height]) in [("A", [100, 100, 200, 160]), ("C", [400, 100, 100, 100]), ("B", [600, 400, 150, 120])] {
@@ -30,7 +30,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A Rectangle drag from `from` to `to`; the snap lines the tool host reported while it moved.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     let mut lines = tool_event_response(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, m).snapped;
@@ -40,7 +40,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Vec<SnapLine> 
 }
 
 /// The drawn shape layer's live rectangle as `[x0, y0, x1, y1]`.
-fn drawn_box(app: &mut PhotocraftApp) -> [f64; 4] {
+fn drawn_box(app: &mut StillroomApp) -> [f64; 4] {
     let id = app.session.active().unwrap().active_layer.unwrap();
     let info = app.session.execute("shape.info", json!({"layer": id.0})).unwrap();
     let [x, y, w, h]: [f64; 4] = serde_json::from_value(info["live"]["rect"].clone()).unwrap_or_else(|_| panic!("a live rectangle: {}", info["live"]));

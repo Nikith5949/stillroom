@@ -1,11 +1,11 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// The app with one document and the Image Processor open.
-fn open() -> (Box<PhotocraftApp>, egui::Context, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn open() -> (Box<StillroomApp>, egui::Context, DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, super::COMMAND, json!({})).unwrap();
@@ -14,7 +14,7 @@ fn open() -> (Box<PhotocraftApp>, egui::Context, DialogId) {
     (app, ctx, id)
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 

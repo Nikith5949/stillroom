@@ -1,4 +1,4 @@
-use super::PhotocraftApp;
+use super::StillroomApp;
 
 /// `surface`'s pixels in `b` as straight RGBA8 bytes, row by row (read in parallel bands).
 fn rgba8(surface: &photocraft_raster::Surface, b: photocraft_geom::Rect) -> Vec<u8> {
@@ -32,7 +32,7 @@ fn svg_clip_signature(clip: &photocraft_engine::edit_cmds::Clip) -> u64 {
     sig
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Capture SVG and its raster mirror together; failures leave the previous copy intact.
     pub(super) fn import_os_svg_clipboard(&mut self) -> Result<bool, String> {
         self.clipboard_not_busy()?;
@@ -133,7 +133,7 @@ impl PhotocraftApp {
         if self.background_jobs {
             let surface = clip.surface.clone();
             let (tx, rx) = std::sync::mpsc::channel();
-            let spawned = std::thread::Builder::new().name("photocraft-clipboard-export".into()).spawn(move || {
+            let spawned = std::thread::Builder::new().name("stillroom-clipboard-export".into()).spawn(move || {
                 let _ = tx.send((b.width(), b.height(), rgba8(&surface, b)));
             });
             if spawned.is_ok() {

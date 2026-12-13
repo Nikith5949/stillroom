@@ -15,13 +15,13 @@ use craft::ui::patterns::form_dialogs::{Param, ParamKind};
 use serde_json::json;
 
 use super::{calculations_channels, channel_form};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A document like the issue's test document "target": RGB 8 bit with a Background, a layer "Top"
 /// without a mask, a layer "Masked" with a layer mask, and the alpha channel "Alpha 1". The last
 /// layer made is active, so the active layer on this document is "Masked".
-fn target() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn target() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12})).unwrap();
     app.run("edit.fill", json!({"color": "#c86432"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
@@ -39,7 +39,7 @@ fn target() -> Box<PhotocraftApp> {
 /// default. Only the measured colour modes with a Background get the per-source list.
 #[test]
 fn a_merged_source_without_a_background_keeps_the_list_of_today() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "background": "transparent"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -65,7 +65,7 @@ fn a_merged_source_without_a_background_keeps_the_list_of_today() {
 }
 
 /// The rows of `command`'s form on the document `app` builds, in English.
-fn rows(app: &PhotocraftApp, command: &str) -> Vec<Param> {
+fn rows(app: &StillroomApp, command: &str) -> Vec<Param> {
     crate::i18n::with_language(crate::i18n::Lang::EN, || channel_form(app, command).expect("the command has a form").0)
 }
 
@@ -140,7 +140,7 @@ fn both_channel_rows_start_at_red() {
 /// A Grayscale source document lists Gray.
 #[test]
 fn a_grayscale_source_lists_gray() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": "grayscale"})).unwrap();
     app.run("edit.fill", json!({"color": "#808080"})).unwrap();
     app.run("channel.new", json!({"name": "Alpha 1", "fill": "white"})).unwrap();
@@ -196,7 +196,7 @@ fn the_gray_entry_sends_the_composite_id_the_form_sent_before() {
 /// The list of one source layer, built by the helper the two rows use: the Calculations form has no
 /// Layer dropdown until #14520, so the form itself only ever shows the merged list, and the rule for
 /// a chosen layer lives here.
-fn for_layer(app: &PhotocraftApp, layer: &str) -> (Vec<String>, Vec<String>, String) {
+fn for_layer(app: &StillroomApp, layer: &str) -> (Vec<String>, Vec<String>, String) {
     let st = app.session.active().expect("the document is open");
     let doc = &st.doc;
     let chosen = doc.walk().into_iter().find(|(_, _, l)| l.name == layer).map(|(_, _, l)| l);
@@ -246,7 +246,7 @@ fn cmyk_and_lab_sources_keep_the_list_of_today() {
         ("cmyk", &["CMYK", "Cyan", "Magenta", "Yellow", "Black", "Alpha 1", "transparency", "selection"][..]),
         ("lab", &["Lab", "Lightness", "a", "b", "Alpha 1", "transparency", "selection"][..]),
     ] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 12, "mode": mode})).unwrap();
         app.run("channel.new", json!({"name": "Alpha 1", "fill": "white"})).unwrap();
         app.sync_views();

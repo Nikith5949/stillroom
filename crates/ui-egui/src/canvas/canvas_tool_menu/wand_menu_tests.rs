@@ -5,19 +5,19 @@
 use super::tests::{open_here, pick};
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app
 }
 
 /// The open menu's rows as labels, `―` for a separator.
-fn labels(app: &PhotocraftApp) -> Vec<&'static str> {
+fn labels(app: &StillroomApp) -> Vec<&'static str> {
     rows(app.ui.canvas_tool_menu.as_ref().expect("a menu is open")).iter().map(|r| r.map_or("―", |(l, _)| l)).collect()
 }
 
-fn open_wand(app: &mut PhotocraftApp) {
+fn open_wand(app: &mut StillroomApp) {
     app.ui.tool = Tool::MagicWand;
     assert!(open_here(app, Tool::MagicWand, [10.0, 10.0]));
 }
@@ -145,7 +145,7 @@ fn grow_and_similar_use_the_wands_tolerance() {
 }
 
 /// The width of the selection along row 20.
-fn selected_width(app: &PhotocraftApp) -> usize {
+fn selected_width(app: &StillroomApp) -> usize {
     let sel = app.session.active().unwrap().doc.selection.as_ref().expect("a selection");
     let b = sel.content_bounds();
     (b.x0..b.x1).filter(|x| sel.pixel(*x, 20)[0] > 0.5).count()

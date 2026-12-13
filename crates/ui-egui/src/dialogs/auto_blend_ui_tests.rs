@@ -12,17 +12,17 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::LayerId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "edit.autoBlendLayers";
 const SEAMLESS: &str = "Seamless Tones and Colors";
 const FILL: &str = "Content-Aware Fill Transparent Areas";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// Layer `id` filled with grey and a few blocks over the rectangle at (x, y), 160 x 120 px.
-fn paint(app: &mut PhotocraftApp, id: LayerId, x: i32, y: i32, shade: f32) {
+fn paint(app: &mut StillroomApp, id: LayerId, x: i32, y: i32, shade: f32) {
     app.session
         .edit("paint", |doc, _| {
             let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
@@ -37,7 +37,7 @@ fn paint(app: &mut PhotocraftApp, id: LayerId, x: i32, y: i32, shade: f32) {
 }
 
 /// A 240 x 140 document with two overlapping pixel layers, both selected: Auto-Blend can run on it.
-fn two_layers(app: &mut PhotocraftApp) {
+fn two_layers(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 240, "height": 140, "background": "transparent"})).unwrap();
     let mut ids = Vec::new();
     for (name, x, shade) in [("A", 10, 0.5), ("B", 70, 0.4)] {
@@ -53,8 +53,8 @@ fn two_layers(app: &mut PhotocraftApp) {
 /// The whole app with the two-layer document, before the dialog opens.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         two_layers(&mut app);
         app

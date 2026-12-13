@@ -13,13 +13,13 @@ fn kit(name: &str, group: &str) -> paint::BrushPreset {
 }
 
 /// The Brushes panel in `view` over Alpha: A1 A2 A3 and Beta: B1 B2.
-fn panel(view: PresetView) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel(view: PresetView) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.tools.presets = std::sync::Arc::new(vec![kit("A1", "Alpha"), kit("A2", "Alpha"), kit("A3", "Alpha"), kit("B1", "Beta"), kit("B2", "Beta")]);
     app.ui.brushes_panel.view = view;
     // Frames 1/60 s apart, as on screen: the live region keeps an announcement for a quarter second.
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -27,13 +27,13 @@ fn panel(view: PresetView) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The presets of `group`, in panel order.
-fn group(h: &Harness<'_, Box<PhotocraftApp>>, group: &str) -> Vec<String> {
+fn group(h: &Harness<'_, Box<StillroomApp>>, group: &str) -> Vec<String> {
     let presets = h.state().session.tools.presets.as_slice();
     photocraft_engine::brush_key_cmds::panel_layout(presets)
         .into_iter()
@@ -43,17 +43,17 @@ fn group(h: &Harness<'_, Box<PhotocraftApp>>, group: &str) -> Vec<String> {
         .collect()
 }
 
-fn rect_of(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> egui::Rect {
+fn rect_of(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> egui::Rect {
     h.query_all(egui_kittest::kittest::by().label(label)).next().unwrap_or_else(|| panic!("the `{label}` row")).rect()
 }
 
-fn moves(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn moves(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.journal.iter().filter(|(id, _)| id == "brush.presets.move").count()
 }
 
 /// A press at `from`, a drag in steps to `to` with `mods` held, and the release there. Gives what the live region said
 /// in the frames after the release.
-fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2, mods: Modifiers) -> String {
+fn drag(h: &mut Harness<'_, Box<StillroomApp>>, from: Pos2, to: Pos2, mods: Modifiers) -> String {
     h.hover_at(from);
     h.run_steps(2);
     h.drag_at(from);
@@ -73,7 +73,7 @@ fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2, mods: Mod
 }
 
 /// What the live region says over the next few frames.
-fn listen(h: &mut Harness<'_, Box<PhotocraftApp>>) -> String {
+fn listen(h: &mut Harness<'_, Box<StillroomApp>>) -> String {
     let mut said = String::new();
     for _ in 0..4 {
         h.run_steps(1);
@@ -83,7 +83,7 @@ fn listen(h: &mut Harness<'_, Box<PhotocraftApp>>) -> String {
 }
 
 /// What the panel's live region says.
-fn spoken(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn spoken(h: &Harness<'_, Box<StillroomApp>>) -> String {
     h.query_all_by_role(egui::accesskit::Role::Status).filter_map(|n| n.accesskit_node().label()).collect::<Vec<_>>().join(" ")
 }
 

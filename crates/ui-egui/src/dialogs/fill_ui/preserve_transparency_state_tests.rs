@@ -8,8 +8,8 @@ use super::*;
 use crate::smart_filter_dialog::tests::{cancel, confirm, set};
 
 /// A document with a white Background and a pixel layer "Paint" above it, active, with a selection to fill or stroke.
-fn app() -> (Box<PhotocraftApp>, photocraft_doc::LayerId, photocraft_doc::LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> (Box<StillroomApp>, photocraft_doc::LayerId, photocraft_doc::LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     let background = app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
@@ -19,7 +19,7 @@ fn app() -> (Box<PhotocraftApp>, photocraft_doc::LayerId, photocraft_doc::LayerI
 }
 
 /// The box's value in the open dialog `id`, and whether it takes a change.
-fn preserve(app: &mut PhotocraftApp, id: DialogId) -> (bool, bool) {
+fn preserve(app: &mut StillroomApp, id: DialogId) -> (bool, bool) {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog");
     let on = dialog.fields().bool("preserveTransparency").expect("the box has a value");
     let ctx = app.ctx().clone();
@@ -29,7 +29,7 @@ fn preserve(app: &mut PhotocraftApp, id: DialogId) -> (bool, bool) {
 
 #[test]
 fn the_box_is_greyed_at_the_targets_state_and_the_remembered_choice_survives() {
-    for (name, open) in [("Fill", open as fn(&mut PhotocraftApp) -> DialogId), ("Stroke", crate::stroke_ui::open)] {
+    for (name, open) in [("Fill", open as fn(&mut StillroomApp) -> DialogId), ("Stroke", crate::stroke_ui::open)] {
         let (mut app, background, paint) = app();
         let id = open(&mut app);
         assert_eq!(preserve(&mut app, id), (false, true), "{name}: a pixel layer offers the default");

@@ -8,7 +8,7 @@ use photocraft_engine::actions_cmds::ActionsExt;
 use photocraft_engine::{actions_cmds, actions_edit_cmds, atn_cmds};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params::{self, ParamFamily};
 
 /// The key of the New Set… dialog.
@@ -22,7 +22,7 @@ pub(crate) const NEW_SET_FAMILY: ParamFamily = ParamFamily::new(|key| key == NEW
 pub(crate) const INSERT_STOP_FAMILY: ParamFamily = ParamFamily::new(|key| key == INSERT_STOP, run_insert_stop);
 
 /// Shows `error` in the status bar, as every refused Actions command does.
-pub(super) fn report(app: &mut PhotocraftApp, error: String) {
+pub(super) fn report(app: &mut StillroomApp, error: String) {
     if error != "cancelled" {
         app.ui.status = error;
         app.ui.status_error = true;
@@ -30,7 +30,7 @@ pub(super) fn report(app: &mut PhotocraftApp, error: String) {
 }
 
 /// New Set…: names an empty set folder, by default the first free "Set N".
-pub(super) fn new_set_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn new_set_dialog(app: &mut StillroomApp) -> Result<Value, String> {
     let names = actions_edit_cmds::set_names(&app.session);
     let name = (1u32..).map(|n| format!("Set {n}")).find(|n| !names.contains(n)).unwrap_or_default();
     let id = params::open_param(app, NEW_SET, DialogFields::new(), Value::Null, move |fields: &mut DialogFields| {
@@ -41,7 +41,7 @@ pub(super) fn new_set_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
 }
 
 /// Makes the set and selects it, so New Action records into it.
-fn run_new_set(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+fn run_new_set(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     match app.run("actions.newSet", json!({"name": result.fields.text("name")})) {
         Ok(made) => {
             if let Some(set) = made["set"].as_str() {
@@ -53,7 +53,7 @@ fn run_new_set(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResul
 }
 
 /// The action the panel's selection is in, when the list still has it.
-fn selected_action(app: &PhotocraftApp) -> Option<(usize, Option<usize>)> {
+fn selected_action(app: &StillroomApp) -> Option<(usize, Option<usize>)> {
     let (action, step) = match app.ui.actions.panel.selected.as_ref()? {
         ActionSelection::Action(action) => (*action, None),
         ActionSelection::Step(action, step) => (*action, Some(*step)),
@@ -64,7 +64,7 @@ fn selected_action(app: &PhotocraftApp) -> Option<(usize, Option<usize>)> {
 
 /// Insert Stop…: a message step after the selected step, or at the end of the selected action (pending steps of a
 /// recording count). The action and the place are captured here; the dialog shows neither.
-pub(super) fn insert_stop_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn insert_stop_dialog(app: &mut StillroomApp) -> Result<Value, String> {
     let (action, step) = selected_action(app).ok_or_else(|| tl!("Select an action first").to_string())?;
     let len = app.session.actions().list.step_count(action) + actions_cmds::pending_steps(&app.session, action).count();
     let at = step.map_or(len, |step| (step + 1).min(len));
@@ -79,7 +79,7 @@ pub(super) fn insert_stop_dialog(app: &mut PhotocraftApp) -> Result<Value, Strin
 }
 
 /// Inserts the Stop step into the captured action, selects it and opens its action.
-fn run_insert_stop(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+fn run_insert_stop(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let captured = params::captured(app, INSERT_STOP);
     let Some(action) = captured["action"].as_u64().and_then(|action| usize::try_from(action).ok()) else {
         return report(app, tl!("The dialog names no action").to_string());
@@ -113,7 +113,7 @@ struct StopTag {
 /// The message of a Stop step shown to a person: Continue and Stop, or Stop alone when the step does not allow
 /// continuing. The host keeps its result apart (it is an instance), so [`take_stops`] takes it. The key router, not this prompt, keeps the Enter
 /// that started the play from answering it.
-pub(super) fn open_stop_message(app: &mut PhotocraftApp, message: &str, allow_continue: bool, token: u64) -> DialogId {
+pub(super) fn open_stop_message(app: &mut StillroomApp, message: &str, allow_continue: bool, token: u64) -> DialogId {
     let prompt = StandardPrompt::custom(message.to_owned()).title(tl!("Message"));
     let prompt = if allow_continue {
         prompt.button(PromptChoice::Proceed, tl!("Continue")).button(PromptChoice::Cancel, tl!("Stop"))
@@ -127,7 +127,7 @@ pub(super) fn open_stop_message(app: &mut PhotocraftApp, message: &str, allow_co
 /// A `TAKERS` row: the answers of the open Stop messages. Each message is its own instance, so the host keeps its result
 /// apart from the plain prompts', and the paused playback names the dialog it waits at. An answer is
 /// [`answer_stop`]'s; a message closed from outside ends its playback like Stop.
-pub(crate) fn take_stops(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take_stops(app: &mut StillroomApp, ctx: &egui::Context) {
     let waiting: Vec<(u64, DialogId)> = app.paused_playbacks.paused.iter().filter_map(|(token, paused)| paused.dialog.map(|dialog| (*token, dialog))).collect();
     for (token, dialog) in waiting {
         match app.framework.dialogs.take_by_id::<StandardPrompt>(dialog) {
@@ -143,7 +143,7 @@ pub(crate) fn take_stops(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// Answers a Stop message: Continue resumes the paused playback when the step allows it, anything else ends it. What
 /// the step allows is read from the paused playback, never from the prompt, so an answer cannot turn a hard stop into
 /// Continue. `false` for another prompt's answer.
-fn answer_stop(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+fn answer_stop(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(StopTag { token }) = answer.take_tag::<StopTag>() else { return false };
     let allowed = app.paused_playbacks.paused.get(&token).is_some_and(|paused| paused.allow_continue);
     if answer.choice == PromptChoice::Proceed && allowed {

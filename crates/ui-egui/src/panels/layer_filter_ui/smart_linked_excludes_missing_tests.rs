@@ -11,14 +11,14 @@ use photocraft_engine::link_watch::LinkWatchExt;
 use serde_json::json;
 
 use super::tests::{filter, listed_app};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 struct Fixture {
     _directory: tempfile::TempDir,
     found: PathBuf,
     missing: PathBuf,
     missing_layer: LayerId,
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
 }
 
 fn fixture() -> Fixture {
@@ -42,11 +42,11 @@ fn fixture() -> Fixture {
     let missing_layer = s.active().unwrap().active_layer.unwrap();
     std::fs::remove_file(&missing).unwrap();
     s.execute("layer.smartObjects.updateChanged", json!({})).unwrap();
-    let app = PhotocraftApp::new(s, crate::Services::default());
+    let app = StillroomApp::new(s, crate::Services::default());
     Fixture { _directory: directory, found, missing, missing_layer, app }
 }
 
-fn smart(app: &mut PhotocraftApp, kinds: &[SmartKind]) -> Vec<String> {
+fn smart(app: &mut StillroomApp, kinds: &[SmartKind]) -> Vec<String> {
     app.ui.layer_filter = filter(FilterBy::SmartObject, |f| f.smart = kinds.to_vec());
     listed_app(app)
 }
@@ -96,12 +96,12 @@ fn the_linked_button_and_ui_set_list_the_same_found_links() {
     let f = fixture();
     let app = f.app;
     // Draw the actual Layers panel in its own room, independent of workspace dock sizes and tab visibility.
-    PhotocraftApp::setup_context(app.ctx(), Default::default());
+    StillroomApp::setup_context(app.ctx(), Default::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(600.0, 800.0))
         .with_max_steps(64)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::layers::layers(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::panels::layers::layers(app, ui), app);
     h.state_mut().ui.layer_filter = filter(FilterBy::SmartObject, |_| {});
     h.run_steps(8);
     h.get_by_label("Filter for smart objects linked locally").click();

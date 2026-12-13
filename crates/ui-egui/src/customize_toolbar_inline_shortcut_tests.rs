@@ -15,30 +15,30 @@ use crate::control::{ControlRequest, Reply, handle};
 use crate::dialogs::testing::{cancel, confirm};
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn open_dialog(app: &mut PhotocraftApp) -> DialogId {
+fn open_dialog(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.toolbar", json!({})).expect("Edit › Toolbar… opens a dialog");
     dialog(app).id()
 }
 
-fn dialog(app: &PhotocraftApp) -> &CustomizeToolbarDialog {
+fn dialog(app: &StillroomApp) -> &CustomizeToolbarDialog {
     app.framework.dialogs.get::<CustomizeToolbarDialog>().expect("Customize Toolbar is open")
 }
 
-fn dialog_mut(app: &mut PhotocraftApp) -> &mut CustomizeToolbarDialog {
+fn dialog_mut(app: &mut StillroomApp) -> &mut CustomizeToolbarDialog {
     app.framework.dialogs.get_mut::<CustomizeToolbarDialog>().expect("Customize Toolbar is open")
 }
 
 /// The letter the stored preferences give `tool`: the one its key selects.
-fn stored(app: &PhotocraftApp, tool: Tool) -> Option<String> {
+fn stored(app: &StillroomApp, tool: Tool) -> Option<String> {
     crate::tool_shortcuts::shortcut(app, tool).filter(|letter| !letter.is_empty())
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _rx) = ControlRequest::new(method, params);
     match handle(app, &ctx, &request) {
@@ -47,16 +47,16 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     }
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     open_dialog(h.state_mut());
     h.run_steps(4);
     h

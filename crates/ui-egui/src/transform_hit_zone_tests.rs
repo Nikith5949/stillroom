@@ -1,5 +1,5 @@
 use super::*;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 use crate::state::Tool;
 use egui::{Modifiers, vec2};
@@ -7,8 +7,8 @@ use egui_kittest::Harness;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-fn move_controls_fixture(first: [i32; 4]) -> (Harness<'static, Box<PhotocraftApp>>, [LayerId; 2]) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn move_controls_fixture(first: [i32; 4]) -> (Harness<'static, Box<StillroomApp>>, [LayerId; 2]) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "transparent"})).unwrap();
     let layers = [first, [230, 150, 40, 40]].map(|rect| {
         app.run("shape.create", json!({"kind": "rect", "rect": rect, "fill": "#ff0000"})).unwrap();
@@ -24,7 +24,7 @@ fn move_controls_fixture(first: [i32; 4]) -> (Harness<'static, Box<PhotocraftApp
     app.ui.panels.context_task_bar = false;
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_context(ctx).with_size(vec2(1000.0, 800.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -35,7 +35,7 @@ fn move_controls_fixture(first: [i32; 4]) -> (Harness<'static, Box<PhotocraftApp
 
 /// Delivers one pointer event at the document point `at`: through `ui.pointer` (`control`), which the frames after
 /// the request carry out, or as window input.
-fn move_pointer(h: &mut Harness<'static, Box<PhotocraftApp>>, control: bool, kind: &str, [x, y]: [f64; 2]) {
+fn move_pointer(h: &mut Harness<'static, Box<StillroomApp>>, control: bool, kind: &str, [x, y]: [f64; 2]) {
     if control {
         let (request, _receiver) = ControlRequest::new("ui.pointer", json!({"events": [{"kind": kind, "x": x, "y": y}]}));
         let ctx = h.ctx.clone();
@@ -59,7 +59,7 @@ fn move_pointer(h: &mut Harness<'static, Box<PhotocraftApp>>, control: bool, kin
 
 /// Whether the screen point of the document point `at` lies in the Move controls' press band: the frame grown by
 /// 18 points.
-fn in_press_band(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f64; 2]) -> bool {
+fn in_press_band(h: &mut Harness<'static, Box<StillroomApp>>, at: [f64; 2]) -> bool {
     let frame = frame(h.state()).expect("the first layer has visible transform controls");
     let a = crate::canvas::testing::to_screen(h.state_mut(), [frame.x0, frame.y0]);
     let b = crate::canvas::testing::to_screen(h.state_mut(), [frame.x1, frame.y1]);
@@ -105,7 +105,7 @@ fn move_controls_allow_a_layer_marquee_from_empty_canvas_outside_the_press_band(
     }
 }
 
-fn rotation_cursor_is_showing(h: &Harness<'_, Box<PhotocraftApp>>) -> bool {
+fn rotation_cursor_is_showing(h: &Harness<'_, Box<StillroomApp>>) -> bool {
     use craft::behavior::{Cursor, PaintedCursor};
     matches!(craft::ui::runtime::cursor::current(&h.ctx), Some(Cursor::Painted(PaintedCursor::Turn { .. })))
 }

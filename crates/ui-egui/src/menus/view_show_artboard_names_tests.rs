@@ -6,7 +6,7 @@ use egui_kittest::kittest::Queryable;
 use photocraft_engine::Session;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply};
 use crate::menus::{invoke, menu_rows, row};
 
@@ -15,7 +15,7 @@ const EXTRAS: &str = "view.extras";
 const ALL: &str = "view.show.all";
 const BOARD: &str = "Cover board";
 
-fn assert_menu_state(app: &PhotocraftApp, enabled: bool, checked: bool) {
+fn assert_menu_state(app: &StillroomApp, enabled: bool, checked: bool) {
     let rows = menu_rows(app);
     let item = row(&rows, NAMES).expect("View › Show has an Artboard Names item");
     assert_eq!(item.enabled, enabled);
@@ -24,7 +24,7 @@ fn assert_menu_state(app: &PhotocraftApp, enabled: bool, checked: bool) {
 
 #[test]
 fn artboard_names_retains_its_check_when_the_last_document_closes() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     let ctx = app.ctx().clone();
     let order: Vec<_> = menu_rows(&app).into_iter().filter(|item| item.path == ["View", "Show"]).map(|item| item.command.id).collect();
     assert!(order.windows(3).any(|items| items == ["view.show.artboardGuides", NAMES, "view.show.count"]));
@@ -61,7 +61,7 @@ fn artboard_names_retains_its_check_when_the_last_document_closes() {
 
 #[test]
 fn artboard_names_automation_and_extras_redraw_only_the_canvas_labels() {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = StillroomApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [40, 50, 230, 180], "name": BOARD})).unwrap();
     crate::tool_memory::select(&mut app, crate::state::Tool::Artboard);
@@ -69,25 +69,25 @@ fn artboard_names_automation_and_extras_redraw_only_the_canvas_labels() {
 
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_context(ctx.clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&ctx, crate::theme::AppTheme::default());
+    StillroomApp::setup_context(&ctx, crate::theme::AppTheme::default());
     h.run_steps(4);
 
-    let name_drawn = |h: &Harness<'_, Box<PhotocraftApp>>| crate::paint_test_support::drawn_text(h).iter().any(|text| text == BOARD);
-    let name_accessible = |h: &Harness<'_, Box<PhotocraftApp>>| h.query_by_role_and_label(Role::Button, BOARD).is_some();
-    let add_right_rect = |h: &Harness<'_, Box<PhotocraftApp>>| h.get_by_role_and_label(Role::Button, "Add right").rect();
+    let name_drawn = |h: &Harness<'_, Box<StillroomApp>>| crate::paint_test_support::drawn_text(h).iter().any(|text| text == BOARD);
+    let name_accessible = |h: &Harness<'_, Box<StillroomApp>>| h.query_by_role_and_label(Role::Button, BOARD).is_some();
+    let add_right_rect = |h: &Harness<'_, Box<StillroomApp>>| h.get_by_role_and_label(Role::Button, "Add right").rect();
     assert!(name_drawn(&h) && name_accessible(&h), "the artboard name shows by default");
     let add = add_right_rect(&h);
     let idx = h.state().session.active_index().unwrap();
     let visible = crate::canvas::artboard_ui::pages(h.state(), idx);
 
-    let set_names = |app: &mut PhotocraftApp, on: bool| {
+    let set_names = |app: &mut StillroomApp, on: bool| {
         let (req, _response) = ControlRequest::new("engine.execute", json!({"command": NAMES, "params": {"on": on}}));
         let Reply::Done(result) = crate::control::handle(app, &ctx, &req) else { panic!("expected an immediate result") };
         assert_eq!(result["ok"], true, "{result}");

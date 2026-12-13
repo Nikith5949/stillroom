@@ -9,11 +9,11 @@ use photocraft_doc::vector::{Knot, Path, PathOp, Subpath};
 use serde_json::json;
 
 use super::custom_shape_image;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "edit.defineCustomShape";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn polygon(points: &[[f64; 2]], closed: bool, op: PathOp) -> Subpath {
     Subpath { knots: points.iter().map(|[x, y]| Knot::corner(*x, *y)).collect(), closed, op }
@@ -71,8 +71,8 @@ fn degenerate_paths_show_an_empty_black_square() {
 
 fn dialog(path: Path, pen: bool) -> (H, DialogId) {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.session

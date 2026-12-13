@@ -7,16 +7,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::color_picker_ui::title_for;
 
 /// How far each drag moves the pointer.
 const DRAG: Vec2 = vec2(30.0, 20.0);
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
         crate::color_picker_ui::open(&mut app, "foreground");
         app
@@ -25,12 +25,12 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn picker(h: &Harness<'static, Box<PhotocraftApp>>) -> egui::Rect {
+fn picker(h: &Harness<'static, Box<StillroomApp>>) -> egui::Rect {
     h.get_by_role_and_label(Role::Dialog, &title_for("Foreground Color")).rect()
 }
 
 /// Presses at `at`, drags by [`DRAG`] and releases.
-fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2) {
+fn drag(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2) {
     let press = |pressed, pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let events = [Event::PointerMoved(at), press(true, at), Event::PointerMoved(at + DRAG * 0.5), Event::PointerMoved(at + DRAG), press(false, at + DRAG)];
     for event in events {

@@ -7,14 +7,14 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::shown_guides;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const BUTTON: &str = "Set painting symmetry options";
 
 /// A white 100 x 80 document with a pixel layer, the Brush picked.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = Tool::Brush;
@@ -24,11 +24,11 @@ fn app() -> Box<PhotocraftApp> {
 
 /// Opens the symmetry menu in the options bar over `app`, picks `entry` when given, and gives the app back with
 /// whether `probe` was disabled before the pick.
-fn menu(app: Box<PhotocraftApp>, probe: &str, entry: Option<&str>) -> (Box<PhotocraftApp>, bool) {
+fn menu(app: Box<StillroomApp>, probe: &str, entry: Option<&str>) -> (Box<StillroomApp>, bool) {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 600.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,
@@ -46,7 +46,7 @@ fn menu(app: Box<PhotocraftApp>, probe: &str, entry: Option<&str>) -> (Box<Photo
     (h.into_state(), disabled)
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

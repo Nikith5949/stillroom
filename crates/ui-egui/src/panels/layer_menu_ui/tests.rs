@@ -156,7 +156,7 @@ fn row_menu_entries_follow_the_target() {
     let mut s = Session::new();
     s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
-    let app = crate::PhotocraftApp::new(s, Default::default());
+    let app = crate::StillroomApp::new(s, Default::default());
     let st = app.session.active().unwrap();
     let tree = crate::panels::layers_tree::PhotoLayers::new(&app, st, &Default::default(), false, None);
     let target = MenuTarget::<LayerId>::new(None);

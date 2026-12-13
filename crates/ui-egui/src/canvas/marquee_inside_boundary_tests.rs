@@ -4,12 +4,12 @@ use craft::behavior::kurbo::Point;
 use craft::imaging::ui::select::SelectionProbe;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::tools::selection::PcSelection;
 
 #[test]
 fn inside_selection_is_shifted_one_pixel_right_and_down() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     // Selected columns 450..749 and rows 250..449 (width/height exclusive of the far edge).
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
@@ -36,7 +36,7 @@ fn inside_selection_is_shifted_one_pixel_right_and_down() {
 }
 
 /// The active view's zoom, `1.0` being 100%.
-fn set_zoom(app: &mut PhotocraftApp, zoom: f32) {
+fn set_zoom(app: &mut StillroomApp, zoom: f32) {
     let i = app.session.active_index().unwrap();
     app.ui.views[i].zoom = zoom;
 }
@@ -56,7 +56,7 @@ fn other_zooms_and_shapes_keep_the_plain_hit() {
         ("holed rectangle", vec![rect, hole], 1.0),
     ];
     for (what, selects, zoom) in cases {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         for select in selects {
             app.run("select.rect", select).unwrap();
@@ -75,7 +75,7 @@ fn other_zooms_and_shapes_keep_the_plain_hit() {
     }
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     use crate::canvas::{ToolEvent, tool_event};
     let mods = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
@@ -84,7 +84,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, mods);
 }
 
-fn selection_bounds(app: &PhotocraftApp) -> Option<photocraft_geom::Rect> {
+fn selection_bounds(app: &StillroomApp) -> Option<photocraft_geom::Rect> {
     app.session.active()?.doc.selection.as_ref().map(|s| s.content_bounds()).filter(|b| !b.is_empty())
 }
 
@@ -93,7 +93,7 @@ fn selection_bounds(app: &PhotocraftApp) -> Option<photocraft_geom::Rect> {
 fn a_press_follows_the_shifted_cursor() {
     let start = photocraft_geom::Rect::new(450, 250, 750, 450);
     for (from, moves) in [([450.5, 300.0], false), ([451.5, 300.0], true), ([750.5, 300.0], true), ([751.5, 300.0], false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
         // The command, not the view field: the harness's first frame would fit the view on screen again.
@@ -114,7 +114,7 @@ fn a_press_follows_the_shifted_cursor() {
 /// A floating layer-mask piece has no outline of its own; its hit keeps the plain test like every floating piece.
 #[test]
 fn a_floating_mask_piece_keeps_the_plain_hit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.all", json!({})).unwrap();
@@ -132,7 +132,7 @@ fn a_floating_mask_piece_keeps_the_plain_hit() {
 #[test]
 fn a_selection_with_a_hole_or_notch_keeps_the_unshifted_hit() {
     for (x, y, at) in [(500, 300, (501.5, 301.5)), (450, 280, (450.5, 281.5))] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
         app.session
@@ -153,7 +153,7 @@ fn a_selection_with_a_hole_or_notch_keeps_the_unshifted_hit() {
 fn classification_completion_during_a_press_keeps_the_drag_kind() {
     use crate::canvas::{ToolEvent, tool_event};
     use craft::imaging::ui::select::{DragKind, SelectPhase};
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     // Load the rectangle as pixel data so it has no proof from the marquee constructor.
     app.session

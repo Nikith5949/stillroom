@@ -6,11 +6,11 @@ use craft::behavior::kurbo::Size;
 use craft::ui::canvas::{ViewCommands, ViewRequest};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ctx, shown, view, window};
 
-fn app(width: u32, height: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(width: u32, height: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();
     window(&mut app, egui::vec2(1400.0, 900.0));
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
@@ -20,7 +20,7 @@ fn app(width: u32, height: u32) -> Box<PhotocraftApp> {
 
 /// The device zoom the new document's first pass and then Fit on Screen give in a canvas of `canvas` points with
 /// 16 point scroll bars, as the canvas runs the requests.
-fn opened_and_fitted(app: &PhotocraftApp, canvas: egui::Vec2) -> (f64, f64) {
+fn opened_and_fitted(app: &StillroomApp, canvas: egui::Vec2) -> (f64, f64) {
     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, canvas);
     let target = super::view_target(app, 0, 1.0, 16.0);
     let mut v = app.ui.views[0].canvas_view(rect, 1.0, false, 1.0);
@@ -63,7 +63,7 @@ fn the_canvas_opens_a_new_document_on_a_zoom_stop_and_fit_on_screen_still_fits()
 
 #[test]
 fn a_document_that_opens_in_a_floating_window_keeps_the_exact_fit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 3000, "height": 2000})).unwrap();
     app.sync_views();
     assert_eq!(app.ui.views[0].pending, [ViewRequest::Open], "a docked tab opens on a zoom stop");

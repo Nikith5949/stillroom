@@ -9,16 +9,16 @@ use photocraft_engine::layer_css_cmds::ID as COPY_CSS;
 use serde_json::json;
 
 use super::{PhotoLayers, RENAME, row_menu};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_events::apply_layers_events;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
     app
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
@@ -26,7 +26,7 @@ fn target(id: LayerId) -> MenuTarget<LayerId> {
     MenuTarget::new(Some(LayerRowKey::Layer(id)))
 }
 
-fn menu(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+fn menu(app: &StillroomApp, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     let tree = PhotoLayers::new(app, app.session.active().unwrap(), &Default::default(), false, None);
     row_menu(app, &tree, target)
 }

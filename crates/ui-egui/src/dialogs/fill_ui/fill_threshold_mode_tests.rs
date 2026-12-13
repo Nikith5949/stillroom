@@ -10,8 +10,8 @@ use super::*;
 use crate::smart_filter_dialog::tests::{confirm, newest, pass, set};
 
 /// A white 16×12 document of `mode` with a selection, so Content-Aware is greyed only by the colour mode.
-fn app(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let (new_mode, depth) = match mode {
         "bitmap" => ("bitmap", 1),
         _ => ("rgb", 8),
@@ -24,12 +24,12 @@ fn app(mode: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn row(app: &PhotocraftApp, key: &str) -> Param {
+fn row(app: &StillroomApp, key: &str) -> Param {
     rows(app, None, None).into_iter().find(|r| r.key == key).expect("the row")
 }
 
 /// The Mode row's entries as (key, label), and the labels of the enabled ones.
-fn modes(app: &PhotocraftApp) -> (Vec<(String, String)>, Vec<String>) {
+fn modes(app: &StillroomApp) -> (Vec<(String, String)>, Vec<String>) {
     let row = row(app, "mode");
     let ParamKind::Blend { modes, .. } = &row.kind else { panic!("Mode is a blend row") };
     let all: Vec<(String, String)> = modes.iter().map(|(e, l)| (e.key.clone(), l.as_str().to_string())).collect();
@@ -37,7 +37,7 @@ fn modes(app: &PhotocraftApp) -> (Vec<(String, String)>, Vec<String>) {
     (all, enabled)
 }
 
-fn greyed_contents(app: &PhotocraftApp) -> Vec<&'static str> {
+fn greyed_contents(app: &StillroomApp) -> Vec<&'static str> {
     let row = row(app, "contents");
     CONTENTS.iter().map(|(k, _)| *k).filter(|k| !row.option_enabled(k)).collect()
 }
@@ -94,7 +94,7 @@ fn ok_in_the_script_dialog_on_a_pattern_from_another_colour_mode_alerts_too() {
 }
 
 /// The refusal alert is the one open alert, and the document and History are as they were.
-fn assert_refused(app: &PhotocraftApp, doc: &std::sync::Arc<photocraft_doc::Document>, steps: usize) {
+fn assert_refused(app: &StillroomApp, doc: &std::sync::Arc<photocraft_doc::Document>, steps: usize) {
     let alerts: Vec<String> = crate::dialogs::alerts::alerts(app)
         .into_iter()
         .filter_map(|id| app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id)?.fields?.get("message")?.as_str().map(str::to_string))

@@ -2,13 +2,13 @@ use serde_json::json;
 
 use super::*;
 
-fn app(dpi: f64, depth: u64) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(dpi: f64, depth: u64) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20, "mode": "grayscale", "depth": depth, "resolution": dpi})).unwrap();
     app
 }
 
-fn open(app: &mut PhotocraftApp) -> craft::ui::dialog::DialogId {
+fn open(app: &mut StillroomApp) -> craft::ui::dialog::DialogId {
     let id = crate::filter_dialog::open(app, COMMAND).expect("the Bitmap dialog opens");
     // The dialog is drawn once before its fields are set and answered, as the app's frame draws it.
     crate::canvas::testing::frame(app);
@@ -16,7 +16,7 @@ fn open(app: &mut PhotocraftApp) -> craft::ui::dialog::DialogId {
 }
 
 /// OK, then the frames that take its answer and run the command.
-fn confirm(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId) {
+fn confirm(app: &mut StillroomApp, id: craft::ui::dialog::DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
     for _ in 0..3 {
@@ -44,7 +44,7 @@ fn ok_with_custom_pattern_and_halftone_screen_converts() {
         let mut app = app(72.0, 8);
         let ctx = app.ctx().clone();
         let id = open(&mut app);
-        let set = |app: &mut PhotocraftApp, field: &str, value| app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap();
+        let set = |app: &mut StillroomApp, field: &str, value| app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap();
         set(&mut app, "method", json!(method));
         if method == "customPattern" {
             let pattern = photocraft_engine::pattern_cmds::resolve(&app.session, "").expect("a pattern").id.to_string();

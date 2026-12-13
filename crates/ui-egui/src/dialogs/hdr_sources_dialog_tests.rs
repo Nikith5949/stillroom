@@ -36,13 +36,13 @@ fn pngs(tag: &str, files: &[(&str, u8)], w: u32, h: u32) -> (String, Vec<String>
 }
 
 /// An app whose file dialogs answer `answers` in order.
-fn app_answering(answers: impl IntoIterator<Item = Picked>) -> Box<PhotocraftApp> {
+fn app_answering(answers: impl IntoIterator<Item = Picked>) -> Box<StillroomApp> {
     let files = Arc::new(ScriptedFiles::answering(answers));
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
 }
 
 /// Invokes the menu item and returns the dialog it opened, after one pass.
-fn open_from_menu(app: &mut PhotocraftApp) -> DialogId {
+fn open_from_menu(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, COMMAND, Value::Null).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -51,28 +51,28 @@ fn open_from_menu(app: &mut PhotocraftApp) -> DialogId {
     id
 }
 
-fn values(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn values(app: &StillroomApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("the dialog is open").fields().clone()
 }
 
-fn key_of(app: &PhotocraftApp, id: DialogId) -> String {
+fn key_of(app: &StillroomApp, id: DialogId) -> String {
     StackDialog::key(app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a parameter dialog")).unwrap_or_default().to_owned()
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap();
     crate::dialogs::testing::show(app);
 }
 
-fn act(app: &mut PhotocraftApp, id: DialogId, action: &str) {
+fn act(app: &mut StillroomApp, id: DialogId, action: &str) {
     let ctx = app.ctx().clone();
     footer(app, &ctx, id, action);
     app.poll_file_dialog();
     crate::dialogs::testing::show(app);
 }
 
-fn alert_message(app: &PhotocraftApp) -> Option<String> {
+fn alert_message(app: &StillroomApp) -> Option<String> {
     app.framework.dialogs.get::<HostedAlert>().and_then(|alert| alert.json_fields()).and_then(|f| f["message"].as_str().map(str::to_owned))
 }
 
@@ -129,7 +129,7 @@ fn browse_answered_with_file_contents_is_reported_not_silently_dropped() {
 }
 
 /// A document as if opened from `path`, then saved (`clean`) or edited since.
-fn opened(app: &mut PhotocraftApp, path: &str, clean: bool) {
+fn opened(app: &mut StillroomApp, path: &str, clean: bool) {
     app.run("file.new", json!({"width": 8, "height": 6})).unwrap();
     let st = app.session.active_mut().unwrap();
     st.path = Some(path.to_owned());
@@ -204,7 +204,7 @@ fn ok_hands_the_list_to_the_settings_form_as_paths() {
 }
 
 /// The hosted parameter dialogs open, by key, bottom first.
-fn open_keys(app: &PhotocraftApp) -> Vec<String> {
+fn open_keys(app: &StillroomApp) -> Vec<String> {
     let host = &app.framework.dialogs;
     host.open_dialogs().into_iter().filter(|d| host.get_by_id::<HostedParamDialog>(d.id).is_some()).filter_map(|d| d.key).collect()
 }
@@ -268,11 +268,11 @@ fn automation_cannot_set_a_list_that_is_not_paths() {
     assert!(files(&values(&app, id)).is_empty());
 }
 
-fn harness(with_document: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(with_document: bool) -> Harness<'static, Box<StillroomApp>> {
     let files: Arc<dyn craft::host::Files> = Arc::new(ScriptedFiles::answering(vec![]));
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
     });
     if with_document {
         h.state_mut().run("file.new", json!({"width": 8, "height": 6})).unwrap();
@@ -280,7 +280,7 @@ fn harness(with_document: bool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &Harness<'_, Box<StillroomApp>>, label: &str) -> bool {
     h.get_by_label(label).accesskit_node().is_disabled()
 }
 
@@ -322,7 +322,7 @@ fn ok_align_remove_and_add_open_files_grey_as_measured() {
     assert!(!disabled(&h, "Add Open Files"), "a document is open");
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = crate::control::ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &req) {

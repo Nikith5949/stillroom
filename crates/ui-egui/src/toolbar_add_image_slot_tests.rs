@@ -16,12 +16,12 @@ const SCREEN_MODE: &str = "Screen Mode";
 
 /// The whole app with a small 64x64 document, the Rectangle tool picked and a scripted file service whose
 /// dialogs answer `answers` in order (then Cancel).
-fn harness_with(answers: impl IntoIterator<Item = Picked>) -> (Harness<'static, Box<PhotocraftApp>>, Arc<ScriptedFiles>) {
+fn harness_with(answers: impl IntoIterator<Item = Picked>) -> (Harness<'static, Box<StillroomApp>>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::answering(answers));
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 1100.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
         app.run("file.new", json!({"width": 64, "height": 64})).expect("new document");
         app.ui.tool = crate::state::Tool::Rectangle;
         app
@@ -30,22 +30,22 @@ fn harness_with(answers: impl IntoIterator<Item = Picked>) -> (Harness<'static, 
     (h, files)
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     harness_with([]).0
 }
 
 /// The center of the footer's "Add or generate images" button.
-fn add_button_at(h: &Harness<'static, Box<PhotocraftApp>>) -> Pos2 {
+fn add_button_at(h: &Harness<'static, Box<StillroomApp>>) -> Pos2 {
     h.get_by_role_and_label(Role::Button, LABEL).rect().center()
 }
 
 /// The rect of the footer's "Add or generate images" button.
-fn add_button_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
+fn add_button_rect(h: &Harness<'static, Box<StillroomApp>>) -> Rect {
     h.get_by_role_and_label(Role::Button, LABEL).rect()
 }
 
 /// Press and release at `at` with `which` (one whole click), then settle.
-fn click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, which: PointerButton) {
+fn click_at(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, which: PointerButton) {
     h.event(egui::Event::PointerMoved(at));
     h.run_steps(1);
     for pressed in [true, false] {
@@ -55,17 +55,17 @@ fn click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, which: Point
     h.run_steps(4);
 }
 
-fn click_left(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2) {
+fn click_left(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2) {
     click_at(h, at, PointerButton::Primary);
 }
 
-fn click_right(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2) {
+fn click_right(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2) {
     click_at(h, at, PointerButton::Secondary);
 }
 
 /// Every row of the open flyout: menu entries as the framework reports them, scoped to the popover hung from the
 /// button's own rect (a wider window also holds the app's menu bar and other popovers).
-fn flyout_rows(h: &Harness<'static, Box<PhotocraftApp>>, anchor: Rect) -> Vec<(String, Rect, bool)> {
+fn flyout_rows(h: &Harness<'static, Box<StillroomApp>>, anchor: Rect) -> Vec<(String, Rect, bool)> {
     let reach = anchor.expand(240.0);
     h.query_all_by_role(Role::MenuItemCheckBox)
         .chain(h.query_all_by_role(Role::MenuItem))
@@ -76,7 +76,7 @@ fn flyout_rows(h: &Harness<'static, Box<PhotocraftApp>>, anchor: Rect) -> Vec<(S
 
 /// The Screen Mode footer button's rect; the whole app names it by its Cycle command, the bare footer by the
 /// shell's own word.
-fn screen_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
+fn screen_rect(h: &Harness<'static, Box<StillroomApp>>) -> Rect {
     h.query_all_by_role(Role::Button)
         .find(|row| row.accesskit_node().label().is_some_and(|name| name.ends_with(SCREEN_MODE)))
         .expect("the footer's Screen Mode button")
@@ -84,13 +84,13 @@ fn screen_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
 }
 
 /// The flyout's "Add from device" row, or panic: the flyout is not open without it.
-fn entry_row(h: &Harness<'static, Box<PhotocraftApp>>) -> (String, Rect, bool) {
+fn entry_row(h: &Harness<'static, Box<StillroomApp>>) -> (String, Rect, bool) {
     let found = flyout_rows(h, add_button_rect(h)).into_iter().find(|(name, ..)| name == ENTRY);
     found.expect("the flyout shows an \"Add from device\" entry")
 }
 
 /// The rows of the flyout hung from the new button.
-fn rows_open(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(String, Rect, bool)> {
+fn rows_open(h: &Harness<'static, Box<StillroomApp>>) -> Vec<(String, Rect, bool)> {
     flyout_rows(h, add_button_rect(h))
 }
 
@@ -102,7 +102,7 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 }
 
 /// The active document's layer count and history steps behind the head.
-fn doc_state(h: &Harness<'static, Box<PhotocraftApp>>) -> (usize, usize) {
+fn doc_state(h: &Harness<'static, Box<StillroomApp>>) -> (usize, usize) {
     let st = h.state().session.active().expect("the open document");
     (st.doc.layers.len(), st.history.past_len())
 }
@@ -117,7 +117,7 @@ fn leaf_shapes<'a>(shape: &'a egui::Shape, out: &mut Vec<&'a egui::Shape>) {
 }
 
 /// The icon texture painted inside `rect` (a `Shape::Mesh` whose center sits in it).
-fn icon_in(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> Option<egui::TextureId> {
+fn icon_in(h: &Harness<'static, Box<StillroomApp>>, rect: Rect) -> Option<egui::TextureId> {
     let mut shapes = Vec::new();
     for clipped in &h.output().shapes {
         leaf_shapes(&clipped.shape, &mut shapes);
@@ -129,12 +129,12 @@ fn icon_in(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> Option<egui:
 }
 
 /// Draw the footer alone in a harness, laid out in `columns` rail columns.
-fn footer_harness(columns: usize) -> Harness<'static, Box<PhotocraftApp>> {
+fn footer_harness(columns: usize) -> Harness<'static, Box<StillroomApp>> {
     use crate::app::framework::BuildApp;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).expect("new document");
     let mut h = Harness::builder().with_size(Vec2::new(260.0, 220.0)).with_max_steps(32).build_app(
-        move |ui: &mut egui::Ui, app: &mut PhotocraftApp| {
+        move |ui: &mut egui::Ui, app: &mut StillroomApp| {
             footer_now(app, ui, columns, false);
         },
         app,
@@ -144,7 +144,7 @@ fn footer_harness(columns: usize) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The flyout triangle the rail's tool buttons carry: the filled mark painted in the button's bottom-right corner.
-fn flyout_mark_in(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> bool {
+fn flyout_mark_in(h: &Harness<'static, Box<StillroomApp>>, rect: Rect) -> bool {
     let mut shapes = Vec::new();
     for clipped in &h.output().shapes {
         leaf_shapes(&clipped.shape, &mut shapes);
@@ -161,7 +161,7 @@ fn flyout_mark_in(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> bool 
 }
 
 /// Every shape painted around the button's bottom-right corner, to read what the button draws there.
-fn shapes_near_corner(h: &Harness<'static, Box<PhotocraftApp>>, rect: Rect) -> Vec<String> {
+fn shapes_near_corner(h: &Harness<'static, Box<StillroomApp>>, rect: Rect) -> Vec<String> {
     let mut shapes = Vec::new();
     for clipped in &h.output().shapes {
         leaf_shapes(&clipped.shape, &mut shapes);
@@ -345,8 +345,8 @@ fn opening_the_flyout_and_picking_the_entry_change_no_tool_no_options_bar_no_ico
 #[test]
 fn no_document_no_toolbar_and_no_add_image_button() {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 1100.0)).with_max_steps(32).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
     });
     h.run_steps(4);
     assert!(h.query_all_by_label(LABEL).next().is_none(), "the toolbar is not drawn without a document, and neither is the button");
@@ -390,7 +390,7 @@ fn the_screen_mode_flyout_still_opens_beside_the_new_button() {
 /// The whole app with the Tools palette floating: the dock measures the rail's height on every frame before it shows
 /// it, so the footer runs twice in a frame and both runs see the same frame's pointer. One click opens the flyout
 /// once, and one row click places one layer in one history state (#16880).
-fn measuring_harness(answers: impl IntoIterator<Item = Picked>) -> Harness<'static, Box<PhotocraftApp>> {
+fn measuring_harness(answers: impl IntoIterator<Item = Picked>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness_with(answers).0;
     h.state_mut().run("window.panel.float", json!({"panel": "toolbar", "column": true, "x": 350.0, "y": 90.0})).expect("the Tools palette floats");
     h.run_steps(4);
@@ -446,7 +446,7 @@ fn the_flyout_flips_to_the_left_when_the_toolbar_sits_at_the_window_s_right_edge
 /// The rect the rail's own buttons were laid out in: the framework's TOOLBAR node. (The dock probe's
 /// [`group_rect`](crate::panel_docking::probe::group_rect) names a tab group's panel node, which a floating palette of
 /// one panel does not draw.)
-fn rail_rect(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
+fn rail_rect(h: &Harness<'static, Box<StillroomApp>>) -> Rect {
     h.get_by_role_and_label(Role::Toolbar, "Tools").rect()
 }
 

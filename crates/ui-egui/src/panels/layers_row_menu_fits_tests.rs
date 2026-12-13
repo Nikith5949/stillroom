@@ -9,7 +9,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{H, name_point, right_click};
 
 const WINDOW: egui::Vec2 = egui::vec2(1600.0, 1000.0);
@@ -22,8 +22,8 @@ fn harness() -> H {
         s.execute("layer.new.layer", json!({"name": format!("Layer {i}")})).unwrap();
     }
     let mut h = Harness::builder().with_size(WINDOW).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     // With the panels above it collapsed, the Layers panel's rows run from about the middle of the window to its bottom.
     let ctx = h.ctx.clone();

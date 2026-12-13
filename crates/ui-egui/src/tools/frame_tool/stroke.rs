@@ -1,7 +1,7 @@
 //! The frame's stroke cells: the check box, colour well, width and alignment shared by the options bar and the
 //! Properties section, the frame task bar's swatch, width and alignment, and the stroke's JSON for the engine.
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::behavior::EditEvents;
 use craft::color_ui::ui::{ColorPopover, PaintChip, PickedColor};
 use craft::theme::Srgba;
@@ -110,7 +110,7 @@ pub(super) struct BarEdit {
 /// with an alert) and the alignment, for the selected frame's `stroke`. Without a stroke the width and alignment
 /// show the options bar's defaults, greyed; `locked` greys the width, as in the reference. `key` prefixes each
 /// gesture's history key. Returns the stroke the pass landed on.
-pub(super) fn bar_cells(app: &mut PhotocraftApp, ui: &mut Ui, stroke: Option<&ShapeStroke>, locked: bool, key: &str) -> Option<BarEdit> {
+pub(super) fn bar_cells(app: &mut StillroomApp, ui: &mut Ui, stroke: Option<&ShapeStroke>, locked: bool, key: &str) -> Option<BarEdit> {
     let style = stroke.cloned().unwrap_or_else(super::default_stroke_style);
     let mut edit = None;
     let bg = app.session.tools.background;

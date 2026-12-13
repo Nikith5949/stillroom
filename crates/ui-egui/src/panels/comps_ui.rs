@@ -11,24 +11,24 @@ use craft::ui::menu::PanelRow;
 use craft::ui::runtime::commands::CommandRef;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The comp footer and row actions act on: the panel selection if it was made on this document and is still
 /// valid, else the last applied comp. Comp ids are numbered per document, so a selection made on another one
 /// is not this document's.
-pub fn target(app: &PhotocraftApp) -> Option<u32> {
+pub fn target(app: &StillroomApp) -> Option<u32> {
     let doc = &app.session.active()?.doc;
     let selected = app.ui.layer_comp_selected.filter(|_| app.ui.layer_comp_selected_doc == Some(doc.id));
     selected.filter(|id| doc.comp(*id).is_some()).or(doc.last_applied_comp.filter(|id| doc.comp(*id).is_some()))
 }
 
 /// Selects `comp` (or nothing) in the Layer Comps panel, for the active document.
-pub fn select(app: &mut PhotocraftApp, comp: Option<u32>) {
+pub fn select(app: &mut StillroomApp, comp: Option<u32>) {
     app.ui.layer_comp_selected_doc = app.session.active().map(|st| st.doc.id);
     app.ui.layer_comp_selected = comp;
 }
 
-fn run(app: &mut PhotocraftApp, id: &str, p: Value) {
+fn run(app: &mut StillroomApp, id: &str, p: Value) {
     if let Err(e) = app.run(id, p) {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -36,12 +36,12 @@ fn run(app: &mut PhotocraftApp, id: &str, p: Value) {
 }
 
 /// The panel menu has no rows: Move Up and Move Down belong to the row menu.
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &StillroomApp) -> Vec<PanelRow> {
     Vec::new()
 }
 
 /// The panel has no menu commands to run.
-pub(crate) fn run_fired(_app: &mut PhotocraftApp, _ctx: &egui::Context, _command: &CommandRef) -> bool {
+pub(crate) fn run_fired(_app: &mut StillroomApp, _ctx: &egui::Context, _command: &CommandRef) -> bool {
     false
 }
 
@@ -78,7 +78,7 @@ fn option_commands(comps: &[u64], option: CompOption, edit: &EditEvent<bool>) ->
 }
 
 /// The Layer Comps panel.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let (rows, document, last_state_applied) = match app.session.active() {
         Some(st) => {
             let doc = &st.doc;

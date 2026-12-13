@@ -8,15 +8,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const PRESSURE_OPACITY: &str = "Always use pressure for opacity";
 const AIRBRUSH: &str = "Enable airbrush-style build-up effects";
 const PRESSURE_SIZE: &str = "Always use pressure for size";
 
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     crate::theme::install_fonts(app.ctx());
@@ -25,13 +25,13 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
         .with_context(app.ctx().clone())
         .with_size(vec2(2200.0, 300.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::options_bar(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
     h
 }
 
 /// The centre x of the control named `label` (a caption's text node does not count).
-fn x_of(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f32 {
+fn x_of(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> f32 {
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() != Role::Label).unwrap_or_else(|| panic!("no {label:?} on the bar")).rect().center().x
 }
 

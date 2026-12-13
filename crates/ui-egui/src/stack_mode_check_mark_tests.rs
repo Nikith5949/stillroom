@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply};
 use crate::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const PREFIX: &str = "layer.smartObjects.stackMode.";
 const NONE: &str = "layer.smartObjects.stackMode.none";
@@ -30,7 +30,7 @@ fn smart_object() -> Session {
     session
 }
 
-fn assert_listed_mode(app: &mut PhotocraftApp, current: Option<StackMode>, enabled: bool) {
+fn assert_listed_mode(app: &mut StillroomApp, current: Option<StackMode>, enabled: bool) {
     let (request, _reply) = ControlRequest::new("ui.menu.list", json!({}));
     let ctx = app.ctx().clone();
     let Reply::Done(reply) = crate::control::handle(app, &ctx, &request) else { panic!("expected an immediate menu response") };
@@ -47,7 +47,7 @@ fn assert_listed_mode(app: &mut PhotocraftApp, current: Option<StackMode>, enabl
 
 #[test]
 fn menu_list_checks_only_the_active_smart_objects_current_mode() {
-    let mut app = PhotocraftApp::new(smart_object(), Services::default());
+    let mut app = StillroomApp::new(smart_object(), Services::default());
     let smart = app.session.active().unwrap().active_layer.unwrap();
     assert_listed_mode(&mut app, None, true);
 
@@ -75,8 +75,8 @@ fn the_stack_mode_flyout_exposes_its_check_in_the_accessibility_tree() {
     let ctx = egui::Context::default();
     let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut h = app_harness(PhotocraftApp::with_context(ctx, session, Services::default()));
+    StillroomApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut h = app_harness(StillroomApp::with_context(ctx, session, Services::default()));
 
     let at = h.get_by_role_and_label(Role::MenuItem, "Layer").rect().center();
     h.event(Event::PointerMoved(at));

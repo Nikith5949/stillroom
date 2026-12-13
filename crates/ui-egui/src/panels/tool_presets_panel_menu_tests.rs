@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn tool_presets_menu_uses_the_footer_filter_and_cannot_delete_a_hidden_selection() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets = vec![ToolPreset { name: "Crop fixture".into(), tool: "crop".into(), options: json!({}) }];
@@ -13,7 +13,7 @@ fn tool_presets_menu_uses_the_footer_filter_and_cannot_delete_a_hidden_selection
     let delete = CommandRef::from(ToolPresetsMenu::Delete);
     let show_all = CommandRef::from(ToolPresetsMenu::ShowAll);
     let show_current = CommandRef::from(ToolPresetsMenu::ShowCurrent);
-    let state = |app: &PhotocraftApp, command: &CommandRef| {
+    let state = |app: &StillroomApp, command: &CommandRef| {
         tool_presets_source_states(app, TOOL_PRESETS.id)
             .iter()
             .find(|(key, _)| key.id == command.id)
@@ -50,7 +50,7 @@ fn tool_presets_menu_uses_the_footer_filter_and_cannot_delete_a_hidden_selection
 fn tool_presets_menu_keeps_cached_states_until_the_language_changes() {
     use crate::i18n::{Lang, fixture_lang, with_language};
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets = vec![ToolPreset { name: "Brush fixture".into(), tool: "brush".into(), options: json!({}) }];
     app.ui.presets_ui.selected.insert(TOOL_PRESETS.id.into(), "Brush fixture".into());

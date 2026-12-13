@@ -6,17 +6,17 @@ use egui::{Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::options_bar_mode_wheel_tests::{harness, wheel};
 use crate::state::Tool;
 
 /// The centre of the options bar's font style select.
-fn style_select(h: &Harness<'_, Box<PhotocraftApp>>) -> Pos2 {
+fn style_select(h: &Harness<'_, Box<StillroomApp>>) -> Pos2 {
     h.get_by_role_and_label(Role::ComboBox, "Set font style").rect().center()
 }
 
 /// A primary click at `at`: the pointer moves there, presses and releases.
-fn click_at(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
+fn click_at(h: &mut Harness<'_, Box<StillroomApp>>, at: Pos2) {
     h.event(egui::Event::PointerMoved(at));
     h.run_steps(2);
     for pressed in [true, false] {
@@ -26,12 +26,12 @@ fn click_at(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
     h.run_steps(4);
 }
 
-fn style(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn style(h: &Harness<'_, Box<StillroomApp>>) -> String {
     h.state().ui.tool_options.type_style.clone()
 }
 
 /// The Type tool's bar, its family offering more than one style, with the tool's style one of them.
-fn type_bar() -> Harness<'static, Box<PhotocraftApp>> {
+fn type_bar() -> Harness<'static, Box<StillroomApp>> {
     let h = harness(Tool::Type);
     let styles: Vec<String> = photocraft_text::fonts::catalog().styles(&h.state().ui.tool_options.type_font).into_iter().map(|face| face.style).collect();
     assert!(styles.len() > 1 && styles.contains(&style(&h)), "the family has several styles: {styles:?}");

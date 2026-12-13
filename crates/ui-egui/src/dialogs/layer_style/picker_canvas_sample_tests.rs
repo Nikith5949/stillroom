@@ -9,7 +9,7 @@ use serde_json::json;
 
 use super::tests::{cancel, draft, first_of, ok};
 use super::{color_picker, open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{clear_of_dialogs, click, frame, window};
 use crate::color_picker_ui::rgb_hex;
 use crate::dialogs::canvas_input::{self, DialogPick};
@@ -18,8 +18,8 @@ const IMAGE: [f64; 2] = [32.0, 32.0];
 const BACKGROUND: &str = "#406080";
 
 /// A Color Overlay on an empty layer over a `BACKGROUND` image, with its colour's picker open over the dialog.
-fn picker_open() -> (Box<PhotocraftApp>, DialogId, EffectId, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn picker_open() -> (Box<StillroomApp>, DialogId, EffectId, DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "background": BACKGROUND})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.sync_views();
@@ -31,19 +31,19 @@ fn picker_open() -> (Box<PhotocraftApp>, DialogId, EffectId, DialogId) {
     (app, parent, fx, picker)
 }
 
-fn overlay_color(app: &PhotocraftApp, parent: DialogId, fx: EffectId) -> String {
+fn overlay_color(app: &StillroomApp, parent: DialogId, fx: EffectId) -> String {
     match draft(app, parent).style.effect(fx).and_then(|e| e.params.get("color").cloned()) {
         Some(StyleValue::Color(c)) => rgb_hex(c),
         other => panic!("the overlay has a colour, not {other:?}"),
     }
 }
 
-fn picker_color(app: &PhotocraftApp, picker: DialogId) -> String {
+fn picker_color(app: &StillroomApp, picker: DialogId) -> String {
     rgb_hex(app.framework.dialogs.get_by_id::<ColorPickerDialog>(picker).and_then(ColorPickerDialog::current).expect("the picker is open").color)
 }
 
 /// Opens the picker and clicks the image; returns the overlay's colour from before the click.
-fn sample() -> (Box<PhotocraftApp>, DialogId, EffectId, DialogId, String) {
+fn sample() -> (Box<StillroomApp>, DialogId, EffectId, DialogId, String) {
     let (mut app, parent, fx, picker) = picker_open();
     let before = overlay_color(&app, parent, fx);
     assert_ne!(before, BACKGROUND, "the overlay starts in another colour than the image");

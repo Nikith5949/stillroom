@@ -5,11 +5,11 @@ use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, mods: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, mods: Modifiers) -> Option<Cursor> {
     hover(h, x, 100.0, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone())
 }
@@ -24,11 +24,11 @@ fn arrow() -> Option<Cursor> {
 
 /// The drag's own cursor (#18160), which Quick Mask leaves alone: the hollow arrowhead while the press moves the
 /// already active layer or the selected pixels, the plain arrow for a refused press.
-fn while_dragging(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn while_dragging(h: &Harness<'static, Box<StillroomApp>>) -> Option<Cursor> {
     if h.state().canvas_tools.mover.layer_drag().is_some() { Some(Cursor::Painted(PaintedCursor::arrow(true))) } else { arrow() }
 }
 
-fn enter(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn enter(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().run("select.editInQuickMaskMode", json!({"on":true})).unwrap();
     h.run_steps(2);
 }

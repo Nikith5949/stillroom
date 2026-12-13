@@ -16,8 +16,8 @@ fn kit(name: &str) -> paint::BrushPreset {
 
 /// The whole app over a document with Layer 1 above the Background, Layer 1 active, and the Brushes panel in front
 /// listing Kit: Alpha, Beta.
-fn app() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150, "background": "white"})).expect("a document");
     app.run("layer.new.layer", json!({"name": "Layer 1"})).expect("a layer");
     *app.session.tools.presets = std::sync::Arc::new(vec![kit("Alpha"), kit("Beta")]);
@@ -29,7 +29,7 @@ fn app() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The middle of the Brushes panel's row whose accessible name is `name`.
-fn row(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Pos2 {
+fn row(h: &Harness<'_, Box<StillroomApp>>, name: &str) -> Pos2 {
     let panel = crate::panel_docking::probe::group_rect(h, "brushes").expect("the Brushes panel is drawn");
     h.query_all(egui_kittest::kittest::by().label(name))
         .map(|node| node.rect())
@@ -38,7 +38,7 @@ fn row(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Pos2 {
         .center()
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2, button: PointerButton) {
+fn click(h: &mut Harness<'_, Box<StillroomApp>>, at: Pos2, button: PointerButton) {
     h.hover_at(at);
     h.run_steps(1);
     h.event(egui::Event::PointerButton { pos: at, button, pressed: true, modifiers: Modifiers::NONE });
@@ -47,11 +47,11 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2, button: PointerButto
     h.run_steps(3);
 }
 
-fn layers(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn layers(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.active().expect("the document").doc.layers.len()
 }
 
-fn ran(h: &Harness<'_, Box<PhotocraftApp>>, id: &str) -> usize {
+fn ran(h: &Harness<'_, Box<StillroomApp>>, id: &str) -> usize {
     h.state().session.journal.iter().filter(|(ran, _)| ran == id).count()
 }
 

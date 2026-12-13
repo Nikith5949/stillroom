@@ -9,7 +9,7 @@ use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
@@ -21,8 +21,8 @@ const FLAT: [[f64; 2]; 2] = [[4.0, 4.0], [34.0, 28.0]];
 
 /// A 200 x 160 document: a red disc (centre 100, 80, radius 45) on blue on a "Scene" layer, the
 /// Adjustment Brush picked with "Choose an object" on. Our own fixture, drawn in code.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Scene"})).unwrap();
     app.session
@@ -47,33 +47,33 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &StillroomApp) -> &photocraft_doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
 
-fn mask_at(app: &PhotocraftApp, x: i32, y: i32) -> Option<f32> {
+fn mask_at(app: &StillroomApp, x: i32, y: i32) -> Option<f32> {
     active(app).mask.as_ref().map(|m| m.surface.sample_channel(x, y, 0) * 255.0)
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.walk().len()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &StillroomApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
 /// A press at `from`, a move to `to` and the release there.
-fn drag(app: &mut PhotocraftApp, [from, to]: [[f64; 2]; 2]) {
+fn drag(app: &mut StillroomApp, [from, to]: [[f64; 2]; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, Modifiers::NONE);
@@ -81,7 +81,7 @@ fn drag(app: &mut PhotocraftApp, [from, to]: [[f64; 2]; 2]) {
 }
 
 /// The readout rows a move to `to` shows, `None` without one.
-fn readout(app: &mut PhotocraftApp, to: [f64; 2]) -> Option<Vec<(String, String)>> {
+fn readout(app: &mut StillroomApp, to: [f64; 2]) -> Option<Vec<(String, String)>> {
     let r = tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     Some(r.readout?.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())
 }

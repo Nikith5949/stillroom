@@ -12,8 +12,8 @@ use crate::canvas_tool_menu::tests::{harness, right_click};
 
 /// A 400×300 document with an opaque block from (50,50) to (350,250), Puppet Warp open on it and a pin placed and held
 /// at each of `pins`.
-fn puppet(pins: &[[f64; 2]]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn puppet(pins: &[[f64; 2]]) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 400, "height": 300, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -36,15 +36,15 @@ fn puppet(pins: &[[f64; 2]]) -> Box<PhotocraftApp> {
     app
 }
 
-fn session(app: &PhotocraftApp) -> &PuppetSession {
+fn session(app: &StillroomApp) -> &PuppetSession {
     app.distort.puppet.as_ref().expect("Puppet Warp stays open")
 }
 
-fn pins_of(app: &PhotocraftApp) -> Vec<Pin> {
+fn pins_of(app: &StillroomApp) -> Vec<Pin> {
     session(app).warp.pins().to_vec()
 }
 
-fn past_len(app: &PhotocraftApp) -> usize {
+fn past_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -57,22 +57,22 @@ fn labels(rows: &Value) -> (Vec<String>, Vec<String>) {
 }
 
 /// The rows of the menu the control channel opens with `menu`.
-fn menu(app: &mut PhotocraftApp, menu: Value) -> (Vec<String>, Vec<String>) {
+fn menu(app: &mut StillroomApp, menu: Value) -> (Vec<String>, Vec<String>) {
     labels(&control(app, &json!({"menu": menu})).unwrap()["menu"])
 }
 
 /// Picks row `id` of the menu `menu` names, through the control channel.
-fn pick(app: &mut PhotocraftApp, mut menu: Value, id: &str) -> Result<Value, String> {
+fn pick(app: &mut StillroomApp, mut menu: Value, id: &str) -> Result<Value, String> {
     menu["pick"] = json!(id);
     control(app, &json!({"menu": menu}))
 }
 
 /// The rows of the menu open on the canvas.
-fn open_rows(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<(Vec<String>, Vec<String>)> {
+fn open_rows(h: &Harness<'static, Box<StillroomApp>>) -> Option<(Vec<String>, Vec<String>)> {
     session(h.state()).menu.map(|_| labels(&session(h.state()).describe()["menu"]))
 }
 
-fn right_click_doc(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f64; 2]) {
+fn right_click_doc(h: &mut Harness<'static, Box<StillroomApp>>, at: [f64; 2]) {
     let p = to_screen(h.state(), at);
     right_click(h, p, Modifiers::NONE);
 }

@@ -9,17 +9,17 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::presets::PresetsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use craft::ui::patterns::presets::PresetView;
 
 const ARROW: &str = "Gradient presets";
 const BASICS: [&str; 3] = ["Foreground to Background", "Foreground to Transparent", "Black, White"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn bar(classic: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;

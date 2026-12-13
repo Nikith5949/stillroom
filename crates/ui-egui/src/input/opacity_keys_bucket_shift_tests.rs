@@ -7,12 +7,12 @@ use craft::ui::runtime::commands::CommandRef;
 use serde_json::json;
 
 use super::fired;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::blend_keys::test_fired;
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.ui.tool = tool;
@@ -21,7 +21,7 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// Fires `digit` at `now` seconds; whether the tool took it.
-fn fire(app: &mut PhotocraftApp, digit: D, now: f64) -> bool {
+fn fire(app: &mut StillroomApp, digit: D, now: f64) -> bool {
     let mut f = test_fired(CommandRef::from(digit));
     f.time = now;
     fired(app, &f)
@@ -78,8 +78,8 @@ fn shift_number_key_works_in_the_app() {
     use egui::{Event, Key, Modifiers};
     use egui_kittest::Harness;
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut a = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut a = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         a.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         a.ui.tool = Tool::PaintBucket;
         a.ui.tool_options.fill_opacity = 50.0;

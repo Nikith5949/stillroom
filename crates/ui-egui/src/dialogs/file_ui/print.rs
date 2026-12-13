@@ -10,7 +10,7 @@ use craft_print::ui::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The command whose layout the preview and the drag use.
 const COMMAND: &str = "file.print";
@@ -110,7 +110,7 @@ fn write_settings(fields: &mut DialogFields, settings: &Settings) {
 /// Opens the Print dialog seeded from the last print (also from an earlier session), filling
 /// missing fields with defaults. The printer list is asked for by the dialog's first pass
 /// (`take`). Returns the dialog's id without submitting a print job.
-pub fn open_print(app: &mut PhotocraftApp) -> DialogId {
+pub fn open_print(app: &mut StillroomApp) -> DialogId {
     let last = photocraft_engine::print_cmds::last_print(&app.session);
     let mut fields = DialogFields::new();
     let mut state = State::default();
@@ -203,7 +203,7 @@ pub fn open_print(app: &mut PhotocraftApp) -> DialogId {
 /// `run` (the driver's dialog), opened on the settings chosen before. The settings it returns go into
 /// `printerSettings`, which `file.print` hands the driver; Cancel, or OK with nothing changed, keeps the earlier
 /// ones. A failure, or a spooler busy with another print, shows under the preview.
-pub(super) fn driver_properties(app: &mut PhotocraftApp, run: impl FnOnce(&mut craft_print::Job) -> Result<bool, craft_print::Error>) {
+pub(super) fn driver_properties(app: &mut StillroomApp, run: impl FnOnce(&mut craft_print::Job) -> Result<bool, craft_print::Error>) {
     let Some(dialog) = app.framework.dialogs.get_mut::<HostedPrint>() else { return };
     let settings = &dialog.state().settings;
     let chosen = match &settings.destination {
@@ -356,7 +356,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>, cmyk: bool) 
                     choice(
                         &[
                             (printer_manages, tl!("Printer Manages Colors")),
-                            (photocraft_manages, tl!("PhotoCraft Manages Colors")),
+                            (photocraft_manages, tl!("Stillroom Manages Colors")),
                             (separations, tl!("Separations")),
                             ("noColorManagement", tl!("No Color Management")),
                         ],
@@ -422,7 +422,7 @@ mod print_color_section_layout;
 
 /// The system's printers, as the engine lists them without waiting: the driver list where the
 /// driver API answers (Windows), else the spooler's.
-fn take_printer_lists(app: &mut PhotocraftApp) -> Vec<Printer> {
+fn take_printer_lists(app: &mut StillroomApp) -> Vec<Printer> {
     let system = photocraft_engine::print_cmds::printers_without_waiting(&mut app.session);
     match photocraft_engine::print_cmds::rgb_printers_without_waiting(&app.session) {
         Ok(list) => default_first(list.iter().map(|p| (p.name.clone(), p.default)).collect()),
@@ -437,7 +437,7 @@ fn take_printer_lists(app: &mut PhotocraftApp) -> Vec<Printer> {
 /// printer and its driver settings stay, and Print stays unavailable, until a fresh list arrives. A fresh list
 /// without the chosen printer replaces it (an empty list leaves no printer chosen), and the driver settings of the
 /// replaced printer are dropped. With no printer chosen (the system's default), the driver settings stay.
-fn refresh_printers(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn refresh_printers(app: &mut StillroomApp, ctx: &egui::Context) {
     let (list, listed) = match photocraft_engine::print_cmds::try_with_spooler(|| take_printer_lists(app)) {
         Some(list) => (list, true),
         None => (take_printer_lists(app), false),
@@ -499,7 +499,7 @@ fn print_paper_size(value: Option<&Value>) -> (f64, f64) {
 /// Save as PDF › Browse…: where to write the PDF. The answer goes to the open print dialog's
 /// `output` row when the file dialog replies. Without it the only way to save a PDF was to type a
 /// full path (#5328).
-fn browse_pdf(app: &mut PhotocraftApp, suggested: &str) {
+fn browse_pdf(app: &mut StillroomApp, suggested: &str) {
     let r = app.pick_save(suggested, move |app, path| {
         let dialog = app.framework.dialogs.get_mut::<HostedPrint>().ok_or("the dialog was closed")?;
         dialog.requests_mut().answer_path("output", std::path::PathBuf::from(path));
@@ -606,7 +606,7 @@ fn build_sheet(ctx: &egui::Context, doc: &photocraft_doc::Document, revision: u6
 /// second pass in the same frame finds them empty and applies only what its own input raised.
 /// The sheet is rebuilt only when the fields' parameters or the document's revision differ from
 /// the last sheet's; the open dialog gets it every pass.
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     take_bleed(app);
     match app.framework.dialogs.take::<HostedPrint>() {
         Some(DialogResult::Ok(answer)) => return finish(app, answer),
@@ -738,7 +738,7 @@ impl StackDialog for BleedDialog {
 }
 
 /// Bleed...: opens the Bleed dialog on the Print dialog's bleed.
-fn open_bleed(app: &mut PhotocraftApp) -> Option<DialogId> {
+fn open_bleed(app: &mut StillroomApp) -> Option<DialogId> {
     let bleed = app.framework.dialogs.get::<HostedPrint>()?.fields().number("bleed").unwrap_or(0.0);
     let units = vec![
         NumberUnit::new("in", UnitKind::Inches, tl!("Inches"), 1.0),
@@ -755,7 +755,7 @@ fn open_bleed(app: &mut PhotocraftApp) -> Option<DialogId> {
 
 /// Answers the Bleed dialog: a clamped value shows its range alert, OK sets the Print dialog's `bleed` (inches) unless
 /// the engine refuses the layout it gives, Cancel keeps it.
-fn take_bleed(app: &mut PhotocraftApp) {
+fn take_bleed(app: &mut StillroomApp) {
     if let Some(alert) = app.framework.dialogs.get_mut::<BleedDialog>().and_then(|dialog| dialog.0.take_range_alert()) {
         crate::dialogs::alerts::show(app, alert);
     }
@@ -830,7 +830,7 @@ mod print_bleed_button;
 
 /// Files the dialog's answer: Print runs `file.print`, Done keeps the settings without printing.
 /// The panel's printer, copies, two-sided mode and grayscale go into the parameters.
-fn finish(app: &mut PhotocraftApp, answer: PrintAnswer) {
+fn finish(app: &mut StillroomApp, answer: PrintAnswer) {
     let mut fields = answer.fields;
     write_settings(&mut fields, &answer.settings);
     match answer.finish {
@@ -916,7 +916,7 @@ pub(super) fn print_params(f: &DialogFields) -> Value {
 
 /// The label's text with Labels on: the title of the document being printed (the active one), as its tab shows it at
 /// its view's zoom (#14142). `None` with Labels off or without a view; `file.print` then names the document itself.
-pub(super) fn label_title(app: &PhotocraftApp, labels: bool) -> Option<String> {
+pub(super) fn label_title(app: &StillroomApp, labels: bool) -> Option<String> {
     let i = app.session.active_index().filter(|_| labels)?;
     let view = app.ui.views.get(i)?;
     Some(crate::canvas::tabs::tab_title_at(app, i, view.zoom * 100.0))
@@ -924,7 +924,7 @@ pub(super) fn label_title(app: &PhotocraftApp, labels: bool) -> Option<String> {
 
 /// Submits the dialog parameters to `file.print`, propagating command errors unchanged.
 /// Updates the status for completed results only; pending jobs report completion later.
-pub(super) fn print_confirm(app: &mut PhotocraftApp, f: &DialogFields) -> Result<Value, String> {
+pub(super) fn print_confirm(app: &mut StillroomApp, f: &DialogFields) -> Result<Value, String> {
     let mut params = print_params(f);
     if let Some(title) = label_title(app, f.bool("labels") == Some(true)) {
         params["labelText"] = json!(title);
@@ -936,7 +936,7 @@ pub(super) fn print_confirm(app: &mut PhotocraftApp, f: &DialogFields) -> Result
     Ok(r)
 }
 
-pub(crate) fn print_status(app: &mut PhotocraftApp, r: &Value) {
+pub(crate) fn print_status(app: &mut StillroomApp, r: &Value) {
     app.ui.status = if let Some(printer) = r["spooler"]["printer"].as_str() {
         crate::i18n::fmt(tl!("Sent to {printer}"), &[("printer", printer)])
     } else if r["sent"] == json!(true) {

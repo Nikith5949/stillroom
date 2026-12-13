@@ -7,15 +7,15 @@ use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The app on a `size` document with the Zoom tool in `zoom_in` mode, Scrubby Zoom `scrubby`, no animation and the
 /// view at the document's minimum zoom.
-fn at_minimum(size: [u32; 2], zoom_in: bool, scrubby: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn at_minimum(size: [u32; 2], zoom_in: bool, scrubby: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": size[0], "height": size[1]})).unwrap();
         app.run("prefs.set", json!({"values": {"general.animatedZoom": false, "tools.zoomClickedPointToCenter": false}})).unwrap();
         app.ui.tool = Tool::Zoom;
@@ -37,14 +37,14 @@ fn at_minimum(size: [u32; 2], zoom_in: bool, scrubby: bool) -> Harness<'static, 
 }
 
 /// Runs View > Zoom Out `times` times; the canvas runs each in its next pass.
-fn zoom_out_command(h: &mut Harness<'static, Box<PhotocraftApp>>, times: usize) {
+fn zoom_out_command(h: &mut Harness<'static, Box<StillroomApp>>, times: usize) {
     for _ in 0..times {
         h.state_mut().run("view.zoomOut", json!({})).unwrap();
         h.run_steps(2);
     }
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, alt: bool) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2, alt: bool) {
     let m = Modifiers { alt, ..Default::default() };
     h.event(Event::ModifiersChanged(m));
     h.event(Event::PointerMoved(p));
@@ -57,7 +57,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, alt: bool) {
     h.run_steps(2);
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().map_or(0, |state| state.history.past_len())
 }
 

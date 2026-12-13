@@ -10,8 +10,8 @@ use egui_kittest::Harness;
 use super::tests::{open_here, pick};
 
 /// A committed type layer reading "Hello" over the middle of a 32 px canvas, no edit running.
-fn app_with_type() -> (Box<PhotocraftApp>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_type() -> (Box<StillroomApp>, u64) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.ui.tool = Tool::Type;
     let id = app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap()["layer"].as_u64().unwrap();
@@ -20,21 +20,21 @@ fn app_with_type() -> (Box<PhotocraftApp>, u64) {
 }
 
 /// Right-click over the type: the menu opens as a type layer menu.
-fn open_over_type(app: &mut PhotocraftApp) -> CanvasToolMenu {
+fn open_over_type(app: &mut StillroomApp) -> CanvasToolMenu {
     assert!(open_here(app, Tool::Type, [16.0, 16.0]), "the canvas centre is on the type");
     let menu = app.ui.canvas_tool_menu.clone().unwrap();
     assert!(matches!(menu.kind, MenuKind::TypeLayer { .. }));
     menu
 }
 
-fn text_of(app: &PhotocraftApp, id: u64) -> photocraft_doc::TextLayer {
+fn text_of(app: &StillroomApp, id: u64) -> photocraft_doc::TextLayer {
     match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
         LayerContent::Text(t) => t.clone(),
         other => panic!("layer {id} is no longer text: {other:?}"),
     }
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
@@ -77,7 +77,7 @@ fn faux_rows_toggle_the_whole_layer_in_one_history_state() {
 /// Edit Type… starts editing the layer that was right-clicked, even inside a multiselection.
 #[test]
 fn edit_type_starts_editing_the_right_clicked_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool = Tool::Type;
     let top = app.run("type.create", json!({"text": "Top", "size": 30, "x": 10, "y": 40})).unwrap()["layer"].as_u64().unwrap();
@@ -95,10 +95,10 @@ fn edit_type_starts_editing_the_right_clicked_layer() {
 }
 
 /// A drawn harness over the committed type, as in the canvas gesture tests.
-fn menu_harness(mut app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn menu_harness(mut app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     app.sync_views();
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -107,12 +107,12 @@ fn menu_harness(mut app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftA
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::default());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::default());
     h.run_steps(4);
     h
 }
 
-fn right_click(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
+fn right_click(h: &mut Harness<'static, Box<StillroomApp>>, p: Pos2) {
     h.event(egui::Event::ModifiersChanged(Modifiers::NONE));
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(1);
@@ -122,7 +122,7 @@ fn right_click(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
     h.run_steps(2);
 }
 
-fn listed(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn listed(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     let menu = h.state().ui.canvas_tool_menu.clone().expect("the menu stays open over the type");
     rows(&menu).iter().flatten().map(|(_, id)| id.to_string()).collect()
 }

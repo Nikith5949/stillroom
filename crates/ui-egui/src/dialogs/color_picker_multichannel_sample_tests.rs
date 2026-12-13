@@ -1,6 +1,6 @@
 //! The Color Picker reads a targeted Multichannel spot's working Gray tone (#19722).
 
-use super::PhotocraftApp;
+use super::StillroomApp;
 use crate::canvas::testing::{clear_of_dialogs, click, frame};
 use crate::color_picker_ui::{open_for_target, rgb_hex, testing::current};
 use photocraft_doc::{AlphaChannel, Color, ColorMode, Document, Layer, PixelFormat, SampleType};
@@ -20,7 +20,7 @@ fn assert_near_gray(hex: &str, expected: &str) {
 
 #[test]
 fn the_color_picker_samples_the_first_or_targeted_multichannel_ink_as_gray() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "mode": "rgb", "depth": 8, "background": "transparent"})).expect("make the RGB source");
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 100, 100], "fill": "#ff8000"})).expect("make the orange patch");
     app.run("shape.create", json!({"kind": "rect", "rect": [100, 0, 100, 100], "fill": "#00ffff"})).expect("make the cyan patch");
@@ -52,7 +52,7 @@ fn the_color_picker_samples_the_first_or_targeted_multichannel_ink_as_gray() {
 
 #[test]
 fn the_color_picker_keeps_composite_sampling_when_multichannel_has_process_pixels() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let mut doc = Document::new("Process and spot", Size::new(80, 60), ColorMode::Multichannel, SampleType::U8);
     let mut process = Layer::raster("Process pixels", doc.pixel_format());
     process.surface_mut().expect("the raster layer").fill_rect(Rect::new(0, 0, 40, 40), &[1.0, 0.0, 1.0, 1.0]);
@@ -78,7 +78,7 @@ fn the_color_picker_keeps_composite_sampling_when_multichannel_has_process_pixel
 
 #[test]
 fn the_color_picker_keeps_composite_color_in_an_rgb_document() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "transparent"})).expect("make the RGB source");
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 40, 40], "fill": "#ff8000"})).expect("make the orange patch");
     let id = open_for_target(&mut app, "foreground", "Foreground Color", [0.0; 3]).expect("open the Color Picker");

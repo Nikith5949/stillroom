@@ -34,7 +34,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::display_image;
 use crate::dialogs::shared_picture::SharedPicture;
 use crate::outline::SurfaceMask;
@@ -183,7 +183,7 @@ impl PcSelectMaskSource {
     }
 
     /// The source over the active document as it is now.
-    fn of_active(app: &PhotocraftApp, layer: Option<LayerId>, target_mask: bool) -> Option<Self> {
+    fn of_active(app: &StillroomApp, layer: Option<LayerId>, target_mask: bool) -> Option<Self> {
         let st = app.session.active()?;
         let display = crate::canvas::canvas_display(app, &st.doc, None).0;
         Some(Self::new(Arc::clone(&st.doc), st.revision, layer, target_mask, display))
@@ -292,7 +292,7 @@ fn command_params(cmd: &SelectMaskCommand, target_mask: bool) -> Value {
 
 /// The facts of the open workspace for the control surface (merged with the workspace's own fields; a refused OK's
 /// message is the workspace's own, shown through `ok_failed`).
-pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
+pub(crate) fn describe(app: &StillroomApp) -> Option<Value> {
     let shared = &source(app)?.shared;
     Some(json!({
         "proxyScale": shared.ants.reduction(),
@@ -303,12 +303,12 @@ pub(crate) fn describe(app: &PhotocraftApp) -> Option<Value> {
 }
 
 /// The source of the open workspace: the app keeps its own handle beside the dialog's.
-pub(crate) fn source(app: &PhotocraftApp) -> Option<&PcSelectMaskSource> {
+pub(crate) fn source(app: &StillroomApp) -> Option<&PcSelectMaskSource> {
     app.select_mask_target.as_ref().map(|(.., source)| &**source)
 }
 
 /// Opens the workspace on the selection (or the active layer's mask).
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut StillroomApp) -> Result<DialogId, String> {
     // Opening again would drop the open workspace's work: edit it with `ui`, or cancel it.
     if app.framework.dialogs.is_open::<Hosted>() {
         return Err("Select and Mask is already open".into());
@@ -347,7 +347,7 @@ pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
 /// Why the open workspace's work no longer applies: the active document is not the one it was opened on, or the active
 /// layer is not the one it was opened on (another layer selected by a shortcut or the control channel).
 /// `select.refineEdge` works on the active layer of the active document, so its edits must not run there.
-pub(crate) fn stale(app: &PhotocraftApp) -> Option<&'static str> {
+pub(crate) fn stale(app: &StillroomApp) -> Option<&'static str> {
     let (_, document, opened_on, _) = app.select_mask_target.as_ref()?;
     let Some(st) = app.session.active().filter(|st| st.doc.id == *document) else {
         return Some(tl!("Select and Mask was closed: its document is no longer the active one"));
@@ -358,7 +358,7 @@ pub(crate) fn stale(app: &PhotocraftApp) -> Option<&'static str> {
 
 /// One pass of the app's side of the workspace (a `TAKERS` entry): closes a stale workspace, answers what the
 /// workspace reported (the colour picker), follows the document's revision, and runs a held OK.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     let Some(id) = app.select_mask_target.as_ref().map(|t| t.0) else { return };
     if !app.framework.dialogs.is_open::<Hosted>() {
         // Finished: OK ran its command when it was held, so the result carries nothing more to do.
@@ -391,7 +391,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// The document changed under the workspace: a fresh source, so the preview runs again and nothing of the old
 /// pixels is shown or reused (`set_source` moves the revision the preview is keyed on).
-fn follow_revision(app: &mut PhotocraftApp, id: DialogId) {
+fn follow_revision(app: &mut StillroomApp, id: DialogId) {
     let Some((document, layer, target_mask, seen)) = source(app).map(|s| (s.doc.id, s.layer, s.target_mask, s.revision)) else { return };
     let Some(revision) = app.session.active().filter(|st| st.doc.id == document).map(|st| st.revision) else { return };
     if revision == seen {
@@ -408,7 +408,7 @@ fn follow_revision(app: &mut PhotocraftApp, id: DialogId) {
 
 /// OK: runs `select.refineEdge`. A failure leaves the workspace open with the error in its panel, so nothing painted
 /// is lost.
-fn run_held_ok(app: &mut PhotocraftApp, id: DialogId) {
+fn run_held_ok(app: &mut StillroomApp, id: DialogId) {
     let Some(done) = app.framework.dialogs.get_mut_by_id::<Hosted>(id).and_then(Hosted::take_ok) else { return };
     let target_mask = source(app).is_some_and(|s| s.target_mask);
     let answer = app.run(CMD, command_params(&done.command, target_mask));

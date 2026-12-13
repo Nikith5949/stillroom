@@ -11,11 +11,11 @@ use egui_kittest::kittest::{NodeT as _, Queryable};
 use photocraft_engine::prefs::{BrushTipOutlineWeight, Cursors};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The stored values in the dropdown's order, with the weight each draws.
 const VALUES: [(&str, OutlineWeight); 4] =
@@ -118,8 +118,8 @@ fn crosshairs_and_other_cursors_keep_their_look() {
 
 fn prefs_harness() -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "cursors");
         app

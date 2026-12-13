@@ -6,15 +6,15 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{click, move_to, press, release};
 use crate::state::Tool;
 
 const NONE: Modifiers = Modifiers::NONE;
 
 /// A 100 × 100 document with an empty layer above a white Background, and `tool` active.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -23,17 +23,17 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The active layer's alpha at (x, y).
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().map_or(0.0, |s| s.rgba(x, y)[3])
 }
 
-fn last_step_name(app: &PhotocraftApp) -> String {
+fn last_step_name(app: &StillroomApp) -> String {
     app.session.active().unwrap().history.undo_label().unwrap_or_default().to_string()
 }
 

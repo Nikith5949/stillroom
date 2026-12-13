@@ -4,7 +4,7 @@ use super::display::{GPU_OUTPUT, LiveProposal, canvas_display, display_doc_live,
 use super::filter_preview::filter_channel_preview;
 use super::navigator::navigator_waits_for_drag;
 use super::strokes::live_stroke;
-use super::{Document, PhotocraftApp};
+use super::{Document, StillroomApp};
 use photocraft_doc::LayerContent;
 use photocraft_geom::Rect as DRect;
 
@@ -66,7 +66,7 @@ pub(crate) enum ProxyPreview {
 /// no such document is open. `live` is the gradient a tool proposes this pass: the picture shows it as the GPU canvas
 /// does.
 pub(crate) fn canvas_picture(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     ctx: &egui::Context,
     idx: usize,
     output: Option<u32>,
@@ -110,7 +110,7 @@ pub(crate) fn canvas_picture(
 /// command's span: [`photocraft_engine::DocState::damage_from`]), or the live stroke's dabs since
 /// then. Cached keys have the colour display's key folded in (`^ display_key`); `now`'s is still raw.
 pub(crate) fn damage_since(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     idx: usize,
     seen: (u64, u64),
     now: (u64, u64),
@@ -246,7 +246,7 @@ pub(crate) fn damage_since(
 /// Document `doc`'s canvas caches showed a preview that the edit just committed reproduces
 /// (`was_preview` tells its keys): count it as the document itself, so the commit's damage rect
 /// refreshes only that area instead of everything.
-pub(crate) fn shown_as_document(app: &mut PhotocraftApp, doc: photocraft_doc::DocId, was_preview: impl Fn(u64) -> bool) {
+pub(crate) fn shown_as_document(app: &mut StillroomApp, doc: photocraft_doc::DocId, was_preview: impl Fn(u64) -> bool) {
     let Some(d) = app.session.documents().iter().find(|st| st.doc.id == doc).map(|st| st.doc.clone()) else { return };
     // Every display's cache of the document: the GPU state folds in the texture key, CPU
     // textures their display's key.
@@ -291,7 +291,7 @@ pub(crate) fn effect_reach(layers: &[photocraft_doc::Layer]) -> i32 {
 /// unchanged lower-stack composites can be reused by the compositor inside that region.
 /// Returns false if there is no GPU canvas. `live` is the gradient a tool proposes this pass.
 /// `scale` is the view's physical pixels per document pixel, for a deferred redraw's first reduced picture.
-pub(super) fn ensure_gpu(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize, visible: DRect, live: LiveProposal<'_>, scale: f32) -> bool {
+pub(super) fn ensure_gpu(app: &mut StillroomApp, ctx: &egui::Context, idx: usize, visible: DRect, live: LiveProposal<'_>, scale: f32) -> bool {
     let Some(gpu) = app.gpu.clone() else { return false };
     let Some((revision, last_damage, id)) =
         app.session.documents().get(idx).map(|st| {
@@ -434,7 +434,7 @@ pub(super) fn ensure_gpu(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usiz
 /// or Memory Usage, the document's pixels and History (charged where the GPU shares the system's
 /// memory), physical memory and the GPU's own: on full refreshes (pixels counted once per
 /// structural change, not per brush dab) and whenever either preference changes.
-fn gpu_budget(app: &mut PhotocraftApp, gpu: &crate::gpu_canvas::GpuCanvas, idx: usize, partial: bool, visible: DRect) {
+fn gpu_budget(app: &mut StillroomApp, gpu: &crate::gpu_canvas::GpuCanvas, idx: usize, partial: bool, visible: DRect) {
     gpu.set_focus(Some(visible));
     let allowance = budget_allowance(app);
     let changed = app.perf.gpu_budget_allowance != allowance;
@@ -453,7 +453,7 @@ fn gpu_budget(app: &mut PhotocraftApp, gpu: &crate::gpu_canvas::GpuCanvas, idx: 
 }
 
 /// Memory Usage and GPU Memory (Preferences › Performance), in bytes.
-fn budget_allowance(app: &PhotocraftApp) -> (u64, u64) {
+fn budget_allowance(app: &StillroomApp) -> (u64, u64) {
     let performance = &app.session.prefs().performance;
     (u64::from(performance.effective_memory_usage_mb()).saturating_mul(1 << 20), u64::from(performance.gpu_memory_mb).saturating_mul(1 << 20))
 }
@@ -483,7 +483,7 @@ pub(super) fn texture_buffer<'a>(
     }
 }
 
-pub(crate) fn retain_gpu_documents(app: &mut PhotocraftApp) {
+pub(crate) fn retain_gpu_documents(app: &mut StillroomApp) {
     // Remove a closed adjustment owner's proxy before collecting its live GPU keys.
     crate::adjust_preview::retain_documents(app);
     if let Some(gpu) = &app.gpu {

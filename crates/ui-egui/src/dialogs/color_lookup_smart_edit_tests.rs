@@ -9,7 +9,7 @@ use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use photocraft_doc::{Adjustment, LayerContent, LayerId, SmartObject};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 2x2x2 table that is the identity except white, pulled to mid gray: trilinear and tetrahedral interpolation weigh
 /// that corner differently for any colour whose channels differ.
@@ -17,8 +17,8 @@ const BENT_LUT: &str = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\
 
 /// A Smart Object filled with a colour whose channels all differ, carrying one Color Lookup Smart Filter whose params
 /// are replaced by `params` (with the bent table): the shape of a filter recorded without some keys.
-fn app_with_filter(params: Value) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_filter(params: Value) -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "#000000"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#bf8040"})).unwrap();
@@ -32,7 +32,7 @@ fn app_with_filter(params: Value) -> (Box<PhotocraftApp>, LayerId) {
     (app, layer)
 }
 
-fn smart(app: &PhotocraftApp, layer: LayerId) -> SmartObject {
+fn smart(app: &StillroomApp, layer: LayerId) -> SmartObject {
     match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
         LayerContent::Smart(sm) => sm.clone(),
         _ => panic!("not a smart object"),
@@ -40,14 +40,14 @@ fn smart(app: &PhotocraftApp, layer: LayerId) -> SmartObject {
 }
 
 /// The interpolation (tetrahedral or not) and dither the filter renders with, as the engine reads its params.
-fn rendered_with(app: &PhotocraftApp, layer: LayerId) -> (bool, bool) {
+fn rendered_with(app: &StillroomApp, layer: LayerId) -> (bool, bool) {
     match photocraft_engine::adjust_cmds::lookup_from_params(&smart(app, layer).smart_filters[0].params, None).unwrap() {
         Adjustment::ColorLookup { tetrahedral, dither, .. } => (tetrahedral, dither),
         other => panic!("not a colour lookup: {other:?}"),
     }
 }
 
-fn field(app: &PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field(app: &StillroomApp, id: DialogId, key: &str) -> Value {
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone();
     serde_json::to_value(fields).unwrap().get(key).cloned().unwrap_or(Value::Null)
 }

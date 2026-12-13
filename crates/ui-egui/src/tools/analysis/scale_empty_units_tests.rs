@@ -6,9 +6,9 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type ScaleHarness = Harness<'static, Box<PhotocraftApp>>;
+type ScaleHarness = Harness<'static, Box<StillroomApp>>;
 
 thread_local! {
     /// The decimal mark the dialog's fields and readout write, from the env they are drawn in.
@@ -16,11 +16,11 @@ thread_local! {
 }
 
 fn open_scale() -> ScaleHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("image.analysis.setMeasurementScale", json!({"preset": "custom", "pixelLength": 4.0, "logicalLength": 2.0, "units": "inches"})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(900.0, 700.0)).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|fonts| fonts.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 MARK.set(Env::of(ui).format().separators().0);
                 crate::dialogs::run(app, ui);
@@ -28,7 +28,7 @@ fn open_scale() -> ScaleHarness {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     super::open(h.state_mut(), super::Kind::Scale).unwrap();
     h.run_steps(6);
     h

@@ -20,7 +20,7 @@ use craft::ui::sections::GroupBox;
 use egui::{Pos2, Rect, Stroke, pos2, vec2};
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::theme::Tokens;
 
 pub const COMMAND: &str = "edit.autoBlendLayers";
@@ -56,7 +56,7 @@ pub fn method(fields: &DialogFields) -> &'static str {
 
 /// The method the dialog remembers from its last OK, when it has one: under `__method`, else under `method`, where
 /// the generic dialog before #14207 saved it.
-fn remembered(app: &PhotocraftApp) -> Option<&'static str> {
+fn remembered(app: &StillroomApp) -> Option<&'static str> {
     let saved = saved_value::<Option<DialogFields>>(app.ctx(), &SaveKey::named(super::params::memory_scope(COMMAND)))?;
     saved.text(LAST).and_then(known).or_else(|| saved.text(METHOD).and_then(known))
 }
@@ -92,7 +92,7 @@ pub(crate) fn rows() -> Vec<Param> {
 
 /// Opens the dialog on the command's remembered values. The group's value starts at the remembered method, so an OK
 /// before the group ever drew still sends it.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut StillroomApp) -> DialogId {
     let id = remembered(app).unwrap_or("panorama");
     let fields = DialogFields::from_pairs([
         (METHOD, FieldValue::Text(id.into())),
@@ -106,7 +106,7 @@ pub fn open(app: &mut PhotocraftApp) -> DialogId {
         ParamDialog::command(COMMAND, title.clone(), rows.clone())
             .values(Bind::bound(fields))
             .alt_resets(false)
-            .alert_title(tl!("PhotoCraft"))
+            .alert_title(tl!("Stillroom"))
             .shaped(|dialog| dialog.button_place(ButtonPlace::Side))
     })
 }

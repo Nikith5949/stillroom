@@ -5,8 +5,8 @@ use super::*;
 use crate::canvas::{ToolEvent, tool_event};
 use craft::text::ui::editor::TextEditorHost as _;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -14,19 +14,19 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// A plain click with the Type tool, through the canvas's own input path.
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
 /// A drag from `from` to `to` in one move, with the button released at `to`.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, Modifiers::NONE);
 }
 
-fn bar_pass(app: &mut PhotocraftApp) {
+fn bar_pass(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0))), ..Default::default() };
     let _ = crate::testing::run_ui(&ctx, input, |ui| crate::type_tool::options_bar(app, ui));
@@ -47,13 +47,13 @@ fn lowering_the_recent_fonts_cap_applies_at_once() {
     assert!(app.ui.recent_fonts.is_empty(), "0 clears the list");
 }
 
-fn layer_text(app: &PhotocraftApp) -> String {
+fn layer_text(app: &StillroomApp) -> String {
     let ed = app.ui.text_edit.as_ref().unwrap();
     current_text(app, LayerId(ed.layer)).unwrap()
 }
 
 /// A committed type layer reading `s` at the same spot as the others (stacked variants, #4320).
-fn stacked_variant(app: &mut PhotocraftApp, s: &str) -> LayerId {
+fn stacked_variant(app: &mut StillroomApp, s: &str) -> LayerId {
     // A click on the stack's spot would edit the text under it, so the layer is made where the click would.
     app.ui.text_edit = None;
     let mut p = default_style_params(app, &app.ui.tool_options);
@@ -64,12 +64,12 @@ fn stacked_variant(app: &mut PhotocraftApp, s: &str) -> LayerId {
     LayerId(app.run("type.create", p).unwrap()["layer"].as_u64().unwrap())
 }
 
-fn hide(app: &mut PhotocraftApp, id: LayerId) {
+fn hide(app: &mut StillroomApp, id: LayerId) {
     app.run("layer.setProps", json!({"layer": id.0, "visible": false})).unwrap();
 }
 
 /// Wraps `id` in a new group and returns the group.
-fn group_of(app: &mut PhotocraftApp, id: LayerId) -> LayerId {
+fn group_of(app: &mut StillroomApp, id: LayerId) -> LayerId {
     app.run("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
     app.run("layer.groupLayers", json!({})).unwrap();
     let doc = &app.session.active().unwrap().doc;
@@ -78,7 +78,7 @@ fn group_of(app: &mut PhotocraftApp, id: LayerId) -> LayerId {
 }
 
 /// Three type variants at one spot, bottom to top: A, B, C.
-fn variants() -> (Box<PhotocraftApp>, [LayerId; 3]) {
+fn variants() -> (Box<StillroomApp>, [LayerId; 3]) {
     let mut app = app();
     let ids = ["Variant A", "Variant B", "Variant C"].map(|s| stacked_variant(&mut app, s));
     (app, ids)
@@ -272,7 +272,7 @@ fn a_name_from_text_after_blank_lines_keeps_following_the_text() {
     insert(&mut app, "\n\nTitle");
     let id = app.ui.text_edit.as_ref().unwrap().layer;
     commit(&mut app);
-    let name = |app: &PhotocraftApp| app.session.active().unwrap().doc.layers.last().unwrap().name.clone();
+    let name = |app: &StillroomApp| app.session.active().unwrap().doc.layers.last().unwrap().name.clone();
     assert_eq!(name(&app), "Title");
     // Edited later, outside the session that created it (#483).
     app.run("type.edit", json!({"layer": id, "text": "\nSubtitle"})).unwrap();

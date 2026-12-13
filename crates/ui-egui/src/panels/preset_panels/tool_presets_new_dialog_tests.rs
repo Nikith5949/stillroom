@@ -10,20 +10,20 @@ use crate::dialogs::alerts;
 use crate::new_layer_ui::testing::{fields, set};
 use crate::panels::preset_panels::new_tool_preset::{self, BrushPresetFirst};
 
-fn app_with(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     crate::tool_memory::select(&mut app, tool);
     app
 }
 
-fn press_new(app: &mut PhotocraftApp) {
+fn press_new(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     apply(app, &ctx, TOOL_PRESETS, &[], &[], vec![PresetEvent::Footer(PresetFooterEvent::New)]);
 }
 
 /// The open hosted dialog `owns` claims, if any (never two).
-fn hosted(app: &PhotocraftApp, owns: fn(&str) -> bool) -> Option<DialogId> {
+fn hosted(app: &StillroomApp, owns: fn(&str) -> bool) -> Option<DialogId> {
     let open: Vec<DialogId> = app
         .framework
         .dialogs
@@ -35,11 +35,11 @@ fn hosted(app: &PhotocraftApp, owns: fn(&str) -> bool) -> Option<DialogId> {
     open.first().copied()
 }
 
-fn preset_names(app: &PhotocraftApp) -> Vec<String> {
+fn preset_names(app: &StillroomApp) -> Vec<String> {
     app.session.presets().tool_presets.iter().map(|p| p.name.clone()).collect()
 }
 
-fn answer_prompt(app: &mut PhotocraftApp, choice: &str, skip: bool) {
+fn answer_prompt(app: &mut StillroomApp, choice: &str, skip: bool) {
     let ctx = app.ctx().clone();
     let id = alerts::prompt_tagged::<BrushPresetFirst>(app).expect("the brush preset question is open");
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
@@ -48,7 +48,7 @@ fn answer_prompt(app: &mut PhotocraftApp, choice: &str, skip: bool) {
 }
 
 /// The app in a harness, so the dialog host builds an open dialog's rows.
-fn frames(app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn frames(app: Box<StillroomApp>) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut h = crate::shortcut_dispatch::tests::app_harness(app);
     h.run_steps(2);
     h

@@ -336,7 +336,7 @@ fn is_function_key(key: &str) -> bool {
     key.strip_prefix('F').and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=35).contains(&n)) && !key.starts_with("F0")
 }
 
-/// Whether `id` is a command in PhotoCraft's menus, whose keys must hold Ctrl or an F-key (#14307). Tools, held tools
+/// Whether `id` is a command in Stillroom's menus, whose keys must hold Ctrl or an F-key (#14307). Tools, held tools
 /// and commands outside the menus (Tab, D, X, the bracket keys) keep any key.
 pub fn is_menu_command(id: &str) -> bool {
     MENU_ONLY_COMMANDS.contains(&id)

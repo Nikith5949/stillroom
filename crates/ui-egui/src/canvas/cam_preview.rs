@@ -22,7 +22,7 @@ use photocraft_engine::retouch_cmds::ContentAwarePreview;
 use photocraft_geom::Rect;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// How long (s) the move must stay unchanged before a preview is computed.
@@ -78,7 +78,7 @@ impl Drop for CamPreview {
 
 /// `paint.contentAwareMove`'s params for what the pointer or the box has now; `None` without a
 /// move to preview.
-fn wanted(app: &mut PhotocraftApp) -> Option<Value> {
+fn wanted(app: &mut StillroomApp) -> Option<Value> {
     if app.ui.tool != Tool::ContentAwareMove || cfg!(target_arch = "wasm32") {
         return None;
     }
@@ -94,7 +94,7 @@ fn wanted(app: &mut PhotocraftApp) -> Option<Value> {
 
 /// The document to show for the move on document `idx`: with the move applied, once its preview
 /// has been computed for the current offset and transform. The move settles on the pass's time.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
@@ -128,7 +128,7 @@ pub(crate) struct CamDrag {
 
 /// The offset of the Content-Aware Move drag of the selection in progress (not a lasso, not the
 /// Transform On Drop box).
-pub(crate) fn drag_offset(app: &mut PhotocraftApp) -> Option<[i32; 2]> {
+pub(crate) fn drag_offset(app: &mut StillroomApp) -> Option<[i32; 2]> {
     if app.ui.tool != Tool::ContentAwareMove || app.ui.cam_transform.is_some() {
         return None;
     }
@@ -152,7 +152,7 @@ pub(crate) fn drag_readout(offset: [i32; 2]) -> [(&'static str, String); 2] {
 /// The active document while a Content-Aware Move drag is under way: the source kept, a copy of
 /// the selected pixels at the offset. `None` without such a drag, at offset (0, 0), or when there
 /// is nothing to copy.
-fn drag_doc(app: &mut PhotocraftApp) -> Option<(Arc<Document>, u64)> {
+fn drag_doc(app: &mut StillroomApp) -> Option<(Arc<Document>, u64)> {
     let Some(offset) = drag_offset(app) else {
         app.cam_drag = None;
         return None;
@@ -193,13 +193,13 @@ fn drag_doc(app: &mut PhotocraftApp) -> Option<(Arc<Document>, u64)> {
 }
 
 /// `paint.contentAwareMove`'s target for the active layer, as release sends it.
-fn target_params(app: &PhotocraftApp) -> Value {
+fn target_params(app: &StillroomApp) -> Value {
     serde_json::json!({"target": crate::canvas::paint_target(app)})
 }
 
 /// The pixels release moves, under the selection, alpha scaled by its coverage, and their area: the targeted surface
 /// (the layer's pixels, mask or a channel), or with Sample All Layers on a pixel target the visible composite.
-fn drag_copy(app: &mut PhotocraftApp) -> Option<(Rect, Vec<[f32; 4]>)> {
+fn drag_copy(app: &mut StillroomApp) -> Option<(Rect, Vec<[f32; 4]>)> {
     let st = app.session.active()?;
     let (key, sel, canvas) = (u64::MAX - st.doc.id.0, st.doc.selection.clone()?, st.doc.bounds());
     let area = app.cached_bounds(key, &sel).intersect(&canvas);
@@ -286,7 +286,7 @@ fn with_copy(
 
 /// What changed between the drag's keys `seen` and `now` on document `doc` at `revision`: where
 /// the copy was and is. `None` when either key isn't this drag's.
-pub(crate) fn drag_damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
+pub(crate) fn drag_damage(app: &StillroomApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
     let d = app.cam_drag.as_ref().filter(|d| d.doc == doc && d.revision == revision)?;
     if seen == now {
         return None;
@@ -296,12 +296,12 @@ pub(crate) fn drag_damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: 
 }
 
 /// Whether the canvas shows a Content-Aware Move drag's copy.
-pub(crate) fn drag_showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn drag_showing(app: &StillroomApp) -> bool {
     app.cam_drag.as_ref().is_some_and(|d| d.shown.is_some())
 }
 
 /// One pass at `now` (ms): the keys take seconds, the clock of [`LivePreview`].
-fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
+fn step(app: &mut StillroomApp, now: f64) -> Option<(Arc<Document>, u64)> {
     let now_s = now / 1000.0;
     let Some(params) = wanted(app) else {
         app.cam_preview = None;
@@ -380,7 +380,7 @@ fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
 }
 
 /// Compute the preview of `params` on a worker thread.
-fn start(app: &PhotocraftApp, params: &Value, key: PreviewKey) -> Option<Running> {
+fn start(app: &StillroomApp, params: &Value, key: PreviewKey) -> Option<Running> {
     let job = photocraft_engine::retouch_cmds::content_aware_move_preview(&app.session, params).ok()?;
     spawn(job, key, false)
 }
@@ -413,13 +413,13 @@ fn spawn(job: ContentAwarePreview, key: PreviewKey, refining: bool) -> Option<Ru
 }
 
 /// What the canvas shows of the box's result, for its version (`region_versions::canvas`).
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<u64> {
     let p = app.cam_preview.as_ref()?;
     p.shown.as_ref().filter(|_| p.shows(p.key)).map(|(key, _)| key.raw())
 }
 
 /// Whether the canvas shows a preview.
-pub(crate) fn showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn showing(app: &StillroomApp) -> bool {
     app.cam_preview.as_ref().is_some_and(|p| p.shows(p.key))
 }
 
@@ -442,7 +442,7 @@ mod tests {
 
     #[test]
     fn the_drag_keeps_the_document_and_release_commits_the_move() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
         app.run("select.lasso", json!({"points": [[6, 14], [38, 14], [38, 46], [6, 46]]})).unwrap();
@@ -472,7 +472,7 @@ mod tests {
     /// The canvas is memoized: it runs again for the result only when its version changes, so the result's key is in it.
     #[test]
     fn the_box_result_changes_the_canvas_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
         app.run("select.lasso", json!({"points": [[6, 14], [38, 14], [38, 46], [6, 46]]})).unwrap();
@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn the_transform_on_drop_box_previews_the_dropped_patch() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
         app.run("select.lasso", json!({"points": [[6, 14], [38, 14], [38, 46], [6, 46]]})).unwrap();
@@ -514,7 +514,7 @@ mod tests {
     /// `step` path consume it. Coverage instrumentation can make a solve much slower than a
     /// fixed polling loop; the watchdog bounds a stuck worker without setting its expected speed. Returns the first
     /// shown result whose key is not `skip` (a raw key; 0 takes any).
-    fn wait_for(app: &mut PhotocraftApp, now: &mut f64, skip: u64) -> Option<(Arc<Document>, u64)> {
+    fn wait_for(app: &mut StillroomApp, now: &mut f64, skip: u64) -> Option<(Arc<Document>, u64)> {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
         loop {
             let shown = step(app, *now);
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn a_large_selection_shows_a_coarse_result_then_the_exact_one() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         // The selection is just past the engine's full-resolution preview budget (256 x 256 pixels), the one condition
         // for the coarse stage; the solve's cost grows with the selection and the canvas, so both stay as small as the
         // move to x 250..507 allows (#15652).
@@ -577,7 +577,7 @@ mod tests {
 
     #[test]
     fn a_failed_preview_is_not_retried() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("select.rect", json!({"x": 6, "y": 14, "width": 32, "height": 32})).unwrap();
         app.run("layer.lockLayers", json!({"pixels": true})).unwrap();
@@ -594,7 +594,7 @@ mod tests {
 
     #[test]
     fn a_preview_rejected_by_its_worker_is_not_retried() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 128, "height": 64})).unwrap();
         app.run("select.rect", json!({"x": 96, "y": 22, "width": 20, "height": 20, "ellipse": true})).unwrap();
         app.ui.tool = Tool::ContentAwareMove;
@@ -616,7 +616,7 @@ mod tests {
         assert_failed_preview_is_not_retried(&mut app, now);
     }
 
-    fn assert_failed_preview_is_not_retried(app: &mut PhotocraftApp, mut now: f64) {
+    fn assert_failed_preview_is_not_retried(app: &mut StillroomApp, mut now: f64) {
         assert!(wait_for(app, &mut now, 0).is_none(), "a failed move shows no preview");
         let p = app.cam_preview.as_ref().unwrap();
         let key = p.key;

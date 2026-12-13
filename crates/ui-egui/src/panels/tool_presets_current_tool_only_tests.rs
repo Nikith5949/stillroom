@@ -7,17 +7,17 @@ use photocraft_engine::presets::{PresetsExt, tools::ToolPreset};
 use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{StillroomApp, Services, Tool};
 
 const FILTER: &str = "Current Tool Only";
 const BRUSH: &str = "Filter fixture brush";
 const CROP: &str = "Filter fixture crop";
 const EMPTY: &str = "No tool presets are defined for the current tool.";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn open_panel(services: Services) -> Result<H, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets =

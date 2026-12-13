@@ -1,24 +1,24 @@
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 use super::tab_title_at;
 
-fn app(depth: u8) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(depth: u8) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "name": "oracle", "depth": depth})).unwrap();
     app
 }
 
-fn indexed(app: &mut PhotocraftApp) {
+fn indexed(app: &mut StillroomApp) {
     app.run("image.mode.indexedColor", json!({"palette": "exact", "forced": "none", "dither": "none", "transparency": false})).unwrap();
 }
 
-fn quick_mask(app: &mut PhotocraftApp, on: bool) {
+fn quick_mask(app: &mut StillroomApp, on: bool) {
     app.run("select.editInQuickMaskMode", json!({"on": on})).unwrap();
 }
 
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &StillroomApp) -> String {
     tab_title_at(app, 0, 100.0)
 }
 

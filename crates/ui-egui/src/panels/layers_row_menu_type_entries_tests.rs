@@ -7,10 +7,10 @@ use photocraft_doc::text::{AntiAlias, Orientation, TextShape};
 use photocraft_doc::{LayerContent, TextLayer};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{click, layer_id, name_point};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 const TARGET: &str = "Type target";
 const OTHER: &str = "Other type";
@@ -31,8 +31,8 @@ fn harness() -> AppHarness {
     session.execute("type.warpText", json!({"style": "flag", "bend": 15})).unwrap();
     session.execute("type.create", json!({"name": OTHER, "text": "Second", "x": 70, "y": 20})).unwrap();
     let mut h = Harness::builder().with_size(vec2(1440.0, 1200.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     h.run_steps(8);
     h

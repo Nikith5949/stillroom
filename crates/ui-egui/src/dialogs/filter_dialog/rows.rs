@@ -37,7 +37,7 @@ use photocraft_doc::Document;
 use photocraft_engine::installed_profiles::InstalledProfile;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const INDEXED_COLOR: &str = "image.mode.indexedColor";
 pub(crate) const LENS_BLUR: &str = "filter.blur.lensBlur";
@@ -65,7 +65,7 @@ const LUT_CUBE: &str = "lutCube";
 const LUT_PICKED: &str = "lutPicked";
 
 /// Builds the rows `command`'s dialog shows from the rows `params` the spec parser made.
-pub(crate) fn custom_rows(app: &mut PhotocraftApp, command: &str, params: &mut Vec<Param>) {
+pub(crate) fn custom_rows(app: &mut StillroomApp, command: &str, params: &mut Vec<Param>) {
     match command {
         INDEXED_COLOR => indexed_color(app, params),
         LENS_BLUR => lens_blur(app, params),
@@ -120,7 +120,7 @@ fn matte_options() -> Vec<(String, Label)> {
     .collect()
 }
 
-fn indexed_color(app: &PhotocraftApp, params: &mut Vec<Param>) {
+fn indexed_color(app: &StillroomApp, params: &mut Vec<Param>) {
     retype(params, "colors", |old| {
         let default = match old {
             ParamKind::Range { default, .. } => default.round().clamp(2.0, 256.0) as i64,
@@ -146,7 +146,7 @@ fn indexed_color(app: &PhotocraftApp, params: &mut Vec<Param>) {
 ///
 /// The picker and command fields carry document RGB coordinates. Tool swatches are
 /// working-RGB coordinates, so only the named tool choices need this conversion here.
-fn indexed_matte_document_color(app: &PhotocraftApp, doc: &Document, color: [f32; 4]) -> Result<[f32; 3], String> {
+fn indexed_matte_document_color(app: &StillroomApp, doc: &Document, color: [f32; 4]) -> Result<[f32; 3], String> {
     let destination = match photocraft_engine::color_cmds::mode_space(doc.mode) {
         ColorSpace::Rgb | ColorSpace::Gray => app.session.color().document_profile(doc),
         _ => photocraft_engine::color_cmds::composite_profile(doc),
@@ -170,7 +170,7 @@ pub(crate) struct MatteColors {
 }
 
 /// The foreground and background in the active document's encoding.
-pub(crate) fn indexed_matte_defaults(app: &PhotocraftApp) -> MatteColors {
+pub(crate) fn indexed_matte_defaults(app: &StillroomApp) -> MatteColors {
     let Some(doc) = app.session.active().map(|state| state.doc.as_ref()) else { return MatteColors { foreground: None, background: None } };
     let convert = |color| indexed_matte_document_color(app, doc, color).ok();
     MatteColors { foreground: convert(app.session.tools.foreground), background: convert(app.session.tools.background) }
@@ -192,7 +192,7 @@ pub(crate) fn indexed_matte_seed(colors: &MatteColors, value: &str) -> Option<[f
 // --- Lens Blur -------------------------------------------------------------------------------------------------
 
 /// The active document's channel names, in index order.
-fn channel_names(app: &PhotocraftApp) -> Vec<String> {
+fn channel_names(app: &StillroomApp) -> Vec<String> {
     app.session.active().map(|d| d.doc.channels.iter().map(|c| c.name.clone()).collect()).unwrap_or_default()
 }
 
@@ -219,7 +219,7 @@ pub(crate) fn channel_index(v: &Value, names: &[String]) -> Option<usize> {
 
 /// Lens Blur's Depth Map Source lists the document's alpha channels after None, Transparency
 /// and Layer Mask, as in Photoshop (#7400).
-fn lens_blur(app: &PhotocraftApp, params: &mut [Param]) {
+fn lens_blur(app: &StillroomApp, params: &mut [Param]) {
     let names = channel_names(app);
     if let Some(depth_map) = row(params, "depthMap") {
         if let ParamKind::Choice { options, default, .. } = &mut depth_map.kind {
@@ -234,7 +234,7 @@ fn lens_blur(app: &PhotocraftApp, params: &mut [Param]) {
 
 /// Opens Lens Blur's values on the menu's own ids: a `channel` source with its `depthChannel` (an index or a
 /// name) becomes `channel:N`; one without a channel this document has (references aren't remembered) is None.
-pub(crate) fn lens_blur_channels(app: &PhotocraftApp, fields: &mut DialogFields) {
+pub(crate) fn lens_blur_channels(app: &StillroomApp, fields: &mut DialogFields) {
     let names = channel_names(app);
     let depth = fields.remove("depthChannel").and_then(|v| serde_json::to_value(v).ok());
     let source = fields.text("depthMap").map(str::to_owned);
@@ -395,7 +395,7 @@ pub(crate) fn take_loaded_lut(fields: &mut DialogFields, lut: &craft::cms::lutfi
 /// The picker is a `Param::custom` row and the spec's `lut` choice row is dropped, so none of those keys is ever
 /// remembered: an OK with a built-in look or a LUT file leaves the next opening at "no LUT", as the reference
 /// application does (#14422). The rows that are remembered, Dither and Interpolation, come back as OK'd.
-fn color_lookup(app: &PhotocraftApp, params: &mut Vec<Param>) {
+fn color_lookup(app: &StillroomApp, params: &mut Vec<Param>) {
     let at = params.iter().position(|p| p.key == "lut").unwrap_or(params.len());
     params.retain(|p| !matches!(p.key.as_str(), "lut" | "file"));
     let folder = Some(app.session.prefs().file_handling.lut_folder.clone()).filter(|f| !f.is_empty()).map(PathBuf::from);
@@ -436,7 +436,7 @@ fn color_lookup(app: &PhotocraftApp, params: &mut Vec<Param>) {
 
 /// Match Color's source document and the source layer of it, from the documents open now. The layer row reads
 /// the document `source` names, so it follows the menu.
-fn match_color(app: &PhotocraftApp, params: &mut Vec<Param>) {
+fn match_color(app: &StillroomApp, params: &mut Vec<Param>) {
     let documents = app.session.documents();
     if !params.iter().any(|p| p.key == "source") {
         let mut options = vec![("-1".to_owned(), Label::from(tl!("None")))];
@@ -485,7 +485,7 @@ fn layer_ref(fields: &DialogFields) -> Option<i64> {
 
 /// Replace Color (#4143): the "From" colour starts as the foreground and is sampled from the image with the
 /// canvas droppers; the Result swatch shows the colour after the shift.
-fn replace_color(app: &PhotocraftApp, params: &mut Vec<Param>) {
+fn replace_color(app: &StillroomApp, params: &mut Vec<Param>) {
     let fg = app.session.tools.foreground;
     retype(params, "color", |_| ParamKind::color(Some([fg[0], fg[1], fg[2]])));
     // Range only applies with Localized Color Clusters on, as in Photoshop.
@@ -604,7 +604,7 @@ fn samples_of(fields: &DialogFields) -> ColorSamples {
 /// With the Add to Sample dropper (or Shift) the press adds a sample, with Subtract from
 /// Sample (or Alt) it subtracts one, as in Photoshop and Select › Color Range (#6280); the one rule is
 /// [`ColorSamples::pick`].
-pub(crate) fn replace_color_sample(app: &mut PhotocraftApp, id: DialogId, at: [f64; 2], mods: Mods) -> bool {
+pub(crate) fn replace_color_sample(app: &mut StillroomApp, id: DialogId, at: [f64; 2], mods: Mods) -> bool {
     let Some((tool, mut samples)) = app
         .framework
         .dialogs

@@ -14,7 +14,7 @@ fn over(color: egui::Color32, under: u8) -> f32 {
 
 /// The open paths longer than a corner bracket that one frame of the Crop canvas paints: the guide lines, as (width
 /// in points, colour).
-fn guide_strokes(app: &mut PhotocraftApp, zoom: f32, ppp: f32) -> Vec<(f32, egui::Color32)> {
+fn guide_strokes(app: &mut StillroomApp, zoom: f32, ppp: f32) -> Vec<(f32, egui::Color32)> {
     let ctx = app.ctx().clone();
     ctx.set_pixels_per_point(ppp);
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(700.0, 600.0));
@@ -42,7 +42,7 @@ fn guide_strokes(app: &mut PhotocraftApp, zoom: f32, ppp: f32) -> Vec<(f32, egui
 
 #[test]
 fn crop_guides_are_light_one_pixel_lines_for_every_guide_and_zoom() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Crop;

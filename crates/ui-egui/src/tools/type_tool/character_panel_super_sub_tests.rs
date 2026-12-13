@@ -10,17 +10,17 @@ use photocraft_doc::LayerId;
 use photocraft_doc::text::FontBaseline;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 
 const SUPER: &str = "Superscript";
 const SUB: &str = "Subscript";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// One selected type layer.
-fn one_layer() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn one_layer() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -30,11 +30,11 @@ fn one_layer() -> (Box<PhotocraftApp>, LayerId) {
     (app, id)
 }
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     // Wait for the font scan: while it runs the panels repaint every 100 ms and `Harness::run` gives up.
     let _ = photocraft_text::shared();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(760.0, 1200.0)).with_max_steps(16).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             ui.set_width(340.0);
             super::super::panel::character_panel(app, ui, false);
         },
@@ -44,12 +44,12 @@ fn harness(app: Box<PhotocraftApp>) -> H {
     h
 }
 
-fn baselines(app: &PhotocraftApp, id: LayerId) -> Vec<FontBaseline> {
+fn baselines(app: &StillroomApp, id: LayerId) -> Vec<FontBaseline> {
     let text = super::super::text_layer(&app.session.active().unwrap().doc, id).unwrap();
     text.char_runs().into_iter().map(|r| r.style.baseline).collect()
 }
 
-fn all(app: &PhotocraftApp, id: LayerId, want: FontBaseline) -> bool {
+fn all(app: &StillroomApp, id: LayerId, want: FontBaseline) -> bool {
     let b = baselines(app, id);
     !b.is_empty() && b.iter().all(|x| *x == want)
 }

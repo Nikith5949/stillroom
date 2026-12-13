@@ -14,18 +14,18 @@ use crate::dialogs::testing::{cancel, confirm};
 const GREEN: &str = "#33cc66";
 const BLUE: &str = "#3366ff";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A transparent 20×20 document with a red foreground, drawn through `dialogs::run` as the window shows its dialogs.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 20, "height": 20, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000"})).unwrap();
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 

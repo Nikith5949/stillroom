@@ -5,7 +5,7 @@ use craft::ui::canvas::{CanvasScrollbars, CanvasSpace, ToolHost};
 use craft::ui::docking::{ArrangeCommands, ArrangeSpace, Arranged, arrange as run_arrange};
 use photocraft_doc::DocId;
 
-use super::{PhotocraftApp, Value, json};
+use super::{StillroomApp, Value, json};
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::document_windows::initial_size;
 use crate::state::View;
@@ -43,7 +43,7 @@ pub(super) fn command(k: &str) -> Option<ArrangeCommands> {
 }
 
 /// The check mark of an n-up entry: whether the document area shows that layout. `None` for the other entries.
-pub(super) fn layout_checked(app: &PhotocraftApp, k: &str) -> Option<bool> {
+pub(super) fn layout_checked(app: &StillroomApp, k: &str) -> Option<bool> {
     let arrangement = command(k)?.arrangement();
     N_UP.contains(&k).then(|| app.ui.document_windows.arrangement == Some(arrangement))
 }
@@ -59,7 +59,7 @@ pub(super) fn layout_checked(app: &PhotocraftApp, k: &str) -> Option<bool> {
 /// `ui-contract/src/runtime/windows.rs`. `WindowHost::opens_windows()` answers for the viewport of the running pass,
 /// not for the app window, so a command run from the menu cannot decide that here; the offset is still added, and the
 /// epic's #16846 is where full-screen modes with floating document windows are worked.
-fn desktop_origin(app: &PhotocraftApp) -> egui::Pos2 {
+fn desktop_origin(app: &StillroomApp) -> egui::Pos2 {
     let host = craft::ui::runtime::windows::WindowHost::of(app.ctx());
     if !host.viewports_available() {
         return egui::Pos2::ZERO;
@@ -69,7 +69,7 @@ fn desktop_origin(app: &PhotocraftApp) -> egui::Pos2 {
 
 /// A finite `[x, y]` screen position within a sane range (window systems reject wild values). The point is one of the
 /// app window's own points, where a torn-off tab was released, so it takes the same offset as the document area.
-fn screen_position(v: &Value, app: &PhotocraftApp) -> Option<[f32; 2]> {
+fn screen_position(v: &Value, app: &StillroomApp) -> Option<[f32; 2]> {
     const LIMIT: f64 = 1.0e6;
     let a = v.as_array().filter(|a| a.len() == 2)?;
     let n = |i: usize| a.get(i).and_then(Value::as_f64).filter(|x| x.is_finite() && x.abs() <= LIMIT).map(|x| x as f32);
@@ -79,7 +79,7 @@ fn screen_position(v: &Value, app: &PhotocraftApp) -> Option<[f32; 2]> {
 }
 
 /// The document area and the default size of windows in a cascade.
-pub(super) fn space(app: &PhotocraftApp) -> ArrangeSpace<DocId> {
+pub(super) fn space(app: &StillroomApp) -> ArrangeSpace<DocId> {
     // The framework places a new window on the desktop and cascades within this area, while the document area is a
     // rect of the app window's own points: move it across by where the app window stands.
     let area = app.document_arrange_area.unwrap_or(app.last_canvas_rect).translate(desktop_origin(app).to_vec2());
@@ -88,7 +88,7 @@ pub(super) fn space(app: &PhotocraftApp) -> ArrangeSpace<DocId> {
 }
 
 /// Use the actual document area for Arrange and place early floating windows before their viewports open.
-pub(crate) fn document_area_laid_out(app: &mut PhotocraftApp, area: egui::Rect) {
+pub(crate) fn document_area_laid_out(app: &mut StillroomApp, area: egui::Rect) {
     if !area.is_positive() {
         return;
     }
@@ -102,7 +102,7 @@ pub(crate) fn document_area_laid_out(app: &mut PhotocraftApp, area: egui::Rect) 
 
 /// Delay first placement until the real document area is known. Float All uses the same
 /// cascade, but moves every window in the order chosen by the shared arrangement.
-fn place_windows(app: &mut PhotocraftApp, place: impl Fn(u64) -> bool) {
+fn place_windows(app: &mut StillroomApp, place: impl Fn(u64) -> bool) {
     let space = space(app);
     let pixels_per_point = app.ctx().pixels_per_point();
     let documents = app.session.documents();
@@ -121,7 +121,7 @@ fn place_windows(app: &mut PhotocraftApp, place: impl Fn(u64) -> bool) {
 
 /// The Window › Arrange items: the framework's layouts and window commands over `app.ui.document_windows`, and the
 /// Match commands over the document views.
-pub(super) fn arrange(app: &mut PhotocraftApp, k: &str, p: &Value) -> Result<Value, String> {
+pub(super) fn arrange(app: &mut StillroomApp, k: &str, p: &Value) -> Result<Value, String> {
     let command = command(k).ok_or_else(|| format!("unknown arrangement {k}"))?;
     let given = |key: &str| p.get(key).is_some_and(|v| !v.is_null());
     if matches!(command, ArrangeCommands::FloatInWindow) && (given("document") || given("position")) {
@@ -153,7 +153,7 @@ pub(super) fn arrange(app: &mut PhotocraftApp, k: &str, p: &Value) -> Result<Val
 
 /// Gives the window New Window for Document just opened its own copy of its document's view, so the two scroll and
 /// zoom apart.
-fn keep_own_view(app: &mut PhotocraftApp) {
+fn keep_own_view(app: &mut StillroomApp) {
     let Some((group, _)) = app.ui.document_windows.floating.last() else { return };
     let Some(view) = group.documents.first().and_then(|doc| crate::canvas::tabs::document_index(app, *doc)).and_then(|doc| app.ui.views.get(doc)).cloned()
     else {
@@ -164,7 +164,7 @@ fn keep_own_view(app: &mut PhotocraftApp) {
 
 /// Float in Window for a given document (default the active one) and screen position (`[x, y]` in points, default the
 /// next cascade slot): dragging a tab off the tab strip uses both. A document alone in a floating window keeps it.
-fn float_in_window(app: &mut PhotocraftApp, p: &Value) -> Result<Value, String> {
+fn float_in_window(app: &mut StillroomApp, p: &Value) -> Result<Value, String> {
     let idx = match p.get("document") {
         None | Some(Value::Null) => app.session.active_index().ok_or("no document")?,
 
@@ -199,7 +199,7 @@ fn float_in_window(app: &mut PhotocraftApp, p: &Value) -> Result<Value, String> 
 }
 
 /// Match Zoom, Location and Rotation: each target uses its own zoom limits and shown canvas.
-fn match_views(app: &mut PhotocraftApp, zoom: bool, loc: bool, rot: bool) -> Result<Value, String> {
+fn match_views(app: &mut StillroomApp, zoom: bool, loc: bool, rot: bool) -> Result<Value, String> {
     let i = app.session.active_index().ok_or("no document")?;
     let src = app.ui.views.get(i).cloned().ok_or("no document")?;
     let animated_zoom = app.session.prefs().general.animated_zoom;
@@ -262,14 +262,14 @@ fn match_views(app: &mut PhotocraftApp, zoom: bool, loc: bool, rot: bool) -> Res
     Ok(json!({"zoom": src.zoom, "center": src.center, "rotation": if rot { rotation } else { src.rotation }}))
 }
 
-fn shown_space(app: &PhotocraftApp, host: CanvasHost) -> Option<CanvasSpace> {
+fn shown_space(app: &StillroomApp, host: CanvasHost) -> Option<CanvasSpace> {
     ToolHost::shown_space(app.ctx(), host.canvas_id())
         .filter(|space| space.view.rect.is_positive() && space.view.rect.is_finite() && space.pixels_per_point.is_finite() && space.pixels_per_point > 0.0)
 }
 
 /// Use the real body, after rulers and other chrome. In the ordinary tabbed layout, swapping a
 /// docked tab takes over the currently shown main body, including for a tab that has never drawn.
-fn match_location_spaces(app: &PhotocraftApp) -> Vec<Option<CanvasSpace>> {
+fn match_location_spaces(app: &StillroomApp) -> Vec<Option<CanvasSpace>> {
     let windows = &app.ui.document_windows;
     let documents = app.session.documents();
     let full_screen = crate::canvas::document_windows::full_screen_shows_active(app);
@@ -338,7 +338,7 @@ fn clamp_matched_location(view: &mut View, size: Size, space: CanvasSpace, aspec
 mod arrange_match_location_clamp_tests;
 
 /// Whether `doc` shows in a floating window.
-pub(crate) fn document_is_floating(app: &PhotocraftApp, doc: DocId) -> bool {
+pub(crate) fn document_is_floating(app: &StillroomApp, doc: DocId) -> bool {
     app.ui.document_windows.floating.iter().any(|(group, _)| group.documents.contains(&doc))
 }
 

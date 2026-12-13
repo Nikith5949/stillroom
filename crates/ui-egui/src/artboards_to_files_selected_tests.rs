@@ -7,7 +7,7 @@
 //! Board` 0,0-200,150 (white, pixel layer `Red` 220,30,30 at 20,20-120,100), `Blue Board`
 //! 120,30-320,230 (white, pixel layer `Blue` 30,30,220 at 130,40-230,140) and `Empty Board`
 //! 600,0-700,100 (white, no layers).
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 const ARTBOARDS: &str = "file.export.artboardsToFiles";
 const CHECKBOX: &str = "Export Selected Artboards";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// Red Board and Blue Board of the issue's test document, and the pixel layer inside Red Board.
 struct Boards {
@@ -31,7 +31,7 @@ struct Boards {
 
 /// Adds a white artboard named `name` at `rect` ([x, y, w, h]), with a pixel layer `layer`
 /// filled with `color` over `fill` ([x, y, w, h]) inside it; returns the board and layer ids.
-fn board(app: &mut PhotocraftApp, name: &str, rect: [i32; 4], layer: Option<(&str, [i32; 4], &str)>) -> (u64, Option<u64>) {
+fn board(app: &mut StillroomApp, name: &str, rect: [i32; 4], layer: Option<(&str, [i32; 4], &str)>) -> (u64, Option<u64>) {
     let r = app.run("layer.new.artboard", json!({"rect": rect, "name": name, "background": "white"})).unwrap();
     let id = r["layer"].as_u64().unwrap();
     let inner = layer.map(|(layer, [x, y, width, height], color)| {
@@ -47,7 +47,7 @@ fn board(app: &mut PhotocraftApp, name: &str, rect: [i32; 4], layer: Option<(&st
 
 /// The app with the issue's document open.
 fn harness() -> (H, Boards) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 400, "background": "transparent", "name": "abfiles-test"})).unwrap();
     let (red, red_layer) = board(&mut app, "Red Board", [0, 0, 200, 150], Some(("Red", [20, 20, 100, 80], "#DC1E1E")));
     let (blue, _) = board(&mut app, "Blue Board", [120, 30, 200, 200], Some(("Blue", [130, 40, 100, 100], "#1E1EDC")));
@@ -62,8 +62,8 @@ fn harness() -> (H, Boards) {
         .with_size(vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     (h, Boards { red, blue, red_layer })
 }
 

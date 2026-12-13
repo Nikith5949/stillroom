@@ -4,21 +4,21 @@
 use serde_json::json;
 
 use super::items::{menu_rows, row};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn new_doc(app: &mut PhotocraftApp, name: &str) {
+fn new_doc(app: &mut StillroomApp, name: &str) {
     app.run("file.new", json!({"width": 64, "height": 64, "name": name})).unwrap();
 }
 
 /// The check mark `ui.menu.list` reports for Select › Edit in Quick Mask Mode.
-fn checked(app: &PhotocraftApp) -> Option<bool> {
+fn checked(app: &StillroomApp) -> Option<bool> {
     let rows = menu_rows(app);
     row(&rows, "select.editInQuickMaskMode").expect("the Select menu's Quick Mask row").kind.checked()
 }
 
 #[test]
 fn the_menu_item_is_checked_only_while_the_document_is_in_quick_mask() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     new_doc(&mut app, "a.png");
     assert_eq!(checked(&app), Some(false), "a plain document is not in Quick Mask");
 
@@ -31,7 +31,7 @@ fn the_menu_item_is_checked_only_while_the_document_is_in_quick_mask() {
 
 #[test]
 fn switching_documents_shows_the_active_documents_quick_mask() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     new_doc(&mut app, "a.png");
     new_doc(&mut app, "b.png");
     // The second document is active after opening it.

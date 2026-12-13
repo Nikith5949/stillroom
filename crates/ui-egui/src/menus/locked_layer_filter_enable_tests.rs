@@ -6,7 +6,7 @@
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Not measured on a locked layer: kept as they are today.
 const UNMEASURED: [&str; 2] = ["filter.lastFilter", "filter.render.lightingEffects"];
@@ -20,8 +20,8 @@ fn filters() -> impl Iterator<Item = &'static str> {
 }
 
 /// A 100 × 100 document with an active pixel layer "Paint" holding a red block.
-fn app() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.sync_views();
     let paint = LayerId(app.run("layer.new.layer", json!({"name": "Paint"})).unwrap()["layer"].as_u64().unwrap());
@@ -32,7 +32,7 @@ fn app() -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// Each Filter item's state as the menu builds it.
-fn states(app: &PhotocraftApp) -> Vec<(&'static str, bool)> {
+fn states(app: &StillroomApp) -> Vec<(&'static str, bool)> {
     let rows = crate::menus::menu_rows(app);
     filters()
         .map(|id| {
@@ -42,7 +42,7 @@ fn states(app: &PhotocraftApp) -> Vec<(&'static str, bool)> {
         .collect()
 }
 
-fn lock(app: &mut PhotocraftApp, which: &str, on: bool) {
+fn lock(app: &mut StillroomApp, which: &str, on: bool) {
     let mut p = json!({});
     p[which] = json!(on);
     app.run("layer.lockLayers", p).unwrap();
@@ -137,7 +137,7 @@ fn the_raw_develop_shortcut_on_a_locked_layer_opens_nothing_and_says_why() {
 }
 
 /// The open dialogs' messages (an alert's text), in stack order.
-fn messages(app: &PhotocraftApp) -> Vec<String> {
+fn messages(app: &StillroomApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_owned)).collect()
 }
 

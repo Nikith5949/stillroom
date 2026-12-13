@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{UNGROUPED, commit_keyed};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::brush_preview;
 use crate::theme::Tokens;
 
@@ -191,7 +191,7 @@ enum BrushesEvent {
 
 /// The `brushes` registry body: the Size field over the presets, in a list or a grid. A memoized view: it runs when the
 /// presets, the current preset, the size or its list state change, or when input reaches it.
-pub(crate) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let mut sent = Vec::new();
     let props = BrushesProps {
         presets: &app.session.tools.presets,
@@ -212,7 +212,7 @@ pub(crate) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             BrushesEvent::Picks(picks, keys) => run_picks(app, picks, &keys),
             BrushesEvent::OutOfRange(alert) => crate::tools::option_cells::range_alert(app, ui, &alert),
             BrushesEvent::NotANumber => {
-                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("PhotoCraft"), tl!("The value entered is not a valid number.")));
+                let _ = crate::dialogs::alerts::show(app, Alert::new(tl!("Stillroom"), tl!("The value entered is not a valid number.")));
             }
         }
     }
@@ -292,7 +292,7 @@ fn size_track_position(size: f64, min: f64, max: f64) -> f64 {
 
 /// One edit event of the Size field as a `tools.setBrush`: a gesture's events share a journal key,
 /// a `Set` is a step of its own, `Begin` changes nothing.
-fn set_size(app: &mut PhotocraftApp, event: &EditEvent<f64>) {
+fn set_size(app: &mut StillroomApp, event: &EditEvent<f64>) {
     let Some(&size) = event.landed() else { return };
     let before = (*app.session.tools.brush).clone();
     let mut after = before.clone();
@@ -302,7 +302,7 @@ fn set_size(app: &mut PhotocraftApp, event: &EditEvent<f64>) {
 
 /// The one mapping from the framework's picks to commands, for the Brushes panel and the Brush
 /// Preset picker. `OpenSettings` is the picker's own.
-pub(crate) fn run_picks(app: &mut PhotocraftApp, picks: Vec<BrushPick<BrushKey>>, rows: &[BrushKey]) {
+pub(crate) fn run_picks(app: &mut StillroomApp, picks: Vec<BrushPick<BrushKey>>, rows: &[BrushKey]) {
     for pick in picks {
         match pick {
             BrushPick::Select(key) => apply_events(app, vec![PresetEvent::select(key, Mods::default())], rows),
@@ -328,7 +328,7 @@ pub(crate) fn run_picks(app: &mut PhotocraftApp, picks: Vec<BrushPick<BrushKey>>
 
 /// The one mapping from preset events to commands. `rows` are the keys shown, in order, which a
 /// reorder's position counts in. Errors go to the status line.
-pub(crate) fn apply_events(app: &mut PhotocraftApp, events: Vec<PresetEvent<BrushKey>>, rows: &[BrushKey]) {
+pub(crate) fn apply_events(app: &mut StillroomApp, events: Vec<PresetEvent<BrushKey>>, rows: &[BrushKey]) {
     for event in events {
         if let Some((id, params)) = command_of(app, event, rows) {
             if id == "tools.setBrush"
@@ -351,7 +351,7 @@ pub(crate) fn apply_events(app: &mut PhotocraftApp, events: Vec<PresetEvent<Brus
 
 /// Says where a moved preset now is, in its group and place, through the live region: a drag or a stacking key moves
 /// a row the focus may not follow, and a move into another group can take it out of view.
-fn announce_move(app: &PhotocraftApp, name: &str) {
+fn announce_move(app: &StillroomApp, name: &str) {
     let presets = app.session.tools.presets.as_slice();
     let Some(parent) = parent_of(presets, name) else { return };
     let BrushKey::Folder { group, folder } = &parent else { return };
@@ -380,7 +380,7 @@ fn announce_move(app: &PhotocraftApp, name: &str) {
 /// the toolbar - a Brush hidden in Extra Tools is not there to switch to, as in #18237. It reads
 /// `app.ui.tool` and not `tool_memory::selected`: only the panel and the picker call this, both from
 /// a click in the Brushes panel or its picker, where no spring-loaded or pen-eraser tool is held.
-fn brush_tool_for_pick(app: &mut PhotocraftApp, name: &str) {
+fn brush_tool_for_pick(app: &mut StillroomApp, name: &str) {
     if crate::paint_mouse::has_brush_picker(app.ui.tool)
         || !app.session.tools.presets.iter().any(|p| p.name.eq_ignore_ascii_case(name))
         || !app.session.prefs().toolbar.layout().toolbar.iter().flatten().any(|n| n == "Brush")
@@ -391,7 +391,7 @@ fn brush_tool_for_pick(app: &mut PhotocraftApp, name: &str) {
     crate::paint_mouse::sync_tool_brush(app);
 }
 
-fn command_of(app: &PhotocraftApp, event: PresetEvent<BrushKey>, rows: &[BrushKey]) -> Option<(&'static str, Value)> {
+fn command_of(app: &StillroomApp, event: PresetEvent<BrushKey>, rows: &[BrushKey]) -> Option<(&'static str, Value)> {
     let presets = app.session.tools.presets.as_ref();
     match event {
         PresetEvent::Select { key: BrushKey::Preset(name), .. } => Some(("tools.setBrush", json!({ "preset": name }))),

@@ -3,12 +3,12 @@ use craft::ui::patterns::form_dialogs::DocumentOptions;
 use photocraft_engine::color_cmds::ColorExt;
 
 use super::{
-    DocId, ExportSettings, FormatChoices, PhotocraftApp, SAVE_OPTIONS_OPEN, SaveKind, Value, file_open, jobs_ui, json, notices, open_prompt, plain_raster,
+    DocId, ExportSettings, FormatChoices, StillroomApp, SAVE_OPTIONS_OPEN, SaveKind, Value, file_open, jobs_ui, json, notices, open_prompt, plain_raster,
     preset_files_ui, saved_revision_after_write,
 };
 use crate::{camera_raw_ui, dds_options_ui, jpeg_options_ui, targa_options_ui, tiff_options_ui};
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Record `path` as the most-recently-opened file (File › Open Recent): de-duplicated, newest
     /// first, capped at Preferences › File Handling › Recent File List Contains. The list lives in
     /// the preferences (`fileHandling.recentFiles`), so it survives a restart; `ui.recent_files`
@@ -858,9 +858,9 @@ impl PhotocraftApp {
 /// The name a new document starts with.
 const UNTITLED: &str = "Untitled-1";
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// File › New's settings: those of the last document made with the dialog (Photoshop starts from
-    /// them, #1810), else PhotoCraft's defaults. The name is always the default one. A stored value
+    /// them, #1810), else Stillroom's defaults. The name is always the default one. A stored value
     /// the dialog cannot show is ignored.
     #[allow(clippy::field_reassign_with_default)] // `DocumentOptions` is `#[non_exhaustive]`: it cannot be built with a struct expression here.
     pub(crate) fn new_document_options(&mut self) -> DocumentOptions {
@@ -910,7 +910,7 @@ mod tests {
         std::fs::write(assets.join("blocked"), "not a folder").unwrap();
         let path = root.join("probe.psd").to_string_lossy().into_owned();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         // A save script closes this earlier tab, shifting the saved document's index.
         app.session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
         app.session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();

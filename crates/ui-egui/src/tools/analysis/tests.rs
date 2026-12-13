@@ -1,28 +1,28 @@
 use super::bars::count_size_params;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let ctx = app.ctx().clone();
     (app, ctx)
 }
 
-fn down(app: &mut PhotocraftApp, x: f64, y: f64, m: egui::Modifiers) {
+fn down(app: &mut StillroomApp, x: f64, y: f64, m: egui::Modifiers) {
     crate::canvas::tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
 }
-fn mv(app: &mut PhotocraftApp, x: f64, y: f64, m: egui::Modifiers) {
+fn mv(app: &mut StillroomApp, x: f64, y: f64, m: egui::Modifiers) {
     crate::canvas::tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, m);
 }
-fn up(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn up(app: &mut StillroomApp, x: f64, y: f64) {
     crate::canvas::tool_event(app, ToolEvent::Up { x, y }, egui::Modifiers::NONE);
 }
 
-fn ruler(app: &PhotocraftApp) -> Option<photocraft_doc::Ruler> {
+fn ruler(app: &StillroomApp) -> Option<photocraft_doc::Ruler> {
     app.session.active().unwrap().doc.measurement.ruler
 }
 
@@ -31,7 +31,7 @@ fn arbitrary_rotation_starts_at_the_ruler_angle() {
     let (mut app, ctx) = app();
     // The dialog opens on the host; its values are what the prefill rule produced. Closing it keeps
     // the next open from replacing a dialog that is still up.
-    let open = |app: &mut PhotocraftApp| {
+    let open = |app: &mut StillroomApp| {
         crate::menus::invoke(app, &ctx, "image.rotation.arbitrary", json!({})).unwrap();
         let shown = app.framework.dialogs.open_dialogs();
         let dialog = shown.last().expect("the Arbitrary rotation dialog is open on the host");
@@ -56,9 +56,9 @@ fn count_tool_add_move_remove() {
     up(&mut app, 20.0, 20.0);
     down(&mut app, 50.0, 50.0, egui::Modifiers::NONE);
     up(&mut app, 50.0, 50.0);
-    let pts = |app: &PhotocraftApp| app.session.active().unwrap().doc.measurement.count_groups[0].points.clone();
+    let pts = |app: &StillroomApp| app.session.active().unwrap().doc.measurement.count_groups[0].points.clone();
     assert_eq!(pts(&app).len(), 2);
-    let past = |app: &PhotocraftApp| app.session.active().unwrap().history.past_len();
+    let past = |app: &StillroomApp| app.session.active().unwrap().history.past_len();
     // A release in the pixel the marker sits on sends no `count.move`: the marker and the history stay.
     let before = past(&app);
     down(&mut app, 20.0, 20.0, egui::Modifiers::NONE);
@@ -185,7 +185,7 @@ fn color_sampler_is_per_document_and_inert_without_one() {
     app.run("document.activate", json!({"document": 0})).unwrap();
     assert_eq!(app.session.active().unwrap().color_samplers, vec![[10.5, 10.5]]);
     // With no document no sampler is found and the commands error.
-    let mut empty = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut empty = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     empty.ui.tool = Tool::ColorSampler;
     assert_eq!(super::sampler_at(&empty, [5.0, 5.0]), None);
     assert!(empty.run("view.colorSamplers.add", json!({"x": 1, "y": 1})).is_err());
@@ -208,12 +208,12 @@ fn count_size_fields_send_whole_numbers_the_engine_applies() {
 // ---------------------------------------------------------------- Straighten Layer button (#12033)
 
 /// The Ruler options bar, drawn wide enough for its buttons to show.
-fn ruler_bar(mut app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn ruler_bar(mut app: Box<StillroomApp>) -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     use egui::vec2;
     app.ui.tool = Tool::Ruler;
     let ctx = app.ctx().clone();
     let mut h = egui_kittest::Harness::builder().with_context(ctx).with_size(vec2(1400.0, 60.0)).build_ui_state(
-        |ui: &mut egui::Ui, app: &mut Box<PhotocraftApp>| {
+        |ui: &mut egui::Ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -221,31 +221,31 @@ fn ruler_bar(mut app: Box<PhotocraftApp>) -> egui_kittest::Harness<'static, Box<
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// A ruler line to straighten by, without one the button is off for every target.
-fn rule(app: &mut PhotocraftApp) {
+fn rule(app: &mut StillroomApp) {
     app.run("image.analysis.rulerTool", json!({"start": [10, 30], "end": [150, 25]})).unwrap();
 }
 
 /// How many dialogs are open on the host.
-fn open_dialogs(app: &PhotocraftApp) -> usize {
+fn open_dialogs(app: &StillroomApp) -> usize {
     app.framework.dialogs.open_dialogs().len()
 }
 
 /// A new layer on top of the plain document `app()` makes.
-fn add_layer(app: &mut PhotocraftApp, name: &str) -> u64 {
+fn add_layer(app: &mut StillroomApp, name: &str) -> u64 {
     app.run("layer.new.layer", json!({"name": name})).unwrap()["layer"].as_u64().unwrap()
 }
 
-fn on_a_layer(app: &mut PhotocraftApp) {
+fn on_a_layer(app: &mut StillroomApp) {
     add_layer(app, "Paint");
 }
 
-/// A refused click says so. `PhotocraftApp::run` reports what the *command* answered in the status
+/// A refused click says so. `StillroomApp::run` reports what the *command* answered in the status
 /// line, but a refusal raised before it runs - the automation gate a control/MCP-driven click goes
 /// through - returns early, so the button has to report it itself. As the toolbar flyout does
 /// (`a_failed_edit_toolbar_from_the_flyout_reports_its_error_in_the_status_bar`).
@@ -296,7 +296,7 @@ fn a_hidden_layer_keeps_the_button_and_the_click_shows_the_alert() {
 }
 
 /// The messages of the alerts open on the host.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework
         .dialogs
         .open_dialogs()
@@ -307,7 +307,7 @@ fn alerts(app: &PhotocraftApp) -> Vec<String> {
 }
 
 /// Closes every alert the host has open.
-fn close_alerts(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn close_alerts(app: &mut StillroomApp, ctx: &egui::Context) {
     let ids: Vec<_> = app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).map(|d| d.id).collect();
     for id in ids {
         app.framework.dialogs.cancel_by_id(ctx, id);
@@ -437,13 +437,13 @@ fn color_sampler_drag_error_reports_to_status_bar_without_dialog() {
 fn count_number_height(label_size: u32) -> f32 {
     use crate::app::framework::BuildApp as _;
     use egui::epaint::Shape;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("count.add", json!({"x": 100, "y": 50})).unwrap();
     app.run("count.setGroup", json!({"labelSize": label_size})).unwrap();
     app.sync_views();
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 600.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -472,13 +472,13 @@ fn count_label_size_sizes_the_marker_numbers() {
 
 /// A 300 x 200 document with two notes (the second without an author) and the Notes panel body in a harness,
 /// nothing selected.
-fn notes_harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn notes_harness() -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let (mut app, _) = app();
     app.run("notes.add", json!({"x": 20, "y": 20, "author": "Ann", "text": "first"})).unwrap();
     app.run("notes.add", json!({"x": 120, "y": 80, "author": "", "text": "second"})).unwrap();
     app.ui.analysis.note_selected = None;
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(400.0, 400.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -486,12 +486,12 @@ fn notes_harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
 
-fn disabled(h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &egui_kittest::Harness<'static, Box<StillroomApp>>, label: &str) -> bool {
     use egui_kittest::kittest::{NodeT as _, Queryable as _};
     h.get_by_label(label).accesskit_node().is_disabled()
 }

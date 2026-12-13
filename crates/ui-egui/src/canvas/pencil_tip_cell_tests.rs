@@ -6,11 +6,11 @@ use egui::epaint::Shape;
 use egui::{Modifiers, Pos2, Rect};
 use egui_kittest::Harness;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn flatten(shape: &Shape, out: &mut Vec<Shape>) {
     match shape {

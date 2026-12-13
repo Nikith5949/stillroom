@@ -6,7 +6,7 @@ use photocraft_engine::color_cmds::ColorExt;
 
 use super::display::canvas_display;
 use super::textures::texture_buffer;
-use super::{Document, PhotocraftApp};
+use super::{Document, StillroomApp};
 use photocraft_doc::LayerContent;
 
 #[cfg(test)]
@@ -28,14 +28,14 @@ mod tests;
 /// flipped mid-session (a shell save during `actions.play`): a factor that followed it would change
 /// [`crate::filter_dialog::FilterPreviewKey`] under a finished preview and recompute it inline,
 /// the very stall this avoids.
-pub(crate) fn filter_preview_factor(app: &PhotocraftApp, doc: &Document, cmd: &str, params: &serde_json::Value) -> u32 {
+pub(crate) fn filter_preview_factor(app: &StillroomApp, doc: &Document, cmd: &str, params: &serde_json::Value) -> u32 {
     // A smart filter edit re-renders the whole stack: every stage constrains the factor.
     let k = crate::filter_dialog::smart_preview_factor(doc, cmd, params, crate::proxy::app_factor(app, doc));
     filter_preview_view_limit(app, doc, k)
 }
 
 /// Plan an ordinary filter request, preserving the Smart Filter planner when the request targets a Smart Object.
-pub(crate) fn direct_filter_preview_factor(app: &PhotocraftApp, doc: &Document, cmd: &str, params: &serde_json::Value) -> u32 {
+pub(crate) fn direct_filter_preview_factor(app: &StillroomApp, doc: &Document, cmd: &str, params: &serde_json::Value) -> u32 {
     if cmd == "filter.noise.median"
         && let Ok(id) = photocraft_engine::commands::layer_param(&app.session, params)
         && doc.layer(id).is_some_and(|layer| matches!(layer.content, photocraft_doc::LayerContent::Raster(_)))
@@ -47,7 +47,7 @@ pub(crate) fn direct_filter_preview_factor(app: &PhotocraftApp, doc: &Document, 
     filter_preview_factor(app, doc, cmd, params)
 }
 
-fn filter_preview_view_limit(app: &PhotocraftApp, doc: &Document, k: u32) -> u32 {
+fn filter_preview_view_limit(app: &StillroomApp, doc: &Document, k: u32) -> u32 {
     if cfg!(target_arch = "wasm32") { k } else { crate::proxy::view_factor(k, app.current_zoom(), crate::proxy::planning_area(app, doc)) }
 }
 
@@ -55,7 +55,7 @@ fn filter_preview_view_limit(app: &PhotocraftApp, doc: &Document, k: u32) -> u32
 /// would run (`adjust_dialog::confirmed_command`). A plain dialog previews through `adjust_preview`'s layer path where
 /// that matches the command (checked before this); every other target (a mask, the Quick Mask, a channel, a mode or
 /// layer the layer path refuses) runs the command here. A compare hold shows the original, as on the layer path.
-fn adjust_request(app: &PhotocraftApp) -> Option<(craft::ui::dialog::DialogId, String, serde_json::Value)> {
+fn adjust_request(app: &StillroomApp) -> Option<(craft::ui::dialog::DialogId, String, serde_json::Value)> {
     let open = crate::adjust_dialog::open_value(app)?;
     let hosted = crate::adjust_dialog::hosted(app, open.id)?;
     if !hosted.is_previewing() || hosted.is_comparing() {
@@ -71,7 +71,7 @@ type PreviewRequest = (craft::ui::dialog::DialogId, String, String);
 /// What the canvas shows of an open filter or adjustment dialog's preview, for the document area's version
 /// (`region_versions::canvas`): the request the dialog asks for (its fields change with no command) and the result
 /// on screen, with whether OK's job is running.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> (Option<PreviewRequest>, Option<(usize, bool)>) {
+pub(crate) fn canvas_key(app: &StillroomApp) -> (Option<PreviewRequest>, Option<(usize, bool)>) {
     let request = adjust_request(app).map(|(id, command, params)| (id, command, params.to_string()));
     let shown = app.filter_preview.as_ref().map(|p| (p.result.as_ref().map_or(0, |doc| std::sync::Arc::as_ptr(doc) as usize), p.committing));
     (request, shown)
@@ -82,7 +82,7 @@ pub(crate) fn canvas_key(app: &PhotocraftApp) -> (Option<PreviewRequest>, Option
 /// (`filter_preview_worker`); otherwise (web, tests, `PHOTOCRAFT_INLINE_JOBS`) it keeps the
 /// deterministic inline path (#1676), which also lets headless/CPU tests inspect previews
 /// without a GPU texture.
-pub(crate) fn ensure_filter_preview(app: &mut PhotocraftApp, idx: usize, ctx: &egui::Context) -> Option<(u32, u64, [u32; 2])> {
+pub(crate) fn ensure_filter_preview(app: &mut StillroomApp, idx: usize, ctx: &egui::Context) -> Option<(u32, u64, [u32; 2])> {
     // Alt+P toggles the Calculations dialog's Preview box: the pinned framework draws the box but keys no
     // shortcut to it, and the canvas pass is where a live preview is asked for (#14530).
     crate::dialogs::calculations_ui::preview_shortcut(app, ctx);
@@ -270,7 +270,7 @@ pub(crate) fn ensure_filter_preview(app: &mut PhotocraftApp, idx: usize, ctx: &e
 /// to process a large raster at full resolution. The user can disable the proxy
 /// in Performance preferences. Other targets keep their ordinary full preview.
 #[cfg(not(target_arch = "wasm32"))]
-fn can_preview_fast(app: &PhotocraftApp, request: &crate::filter_dialog::FilterPreviewKey) -> bool {
+fn can_preview_fast(app: &StillroomApp, request: &crate::filter_dialog::FilterPreviewKey) -> bool {
     let Some(st) = app.session.active() else { return false };
     request.k == 1
         && request.target == photocraft_engine::channel_cmds::ChannelTarget::Composite
@@ -301,20 +301,20 @@ pub(crate) fn session_of(key: &crate::filter_dialog::FilterPreviewKey) -> Previe
 
 /// Whether `key` is a preview of the open dialog's target, at any proxy factor (a frame is drawn at its own factor,
 /// #10474).
-pub(crate) fn same_target(app: &PhotocraftApp, key: &crate::filter_dialog::FilterPreviewKey) -> bool {
+pub(crate) fn same_target(app: &StillroomApp, key: &crate::filter_dialog::FilterPreviewKey) -> bool {
     app.filter_live.session() == Some(session_of(key))
 }
 
 /// Edit › Fade blends back towards the pixels before the last step, which only the session's
 /// history holds, so its preview is captured from the session here (cheap: the copy shares its
 /// tiles) and blended where filter previews compute (#8230). `None` for every other command.
-fn fade_job(app: &PhotocraftApp, request: &crate::filter_dialog::FilterPreviewKey) -> Option<Option<photocraft_engine::edit_menu_cmds::FadePreview>> {
+fn fade_job(app: &StillroomApp, request: &crate::filter_dialog::FilterPreviewKey) -> Option<Option<photocraft_engine::edit_menu_cmds::FadePreview>> {
     (request.command == FADE).then(|| photocraft_engine::edit_menu_cmds::fade_preview(&app.session, &request.params).ok())
 }
 
 /// Channel overlays must use the filter's current proxy too, including on the CPU canvas.
 /// The cache key changes with the completed request; unchanged frames reuse the overlay texture.
-pub(crate) fn filter_channel_preview(app: &mut PhotocraftApp, idx: usize, ctx: &egui::Context) -> Option<(std::sync::Arc<Document>, u64)> {
+pub(crate) fn filter_channel_preview(app: &mut StillroomApp, idx: usize, ctx: &egui::Context) -> Option<(std::sync::Arc<Document>, u64)> {
     use std::hash::{Hash, Hasher};
     ensure_filter_preview(app, idx, ctx)?;
     let preview = app.filter_preview.as_ref()?;
@@ -326,7 +326,7 @@ pub(crate) fn filter_channel_preview(app: &mut PhotocraftApp, idx: usize, ctx: &
 }
 
 fn publish_filter_preview(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     idx: usize,
     request: crate::filter_dialog::FilterPreviewKey,
     computed: Option<(std::sync::Arc<photocraft_doc::Document>, photocraft_compose::Buffer)>,
@@ -356,7 +356,7 @@ fn publish_filter_preview(
 /// The document whose colour management the canvas texture under `key` is shown through: a filter
 /// preview's own result (it keeps the document's id, so Proof Colors still apply), else `doc`.
 /// Assign Profile changes only the profile, so through `doc`'s its preview looked unchanged.
-pub(super) fn filter_preview_display_doc(app: &PhotocraftApp, doc: &std::sync::Arc<Document>, key: u64) -> std::sync::Arc<Document> {
+pub(super) fn filter_preview_display_doc(app: &StillroomApp, doc: &std::sync::Arc<Document>, key: u64) -> std::sync::Arc<Document> {
     if key != doc.id.0 ^ (1u64 << 61) {
         return doc.clone();
     }
@@ -367,7 +367,7 @@ pub(super) fn filter_preview_display_doc(app: &PhotocraftApp, doc: &std::sync::A
 /// that commits it (the document unchanged and the job still running, for this document's views),
 /// `None` otherwise (other documents' views included). A job that lands, fails or is cancelled
 /// drops it.
-pub(crate) fn committed_filter_preview(app: &mut PhotocraftApp, idx: usize) -> Option<Option<(u32, u64, [u32; 2])>> {
+pub(crate) fn committed_filter_preview(app: &mut StillroomApp, idx: usize) -> Option<Option<(u32, u64, [u32; 2])>> {
     let p = app.filter_preview.as_ref().filter(|p| p.committing)?;
     let st = app.session.documents().get(idx)?;
     if st.doc.id != p.key.doc {
@@ -387,7 +387,7 @@ pub(crate) fn committed_filter_preview(app: &mut PhotocraftApp, idx: usize) -> O
 /// Zoomed-out Image › Adjustments preview on a large document: the wgpu compositor renders the
 /// reduced preview document (`adjust_preview::gpu_proxy`) into its own texture, over the target's
 /// area after the first frame. Returns (factor, gpu key, dimensions) to draw.
-pub(super) fn ensure_adjust_proxy(app: &mut PhotocraftApp, idx: usize, zoom: f32) -> Option<(u32, u64, [u32; 2])> {
+pub(super) fn ensure_adjust_proxy(app: &mut StillroomApp, idx: usize, zoom: f32) -> Option<(u32, u64, [u32; 2])> {
     let frame = crate::adjust_preview::gpu_proxy(app, idx, zoom)?;
     let key = frame.doc.id.0;
     let size = [frame.doc.size.width, frame.doc.size.height];
@@ -408,7 +408,7 @@ pub(super) fn ensure_adjust_proxy(app: &mut PhotocraftApp, idx: usize, zoom: f32
 /// If a live adjustment preview is active on a large document, composite it on the proxy and upload
 /// it under its own GPU key. Returns (factor, gpu key, dimensions) when the proxy should be drawn.
 /// `zoom` is the view's (physical screen pixels per document pixel).
-pub(super) fn ensure_proxy_preview(app: &mut PhotocraftApp, idx: usize, zoom: f32) -> Option<(u32, u64, [u32; 2])> {
+pub(super) fn ensure_proxy_preview(app: &mut StillroomApp, idx: usize, zoom: f32) -> Option<(u32, u64, [u32; 2])> {
     let (layer, params) = app.live_adjust.clone()?;
     let (doc_id, revision, doc) = {
         let st = app.session.documents().get(idx)?;

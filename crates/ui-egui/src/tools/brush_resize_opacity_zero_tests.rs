@@ -16,8 +16,8 @@ fn chord() -> Modifiers {
     Modifiers { alt: true, ctrl: true, ..Default::default() }
 }
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("prefs.set", json!({"path": "tools.varyRoundBrushHardnessOnHud", "value": false})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 40, "hardness": 1.0, "opacity": 1.0}})).unwrap();
@@ -28,7 +28,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn readout(app: &mut PhotocraftApp, ev: ToolEvent) -> Vec<(String, String)> {
+fn readout(app: &mut StillroomApp, ev: ToolEvent) -> Vec<(String, String)> {
     crate::canvas::tool_event_response(app, ev, chord())
         .readout
         .map(|r| r.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())
@@ -64,7 +64,7 @@ fn hud_drag_reaches_zero_opacity_options_bar_shows_one_and_stroke_paints_nothing
     crate::theme::apply(a.ctx(), &crate::theme::AppTheme::pro());
     let ctx = a.ctx().clone();
     let mut h = Harness::builder().with_context(ctx).with_size(vec2(2400.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         a,
@@ -88,7 +88,7 @@ fn set_brush_keeps_the_one_percent_minimum() {
     assert_eq!(a.session.tools.brush.opacity, 0.01, "nested brush.opacity 0 floors to 1 %");
 }
 
-fn drag_to_zero(a: &mut Box<PhotocraftApp>) {
+fn drag_to_zero(a: &mut Box<StillroomApp>) {
     readout(a, ToolEvent::Down { x: 100.0, y: 50.0, pressure: 1.0 });
     readout(a, ToolEvent::Move { x: 100.0, y: -350.0, pressure: 1.0 });
     readout(a, ToolEvent::Up { x: 100.0, y: -350.0 });

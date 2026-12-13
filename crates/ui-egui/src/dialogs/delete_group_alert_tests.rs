@@ -15,19 +15,19 @@ fn grouped() -> (photocraft_engine::Session, [LayerId; 4]) {
     (s, [background, folder, low, high])
 }
 
-fn app_with(session: photocraft_engine::Session) -> Box<PhotocraftApp> {
-    PhotocraftApp::new(session, crate::Services::default())
+fn app_with(session: photocraft_engine::Session) -> Box<StillroomApp> {
+    StillroomApp::new(session, crate::Services::default())
 }
 
-fn pending(app: &PhotocraftApp) -> craft::ui::dialog::DialogId {
+fn pending(app: &StillroomApp) -> craft::ui::dialog::DialogId {
     alerts::prompt_tagged::<PendingGroupDelete>(app).expect("the group question is open")
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn exists(app: &PhotocraftApp, id: LayerId) -> bool {
+fn exists(app: &StillroomApp, id: LayerId) -> bool {
     app.session.active().unwrap().doc.layer(id).is_some()
 }
 
@@ -121,8 +121,8 @@ fn scripted_deletes_never_ask_and_group_only_is_a_param() {
 #[test]
 fn the_panels_delete_button_asks_about_a_group() {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), grouped().0, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), grouped().0, crate::Services::default())
     });
     h.run_steps(4);
     let folder = h.state().session.active().unwrap().active_layer.unwrap();

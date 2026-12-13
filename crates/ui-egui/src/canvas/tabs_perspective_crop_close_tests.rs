@@ -7,14 +7,14 @@ use serde_json::json;
 use crate::canvas::testing::to_screen;
 use crate::perspective_crop_ui;
 use crate::theme::AppTheme;
-use crate::{PhotocraftApp, Tool};
+use crate::{StillroomApp, Tool};
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<StillroomApp>>;
 
 fn two_documents(tiled: bool) -> Result<App, String> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default())
     });
     let app = h.state_mut();
     for name in ["Reference.psd", "Edited.psd"] {

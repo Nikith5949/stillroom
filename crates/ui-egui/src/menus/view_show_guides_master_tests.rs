@@ -4,20 +4,20 @@ use serde_json::{Value, json};
 
 use super::invoke;
 use super::state::checked;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const GUIDES: &str = "view.show.guides";
 const CANVAS: &str = "view.show.canvasGuides";
 const ARTBOARD: &str = "view.show.artboardGuides";
 
-fn flags(app: &PhotocraftApp) -> (bool, bool, Option<bool>) {
+fn flags(app: &StillroomApp) -> (bool, bool, Option<bool>) {
     (app.ui.view.show.canvas_guides, app.ui.view.show.artboard_guides, checked(app, GUIDES))
 }
 
-fn restored(saved: Value) -> Box<PhotocraftApp> {
+fn restored(saved: Value) -> Box<StillroomApp> {
     let mut session = photocraft_engine::Session::new();
     session.edit_prefs(|p| p.view_extras = saved);
-    PhotocraftApp::new(session, Default::default())
+    StillroomApp::new(session, Default::default())
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn absent_or_malformed_saved_guide_settings_keep_the_defaults() {
 
 #[test]
 fn guides_is_checked_when_any_guide_kind_is_on() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.ui.view.show.canvas_guides = false;
     app.ui.view.show.artboard_guides = false;
     assert_eq!(checked(&app, GUIDES), Some(false));
@@ -82,7 +82,7 @@ fn guides_is_checked_when_any_guide_kind_is_on() {
 
 #[test]
 fn clicking_guides_follows_the_measured_transitions() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
 
     app.ui.view.show.canvas_guides = true;
@@ -104,7 +104,7 @@ fn clicking_guides_follows_the_measured_transitions() {
 
 #[test]
 fn with_only_canvas_guides_guides_toggles_canvas_guides() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     // No artboard kind in play: both Show flags off, then Guides on/off moves Canvas Guides only.
     app.ui.view.show.canvas_guides = false;
@@ -124,7 +124,7 @@ fn with_only_canvas_guides_guides_toggles_canvas_guides() {
 
 #[test]
 fn canvas_and_artboard_guides_stay_plain_toggles() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.ui.view.show.canvas_guides = true;
     app.ui.view.show.artboard_guides = true;
@@ -140,7 +140,7 @@ fn canvas_and_artboard_guides_stay_plain_toggles() {
 
 #[test]
 fn canvas_guides_turned_on_after_guides_off_take_clicks() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.ui.view.show.canvas_guides = true;
     app.ui.view.show.artboard_guides = true;

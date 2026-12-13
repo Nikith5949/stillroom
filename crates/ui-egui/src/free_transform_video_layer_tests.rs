@@ -9,37 +9,37 @@ use egui_kittest::kittest::Queryable;
 use photocraft_doc::{Layer, LayerContent, SmartSource};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::{alerts, video_transform_prompt};
 
-fn add_video(app: &mut PhotocraftApp) {
+fn add_video(app: &mut StillroomApp) {
     app.run("layer.videoLayers.newBlankVideoLayer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#2950b3"})).unwrap();
     assert!(active_layer(app).video.is_some());
 }
 
-fn video_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn video_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32})).unwrap();
     add_video(&mut app);
     app
 }
 
-fn active_layer(app: &PhotocraftApp) -> &Layer {
+fn active_layer(app: &StillroomApp) -> &Layer {
     let state = app.session.active().unwrap();
     state.doc.layer(state.active_layer.unwrap()).unwrap()
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str) -> Value {
+fn invoke(app: &mut StillroomApp, command: &str) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, json!({})).unwrap()
 }
 
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<video_transform_prompt::VideoTransform>(app)
 }
 
-fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
+fn answer(app: &mut StillroomApp, choice: &str, skip: bool) {
     let ctx = app.ctx().clone();
     let id = question(app).unwrap();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
@@ -47,7 +47,7 @@ fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -58,8 +58,8 @@ fn video_transform_prompts_with_convert_as_default_and_cancel_changes_nothing() 
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1000.0, 700.0))
         .with_max_steps(64)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&harness.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&harness.ctx, Default::default());
     let id = active_layer(harness.state()).id;
     let before = history(harness.state());
 

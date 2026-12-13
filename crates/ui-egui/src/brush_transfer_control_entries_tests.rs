@@ -7,24 +7,24 @@ use photocraft_engine::BrushSettings;
 use photocraft_engine::paint::{self, BrushPreset, Control, Stroke, StrokePoint};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use crate::theme::AppTheme;
 
 const FIVE: [&str; 5] = ["Off", "Fade", "Pen Pressure", "Pen Tilt", "Stylus Wheel"];
 
 struct State {
-    app: Box<PhotocraftApp>,
+    app: Box<StillroomApp>,
     brush: BrushSettings,
 }
 
 fn harness(section: usize, brush: BrushSettings) -> Harness<'static, State> {
     let mut ready = false;
-    let state = State { app: PhotocraftApp::new(photocraft_engine::Session::new(), Default::default()), brush };
+    let state = State { app: StillroomApp::new(photocraft_engine::Session::new(), Default::default()), brush };
     let mut h = Harness::builder().with_context(state.app.ctx().clone()).with_size(egui::vec2(340.0, 1400.0)).build_ui_state(
         move |ui, state: &mut State| {
             if !ready {
-                PhotocraftApp::setup_context(ui.ctx(), AppTheme::pro_medium());
+                StillroomApp::setup_context(ui.ctx(), AppTheme::pro_medium());
                 ready = true;
                 return;
             }
@@ -86,7 +86,7 @@ fn rotation_loaded_by_command_or_preset_keeps_the_same_dabs_after_the_menu_opens
     brush.transfer.opacity.control = Control::Rotation;
     brush.transfer.flow.control = Control::Rotation;
     for preset in [false, true] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         if preset {
             let loaded: BrushPreset = serde_json::from_value(json!({"name": "Legacy Rotation", "brush": brush})).unwrap();
             std::sync::Arc::make_mut(&mut *app.session.tools.presets).push(loaded);

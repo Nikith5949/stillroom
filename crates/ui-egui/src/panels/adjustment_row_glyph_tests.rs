@@ -10,7 +10,7 @@ use craft::ui::primitives::IconSpec;
 use photocraft_doc::{Adjustment, Layer, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[test]
 fn every_new_adjustment_layer_row_shows_its_own_glyph() {
@@ -29,7 +29,7 @@ fn every_new_adjustment_layer_row_shows_its_own_glyph() {
         Ok(())
     })
     .unwrap();
-    let app = PhotocraftApp::new(s, crate::Services::default());
+    let app = StillroomApp::new(s, crate::Services::default());
     let tree = super::layers_tree::PhotoLayers::new(&app, app.session.active().unwrap(), &Default::default(), false, None);
     let mut seen = HashSet::new();
     for (command, id) in layers {
@@ -43,7 +43,7 @@ fn every_new_adjustment_layer_row_shows_its_own_glyph() {
 fn footer_menu_keeps_adjustments_and_fills_grouped_with_their_icons() {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
-    let app = PhotocraftApp::new(session, crate::Services::default());
+    let app = StillroomApp::new(session, crate::Services::default());
     let tree = super::layers_tree::PhotoLayers::new(&app, app.session.active().unwrap(), &Default::default(), false, None);
     let footer = tree.footer();
     let commands: Vec<_> = photocraft_engine::command_specs().iter().filter_map(|spec| spec.id.strip_prefix("layer.newAdjustmentLayer.")).collect();

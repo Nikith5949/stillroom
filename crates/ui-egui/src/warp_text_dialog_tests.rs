@@ -10,11 +10,11 @@ use photocraft_doc::text::TextWarp;
 use photocraft_doc::{Document, LayerContent};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A document with one type layer, active.
-fn app_with_type() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_type() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("type.create", json!({"x": 20, "y": 120, "text": "Warp", "size": 60})).unwrap();
     app
@@ -24,7 +24,7 @@ fn flag() -> Value {
     json!({"style": "flag", "bend": -30.0, "horizontalDistortion": 20.0, "verticalDistortion": -10.0, "orientation": "vertical"})
 }
 
-fn warp(app: &PhotocraftApp) -> Option<TextWarp> {
+fn warp(app: &StillroomApp) -> Option<TextWarp> {
     let st = app.session.active().unwrap();
     warp_of(&st.doc, st.active_layer.unwrap())
 }
@@ -36,34 +36,34 @@ fn warp_of(doc: &Document, id: photocraft_doc::LayerId) -> Option<TextWarp> {
     }
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// The open dialogs drawn over `app`, as the window shows them.
-pub(crate) fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+pub(crate) fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 700.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::dialogs::run(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    StillroomApp::setup_context(&h.ctx, Default::default());
     let mut h = h;
     h.run_steps(4);
     h
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
 /// Set dialog values as the sliders and dropdowns would, and compute the canvas preview as a
 /// frame of the canvas does.
-fn edit_and_preview(h: &mut Harness<'_, Box<PhotocraftApp>>, id: DialogId, values: Value) {
+fn edit_and_preview(h: &mut Harness<'_, Box<StillroomApp>>, id: DialogId, values: Value) {
     for (k, v) in values.as_object().unwrap() {
         set(h.state_mut(), id, k, v.clone());
     }
@@ -73,23 +73,23 @@ fn edit_and_preview(h: &mut Harness<'_, Box<PhotocraftApp>>, id: DialogId, value
 }
 
 /// Open Warp Text and return the dialog with its values.
-fn open(app: &mut PhotocraftApp) -> (DialogId, DialogFields) {
+fn open(app: &mut StillroomApp) -> (DialogId, DialogFields) {
     let id = crate::filter_dialog::open(app, "type.warpText").expect("Warp Text opens");
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone();
     (id, fields)
 }
 
 /// OK as the button files it, then the passes in which the family runs the command.
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, Default::default());
+    StillroomApp::setup_context(&ctx, Default::default());
     crate::dialogs::testing::confirm(app, id).expect("OK is accepted");
     for _ in 0..3 {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn no_dialog_open(app: &PhotocraftApp) -> bool {
+fn no_dialog_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.is_empty()
 }
 

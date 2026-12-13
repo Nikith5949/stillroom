@@ -5,12 +5,12 @@ use craft::ui::runtime::windows::{Released, WindowHost};
 use egui::{Modifiers, ViewportId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{frame, key, move_to, press, release, view};
 use crate::state::Tool;
 
-fn app(classic: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(classic: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;
@@ -19,7 +19,7 @@ fn app(classic: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn space(app: &mut PhotocraftApp, held: bool) {
+fn space(app: &mut StillroomApp, held: bool) {
     let host = WindowHost::of(app.ctx());
     if held {
         host.inject_key(ViewportId::ROOT, Key::Space, Mods::default(), true);
@@ -29,11 +29,11 @@ fn space(app: &mut PhotocraftApp, held: bool) {
     frame(app);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn assert_geometry(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn assert_geometry(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     let fill = app.session.execute("gradient.fill.get", json!({})).unwrap();
     for (key, expected) in [("from", from), ("to", to)] {
         for (axis, expected) in expected.into_iter().enumerate() {

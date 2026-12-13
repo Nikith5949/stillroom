@@ -30,7 +30,7 @@ impl ExternalSvgSession for NativeTestSession {
     }
 }
 
-fn fixture() -> (Box<PhotocraftApp>, Saves, Calls) {
+fn fixture() -> (Box<StillroomApp>, Saves, Calls) {
     let saves = Saves::default();
     let calls = Calls::default();
     let (queue, launched) = (saves.clone(), calls.clone());
@@ -42,14 +42,14 @@ fn fixture() -> (Box<PhotocraftApp>, Saves, Calls) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(Session::new(), services);
+    let mut app = StillroomApp::new(Session::new(), services);
     app.session.execute("file.new", json!({"width":64,"height":64})).unwrap();
     photocraft_engine::file_cmds::place_bytes(&mut app.session, "Artwork.svg", SVG.as_bytes().to_vec(), None, &json!({"smartObject":true})).unwrap();
     app.sync_views();
     (app, saves, calls)
 }
 
-fn open(app: &mut PhotocraftApp) {
+fn open(app: &mut StillroomApp) {
     assert!(intercept(app, "layer.smartObjects.editContents", &json!({})).unwrap().unwrap()["deferred"].as_bool().unwrap());
 }
 

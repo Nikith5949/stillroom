@@ -5,24 +5,24 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::{PhotocraftApp, adjust_dialog, dialogs};
+use crate::{StillroomApp, adjust_dialog, dialogs};
 
 const EXPOSURE: &str = "image.adjustments.exposure";
 const PREVIEW: &str = "Preview (Alt+P)";
 
-fn open(command: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn open(command: &str) -> Harness<'static, Box<StillroomApp>> {
     let mut session = photocraft_engine::Session::new();
     session.execute("file.new", json!({"width": 24, "height": 24, "mode": "rgb"})).unwrap();
     session.execute("edit.fill", json!({"color": "#404040"})).unwrap();
-    let app = PhotocraftApp::new(session, Default::default());
+    let app = StillroomApp::new(session, Default::default());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1000.0, 800.0)).build_ui_state(|ui, app| dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     adjust_dialog::open(h.state_mut(), command).unwrap();
     h.run_steps(5);
     h
 }
 
-fn toggle_preview(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn toggle_preview(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.event(Event::ModifiersChanged(Modifiers::ALT));
     for pressed in [true, false] {
         h.event(Event::Key { key: Key::P, physical_key: Some(Key::P), pressed, repeat: false, modifiers: Modifiers::ALT });
@@ -51,7 +51,7 @@ fn exposure_places_preview_below_the_side_buttons_and_alt_p_toggles_it() {
     }
 }
 
-fn pixel(app: &PhotocraftApp) -> f32 {
+fn pixel(app: &StillroomApp) -> f32 {
     photocraft_compose::render(&app.session.active().unwrap().doc, Rect::new(0, 0, 1, 1)).px[0][0]
 }
 

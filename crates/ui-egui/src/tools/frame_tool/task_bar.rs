@@ -2,7 +2,7 @@
 //! swatch, width and alignment (#19676). It shares the crop bar's place, pin and Hide setting.
 
 use super::{Target, report, select, selected, stroke, visible};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::{TaskBarContext, Tool};
 use craft::behavior::{IconId, kurbo::Point};
 use craft::ui::buttons::{Button, IconButton, PopupMark};
@@ -27,7 +27,7 @@ fn shown_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::unique(("frame-task-bar-inspect", ctx.viewport_id()))
 }
 
-fn target(app: &PhotocraftApp) -> Option<(u64, &Layer, &Frame)> {
+fn target(app: &StillroomApp) -> Option<(u64, &Layer, &Frame)> {
     if crate::canvas::tools::in_gesture(app)
         || app.ui.transform.is_some()
         || app.dialog_open()
@@ -47,7 +47,7 @@ fn empty(layer: &Layer) -> bool {
 }
 
 /// The Frame bar's rect from the last finished viewport pass, while its target still matches.
-pub(crate) fn shown(app: &PhotocraftApp, ctx: &egui::Context) -> Option<(egui::Rect, Shown)> {
+pub(crate) fn shown(app: &StillroomApp, ctx: &egui::Context) -> Option<(egui::Rect, Shown)> {
     let (doc, layer, _) = target(app)?;
     let shown = ctx.data(|data| data.get_temp::<Shown>(shown_id(ctx)))?;
     if shown.doc != doc || shown.layer != layer.id || shown.empty != empty(layer) {
@@ -59,7 +59,7 @@ pub(crate) fn shown(app: &PhotocraftApp, ctx: &egui::Context) -> Option<(egui::R
 
 /// Shows the bar under the selected frame inside `at` (the canvas rect), while [`wanted`] picks a frame and no
 /// gesture, transform or dialog is running.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rect) -> bool {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut StillroomApp, at: egui::Rect) -> bool {
     let ctx = ui.ctx().clone();
     let record = shown_id(&ctx);
     let measuring = ui.is_sizing_pass();
@@ -160,7 +160,7 @@ fn fit_menu(ui: &mut egui::Ui, doc: u64, layer: u64, tip: &'static str) -> Optio
 /// has its bar with every tool but Crop (which has its own bar), also while it is hidden, but only while it alone is
 /// selected (not its content, not with other layers) and no selection is active. Other frames (other shapes, inside
 /// a group or artboard) were not measured and keep the earlier rule: the Frame tool and a visible frame.
-pub(crate) fn wanted(app: &PhotocraftApp) -> Option<&Layer> {
+pub(crate) fn wanted(app: &StillroomApp) -> Option<&Layer> {
     let l = selected(app)?;
     let st = app.session.active()?;
     let measured = st.doc.path_of(l.id).is_some_and(|p| p.len() == 1) && l.frame.as_ref().is_some_and(|f| photocraft_engine::frame_cmds::is_rectangle(f));

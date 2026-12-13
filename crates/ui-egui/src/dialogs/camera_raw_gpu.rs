@@ -15,7 +15,7 @@ use eframe::wgpu;
 use photocraft_algo::camera_raw::DevelopInputs;
 use photocraft_gpu::{CameraRawDevelop, DeviceHealth};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The built pass, shared by every Camera Raw dialog on the device (never built on the web).
 #[derive(Clone)]
@@ -79,7 +79,7 @@ impl Pass {
 }
 
 /// The dialog's GPU develop, if the app may use one.
-pub(crate) fn for_app(app: &PhotocraftApp) -> Option<CameraRawGpu> {
+pub(crate) fn for_app(app: &StillroomApp) -> Option<CameraRawGpu> {
     let cpu = app.session.prefs().performance.effective_rendering_mode() == photocraft_engine::prefs::RenderingMode::Cpu;
     if cpu || std::env::var_os("PHOTOCRAFT_CPU_CAMERA_RAW").is_some() {
         return None;
@@ -211,12 +211,12 @@ mod gpu_tests {
     const TOL: f32 = 1.0 / 4096.0;
 
     /// The app on egui_kittest's device (a software adapter where there is one), or `None`.
-    fn gpu_app(depth: u32) -> Option<Box<PhotocraftApp>> {
+    fn gpu_app(depth: u32) -> Option<Box<StillroomApp>> {
         let Ok(rs) = std::panic::catch_unwind(|| egui_kittest::wgpu::create_render_state(crate::gpu_canvas::wgpu_setup(), Default::default())) else {
             eprintln!("skipping: no GPU adapter");
             return None;
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.set_wgpu(rs);
         app.gpu.as_ref()?;
         app.run("file.new", json!({"width": 300, "height": 200, "depth": depth})).unwrap();
@@ -229,24 +229,24 @@ mod gpu_tests {
     }
 
     /// Opens RAW Develop on the active layer, on the app's own context.
-    fn open_raw(app: &mut PhotocraftApp) {
+    fn open_raw(app: &mut StillroomApp) {
         let ctx = app.ctx().clone();
         crate::camera_raw_ui::open(app, &ctx).unwrap();
     }
 
     /// Whether the open session has a GPU develop.
-    fn has_gpu(app: &PhotocraftApp) -> bool {
+    fn has_gpu(app: &StillroomApp) -> bool {
         app.raw.as_ref().is_some_and(|session| session.gpu.is_some())
     }
 
     /// The canvas's pass, built even on a software adapter (which the app leaves on the CPU).
-    fn force_pass(app: &PhotocraftApp) {
+    fn force_pass(app: &StillroomApp) {
         app.gpu.as_ref().expect("GPU canvas").force_camera_raw_pass();
     }
 
     /// Runs the source's develop of `p` (the body of the job `PcRawSource::develop` returns) and the
     /// CPU develop of the same proxy: where it ran, what it made, what the CPU makes.
-    fn developed(app: &PhotocraftApp, p: CameraRaw) -> (&'static str, Vec<[f32; 4]>, Vec<[f32; 4]>) {
+    fn developed(app: &StillroomApp, p: CameraRaw) -> (&'static str, Vec<[f32; 4]>, Vec<[f32; 4]>) {
         let base = app.raw.as_ref().expect("session").source.proxy_base();
         let request = RawPreviewRequest::new(1, p.clone(), None, PixelRect::default(), 1.0);
         let frame = ProxyJob::from_request(&request, &base).run();
@@ -258,7 +258,7 @@ mod gpu_tests {
     }
 
     /// The open session's proxy pixel count, which every develop of it returns.
-    fn proxy_pixels(app: &PhotocraftApp) -> usize {
+    fn proxy_pixels(app: &StillroomApp) -> usize {
         let (w, h) = app.raw.as_ref().expect("session").source.proxy_base().size;
         w * h
     }

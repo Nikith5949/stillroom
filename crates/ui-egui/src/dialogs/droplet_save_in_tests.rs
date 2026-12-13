@@ -8,13 +8,13 @@ use craft::ui::runtime::requests::{PathKind, PathRequest};
 use photocraft_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::file_forms::{open_create_droplet, with_pick_defaults};
 
 const KEY: &str = "file.automate.createDroplet";
 
-fn app_with_action() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_action() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -84,8 +84,8 @@ fn the_path_row_has_a_browse_button() {
         .with_size(vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     // The Output folder row has one; the Path row adds another.
     assert!(h.query_all_by_role_and_label(Role::Button, "Browse…").count() >= 2, "the Path row offers a Browse button");

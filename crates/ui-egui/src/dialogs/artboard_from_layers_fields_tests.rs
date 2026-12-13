@@ -6,12 +6,12 @@ use photocraft_doc::ArtboardBackground;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const COMMAND: &str = "layer.new.artboardFromLayers";
 
-fn app_with_selected_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_selected_layer() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 5, "width": 20, "height": 30})).unwrap();
@@ -33,8 +33,8 @@ fn new_artboard_from_layers_focuses_the_name_and_makes_a_white_artboard() {
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert!(h.query_by_role_and_label(Role::Dialog, "New Artboard from Layers").is_some());
     let fields = h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields();

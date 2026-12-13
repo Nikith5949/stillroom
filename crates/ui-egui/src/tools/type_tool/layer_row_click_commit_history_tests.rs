@@ -1,16 +1,16 @@
 //! Layer selection actions routed through the panel while a text edit is open.
 
 use super::{app, click_into, ended, history, select_rows, text_of};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use photocraft_doc::{LayerContent, LayerId, TextLayer};
 use serde_json::json;
 
-fn text_layer(app: &PhotocraftApp, id: LayerId) -> &TextLayer {
+fn text_layer(app: &StillroomApp, id: LayerId) -> &TextLayer {
     let LayerContent::Text(text) = &app.session.active().unwrap().doc.layer(id).unwrap().content else { panic!("expected a type layer") };
     text
 }
 
-fn prepared_edit() -> (Box<PhotocraftApp>, LayerId, LayerId) {
+fn prepared_edit() -> (Box<StillroomApp>, LayerId, LayerId) {
     let (mut app, text) = app();
     let other = LayerId(app.run("layer.new.layer", json!({"name": "Pixels"})).unwrap()["layer"].as_u64().unwrap());
     app.run("layer.select", json!({"layer": text.0})).unwrap();

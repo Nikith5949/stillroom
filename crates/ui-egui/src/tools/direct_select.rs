@@ -28,7 +28,7 @@ use photocraft_doc::{LayerContent, LayerId, Locks};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 pub(crate) mod edits;
@@ -54,7 +54,7 @@ pub enum PathRef {
 impl PathRef {
     /// The engine's target params for this path. A saved path goes by its name; one that is gone
     /// gets an empty name, which the engine refuses.
-    pub(crate) fn params(self, app: &PhotocraftApp) -> Value {
+    pub(crate) fn params(self, app: &StillroomApp) -> Value {
         match self {
             PathRef::Work => json!({"name": "work"}),
             PathRef::Layer(id) => json!({"name": "layer", "layer": id}),
@@ -170,7 +170,7 @@ impl PartialEq for Owner {
 }
 
 impl Owner {
-    pub(crate) fn current(app: &PhotocraftApp) -> Option<Self> {
+    pub(crate) fn current(app: &StillroomApp) -> Option<Self> {
         let st = app.session.active()?;
         Some(Self {
             document: st.doc.id,
@@ -189,11 +189,11 @@ impl Owner {
         self.validation.borrow().computations
     }
 
-    fn same_target(&self, app: &PhotocraftApp) -> bool {
+    fn same_target(&self, app: &StillroomApp) -> bool {
         self.same_path_target(app) && app.ui.tool == self.tool
     }
 
-    fn same_path_target(&self, app: &PhotocraftApp) -> bool {
+    fn same_path_target(&self, app: &StillroomApp) -> bool {
         app.session.active().is_some_and(|st| {
             st.doc.id == self.document
                 && st.active_layer == self.layer
@@ -201,11 +201,11 @@ impl Owner {
         }) && app.ui.selected_path == self.selected_path
     }
 
-    fn valid(&self, app: &PhotocraftApp) -> bool {
+    fn valid(&self, app: &StillroomApp) -> bool {
         self.valid_path(app) && app.ui.tool == self.tool
     }
 
-    fn valid_path(&self, app: &PhotocraftApp) -> bool {
+    fn valid_path(&self, app: &StillroomApp) -> bool {
         self.same_path_target(app)
             && app.session.active().is_some_and(|st| st.revision == self.revision && self.source.ptr_eq(&std::sync::Arc::downgrade(&st.doc)))
     }
@@ -214,14 +214,14 @@ impl Owner {
 /// Is `ds` still about the document, revision and target it was made on? Convert Point works on
 /// the handles selected with Direct Selection, so an idle selection crosses those two tools; a
 /// gesture keeps its own tool.
-pub(crate) fn still_valid(app: &PhotocraftApp, ds: &DirectSelection) -> bool {
+pub(crate) fn still_valid(app: &StillroomApp, ds: &DirectSelection) -> bool {
     ds.owner.as_ref().is_some_and(|owner| owner.valid(app) || (ds.editing.is_none() && owns(owner.tool) && owns(app.ui.tool) && owner.valid_path(app)))
         || component_selection_matches(app, ds)
 }
 
 /// The live path `target` addresses on the active document, if it still exists. Existing paths
 /// are borrowed; only a Type Path is generated, and the revision cache limits how often.
-pub(crate) fn path_of<'a>(app: &'a PhotocraftApp, target: &PathRef) -> Option<std::borrow::Cow<'a, Path>> {
+pub(crate) fn path_of<'a>(app: &'a StillroomApp, target: &PathRef) -> Option<std::borrow::Cow<'a, Path>> {
     let st = app.session.active()?;
     match target {
         PathRef::Layer(id) => st.doc.layer(photocraft_doc::LayerId(*id)).and_then(|l| match &l.content {
@@ -242,7 +242,7 @@ pub(crate) fn path_of<'a>(app: &'a PhotocraftApp, target: &PathRef) -> Option<st
 /// A Path Selection component selection outlives history revisions: ordered subpath geometry and
 /// the component partition are what the stored indices address. Valid while the target path still
 /// exists on the same document and carries the same signature.
-fn component_selection_matches(app: &PhotocraftApp, ds: &DirectSelection) -> bool {
+fn component_selection_matches(app: &StillroomApp, ds: &DirectSelection) -> bool {
     if ds.editing.is_some() || app.ui.tool != Tool::PathSelection {
         return false;
     }
@@ -272,7 +272,7 @@ fn component_selection_matches(app: &PhotocraftApp, ds: &DirectSelection) -> boo
 }
 
 /// Clear stale anchors and gestures. True when a gesture was running and is cancelled with them.
-pub(crate) fn cancel_stale(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn cancel_stale(app: &mut StillroomApp) -> bool {
     let ds = &app.ui.direct_selection;
     // A running gesture is held to the owner it began on, a selection to its own: a marquee begun with nothing
     // selected has a gesture and no selection yet.
@@ -290,7 +290,7 @@ pub(crate) fn cancel_stale(app: &mut PhotocraftApp) -> bool {
 }
 
 /// Rebind a selection to the revision its own command made; another target or tool drops it.
-pub(crate) fn keep_after_command(app: &mut PhotocraftApp, mut selection: DirectSelection) {
+pub(crate) fn keep_after_command(app: &mut StillroomApp, mut selection: DirectSelection) {
     if selection.owner.as_ref().is_some_and(|owner| owner.same_target(app)) {
         selection.owner = Owner::current(app);
         app.ui.direct_selection = selection;
@@ -298,7 +298,7 @@ pub(crate) fn keep_after_command(app: &mut PhotocraftApp, mut selection: DirectS
 }
 
 /// Is an overlay gesture of the path tools running? Esc and the modal gates read it.
-pub(crate) fn editing(app: &PhotocraftApp) -> bool {
+pub(crate) fn editing(app: &StillroomApp) -> bool {
     app.ui.direct_selection.editing.is_some()
 }
 
@@ -323,7 +323,7 @@ pub(crate) fn path_tool(tool: Tool, mods: Mods) -> Option<PathTool> {
 /// The selection the overlay shows for `bezier`: this selection while it still holds, else none.
 /// Path Selection's ⌘/Ctrl (Direct Selection) moves the anchor pressed alone, not the selected
 /// component it belongs to (#13284), so the component's anchors are not Direct Selection's.
-pub(crate) fn selection(app: &PhotocraftApp, bezier: BezierTool) -> PathSelection {
+pub(crate) fn selection(app: &StillroomApp, bezier: BezierTool) -> PathSelection {
     let ds = &app.ui.direct_selection;
     if !still_valid(app, ds) {
         return PathSelection::new(None, Vec::new(), None);
@@ -339,7 +339,7 @@ pub(crate) fn selection(app: &PhotocraftApp, bezier: BezierTool) -> PathSelectio
 /// The paths the overlay edits with `bezier`, back to front, and their refs in the same order. A
 /// locked layer's path is left out. The open pen draft comes last where it shows without sensing
 /// (`PathMode::draft_senses` is false: Direct Selection, Convert Point, the anchor tools).
-pub(crate) fn edit_paths(app: &PhotocraftApp, bezier: BezierTool) -> (Vec<EditPath>, Vec<PathRef>) {
+pub(crate) fn edit_paths(app: &StillroomApp, bezier: BezierTool) -> (Vec<EditPath>, Vec<PathRef>) {
     let draft_shown = matches!(bezier, BezierTool::Direct | BezierTool::Convert | BezierTool::AddAnchor | BezierTool::DeleteAnchor);
     let mut front: Vec<(PathRef, Path)> = match bezier {
         // ⌘/Ctrl on a Pen path being drawn edits only that path in place; a press anywhere else is a press off it,
@@ -382,7 +382,7 @@ pub(crate) fn edit_paths(app: &PhotocraftApp, bezier: BezierTool) -> (Vec<EditPa
 }
 
 /// The anchor tools ignore a click on a shape with only its own position lock set (#12730, #12825).
-pub(crate) fn ignores(app: &PhotocraftApp, r: &PathRef) -> bool {
+pub(crate) fn ignores(app: &StillroomApp, r: &PathRef) -> bool {
     if let PathRef::Layer(id) = *r
         && let Some(st) = app.session.active()
         && let Some(layer) = st.doc.layer(LayerId(id))
@@ -397,7 +397,7 @@ pub(crate) fn ignores(app: &PhotocraftApp, r: &PathRef) -> bool {
 }
 
 /// The Pen path being drawn, when it is on the active document and has an anchor.
-fn drafted(app: &PhotocraftApp) -> Option<&crate::vector_ui::PenPath> {
+fn drafted(app: &StillroomApp) -> Option<&crate::vector_ui::PenPath> {
     let active = app.session.active().map(|st| st.doc.id);
     app.ui.pen.as_ref().filter(|_| app.ui.pen_doc.is_none_or(|owner| Some(owner) == active)).filter(|p| !p.draft.knots.is_empty())
 }
@@ -405,7 +405,7 @@ fn drafted(app: &PhotocraftApp) -> Option<&crate::vector_ui::PenPath> {
 /// The selected anchor when it is the only one and an endpoint of an open subpath of the active
 /// path: where the Curvature Pen carries the path on from (#10726), as Photoshop does after a
 /// click, or ⌘/Ctrl-click, on the last point. The path, the subpath's index and the knot's.
-pub(crate) fn selected_open_end(app: &PhotocraftApp) -> Option<(PathRef, usize, usize)> {
+pub(crate) fn selected_open_end(app: &StillroomApp) -> Option<(PathRef, usize, usize)> {
     let ds = &app.ui.direct_selection;
     let ([[s, k]], Some(target)) = (ds.anchors.as_slice(), ds.target) else { return None };
     let (_, path) = active_paths(app).into_iter().find(|(r, _)| *r == target)?;
@@ -421,7 +421,7 @@ fn owns(tool: Tool) -> bool {
 
 /// The active paths, front first: the targeted vector mask, the active shape layer's path or the
 /// active type layer's Type Path (#9114), then the work path. The Pen's Auto Add/Delete edits these.
-pub(crate) fn active_paths(app: &PhotocraftApp) -> Vec<(PathRef, Path)> {
+pub(crate) fn active_paths(app: &StillroomApp) -> Vec<(PathRef, Path)> {
     let layer = crate::vector_ui::targeted_vector_mask(app)
         .or_else(|| crate::vector_ui::active_shape_path(app))
         .map(|(id, p)| (PathRef::Layer(id), p))
@@ -440,7 +440,7 @@ pub(crate) fn active_paths(app: &PhotocraftApp) -> Vec<(PathRef, Path)> {
 
 /// The paths Direct Selection edits, front first: the Pen path being drawn, the active paths, every
 /// visible shape layer, then the work path.
-pub(crate) fn candidates(app: &PhotocraftApp) -> Vec<(PathRef, Path)> {
+pub(crate) fn candidates(app: &StillroomApp) -> Vec<(PathRef, Path)> {
     let pen = drafted(app).map(|p| (PathRef::Pen, crate::vector_ui::pen_path(p)));
     let mut out: Vec<_> = pen.into_iter().chain(active_paths(app)).collect();
     if let Some(st) = app.session.active() {
@@ -462,7 +462,7 @@ pub(crate) fn candidates(app: &PhotocraftApp) -> Vec<(PathRef, Path)> {
 }
 
 /// Can `target` be edited: a layer's path only while the layer is not locked.
-pub(crate) fn writable(app: &PhotocraftApp, target: &PathRef) -> bool {
+pub(crate) fn writable(app: &StillroomApp, target: &PathRef) -> bool {
     match target {
         PathRef::Layer(id) | PathRef::TypePath(id) => app.session.active().is_some_and(|st| {
             let id = photocraft_doc::LayerId(*id);
@@ -483,7 +483,7 @@ pub(crate) fn writable(app: &PhotocraftApp, target: &PathRef) -> bool {
 /// The Pen draft (as `candidates` builds it), then the active paths, then (not measured, so as today,
 /// #12762, #12705) every shown, unlocked shape layer inside a group, front first. A top-level shape
 /// layer is a target only as the active layer.
-fn targeted(app: &PhotocraftApp) -> Vec<(PathRef, Path)> {
+fn targeted(app: &StillroomApp) -> Vec<(PathRef, Path)> {
     let Some(st) = app.session.active() else {
         return Vec::new();
     };
@@ -551,8 +551,8 @@ mod freeform_command_tests {
     use crate::canvas::testing::{move_to, press, release};
     use egui::Modifiers;
 
-    fn app(tool: Tool) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app(tool: Tool) -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         for name in ["work", "Saved drawing"] {
             app.run("path.set", json!({"name": name, "path":{"subpaths":[{"knots":[[20,20],[120,20]]}]}})).unwrap();

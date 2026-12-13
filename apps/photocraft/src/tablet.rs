@@ -4,7 +4,7 @@
 //! craft-libs' `craft_tablet::egui::Tablet` starts the reader that fits the window (XInput2, Wayland tablet-v2, the
 //! AppKit monitor, the Windows pointer hooks, or WinTab when Preferences > Tools > Pen Tablet > Tablet input is set
 //! to WinTab) and, on native Wayland, turns the pen's moves and presses into the window's input (#639). This module
-//! is PhotoCraft's side: each sample goes into the UI's [`StylusFeed`], where the canvas reads it exactly like the
+//! is Stillroom's side: each sample goes into the UI's [`StylusFeed`], where the canvas reads it exactly like the
 //! web runner's Pointer Events and automation's simulated pen, and the Windows barrel button and pen end reach the
 //! UI as services.
 
@@ -98,7 +98,7 @@ mod tests {
         let near = |x: f32, y: f32| (x - y).abs() < 1e-3;
         near(a.pressure, b.pressure) && near(a.tilt_x, b.tilt_x) && near(a.tilt_y, b.tilt_y) && near(a.rotation, b.rotation) && a.eraser == b.eraser
     }
-    use photocraft_ui_egui::PhotocraftApp;
+    use photocraft_ui_egui::StillroomApp;
     use photocraft_ui_egui::state::Tool;
     use serde_json::{Value, json};
 
@@ -126,11 +126,11 @@ mod tests {
         session.execute("file.new", json!({"width": 240, "height": 80, "background": "white"})).unwrap();
         // The app shares the harness's context, which is where the window's pointer input arrives.
         let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default())
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            StillroomApp::with_context(cc.egui_ctx.clone(), session, Default::default())
         });
         let sink = sink(h.state().stylus.feed.clone());
-        // PLAN: assumed `PhotocraftApp::sync_views`, `last_canvas_rect` and `ui.views[..]` are public, as the app's own tests read them.
+        // PLAN: assumed `StillroomApp::sync_views`, `last_canvas_rect` and `ui.views[..]` are public, as the app's own tests read them.
         h.state_mut().sync_views();
         h.run_steps(4);
         // The tool first: each tool keeps its own brush, so the brush below is the Brush's.
@@ -147,7 +147,7 @@ mod tests {
         }
         h.run_steps(2);
         // The document point (x, y) on screen, with the view at 100 % centred on (120, 40).
-        let at = |h: &Harness<'_, Box<PhotocraftApp>>, x: f64, y: f64| h.state().last_canvas_rect.center() + egui::vec2((x - 120.0) as f32, (y - 40.0) as f32);
+        let at = |h: &Harness<'_, Box<StillroomApp>>, x: f64, y: f64| h.state().last_canvas_rect.center() + egui::vec2((x - 120.0) as f32, (y - 40.0) as f32);
         let n = 20;
         for i in 0..=n {
             let t = i as f32 / n as f32;
@@ -241,8 +241,8 @@ mod tests {
             // Drive the current primary canvas through window pointer input, not the removed
             // direct ToolEvent dispatcher. The app and harness share the real input context.
             let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-                PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+                StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+                StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
             });
             let app = h.state_mut();
             app.session.execute("file.new", json!({"width": 120, "height": 80})).unwrap();
@@ -266,7 +266,7 @@ mod tests {
                 view.clear_pending();
             }
             h.run_steps(2);
-            let at = |h: &Harness<'_, Box<PhotocraftApp>>, x: f64| h.state().last_canvas_rect.center() + egui::vec2((x - 60.0) as f32, -20.0);
+            let at = |h: &Harness<'_, Box<StillroomApp>>, x: f64| h.state().last_canvas_rect.center() + egui::vec2((x - 60.0) as f32, -20.0);
             let raw = [53107.0, 50289.0, 17296.0];
             for (index, value) in raw.into_iter().enumerate() {
                 // The pen's event and its master's copy (device 2, the pen as source), in either order.
@@ -327,8 +327,8 @@ mod tests {
         use craft_tablet::wayland::pointer::{Action, Button, Tool as WlTool, ToolEvent};
         use egui_kittest::Harness;
         let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
         });
         let app = h.state_mut();
         app.session.execute("file.new", json!({"width": 120, "height": 80})).unwrap();
@@ -348,7 +348,7 @@ mod tests {
         let origin = h.state().last_canvas_rect.center() - egui::vec2(60.0, 40.0);
         let mut tool = WlTool::default();
         let mut last = None;
-        let mut frame = |h: &mut Harness<'_, Box<PhotocraftApp>>, events: &[ToolEvent]| {
+        let mut frame = |h: &mut Harness<'_, Box<StillroomApp>>, events: &[ToolEvent]| {
             for &event in events {
                 // What `craft_tablet::egui::Tablet` adds to the frame's input at scale 1 (its mapping is tested there).
                 for action in tool.handle(event) {
@@ -396,7 +396,7 @@ mod tests {
 
     #[test]
     fn use_tablet_pressure_off_paints_like_a_mouse() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.session.execute("prefs.set", json!({"path": "tools.useTabletPressure", "value": false})).unwrap();
         // The canvas copies the preference each frame; do what it does.
         app.stylus.use_pressure = app.session.prefs().tools.use_tablet_pressure;
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn eraser_end_switches_to_the_eraser_and_back() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         let sink = sink(app.stylus.feed.clone());
         let mut st = appkit::State::default();
         let mut send = |e: appkit::RawEvent| {
@@ -451,7 +451,7 @@ mod tests {
             PEN_FLAG_ERASER, PEN_FLAG_INVERTED, WM_POINTERDOWN, WM_POINTERLEAVE, WM_POINTERUP, WM_POINTERUPDATE, handle_pointer_message,
         };
         use photocraft_ui_egui::stylus::Stylus;
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         app.services.pen_end = pen_end_service();
         app.ui.tool = Tool::Brush;
         let hover = |pen_flags: u32| handle_pointer_message(WM_POINTERUPDATE, 1, move |_| Some(pen_flags));

@@ -7,13 +7,13 @@ use photocraft_color::BlendMode;
 use serde_json::{Value, json};
 
 use super::{Item, choose, current, enabled, engine_call, items};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A 64 x 64 document with the Clone Stamp and a source, optionally on a layer above the
 /// Background.
-fn app(layer: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(layer: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     if layer {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -25,7 +25,7 @@ fn app(layer: bool) -> Box<PhotocraftApp> {
 }
 
 /// The last journaled command.
-fn last_call(app: &PhotocraftApp) -> (String, Value) {
+fn last_call(app: &StillroomApp) -> (String, Value) {
     app.session.journal.last().cloned().unwrap()
 }
 

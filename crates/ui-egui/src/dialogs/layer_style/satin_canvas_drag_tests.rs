@@ -7,12 +7,12 @@ use serde_json::json;
 
 use super::open;
 use super::tests::{app_with_layer, draft, edit, first_of};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{clear_of_dialogs, ctx, frame, move_to, press, release, to_screen};
 use crate::dialogs::canvas_input::{self, DialogPick};
 
 /// A Satin page at Angle 90 and Distance 20, open in the dialog.
-fn satin() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
+fn satin() -> (Box<StillroomApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
     let mut app = app_with_layer(400);
     app.run("layer.layerStyle.satin", json!({"angle": 90, "distance": 20})).unwrap();
     let id = open(&mut app, Some(EffectKind::Satin.key())).unwrap();
@@ -24,13 +24,13 @@ fn satin() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::
     (app, id, fx)
 }
 
-fn shown(app: &PhotocraftApp, id: craft::ui::dialog::DialogId, fx: craft::imaging::layer_style::EffectId) -> (f64, f64) {
+fn shown(app: &StillroomApp, id: craft::ui::dialog::DialogId, fx: craft::imaging::layer_style::EffectId) -> (f64, f64) {
     let p = &draft(app, id).style.effect(fx).unwrap().params;
     (p.number("angle").unwrap(), p.number("distance").unwrap())
 }
 
 /// Presses and drags by `total`, as the canvas tool does, from the Satin at 90 / 20.
-fn drag(app: &mut PhotocraftApp, total: [f64; 2]) {
+fn drag(app: &mut StillroomApp, total: [f64; 2]) {
     assert!(canvas_input::drag_satin(app, true, [0.0, 0.0]), "the Satin page takes the press");
     assert!(canvas_input::drag_satin(app, false, total), "and the drag");
 }
@@ -152,14 +152,14 @@ fn satin_of(doc: &photocraft_doc::Document) -> Option<(f32, f32)> {
 }
 
 /// The Satin dialog's app after the host lists the dialog it opened.
-fn canvas_app() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
+fn canvas_app() -> (Box<StillroomApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
     let (mut app, id, fx) = satin();
     frame(&mut app);
     (app, id, fx)
 }
 
 /// A press, two moves and (unless `hold`) a release on the image, from `start` by `delta` document pixels.
-fn canvas_drag(app: &mut PhotocraftApp, start: [f64; 2], delta: [f64; 2], mods: Modifiers, hold: bool) {
+fn canvas_drag(app: &mut StillroomApp, start: [f64; 2], delta: [f64; 2], mods: Modifiers, hold: bool) {
     let end = [start[0] + delta[0], start[1] + delta[1]];
     move_to(app, start, mods);
     press(app, start, mods);

@@ -1,8 +1,8 @@
-use super::{ContextPopup, MenuKind, Modifiers, PhotocraftApp, Tool, context_popup, harness, json, mode_menu_at, mode_right_click, picker_at};
+use super::{ContextPopup, MenuKind, Modifiers, StillroomApp, Tool, context_popup, harness, json, mode_menu_at, mode_right_click, picker_at};
 use craft::keymap::Mods;
 use craft::ui::canvas::ContextSource;
 
-fn gradient_fill(app: &mut PhotocraftApp) {
+fn gradient_fill(app: &mut StillroomApp) {
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = false;
     // Keep the handles clear of the centre where the regression sends its click.
@@ -43,7 +43,7 @@ fn a_pixel_layer_and_other_tools_keep_their_mode_menu() {
 
 #[test]
 fn classic_gradient_mask_target_and_high_depth_keep_the_mode_menu() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let mods = Mods { shift: true, ..Mods::NONE };
     for (depth, classic) in [(8, true), (16, false)] {
         app.run("file.new", json!({"width": 400, "height": 300, "depth": depth})).unwrap();

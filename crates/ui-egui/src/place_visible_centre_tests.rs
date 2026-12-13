@@ -5,7 +5,7 @@
 //! canvas (375 × 300) but centred there, -40,-68 to 335,232.
 
 use crate::canvas::testing;
-use crate::{PhotocraftApp, Services, menus};
+use crate::{StillroomApp, Services, menus};
 use craft::host::{Picked, ScriptedFiles};
 use serde_json::json;
 use std::sync::Arc;
@@ -14,7 +14,7 @@ use std::sync::Arc;
 /// centred on `center` and turned by `rotation`, shown on the canvas; the file dialog answers
 /// (see [`place`]) with a gray `w` × `h` PNG on disk named `name` (a path, so Place Linked can
 /// link to it).
-fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (u32, u32)) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, std::path::PathBuf) {
+fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (u32, u32)) -> (Box<StillroomApp>, Arc<ScriptedFiles>, std::path::PathBuf) {
     let img = photocraft_codecs::Image::from_u8(w, h, photocraft_codecs::ChannelLayout::Rgb, vec![128; (w * h * 3) as usize]).unwrap();
     let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
@@ -24,7 +24,7 @@ fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (
     std::fs::write(&path, bytes).unwrap();
     let files = Arc::new(ScriptedFiles::held());
     let services = Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 400, "height": 300, "depth": 8})).unwrap();
     app.ui.extras.rulers = false;
     show(&mut app, zoom, center, rotation);
@@ -32,7 +32,7 @@ fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (
 }
 
 /// Shows the view at `zoom`, centred on `center` and turned by `rotation`, on the canvas.
-fn show(app: &mut PhotocraftApp, zoom: f32, center: [f32; 2], rotation: f32) {
+fn show(app: &mut StillroomApp, zoom: f32, center: [f32; 2], rotation: f32) {
     testing::shown(app);
     let v = &mut app.ui.views[0];
     (v.zoom, v.center, v.rotation) = (zoom, center, rotation);
@@ -45,13 +45,13 @@ fn show(app: &mut PhotocraftApp, zoom: f32, center: [f32; 2], rotation: f32) {
 }
 
 /// The part of the canvas the view shows: `[x0, y0, x1, y1]` in document pixels.
-fn visible(app: &PhotocraftApp) -> [f64; 4] {
+fn visible(app: &StillroomApp) -> [f64; 4] {
     let r = testing::view(app).expect("the canvas shows a view").visible();
     [r.x0, r.y0, r.x1, r.y1]
 }
 
 /// Runs `command` from the menu and answers its file dialog with `path`; the placed layer's box.
-fn place(app: &mut PhotocraftApp, files: &ScriptedFiles, path: &std::path::Path, command: &str) -> [i32; 4] {
+fn place(app: &mut StillroomApp, files: &ScriptedFiles, path: &std::path::Path, command: &str) -> [i32; 4] {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, command, json!({})).unwrap();
     files.answer(Picked::Paths(vec![path.to_path_buf()])).expect("a file dialog is open");

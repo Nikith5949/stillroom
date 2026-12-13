@@ -8,25 +8,25 @@ use egui::{Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 
-fn pixel_layer() -> Harness<'static, Box<PhotocraftApp>> {
+fn pixel_layer() -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::ColorReplacement);
     h.state_mut().run("layer.new.layer", json!({})).unwrap();
     h.state_mut().run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     h
 }
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, x: f32) -> Option<Cursor> {
     hover(h, x, 150.0, Modifiers::NONE);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone())
 }
 
-fn lock_all(h: &mut Harness<'static, Box<PhotocraftApp>>, on: bool) {
+fn lock_all(h: &mut Harness<'static, Box<StillroomApp>>, on: bool) {
     h.state_mut().run("layer.lockLayers", json!({"all": on})).unwrap();
 }
 

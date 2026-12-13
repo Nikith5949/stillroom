@@ -7,12 +7,12 @@ use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 const HINT: &str = "Click image to choose new color";
 
-fn app_with_info_panel() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_info_panel() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
     app.run("window.panel.iconic", json!({"panel": "info", "iconic": false})).unwrap();
     panel_docking::show_panel(&mut app, "info", Some(true)).unwrap();
@@ -20,7 +20,7 @@ fn app_with_info_panel() -> Box<PhotocraftApp> {
 }
 
 /// Whether the docked Info panel shows the picker hint, as the accessibility tree reads it.
-fn shows_hint(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn shows_hint(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     let info = h.get_by_role_and_label(Role::TabPanel, "Info");
     info.query_by_label_contains(HINT).is_some()
 }
@@ -71,7 +71,7 @@ fn info_panel_hints_a_click_on_the_image_while_a_tool_color_picker_is_open() {
 #[test]
 fn info_panel_hints_only_while_the_open_picker_samples_the_image() {
     let _language = crate::i18n::language_scope(crate::i18n::Lang::EN);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
     app.run("prefs.set", json!({"values": {"general.colorPicker": "system"}})).unwrap();
     app.system_picks.fake = Some(Vec::new());

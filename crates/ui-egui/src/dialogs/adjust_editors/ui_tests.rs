@@ -13,7 +13,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::{Adjustment, LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 #[path = "history_merge_tests.rs"]
 mod history_merge_tests;
@@ -56,15 +56,15 @@ const SLIDER_KINDS: [&str; 11] = [
     "selectiveColor",
 ];
 
-fn app_harness(kind: &str, mode: &str, depth: u32) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness(kind: &str, mode: &str, depth: u32) -> Harness<'static, Box<StillroomApp>> {
     app_harness_with(kind, mode, depth, 1.0 / 60.0, crate::Services::default())
 }
 
 /// [`app_harness`] with the app's `services` (a file source the test scripts).
-fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: crate::Services) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: crate::Services) -> Harness<'static, Box<StillroomApp>> {
     let (kind, mode) = (kind.to_string(), mode.to_string());
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(step_dt).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         s.execute("file.new", json!({"width": 96, "height": 64, "mode": mode, "depth": depth})).unwrap();
         // Two tones so histograms (and Levels' Auto) have something to work with.
@@ -72,7 +72,7 @@ fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: 
         s.execute("edit.fill", json!({"color": "#6a3020"})).unwrap();
         s.execute("select.deselect", json!({})).unwrap();
         s.execute(&format!("layer.newAdjustmentLayer.{kind}"), json!({})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, services);
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), s, services);
         // The default Properties group gives way to Layers (#147) and scrolls taller editors;
         // these tests drive every control without scrolling, so they size it like a user would.
         crate::panel_docking::apply(&mut app, vec![Action::resize_group("properties".to_owned(), Some(560.0))]).unwrap();
@@ -86,7 +86,7 @@ fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: 
     h
 }
 
-fn layer(h: &Harness<'_, Box<PhotocraftApp>>) -> (LayerId, Adjustment) {
+fn layer(h: &Harness<'_, Box<StillroomApp>>) -> (LayerId, Adjustment) {
     let st = h.state().session.active().unwrap();
     let id = st.active_layer.unwrap();
     match &st.doc.layer(id).unwrap().content {
@@ -95,11 +95,11 @@ fn layer(h: &Harness<'_, Box<PhotocraftApp>>) -> (LayerId, Adjustment) {
     }
 }
 
-fn history_len(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn history_len(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
-fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'_, Box<StillroomApp>>, from: Pos2, to: Pos2) {
     h.hover_at(from);
     h.run_steps(1);
     h.drag_at(from);
@@ -113,7 +113,7 @@ fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
     h.run_steps(3);
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
+fn click(h: &mut Harness<'_, Box<StillroomApp>>, at: Pos2) {
     h.hover_at(at);
     h.run_steps(1);
     h.drag_at(at);
@@ -122,7 +122,7 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
     h.run_steps(3);
 }
 
-fn label_rect(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> Option<Rect> {
+fn label_rect(h: &Harness<'_, Box<StillroomApp>>, text: &str) -> Option<Rect> {
     // The last caption: the Properties header repeats the kind's name above its controls.
     // `get_by_label` hides a caption that names a control, so ask for the label node itself;
     // a checkbox paints its caption as the control, so fall back to the last matching widget.
@@ -133,7 +133,7 @@ fn label_rect(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> Option<Rect> {
 }
 
 /// The rectangles of the editor's sliders, top to bottom.
-fn sliders(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<Rect> {
+fn sliders(h: &Harness<'_, Box<StillroomApp>>) -> Vec<Rect> {
     let mut rects: Vec<Rect> = h.query_all_by_role(Role::Slider).map(|n| n.rect()).collect();
     rects.sort_by(|a, b| a.top().total_cmp(&b.top()));
     rects
@@ -308,7 +308,7 @@ fn color_balance_of(a: &Adjustment) -> ([f32; 3], [f32; 3], [f32; 3], bool) {
 }
 
 /// The tone radio Color Balance shows as chosen.
-fn shown_tone(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<&'static str> {
+fn shown_tone(h: &Harness<'_, Box<StillroomApp>>) -> Option<&'static str> {
     ["Shadows", "Midtones", "Highlights"].into_iter().find(|name| h.query_all_by_label(name).any(|n| n.accesskit_node().toggled() == Some(Toggled::True)))
 }
 
@@ -333,7 +333,7 @@ fn color_balance_properties_history_and_reset_like_photoshop() {
     h.run_steps(4);
     h.state_mut().session.select_layer(id).unwrap();
     h.run_steps(4);
-    let cb = |h: &Harness<'_, Box<PhotocraftApp>>| color_balance_of(&layer(h).1);
+    let cb = |h: &Harness<'_, Box<StillroomApp>>| color_balance_of(&layer(h).1);
     let track = *sliders(&h).first().expect("the Cyan · Red slider");
     let before = history_len(&h);
     // Two clicks far apart (not a double-click): the second follows the first within one step.
@@ -371,14 +371,14 @@ fn color_balance_properties_history_and_reset_like_photoshop() {
 #[test]
 fn vibrance_properties_edits_merge_and_reset_is_its_own_state() {
     let mut h = app_harness("vibrance", "rgb", 8);
-    let vib = |h: &Harness<'_, Box<PhotocraftApp>>| match layer(h).1 {
+    let vib = |h: &Harness<'_, Box<StillroomApp>>| match layer(h).1 {
         Adjustment::Vibrance { vibrance, saturation, .. } => (vibrance, saturation),
         other => panic!("{other:?}"),
     };
     let start = vib(&h);
     let track = *sliders(&h).get(2).expect("the Vibrance slider, below Temperature and Tint");
     let at = |f: f32| Pos2::new(track.left() + track.width() * f, track.center().y);
-    let entries = |h: &Harness<'_, Box<PhotocraftApp>>| h.state().session.active().unwrap().history.entries();
+    let entries = |h: &Harness<'_, Box<StillroomApp>>| h.state().session.active().unwrap().history.entries();
     let before = history_len(&h);
     click(&mut h, at(0.25));
     let first = vib(&h);
@@ -464,7 +464,7 @@ fn photo_filter_color(a: &Adjustment) -> [f32; 3] {
 }
 
 /// Clicks the colour well labelled `label` and returns the Color Picker it opened.
-fn open_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) -> craft::ui::dialog::DialogId {
+fn open_picker(h: &mut Harness<'_, Box<StillroomApp>>, label: &str) -> craft::ui::dialog::DialogId {
     // The panel scrolls: bring the well into view before the pointer goes to it.
     h.get_by_role_and_label(Role::ColorWell, label).scroll_to_me();
     h.run_steps(2);
@@ -473,7 +473,7 @@ fn open_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) -> craft::u
     crate::color_picker_ui::top(h.state()).expect("the colour well opens the Color Picker")
 }
 
-fn show_in_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, picker: craft::ui::dialog::DialogId, hex: &str) {
+fn show_in_picker(h: &mut Harness<'_, Box<StillroomApp>>, picker: craft::ui::dialog::DialogId, hex: &str) {
     let color = Srgba::from_hex(hex).expect("a hex colour");
     h.state_mut().framework.dialogs.get_mut_by_id::<ColorPickerDialog>(picker).expect("the picker is open").set_color(PickedColor::rgb(color));
     h.run_steps(3);
@@ -585,7 +585,7 @@ fn black_white_auto_button_sets_the_weights() {
 }
 
 #[track_caller]
-fn assert_black_white_preset(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn assert_black_white_preset(h: &Harness<'_, Box<StillroomApp>>, name: &str) {
     assert_eq!(h.get_by_role_and_label(Role::ComboBox, "Preset").accesskit_node().value().as_deref(), Some(name));
 }
 
@@ -691,7 +691,7 @@ fn black_white_presets_distinguish_manual_edits_from_named_choices() {
     let (id, defaults) = layer(&h);
     let Adjustment::BlackWhite { weights, .. } = &defaults else { panic!("{defaults:?}") };
     let red = weights[0];
-    let type_default = |h: &mut Harness<'_, Box<PhotocraftApp>>| {
+    let type_default = |h: &mut Harness<'_, Box<StillroomApp>>| {
         h.state_mut().run("layer.setAdjustment", json!({"layer": id.0, "reds": red + 7.0})).unwrap();
         h.run_steps(4);
         assert_black_white_preset(h, "Custom");

@@ -1,9 +1,9 @@
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     for (width, height) in [(3000, 2000), (2000, 1500), (4000, 3000), (3000, 2000)] {
         app.run("file.new", json!({"width": width, "height": height, "background": "transparent"})).unwrap();
     }
@@ -13,7 +13,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, name: &str) {
+fn invoke(app: &mut StillroomApp, name: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, name, json!({})).unwrap();
 }

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply};
 use crate::layers_panel_nodes::{layer_id, row_drawn};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
 #[test]
 fn automation_reveals_the_new_active_layer_in_a_closed_group() {
@@ -21,8 +21,8 @@ fn automation_reveals_the_new_active_layer_in_a_closed_group() {
     }
 
     let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         app.ui.tool = Tool::Move;
         app.ui.tool_options.move_expand_group_on_click = false;
         app
@@ -32,11 +32,11 @@ fn automation_reveals_the_new_active_layer_in_a_closed_group() {
     crate::control::handle(harness.state_mut(), &ctx, &req);
     harness.run_steps(8);
 
-    let group_open = |app: &PhotocraftApp| {
+    let group_open = |app: &StillroomApp| {
         let doc = &app.session.active().unwrap().doc;
         matches!(&doc.layer(group).unwrap().content, LayerContent::Group(group) if group.expanded)
     };
-    let execute = |app: &mut PhotocraftApp, command: &str, params: Value| {
+    let execute = |app: &mut StillroomApp, command: &str, params: Value| {
         let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         assert!(matches!(crate::control::handle(app, &ctx, &req), Reply::Done(reply) if reply["ok"] == true));
     };

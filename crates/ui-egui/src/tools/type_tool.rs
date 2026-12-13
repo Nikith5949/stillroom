@@ -11,7 +11,7 @@ use photocraft_geom::{Affine, Point};
 use photocraft_text::TextLayout;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::TextEdit;
 
 pub(crate) mod character_menu_ui;
@@ -84,20 +84,20 @@ fn hex(c: [f32; 4]) -> String {
     format!("#{:02x}{:02x}{:02x}", b(c[0]), b(c[1]), b(c[2]))
 }
 
-fn session_key(app: &mut PhotocraftApp) -> String {
+fn session_key(app: &mut StillroomApp) -> String {
     format!("type-{}", app.ui.alloc_id())
 }
 
-fn active_doc_id(app: &PhotocraftApp) -> Option<u64> {
+fn active_doc_id(app: &StillroomApp) -> Option<u64> {
     app.session.active().map(|st| st.doc.id.0)
 }
 
-fn current_text(app: &PhotocraftApp, id: LayerId) -> Option<String> {
+fn current_text(app: &StillroomApp, id: LayerId) -> Option<String> {
     Some(text_layer(&app.session.active()?.doc, id)?.text.clone())
 }
 
 /// The selected characters, clamped after undo/redo may have shortened the text.
-pub(crate) fn selected_range(app: &PhotocraftApp) -> Option<[usize; 2]> {
+pub(crate) fn selected_range(app: &StillroomApp) -> Option<[usize; 2]> {
     let ed = app.ui.text_edit.as_ref()?;
     let n = text_layer(&app.session.active()?.doc, LayerId(ed.layer))?.text.chars().count();
     let (a, b) = (ed.caret.min(ed.anchor).min(n), ed.caret.max(ed.anchor).min(n));
@@ -166,7 +166,7 @@ mod special_modes_overlay_tests;
 
 /// Enter Type mode with the byte range returned by the engine selected. A search is a view
 /// operation, so opening the selection does not re-render an imported type layer or add history.
-pub(crate) fn select_find_match(app: &mut PhotocraftApp, id: LayerId, range: std::ops::Range<usize>) -> Option<(String, usize, usize)> {
+pub(crate) fn select_find_match(app: &mut StillroomApp, id: LayerId, range: std::ops::Range<usize>) -> Option<(String, usize, usize)> {
     let st = app.session.active()?;
     let document = st.doc.id;
     let text = text_layer(&st.doc, id)?;

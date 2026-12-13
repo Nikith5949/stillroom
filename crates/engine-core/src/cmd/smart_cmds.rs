@@ -47,7 +47,7 @@ const PLACED_KEYS: [&[u8; 4]; 3] = [b"SoLd", b"PlLd", b"SoLE"];
 pub const SMART_CONTENTS_OPEN: &str =
     "a smart object's contents are open for editing; close the contents document (save it first to keep its edits) before converting it";
 
-/// Command id of a Photoshop smart filter PhotoCraft does not implement (kept verbatim from PSD).
+/// Command id of a Photoshop smart filter Stillroom does not implement (kept verbatim from PSD).
 pub use photocraft_io::smart_map::UNSUPPORTED_FILTER;
 
 fn other(msg: impl Into<String>) -> EngineError {
@@ -288,7 +288,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "layer.smartObjects.resetTransform",
             "Reset Transform",
             SO,
-            r##"{"layer":id?} (the placement returns to 100 % of the current contents' own size with rotation, skew, Distort, Perspective and the Warp cleared, centred on the average of the placement's four corners; the smart filters stay; refused with nothing changed when the object can't be re-rendered (a visible filter PhotoCraft doesn't have, or contents that can't be read); one undo step)"##,
+            r##"{"layer":id?} (the placement returns to 100 % of the current contents' own size with rotation, skew, Distort, Perspective and the Warp cleared, centred on the average of the placement's four corners; the smart filters stay; refused with nothing changed when the object can't be re-rendered (a visible filter Stillroom doesn't have, or contents that can't be read); one undo step)"##,
             can_reset_transform,
             reset_transform
         ),

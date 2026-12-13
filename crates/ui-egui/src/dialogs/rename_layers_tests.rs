@@ -4,31 +4,31 @@
 use craft::ui::dialog::DialogId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::new_layer_ui::testing::{set, top};
 
 /// A document with a Background and layers "A", "B", "C" (bottom to top).
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 20, "height": 20})).unwrap();
     for name in ["A", "B", "C"] {
         s.execute("layer.new.layer", json!({"name": name})).unwrap();
     }
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 /// The layer names bottom to top.
-fn names(app: &PhotocraftApp) -> Vec<String> {
+fn names(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().doc.walk().into_iter().map(|(_, _, l)| l.name.clone()).collect()
 }
 
-fn rename(app: &mut PhotocraftApp) {
+fn rename(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "layer.renameLayer", json!({})).unwrap();
     crate::dialogs::testing::show(app);
 }
 
-fn ok(app: &mut PhotocraftApp, dialog: DialogId) {
+fn ok(app: &mut StillroomApp, dialog: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, dialog).unwrap();
     for _ in 0..2 {
@@ -36,7 +36,7 @@ fn ok(app: &mut PhotocraftApp, dialog: DialogId) {
     }
 }
 
-fn select(app: &mut PhotocraftApp, names: &[&str]) {
+fn select(app: &mut StillroomApp, names: &[&str]) {
     let ids: Vec<u64> =
         app.session.active().unwrap().doc.walk().into_iter().filter(|(_, _, l)| names.contains(&l.name.as_str())).map(|(_, _, l)| l.id.0).collect();
     for (i, id) in ids.into_iter().enumerate() {

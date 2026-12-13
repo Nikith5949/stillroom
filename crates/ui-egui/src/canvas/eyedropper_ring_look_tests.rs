@@ -6,7 +6,7 @@ use craft::color_ui::ui::SampleSize;
 use egui::{Color32, Rect};
 
 use super::ring_drawn_tests::{Part, RED, app, ring_parts};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
@@ -14,7 +14,7 @@ const GREY: Color32 = Color32::from_gray(127);
 
 /// The ring parts while the button is held at document point (180, 140), with the view at `zoom` times its fitted
 /// zoom, and the pointer on screen.
-fn held_ring(app: &mut PhotocraftApp, zoom: f32) -> (Vec<Part>, egui::Pos2) {
+fn held_ring(app: &mut StillroomApp, zoom: f32) -> (Vec<Part>, egui::Pos2) {
     testing::shown(app);
     app.ui.views[0].zoom *= zoom;
     app.ui.views[0].clear_pending();

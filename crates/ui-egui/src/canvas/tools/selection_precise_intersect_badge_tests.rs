@@ -10,7 +10,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -23,14 +23,14 @@ const SHIFT_ALT: Modifiers = Modifiers { shift: true, alt: true, ..Modifiers::NO
 /// The options bar's Intersect button (`ui.set_selection_mode`).
 const INTERSECT: u8 = 3;
 
-fn with_selection(tool: Tool, caps_lock: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn with_selection(tool: Tool, caps_lock: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(tool);
     WindowHost::of(&h.ctx).set_caps_lock(Some(caps_lock));
     h.state_mut().run("select.rect", json!({"x": 300, "y": 20, "width": 50, "height": 50})).unwrap();
     h
 }
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<StillroomApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
     hover(h, at[0], at[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }

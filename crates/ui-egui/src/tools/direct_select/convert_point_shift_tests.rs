@@ -15,7 +15,7 @@ use egui::Modifiers;
 use photocraft_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -24,8 +24,8 @@ use crate::state::Tool;
 /// (500,350) to (700,450) smooth with in-handle (600,550), and (since the table's second handle
 /// row) an open corner path (400,100) → (600,100) whose anchor (600,100) has its in-handle at
 /// (500,200) and its out handle retracted at the anchor.
-pub(super) fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     let path = json!({"subpaths": [
         {"closed": true, "knots": [[100, 300], [300, 300], [300, 500], [100, 500]]},
@@ -44,15 +44,15 @@ pub(super) fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-pub(super) fn work(app: &PhotocraftApp) -> photocraft_doc::vector::Path {
+pub(super) fn work(app: &StillroomApp) -> photocraft_doc::vector::Path {
     app.session.active().unwrap().doc.work_path.clone().unwrap()
 }
 
-pub(super) fn knot(app: &PhotocraftApp, subpath: usize, k: usize) -> photocraft_doc::Knot {
+pub(super) fn knot(app: &StillroomApp, subpath: usize, k: usize) -> photocraft_doc::Knot {
     work(app).subpaths[subpath].knots[k]
 }
 
-pub(super) fn steps(app: &PhotocraftApp) -> usize {
+pub(super) fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
@@ -68,7 +68,7 @@ pub(super) fn close(a: Point, b: Point) -> bool {
 }
 
 /// A four-point drag with `mods` held on every event.
-pub(super) fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+pub(super) fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);
@@ -201,8 +201,8 @@ fn direct_selection_shift_anchor_drag_keeps_todays_lock() {
 /// The #12736 fixture: a 200×200 document, a square whose knot 1 at (120,40) is smooth with its
 /// handles at (100,40) and (140,40). Its out-handle sits 20 px right of the anchor, inside the ⇧
 /// lock's axis band, so a lock applied to a 10 px move lands the handle back where it started.
-fn square_app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn square_app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let path = json!({"subpaths": [{"closed": true, "knots": [
         [40, 40],

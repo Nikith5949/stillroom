@@ -21,7 +21,7 @@ use photocraft_engine::mask_view_cmds::MaskViewMode;
 use photocraft_geom::Rect;
 use photocraft_raster::{Surface, from_rgba, to_rgba};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 struct CompositeSource<'a> {
     /// What printed spot inks go through on their way to the screen.
@@ -81,7 +81,7 @@ pub struct Screen {
 
 impl Screen {
     /// How the canvas shows `doc` on `display` (`None`: the main window's).
-    pub fn of(app: &PhotocraftApp, doc: &Document, display: Option<u32>) -> Screen {
+    pub fn of(app: &StillroomApp, doc: &Document, display: Option<u32>) -> Screen {
         let color = app.session.color();
         let display = display.or(color.main_display);
         let Ok(d) = color.canvas_display_for(doc, display) else { return Screen::default() };
@@ -91,7 +91,7 @@ impl Screen {
     }
 
     /// A key that changes with [`Screen::of`].
-    pub fn key(app: &PhotocraftApp, doc: &Document, display: Option<u32>) -> u64 {
+    pub fn key(app: &StillroomApp, doc: &Document, display: Option<u32>) -> u64 {
         let color = app.session.color();
         color.display_signature_for(doc, display.or(color.main_display))
     }
@@ -525,7 +525,7 @@ pub(crate) struct Overlay {
 impl Overlay {
     /// The view document `idx` shows of `doc` (its committed or previewed composite) on `display` (`None`: the main
     /// window's); `None` while the plain composite shows.
-    pub(crate) fn of(app: &PhotocraftApp, idx: usize, doc: &Document, display: Option<u32>) -> Option<Overlay> {
+    pub(crate) fn of(app: &StillroomApp, idx: usize, doc: &Document, display: Option<u32>) -> Option<Overlay> {
         let st = app.session.documents().get(idx)?;
         let view = st.channel_view.clone();
         if view.is_plain(&st.doc) {

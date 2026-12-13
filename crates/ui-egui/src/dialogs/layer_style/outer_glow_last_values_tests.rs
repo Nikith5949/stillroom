@@ -8,22 +8,22 @@ use serde_json::{Value, json};
 
 use super::tests::{app_with_layer, cancel, draft, edit, first_of, harness};
 use super::{DialogId, style_params_json};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const COMMAND: &str = "layer.layerStyle.outerGlow";
 
-fn open_glow(app: &mut PhotocraftApp) -> DialogId {
+fn open_glow(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, json!({})).unwrap();
     app.layer_style_target.unwrap().0
 }
 
-fn values(app: &PhotocraftApp, id: DialogId) -> Value {
+fn values(app: &StillroomApp, id: DialogId) -> Value {
     let glow = first_of(app, id, EffectKind::OuterGlow);
     style_params_json(&draft(app, id).style.effect(glow).unwrap().params)
 }
 
-fn set_glow(app: &mut PhotocraftApp, id: DialogId, opacity: f64) {
+fn set_glow(app: &mut StillroomApp, id: DialogId, opacity: f64) {
     let glow = first_of(app, id, EffectKind::OuterGlow);
     edit(app, id, |draft| {
         draft.set_param(glow, "blend", StyleValue::Text("Normal".into()));
@@ -33,17 +33,17 @@ fn set_glow(app: &mut PhotocraftApp, id: DialogId, opacity: f64) {
     });
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut StillroomApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).unwrap();
     assert!(!app.ui.status_error, "{}", app.ui.status);
 }
 
-fn other_document(app: &mut PhotocraftApp) {
+fn other_document(app: &mut StillroomApp) {
     app.run("file.new", json!({"width": 40, "height": 32})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
 }
 
-fn remember_glow(app: &mut PhotocraftApp) -> Value {
+fn remember_glow(app: &mut StillroomApp) -> Value {
     let id = open_glow(app);
     set_glow(app, id, 100.0);
     let remembered = values(app, id);

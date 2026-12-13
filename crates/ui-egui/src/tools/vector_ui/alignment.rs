@@ -4,7 +4,7 @@
 //! Edges. With a shape layer selected it shows and edits that layer's flag
 //! (`shape.edit {useAlignedRendering}`) too, as Fill and Stroke do. The flag only changes how the
 //! layer renders (`photocraft_vector::align_edges`); its path is never moved.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use photocraft_doc::{LayerContent, LayerId};
@@ -12,7 +12,7 @@ use serde_json::json;
 
 /// The checkbox for `target` (a shape layer: shows and edits its flag) and, with `defaults`, the
 /// tool option the next shape takes. Greyed when not `enabled` or when the layer is locked.
-pub(crate) fn option(app: &mut PhotocraftApp, ui: &mut egui::Ui, target: Option<LayerId>, defaults: bool, enabled: bool) {
+pub(crate) fn option(app: &mut StillroomApp, ui: &mut egui::Ui, target: Option<LayerId>, defaults: bool, enabled: bool) {
     let layer = target.and_then(|id| {
         app.session.active().and_then(|st| {
             let LayerContent::Shape(sh) = &st.doc.layer(id)?.content else { return None };
@@ -40,7 +40,7 @@ pub(crate) fn option(app: &mut PhotocraftApp, ui: &mut egui::Ui, target: Option<
 
 /// The shape tools' checkbox, at the options bar's right end: enabled in Shape mode only, where it
 /// also edits the selected shape layer.
-pub(super) fn shape_tool_option(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn shape_tool_option(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let shape_mode = app.ui.tool_options.shape_mode == super::VectorMode::Shape;
     let target = if shape_mode { super::options::selected_shape(&app.session) } else { None };
     option(app, ui, target, true, shape_mode);
@@ -48,7 +48,7 @@ pub(super) fn shape_tool_option(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Pen's checkbox: enabled in Shape mode only. While a path is being drawn it is the value the
 /// draft captured (the layer it joins, or the tool option it started with).
-pub(super) fn pen_option(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn pen_option(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let shape_mode = app.ui.tool_options.vector_mode == super::VectorMode::Shape;
     let draft = app.ui.pen.as_ref().and_then(|p| p.owner.as_ref()).filter(|o| shape_mode && o.valid(app)).map(|o| o.options.align_edges);
     if let Some(before) = draft {

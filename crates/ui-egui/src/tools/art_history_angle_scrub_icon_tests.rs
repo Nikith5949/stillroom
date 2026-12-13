@@ -11,16 +11,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::option_cells::number;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// An 80 x 80 document with the Art History Brush active at angle 0, in the pro theme its bars are
 /// drawn in.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = Tool::ArtHistoryBrush;
     app.session.tools.brush.angle = 0.0;
@@ -33,7 +33,7 @@ fn app() -> Box<PhotocraftApp> {
 fn bar() -> H {
     let app = app();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -102,7 +102,7 @@ fn cells() -> Option<H> {
         .with_pixels_per_point(1.0)
         .wgpu_setup(crate::gpu_canvas::wgpu_setup())
         .build_ui_state(
-            move |ui, _app: &mut Box<PhotocraftApp>| {
+            move |ui, _app: &mut Box<StillroomApp>| {
                 ui.horizontal(|ui| {
                     let mut angle = 0.0f32;
                     let _ =

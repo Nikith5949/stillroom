@@ -6,12 +6,12 @@ use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The canvas at 100 % on a 400 × 300 document with `tool` and a vertical guide at x = 200.
-pub(crate) fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(crate) fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -29,11 +29,11 @@ pub(crate) fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-pub(crate) fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) -> Pos2 {
+pub(crate) fn screen(h: &Harness<'static, Box<StillroomApp>>, x: f32, y: f32) -> Pos2 {
     crate::canvas::testing::to_screen(h.state(), [f64::from(x), f64::from(y)])
 }
 
-pub(crate) fn hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifiers) -> egui::CursorIcon {
+pub(crate) fn hover(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32, m: Modifiers) -> egui::CursorIcon {
     h.event(egui::Event::ModifiersChanged(m));
     let p = screen(h, x, y);
     h.event(egui::Event::PointerMoved(p));
@@ -41,7 +41,7 @@ pub(crate) fn hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32
     h.output().platform_output.cursor_icon
 }
 
-fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, from: f32, to: f32, m: Modifiers) {
+fn drag(h: &mut Harness<'static, Box<StillroomApp>>, from: f32, to: f32, m: Modifiers) {
     let p = screen(h, from, 150.0);
     h.event(egui::Event::PointerMoved(p));
     h.run_steps(1);
@@ -60,13 +60,13 @@ fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, from: f32, to: f32, m: Mod
 }
 
 /// The vertical guides as they stand.
-fn guides(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<f64> {
+fn guides(h: &Harness<'static, Box<StillroomApp>>) -> Vec<f64> {
     h.state().session.active().unwrap().doc.guides.vertical.clone()
 }
 
 /// Put the guide back at 200 after a row dragged it, through the ruler's own command, so the next row starts
 /// where the first one did without paying for another app.
-fn put_guide_back(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn put_guide_back(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.state_mut().run("view.moveGuide", json!({"orientation": "vertical", "index": 0, "position": 200})).unwrap();
     h.run_steps(2);
     assert_eq!(guides(h), vec![200.0], "the guide is back at 200 for the next row");
@@ -74,7 +74,7 @@ fn put_guide_back(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 
 /// The cursor over the guide with ⌘ held (or latched in Window › Modifier Keys, with no key held),
 /// and where a ⌘-drag from 200 to 240 leaves it, on the shared harness `h`.
-fn command_drag(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, locked: bool, latched: bool) -> (egui::CursorIcon, Vec<f64>) {
+fn command_drag(h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool, locked: bool, latched: bool) -> (egui::CursorIcon, Vec<f64>) {
     h.state_mut().ui.tool = tool;
     h.state_mut().ui.extras.lock_guides = locked;
     let held = if latched {
@@ -131,7 +131,7 @@ fn command_over_a_guide_takes_it_where_command_is_the_move_tool() {
         (Tool::Rectangle, false, false, false),
         (Tool::Slice, false, false, false),
     ];
-    let check = |h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, locked: bool, latched: bool, takes_guide: bool| {
+    let check = |h: &mut Harness<'static, Box<StillroomApp>>, tool: Tool, locked: bool, latched: bool, takes_guide: bool| {
         let (cursor, moved) = command_drag(h, tool, locked, latched);
         if takes_guide {
             assert_eq!((cursor, moved), (GUIDE, vec![240.0]), "{tool:?} latched={latched}");

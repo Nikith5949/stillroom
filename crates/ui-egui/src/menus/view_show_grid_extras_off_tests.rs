@@ -2,7 +2,7 @@ use egui::{Color32, Pos2, Rect, Shape, vec2};
 use photocraft_engine::prefs::LineStyle;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 
 use super::super::state::checked;
@@ -23,7 +23,7 @@ fn shows_color(shape: &Shape, color: Color32) -> bool {
 
 #[test]
 fn toggling_grid_draws_it_without_restoring_hidden_extras() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("view.newGuide", json!({"orientation": "vertical", "position": 150})).unwrap();
@@ -46,7 +46,7 @@ fn toggling_grid_draws_it_without_restoring_hidden_extras() {
     view.center = [200.0, 150.0];
     view.clear_pending();
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0));
-    let draw = |app: &mut PhotocraftApp| {
+    let draw = |app: &mut StillroomApp| {
         let input = egui::RawInput { screen_rect: Some(rect), ..Default::default() };
         let view = app.ui.views[0].clone();
         let mut output = ctx.run_ui(input, |ui| {

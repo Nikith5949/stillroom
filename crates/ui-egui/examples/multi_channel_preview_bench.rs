@@ -4,7 +4,7 @@ use craft::ui::runtime::windows::WindowHost;
 use photocraft_engine::Session;
 use photocraft_geom::Rect;
 use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
-use photocraft_ui_egui::{PhotocraftApp, Services, canvas, dialogs, shortcuts};
+use photocraft_ui_egui::{StillroomApp, Services, canvas, dialogs, shortcuts};
 use serde_json::{Value, json};
 use std::time::Instant;
 
@@ -13,7 +13,7 @@ const MAX_PASSES: usize = 64;
 
 /// One headless pass of the app on its own context, in the order the app's frame runs them: the key route, the
 /// document area, the hosted dialogs.
-fn pass(app: &mut PhotocraftApp) {
+fn pass(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     let time = ctx.input(|i| i.time) + 1.0 / 60.0;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0));
@@ -27,7 +27,7 @@ fn pass(app: &mut PhotocraftApp) {
 
 /// Runs passes until the window host has delivered everything injected. The first pass always runs: the tool host
 /// takes a `ui.pointer` queue in its next canvas pass.
-fn settle(app: &mut PhotocraftApp) -> Result<(), Box<dyn std::error::Error>> {
+fn settle(app: &mut StillroomApp) -> Result<(), Box<dyn std::error::Error>> {
     for _ in 0..MAX_PASSES {
         pass(app);
         if WindowHost::of(app.ctx()).injected_idle() {
@@ -37,7 +37,7 @@ fn settle(app: &mut PhotocraftApp) -> Result<(), Box<dyn std::error::Error>> {
     Err(format!("the injected input was not taken in {MAX_PASSES} passes").into())
 }
 
-fn control(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Result<(), Box<dyn std::error::Error>> {
+fn control(app: &mut StillroomApp, ctx: &egui::Context, method: &str, params: Value) -> Result<(), Box<dyn std::error::Error>> {
     let (request, _) = ControlRequest::new(method, params);
     match handle(app, ctx, &request) {
         Reply::Done(value) if value.get("ok") != Some(&Value::Bool(false)) => Ok(()),
@@ -46,19 +46,19 @@ fn control(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: V
     }
 }
 
-fn invoke(app: &mut PhotocraftApp, params: Value) -> Result<(), Box<dyn std::error::Error>> {
+fn invoke(app: &mut StillroomApp, params: Value) -> Result<(), Box<dyn std::error::Error>> {
     let ctx = app.ctx().clone();
     control(app, &ctx, "ui.menu.invoke", params)
 }
 
 /// Sets one field of the top dialog through the dialog control surface.
-fn set_field(app: &mut PhotocraftApp, field: &str, value: i64) -> Result<(), Box<dyn std::error::Error>> {
+fn set_field(app: &mut StillroomApp, field: &str, value: i64) -> Result<(), Box<dyn std::error::Error>> {
     let ctx = app.ctx().clone();
     control(app, &ctx, "ui.dialog.set", json!({"dialog": "top", "field": field, "value": value}))
 }
 
 /// Sends one pointer event in document coordinates through the control surface and runs the passes that deliver it.
-fn pointer(app: &mut PhotocraftApp, kind: &str, x: f64, y: f64, pressure: f64) -> Result<(), Box<dyn std::error::Error>> {
+fn pointer(app: &mut StillroomApp, kind: &str, x: f64, y: f64, pressure: f64) -> Result<(), Box<dyn std::error::Error>> {
     let ctx = app.ctx().clone();
     control(app, &ctx, "ui.pointer", json!({"events": [{"kind": kind, "x": x, "y": y, "pressure": pressure}]}))?;
     settle(app)
@@ -92,8 +92,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if mode != "all" {
             session.execute("channel.target", json!({"colors":if mode=="red" {vec![0]} else {vec![0,2]}}))?;
         }
-        let mut app = PhotocraftApp::new(session, Services::default());
-        PhotocraftApp::setup_context(app.ctx(), Default::default());
+        let mut app = StillroomApp::new(session, Services::default());
+        StillroomApp::setup_context(app.ctx(), Default::default());
         let start = Instant::now();
         invoke(&mut app, json!({"id":"filter.liquify"}))?;
         opening.push(start.elapsed().as_secs_f64() * 1000.0);

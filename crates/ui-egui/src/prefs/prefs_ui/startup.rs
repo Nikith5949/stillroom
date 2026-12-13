@@ -1,11 +1,11 @@
 use photocraft_engine::prefs::SavedPrefsExt;
 use photocraft_engine::preset_store::PresetStoreExt;
 
-use super::{JobEvent, JobOutcome, PhotocraftApp, Started, Value, json, prefs};
+use super::{JobEvent, JobOutcome, StillroomApp, Started, Value, json, prefs};
 
 /// View › Rulers follows `unitsAndRulers.showRulers` when the preference changes (at launch, from
 /// `prefs.set` or a reset), so documents open with the rulers as last set.
-pub(super) fn sync_rulers(app: &mut PhotocraftApp) {
+pub(super) fn sync_rulers(app: &mut StillroomApp) {
     let want = app.session.prefs().units_and_rulers.show_rulers;
     if app.prefs_rt.show_rulers != Some(want) {
         app.ui.extras.rulers = want;
@@ -14,7 +14,7 @@ pub(super) fn sync_rulers(app: &mut PhotocraftApp) {
 }
 
 /// View › Rulers was toggled: remember it for the next launch (Photoshop keeps the last state).
-pub(crate) fn remember_rulers(app: &mut PhotocraftApp, on: bool) {
+pub(crate) fn remember_rulers(app: &mut StillroomApp, on: bool) {
     if app.session.prefs().units_and_rulers.show_rulers != on {
         app.session.prefs.edit(|p| p.units_and_rulers.show_rulers = on);
     }
@@ -26,7 +26,7 @@ pub(crate) fn remember_rulers(app: &mut PhotocraftApp, on: bool) {
 /// Load saved preferences once, when the app is created: the settings store opened with the
 /// services (its `config.toml`, or the older `preferences.json` it imported) and its load report.
 /// Recovery starts during frame upkeep.
-pub fn load(app: &mut PhotocraftApp) {
+pub fn load(app: &mut StillroomApp) {
     if app.prefs_rt.loaded {
         return;
     }
@@ -59,7 +59,7 @@ pub fn load(app: &mut PhotocraftApp) {
 /// Takes the store's values into the session and reports what its load found: a damaged file
 /// moved aside on the status line; the values reset to defaults, from either source, come back.
 #[cfg(not(target_arch = "wasm32"))]
-fn adopt_stored(app: &mut PhotocraftApp) -> Vec<craft::settings::SectionError> {
+fn adopt_stored(app: &mut StillroomApp) -> Vec<craft::settings::SectionError> {
     let Some((store, report)) = app.services.settings.as_mut() else { return Vec::new() };
     let saved = store.get().clone();
     let mut reset = report.section_errors.clone();
@@ -77,7 +77,7 @@ fn adopt_stored(app: &mut PhotocraftApp) -> Vec<craft::settings::SectionError> {
 /// The web build reads `Services::load_prefs` (browser storage) until it opens its own settings
 /// store (FW-264).
 #[cfg(target_arch = "wasm32")]
-fn adopt_stored(app: &mut PhotocraftApp) -> Vec<craft::settings::SectionError> {
+fn adopt_stored(app: &mut StillroomApp) -> Vec<craft::settings::SectionError> {
     let Some(text) = app.services.load_prefs.as_mut().and_then(|f| f()) else { return Vec::new() };
     match app.session.load_prefs_json(&text) {
         Ok(found) => found.iter().map(prefs::reset_value).collect(),
@@ -92,12 +92,12 @@ fn adopt_stored(app: &mut PhotocraftApp) -> Vec<craft::settings::SectionError> {
 /// Some saved values couldn't be read and took their defaults (#6611): say which, and mark the
 /// preferences changed so the next save writes the defaults over them and the next launch reads
 /// a clean file.
-fn repair_invalid(app: &mut PhotocraftApp, reset: &[craft::settings::SectionError]) {
+fn repair_invalid(app: &mut StillroomApp, reset: &[craft::settings::SectionError]) {
     app.session.prefs.edit(|_| ());
     let paths = reset.iter().map(|e| e.section.as_str()).collect::<Vec<_>>().join(", ");
     let (title, line) = (
         "Some preferences were reset",
-        "The preferences file held values PhotoCraft can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
+        "The preferences file held values Stillroom can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
     );
     // Notices keep their English source and are translated when drawn.
     let id = crate::notices::post(app, title, vec![line.into()], craft::theme::variant::Tone::Neutral, None);
@@ -108,7 +108,7 @@ fn repair_invalid(app: &mut PhotocraftApp, reset: &[craft::settings::SectionErro
 
 /// Discover recovery entries after construction, then decode one at a time without blocking
 /// the window. Only the completed job's apply step touches the session.
-pub(super) fn recovery(app: &mut PhotocraftApp) {
+pub(super) fn recovery(app: &mut StillroomApp) {
     if !app.prefs_rt.recovery_started {
         app.prefs_rt.recovery_started = true;
         if app.session.prefs().file_handling.recover_on_launch
@@ -120,7 +120,7 @@ pub(super) fn recovery(app: &mut PhotocraftApp) {
     start_next_recovery(app);
 }
 
-fn start_next_recovery(app: &mut PhotocraftApp) {
+fn start_next_recovery(app: &mut StillroomApp) {
     while app.prefs_rt.recovery_pending.is_none() {
         let Some(r) = app.prefs_rt.recovery_queue.pop_front() else { return };
         let label = format!("Recovering {}", r.name);
@@ -157,7 +157,7 @@ fn start_next_recovery(app: &mut PhotocraftApp) {
     }
 }
 
-fn finish_recovery(app: &mut PhotocraftApp, key: &str, v: &Value) {
+fn finish_recovery(app: &mut StillroomApp, key: &str, v: &Value) {
     let recovered = v
         .get("documentId")
         .and_then(Value::as_u64)
@@ -183,7 +183,7 @@ fn finish_recovery(app: &mut PhotocraftApp, key: &str, v: &Value) {
 
 /// Recovery uses the existing job polling/progress/cancel path. Its successful result adopts
 /// the original entry on the UI thread, using identity rather than a mutable tab position.
-pub(crate) fn on_recovery_event(app: &mut PhotocraftApp, e: &JobEvent) -> bool {
+pub(crate) fn on_recovery_event(app: &mut StillroomApp, e: &JobEvent) -> bool {
     if !app.prefs_rt.recovery_pending.as_ref().is_some_and(|(job, _)| *job == e.id) {
         return false;
     }
@@ -205,7 +205,7 @@ pub(crate) fn on_recovery_event(app: &mut PhotocraftApp, e: &JobEvent) -> bool {
 
 /// Attach the brush preset store once its background load finishes, and surface write
 /// failures in the status bar.
-pub(super) fn presets_store(app: &mut PhotocraftApp) {
+pub(super) fn presets_store(app: &mut StillroomApp) {
     if let Some(rx) = &app.services.preset_store {
         match rx.try_recv() {
             Ok(opened) => {

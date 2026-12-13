@@ -1,14 +1,14 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 use serde_json::json;
 
 /// Open a document with the Note tool active and no notes yet.
-fn note_tool() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn note_tool() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.ui.tool = Tool::Note;
     let ctx = app.ctx().clone();
@@ -16,7 +16,7 @@ fn note_tool() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// Send a click or drag to the canvas in document coordinates.
-fn gesture(app: &mut PhotocraftApp, [x, y]: [f64; 2], [end_x, end_y]: [f64; 2]) {
+fn gesture(app: &mut StillroomApp, [x, y]: [f64; 2], [end_x, end_y]: [f64; 2]) {
     crate::canvas::tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, egui::Modifiers::NONE);
     if [x, y] != [end_x, end_y] {
         crate::canvas::tool_event(app, ToolEvent::Move { x: end_x, y: end_y, pressure: 1.0 }, egui::Modifiers::NONE);

@@ -8,16 +8,16 @@ use egui::{Key, Modifiers};
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
 #[test]
 fn classic_gradient_commits_and_shows_whole_opacity_in_both_number_formats() {
     for (locale, separator) in [("en-US", "."), ("de-DE", ",")] {
         let (i18n, _) = I18n::from_owned([], &["en"]);
         i18n.set_format(Format::from_tag(locale));
-        let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "0" }).i18n(Arc::new(i18n)).build();
+        let host = Host::builder(AppInfo { id: "photocraft", name: "Stillroom", version: "0" }).i18n(Arc::new(i18n)).build();
 
-        let mut app = PhotocraftApp::new(Session::new(), Default::default());
+        let mut app = StillroomApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.ui.tool = Tool::Gradient;
         app.ui.tool_options.gradient_classic = true;

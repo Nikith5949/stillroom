@@ -9,7 +9,7 @@ use egui::{Event, Key, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::toolbar::toolbar;
 use crate::state::Tool;
 use crate::theme;
@@ -26,12 +26,12 @@ const HELD_STEPS: usize = 16;
 
 /// The toolbar of an app without Extra Tools whose current tool is Move, drawn `rail` wide at the left of a window
 /// tall enough for every slot. The first pass installs the theme and fonts.
-fn harness(rail: f32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(rail: f32) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.ui.tool = Tool::Move;
     let mut ready = false;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 1800.0)).with_step_dt(STEP).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if !ready {
                 egui_extras::install_image_loaders(ui.ctx());
                 theme::install_fonts(ui.ctx());
@@ -51,26 +51,26 @@ fn harness(rail: f32) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The "•••" cell: the rail button named Edit Toolbar, and its rect's right edge.
-fn cell(h: &Harness<'static, Box<PhotocraftApp>>) -> (Pos2, f32) {
+fn cell(h: &Harness<'static, Box<StillroomApp>>) -> (Pos2, f32) {
     let node = h.query_all_by_role(Role::Button).find(|n| n.accesskit_node().label().as_deref() == Some(EDIT));
     let rect = node.expect("the rail shows the Edit Toolbar cell").rect();
     (rect.center(), rect.max.x)
 }
 
-fn pointer(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, button: PointerButton, pressed: bool) {
+fn pointer(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, button: PointerButton, pressed: bool) {
     h.event(Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() });
     h.run_steps(1);
 }
 
 /// A press on `at` held past the flyout hold, not yet released.
-fn hold(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2) {
+fn hold(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2) {
     h.event(Event::PointerMoved(at));
     h.run_steps(1);
     pointer(h, at, PointerButton::Primary, true);
     h.run_steps(HELD_STEPS);
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, button: PointerButton) {
+fn click(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, button: PointerButton) {
     h.event(Event::PointerMoved(at));
     h.run_steps(1);
     pointer(h, at, button, true);
@@ -79,7 +79,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, button: Pointer
 }
 
 /// The open flyout's rows: their names, check states and rects' left edges.
-fn rows(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(String, Option<Toggled>, Pos2, f32)> {
+fn rows(h: &Harness<'static, Box<StillroomApp>>) -> Vec<(String, Option<Toggled>, Pos2, f32)> {
     h.query_all_by_role(Role::MenuItem)
         .chain(h.query_all_by_role(Role::MenuItemCheckBox))
         .map(|row| (row.accesskit_node().label().unwrap_or_default(), row.accesskit_node().toggled(), row.rect().center(), row.rect().min.x))
@@ -87,7 +87,7 @@ fn rows(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<(String, Option<Toggled
 }
 
 /// Whether the Customize Toolbar dialog is open (the harness draws only the toolbar, the dialog host is not drawn).
-fn customize_open(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn customize_open(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.state().framework.dialogs.is_open::<crate::prefs_ui::CustomizeToolbarDialog>()
 }
 

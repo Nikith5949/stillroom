@@ -5,22 +5,22 @@ use egui::Modifiers;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 
 /// Moves the open box 10 px right, reference point and corners together.
-fn shift_right(app: &mut PhotocraftApp) {
+fn shift_right(app: &mut StillroomApp) {
     app.ui.transform.as_mut().expect("a box is open").edit_box(|b| *b = b.moved((10.0, 0.0).into()));
 }
 
-fn quad(app: &PhotocraftApp) -> [[f64; 2]; 4] {
+fn quad(app: &StillroomApp) -> [[f64; 2]; 4] {
     app.ui.transform.as_ref().expect("a box is open").session.quad().map(|p| [p.x, p.y])
 }
 
 /// A 200 × 200 document with a red block (x 20..60, y 20..60) on layer "Paint", Free Transform
 /// open on it, and the box moved 10 px to the right as in the measurement.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -36,11 +36,11 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2]) {
+fn click(app: &mut StillroomApp, p: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, Modifiers::NONE);
 }
@@ -83,7 +83,7 @@ fn a_click_on_the_pasteboard_commits_one_free_transform_step() {
 /// (the click doesn't pick the layer under it).
 #[test]
 fn a_click_on_another_layers_pixels_commits_and_keeps_the_selection() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -124,7 +124,7 @@ fn a_click_on_another_layers_pixels_commits_and_keeps_the_selection() {
 /// another layer: the box stays open.
 #[test]
 fn a_click_on_a_layer_linked_after_the_box_opened_keeps_it_open() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -158,7 +158,7 @@ fn a_click_on_a_layer_linked_after_the_box_opened_keeps_it_open() {
 /// covered layer.
 #[test]
 fn a_click_on_a_grouped_layer_covering_another_layer_keeps_the_box_open() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -192,8 +192,8 @@ fn a_click_on_a_grouped_layer_covering_another_layer_keeps_the_box_open() {
 /// artboard, the loose layer "C" (magenta, 100 × 80 at `loose`) on no board, and an empty second
 /// board 100 px right of the first, hidden when `hidden`. Free Transform is open on A, its box
 /// moved 10 px right. Returns A and the two boards' rects.
-fn on_artboards(loose: [i32; 2], hidden: bool) -> (Box<PhotocraftApp>, LayerId, [photocraft_geom::Rect; 2]) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn on_artboards(loose: [i32; 2], hidden: bool) -> (Box<StillroomApp>, LayerId, [photocraft_geom::Rect; 2]) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "transparent"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -228,18 +228,18 @@ fn on_artboards(loose: [i32; 2], hidden: bool) -> (Box<PhotocraftApp>, LayerId, 
 }
 
 /// The artboards' rects, in document pixels, first board first.
-fn board_rects(app: &PhotocraftApp) -> Vec<photocraft_geom::Rect> {
+fn board_rects(app: &StillroomApp) -> Vec<photocraft_geom::Rect> {
     let mut rects: Vec<_> = app.session.active().unwrap().doc.layers.iter().filter_map(|l| l.artboard()).map(|a| a.rect).collect();
     rects.sort_by_key(|r| r.x0);
     rects
 }
 
-fn inside_canvas(app: &PhotocraftApp, p: [f64; 2]) {
+fn inside_canvas(app: &StillroomApp, p: [f64; 2]) {
     let size = app.session.active().unwrap().doc.size;
     assert!(p[0] >= 0.0 && p[1] >= 0.0 && p[0] < f64::from(size.width) && p[1] < f64::from(size.height), "{p:?} is inside the canvas size {size:?}");
 }
 
-fn commits(app: &mut PhotocraftApp, a: LayerId, p: [f64; 2]) {
+fn commits(app: &mut StillroomApp, a: LayerId, p: [f64; 2]) {
     inside_canvas(app, p);
     let before = steps(app);
     click(app, p);
@@ -249,7 +249,7 @@ fn commits(app: &mut PhotocraftApp, a: LayerId, p: [f64; 2]) {
     assert_eq!(app.session.active().unwrap().selected_layers(), vec![a], "the selection doesn't change");
 }
 
-fn stays_open(app: &mut PhotocraftApp, p: [f64; 2]) {
+fn stays_open(app: &mut StillroomApp, p: [f64; 2]) {
     inside_canvas(app, p);
     let (before, q) = (steps(app), quad(app));
     click(app, p);

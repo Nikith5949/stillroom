@@ -10,8 +10,8 @@ use serde_json::json;
 use super::*;
 
 /// A filter dialog over a 256×256 layer, with the preview the canvas computed for it on screen.
-fn filter_dialog_with_preview(background: bool) -> (Box<PhotocraftApp>, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn filter_dialog_with_preview(background: bool) -> (Box<StillroomApp>, DialogId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = background;
     app.run("file.new", serde_json::json!({"width": 256, "height": 256, "background": "#3366cc"})).unwrap();
     let id = crate::filter_dialog::open(&mut app, "filter.blur.gaussianBlur").unwrap();
@@ -71,7 +71,7 @@ fn a_filters_preview_stays_on_screen_until_its_job_lands() {
 
 #[test]
 fn file_info_keeps_multiline_metadata_on_confirm_and_reopen() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, "file.fileInfo", json!({})).unwrap();
@@ -103,7 +103,7 @@ fn tint(fields: &mut DialogFields) -> ParamDialog<'_> {
 #[test]
 fn a_color_row_opens_the_color_picker_as_a_child_and_its_ok_answers_the_row() {
     use egui_kittest::kittest::Queryable;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     let tools = (app.session.tools.foreground, app.session.tools.background);
     let mut h =
@@ -131,7 +131,7 @@ fn a_color_row_opens_the_color_picker_as_a_child_and_its_ok_answers_the_row() {
 
 #[test]
 fn the_one_time_move_stores_owned_dialog_values_once_and_leaves_engine_read_keys() {
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "0" }).settings(Arc::new(MemorySections::default())).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "Stillroom", version: "0" }).settings(Arc::new(MemorySections::default())).build();
     let mut prefs = photocraft_engine::prefs::Preferences::default();
     let dialogs = &mut prefs.dialogs;
     // Generic: the old key under `photocraft.`, nulls dropped.
@@ -173,7 +173,7 @@ fn the_one_time_move_stores_owned_dialog_values_once_and_leaves_engine_read_keys
 /// gets them only while it has none (#14254).
 #[test]
 fn the_move_keeps_the_content_aware_fill_settings_and_never_replaces_the_workspaces() {
-    let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: "0" }).settings(Arc::new(MemorySections::default())).build();
+    let host = Host::builder(AppInfo { id: "photocraft", name: "Stillroom", version: "0" }).settings(Arc::new(MemorySections::default())).build();
     let key = photocraft_engine::atn_cmds::CAF_WORKSPACE_PREFS;
     let workspace = Remembered::<toml::Table>::new(params::memory_scope(key));
     let output = |table: Option<toml::Table>| table.and_then(|t| t.get("output").cloned());
@@ -194,14 +194,14 @@ struct MarkB;
 
 static HITS: Mutex<Vec<(&'static str, PromptChoice)>> = Mutex::new(Vec::new());
 
-fn row_a(_: &mut PhotocraftApp, _: &egui::Context, answer: &mut PromptAnswer) -> bool {
+fn row_a(_: &mut StillroomApp, _: &egui::Context, answer: &mut PromptAnswer) -> bool {
     answer.tag::<MarkA>().is_some_and(|_| {
         HITS.lock().unwrap().push(("a", answer.choice));
         true
     })
 }
 
-fn row_b(_: &mut PhotocraftApp, _: &egui::Context, answer: &mut PromptAnswer) -> bool {
+fn row_b(_: &mut StillroomApp, _: &egui::Context, answer: &mut PromptAnswer) -> bool {
     answer.tag::<MarkB>().is_some_and(|_| {
         HITS.lock().unwrap().push(("b", answer.choice));
         true
@@ -215,7 +215,7 @@ fn with_buttons(prompt: StandardPrompt) -> StandardPrompt {
 
 #[test]
 fn a_prompt_answer_reaches_its_own_entry_once_and_a_host_cancel_reaches_none() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     // The rows are listed with B first: A's answer must pass B's row and still reach A's.
     let rows: &[PromptRow] = &[row_b, row_a];
@@ -249,7 +249,7 @@ fn a_prompt_answer_reaches_its_own_entry_once_and_a_host_cancel_reaches_none() {
 }
 
 /// Deliver motion and release together, as can happen between rendered frames.
-pub(super) fn fast_checkbox_drag(h: &mut egui_kittest::Harness<'_, Box<PhotocraftApp>>, [start, middle, end]: [egui::Pos2; 3]) {
+pub(super) fn fast_checkbox_drag(h: &mut egui_kittest::Harness<'_, Box<StillroomApp>>, [start, middle, end]: [egui::Pos2; 3]) {
     use egui::{Event, Modifiers, PointerButton};
     h.event(Event::PointerMoved(start));
     h.event(Event::PointerButton { pos: start, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -263,7 +263,7 @@ pub(super) fn fast_checkbox_drag(h: &mut egui_kittest::Harness<'_, Box<Photocraf
     h.step();
 }
 
-pub(super) fn checkbox_centers(h: &egui_kittest::Harness<'_, Box<PhotocraftApp>>, labels: [&str; 3]) -> [egui::Pos2; 3] {
+pub(super) fn checkbox_centers(h: &egui_kittest::Harness<'_, Box<StillroomApp>>, labels: [&str; 3]) -> [egui::Pos2; 3] {
     use egui_kittest::kittest::{NodeT, Queryable};
 
     labels.map(|label| {

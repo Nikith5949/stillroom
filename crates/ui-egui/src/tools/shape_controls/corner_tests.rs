@@ -7,7 +7,7 @@ use photocraft_doc::vector::LiveShape;
 use serde_json::json;
 
 use super::corner_targets;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -15,8 +15,8 @@ const NONE: Modifiers = Modifiers::NONE;
 
 /// A 200 × 260 document at 100 % with a live rectangle at (40, 40), 120 × 80, radii 20. The radius is above
 /// the widgets' inset, so a widget sits at the centre of its corner's arc: (60, 60) for the top left.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 260})).unwrap();
     app.sync_views();
     app.run("shape.create", json!({"kind": "roundedRect", "rect": [40, 40, 120, 80], "radii": 20})).unwrap();
@@ -26,41 +26,41 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn live_of(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> LiveShape {
+fn live_of(app: &StillroomApp, id: photocraft_doc::LayerId) -> LiveShape {
     match &app.session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Shape(sh) => sh.live.clone().expect("a live shape"),
         _ => panic!("a shape layer"),
     }
 }
 
-fn radii_of(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> [f64; 4] {
+fn radii_of(app: &StillroomApp, id: photocraft_doc::LayerId) -> [f64; 4] {
     match live_of(app, id) {
         LiveShape::Rect { radii, .. } => radii,
         other => panic!("a live rect, not {other:?}"),
     }
 }
 
-fn corner_radius_of(app: &PhotocraftApp, id: photocraft_doc::LayerId) -> f64 {
+fn corner_radius_of(app: &StillroomApp, id: photocraft_doc::LayerId) -> f64 {
     match live_of(app, id) {
         LiveShape::Polygon { corner_radius, .. } => corner_radius,
         other => panic!("a live polygon, not {other:?}"),
     }
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn active(app: &PhotocraftApp) -> photocraft_doc::LayerId {
+fn active(app: &StillroomApp) -> photocraft_doc::LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
 /// A press at `from`, two moves and a release at `to`, as a mouse does it.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     drag_with_modifiers(app, from, to, NONE);
 }
 
-fn drag_with_modifiers(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag_with_modifiers(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     testing::move_to(app, [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0], mods);
     testing::move_to(app, to, mods);
@@ -70,8 +70,8 @@ fn drag_with_modifiers(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mo
 /// Live rectangles, bottom first: (20, 20) 60 × 40 radii 15, (110, 20) 70 × 50 radii 15, and (20, 120) 80 × 60
 /// radii 0, the last one left unselected. Radii of 15 are above the widgets' inset: the top-left widgets sit at
 /// (35, 35) and (125, 35).
-fn three(tool: Tool) -> (Box<PhotocraftApp>, Vec<photocraft_doc::LayerId>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn three(tool: Tool) -> (Box<StillroomApp>, Vec<photocraft_doc::LayerId>) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 260})).unwrap();
     app.sync_views();
     let mut ids = Vec::new();
@@ -151,7 +151,7 @@ fn the_move_tool_shows_and_drags_the_widgets_with_its_transform_controls() {
 
 #[test]
 fn rectangles_and_triangles_selected_together_take_the_same_radius() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 260})).unwrap();
     app.sync_views();
     app.run("shape.create", json!({"kind": "polygon", "rect": [40, 40, 120, 120], "sides": 3, "cornerRadius": 12})).unwrap();
@@ -174,7 +174,7 @@ fn rectangles_and_triangles_selected_together_take_the_same_radius() {
 #[test]
 fn a_star_shows_widgets_at_its_outer_points_only() {
     // #13308: a star's inner points stay sharp, so they have no widget.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.run("shape.create", json!({"kind": "star", "rect": [40, 40, 120, 100], "sides": 5, "starRatio": 0.5, "cornerRadius": 6})).unwrap();

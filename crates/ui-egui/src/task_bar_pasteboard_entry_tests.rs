@@ -7,19 +7,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::canvas_tool_menu::tests::{harness, right_click};
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     app.ui.tool = tool;
     app
 }
 
 /// Right-clicks the pasteboard and returns the open menu's rows, a separator as `None`.
-fn pasteboard_rows(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Vec<Option<String>> {
+fn pasteboard_rows(h: &mut Harness<'static, Box<StillroomApp>>) -> Vec<Option<String>> {
     let pasteboard = h.state().last_canvas_rect.min + vec2(5.0, 5.0);
     right_click(h, pasteboard, Modifiers::NONE);
     let inspected = crate::control::inspect(h.state(), &h.ctx);
@@ -54,7 +54,7 @@ fn the_task_bar_row_hides_and_shows_the_bar_as_the_window_item_does() {
     // The Window item toggles the same flag: one press turns the bar back on, and off again.
     let ctx = h.ctx.clone();
     let window_item =
-        |h: &mut Harness<'static, Box<PhotocraftApp>>| crate::menus::invoke(h.state_mut(), &ctx, "window.panel.contextualTaskBar", json!({})).unwrap();
+        |h: &mut Harness<'static, Box<StillroomApp>>| crate::menus::invoke(h.state_mut(), &ctx, "window.panel.contextualTaskBar", json!({})).unwrap();
     assert_eq!(window_item(&mut h), json!(true));
     assert_eq!(window_item(&mut h), json!(false));
 

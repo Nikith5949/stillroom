@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::labelled;
 use super::paint::PaintMode;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 use crate::tools::option_cells::number;
 
@@ -118,12 +118,12 @@ pub(crate) const PAINT_BUCKET_TOLERANCE_ALERT: &str = "An integer between 0 and 
 
 /// A stored Clear or Behind is shown and applied as Normal on the measured RGB/8 Background.
 /// Other modes, depths and painting targets keep their previous behavior (#17738).
-pub(crate) fn bucket_background_normal(app: &PhotocraftApp) -> bool {
+pub(crate) fn bucket_background_normal(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| bucket_background_normal_for_document(app, st))
 }
 
 /// A resumed close qualifies its live origin, even if a prompt activated another document.
-pub(crate) fn bucket_background_normal_for_document(app: &PhotocraftApp, st: &photocraft_engine::DocState) -> bool {
+pub(crate) fn bucket_background_normal_for_document(app: &StillroomApp, st: &photocraft_engine::DocState) -> bool {
     (app.ui.tool_options.bucket_clear || app.ui.tool_options.bucket_behind)
         && crate::canvas::paint_target_for_document(app, st) == serde_json::json!("pixels")
         && st.doc.mode == photocraft_doc::ColorMode::Rgb
@@ -135,7 +135,7 @@ pub(crate) fn bucket_background_normal_for_document(app: &PhotocraftApp, st: &ph
 }
 
 /// Commit the shown mode only when leaving the selected bucket tool, not while viewing a layer.
-pub(crate) fn commit_bucket_mode(app: &mut PhotocraftApp) {
+pub(crate) fn commit_bucket_mode(app: &mut StillroomApp) {
     if app.ui.tool == Tool::PaintBucket && bucket_background_normal(app) {
         app.ui.tool_options.set_bucket_normal();
     }
@@ -143,14 +143,14 @@ pub(crate) fn commit_bucket_mode(app: &mut PhotocraftApp) {
 
 /// Whether the active document is in Indexed Color mode, where the Paint Bucket's bar reads Threshold and greys
 /// Anti-alias (#17748).
-fn bucket_indexed(app: &PhotocraftApp) -> bool {
+fn bucket_indexed(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
 }
 
 /// The Paint Bucket's Mode list. In an Indexed Color document Normal reads "Threshold" and only Threshold and
 /// Dissolve are enabled, Behind and Clear greyed too, as the reference shows it; the stored mode is unchanged
 /// (#17748). Other modes keep the list as it was.
-pub(crate) fn bucket_mode_entries(app: &PhotocraftApp) -> Vec<Entry<PaintMode>> {
+pub(crate) fn bucket_mode_entries(app: &StillroomApp) -> Vec<Entry<PaintMode>> {
     let indexed = bucket_indexed(app);
     let entries = mode_entries(Tool::PaintBucket, crate::brush_mode_menu::enabled(app, crate::brush_mode_menu::Item::Behind), indexed);
     if !indexed {
@@ -180,7 +180,7 @@ pub(crate) fn pattern_tip(p: &photocraft_doc::Pattern) -> String {
 
 /// The swatch of the pattern a Pattern fill uses, with its picker. Greyed while the Source is Foreground. A pick selects
 /// the pattern in the library, which is the one the fill takes (#12532).
-fn pattern_swatch(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn pattern_swatch(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let held = photocraft_engine::presets::patterns::current(&app.session).or(app.session.patterns.items.first());
     let id = held.map(|p| p.id.clone()).unwrap_or_default();
     let tip = held.map(pattern_tip);
@@ -193,7 +193,7 @@ fn pattern_swatch(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Makes `pattern` the one the Paint Bucket fills with. It stays off the active Pattern Fill layer: this picks a
 /// source for the next fill, it does not edit the document.
-pub(crate) fn select_bucket_pattern(app: &mut PhotocraftApp, pattern: &str) {
+pub(crate) fn select_bucket_pattern(app: &mut StillroomApp, pattern: &str) {
     let _ = app.run("pattern.presets.select", json!({"pattern": pattern, "applyToLayer": false}));
 }
 
@@ -201,7 +201,7 @@ pub(crate) fn select_bucket_pattern(app: &mut PhotocraftApp, pattern: &str) {
 /// takes whole percents 1..100 and Tolerance whole numbers 0..255; a value typed past either range becomes the
 /// closest one with the reference's alert, as does a fraction typed in Tolerance; a fraction typed in Opacity rounds
 /// without one (#12533).
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn members(app: &mut StillroomApp, ui: &mut egui::Ui) {
     if app.ui.tool != Tool::PaintBucket {
         return;
     }

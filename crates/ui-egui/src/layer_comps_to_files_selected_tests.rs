@@ -1,6 +1,6 @@
 //! #13945: Layer Comps to Files with Selected Layer Comps Only on exports the comp selected in the Layer Comps panel, not
 //! the one applied last.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::dialog::DialogId;
 use serde_json::json;
 use std::path::Path;
@@ -8,8 +8,8 @@ use std::path::Path;
 const COMMAND: &str = "file.export.layerCompsToFiles";
 
 /// A document with comps A, B and C (ids returned) and B applied last.
-fn app() -> (Box<PhotocraftApp>, egui::Context, Vec<u32>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> (Box<StillroomApp>, egui::Context, Vec<u32>) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let mut ids = Vec::new();
     for name in ["Comp A", "Comp B", "Comp C"] {
@@ -22,7 +22,7 @@ fn app() -> (Box<PhotocraftApp>, egui::Context, Vec<u32>) {
     (app, ctx, ids)
 }
 
-fn open(app: &mut PhotocraftApp, ctx: &egui::Context, dir: &Path, selected_only: bool) -> DialogId {
+fn open(app: &mut StillroomApp, ctx: &egui::Context, dir: &Path, selected_only: bool) -> DialogId {
     let reply = crate::menus::invoke(app, ctx, COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     let dialog = app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap();

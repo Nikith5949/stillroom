@@ -8,7 +8,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
@@ -19,8 +19,8 @@ const SHIFT_ALT: Modifiers = Modifiers { alt: true, ctrl: false, shift: true, ma
 const TOOLS: [Tool; 6] = [Tool::Brush, Tool::Pencil, Tool::Gradient, Tool::PaintBucket, Tool::BackgroundEraser, Tool::ColorReplacement];
 
 /// A 400 × 300 red document, blue foreground, three samplers.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#0000ff"})).unwrap();
@@ -32,12 +32,12 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn samplers(app: &mut PhotocraftApp) -> Vec<Value> {
+fn samplers(app: &mut StillroomApp) -> Vec<Value> {
     let r = app.run("view.colorSamplers.list", json!({})).unwrap();
     r.get("samplers").and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -48,7 +48,7 @@ fn deleted_by_the_sampler_tool(tool: Tool, index: usize) -> (Vec<Value>, usize) 
     (samplers(&mut twin), steps(&twin))
 }
 
-fn gesture(app: &mut PhotocraftApp, points: &[(f64, f64)], mods: Modifiers) {
+fn gesture(app: &mut StillroomApp, points: &[(f64, f64)], mods: Modifiers) {
     let Some((&(x, y), rest)) = points.split_first() else { return };
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     for &(x, y) in rest {
@@ -99,7 +99,7 @@ fn alt_click_without_shift_on_a_sampler_still_samples() {
 }
 
 /// The tool cursor at document point (`x`, 150).
-fn at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, mods: Modifiers) -> Option<Cursor> {
+fn at(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, mods: Modifiers) -> Option<Cursor> {
     hover(h, x, 150.0, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }

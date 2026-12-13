@@ -16,7 +16,7 @@ use craft::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, Th
 use craft::ui::shell::{RecentFile, StartAction, ThumbKey};
 use egui::ColorImage;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Minimum time between two live-document thumbnail compositions for the same path: composing runs on the UI
 /// thread, so an edited document's preview moves at most once per interval.
@@ -102,7 +102,7 @@ impl Stamp {
     }
 }
 
-/// The versions of the recent files' pictures. Shared with the app (`PhotocraftApp::thumbnail_cache`), which
+/// The versions of the recent files' pictures. Shared with the app (`StillroomApp::thumbnail_cache`), which
 /// invalidates a path when its file is saved, removed from the list or pushed out of it.
 pub(crate) struct ThumbnailCache {
     stamps: HashMap<String, Stamp>,
@@ -148,7 +148,7 @@ pub(crate) struct RecentThumbs<'a> {
 /// The thumbnail source of this pass. The focus gain is the frame's own `WindowFocused(true)` event, which egui
 /// gives only to the frame's first pass: a second pass sees no gain and applies the stats the first pass wrote (a
 /// path is statted at most once per `RECHECK_INTERVAL`, or once on a focus gain).
-pub(crate) fn source<'a>(app: &'a PhotocraftApp, ctx: &egui::Context) -> RecentThumbs<'a> {
+pub(crate) fn source<'a>(app: &'a StillroomApp, ctx: &egui::Context) -> RecentThumbs<'a> {
     let focus_gained = ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true))));
     RecentThumbs { docs: app.session.documents(), cache: &app.thumbnail_cache, ctx: ctx.clone(), focus_gained }
 }
@@ -167,7 +167,7 @@ impl RecentThumbs<'_> {
 
 impl ThumbSource<ThumbKey> for RecentThumbs<'_> {
     fn revision(&self, key: &ThumbKey, _request: &ThumbRequest) -> Revision {
-        // The template previews are not PhotoCraft's: it lists none.
+        // The template previews are not Stillroom's: it lists none.
         let ThumbKey::Recent(path) = key else { return Revision::new(0) };
         let path = path.to_string_lossy();
         let mut cache = lock(self.cache);
@@ -205,15 +205,15 @@ impl ThumbSource<ThumbKey> for RecentThumbs<'_> {
     }
 }
 
-/// The first `cap` recent files, newest first as the app keeps them. PhotoCraft stores no opened or created
+/// The first `cap` recent files, newest first as the app keeps them. Stillroom stores no opened or created
 /// times, so the start screen's dates stay empty.
-pub(crate) fn recent_files(app: &PhotocraftApp, cap: usize) -> Vec<RecentFile> {
+pub(crate) fn recent_files(app: &StillroomApp, cap: usize) -> Vec<RecentFile> {
     app.ui.recent_files.iter().take(cap).map(|p| RecentFile::new(PathBuf::from(p), crate::file_open::display_name(p))).collect()
 }
 
 /// Run the start screen's `action` when it is a recent-file or Open action, and report whether it was one. New,
 /// templates and pinned folders are the start screen's owner's.
-pub(crate) fn act(app: &mut PhotocraftApp, action: &StartAction) -> bool {
+pub(crate) fn act(app: &mut StillroomApp, action: &StartAction) -> bool {
     match action {
         StartAction::OpenRecent(path) => {
             let path = path.to_string_lossy();
@@ -467,7 +467,7 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
 /// Judge a click that opens the recent file `path` as File › Open Recent's item for it, as the
 /// menu does: synthetic input from a client confined to its automation roots can't plant a recent
 /// file outside them and click its Home card open. A user's own click is always allowed.
-fn open_recent_gate(app: &PhotocraftApp, path: &str) -> Result<(), String> {
+fn open_recent_gate(app: &StillroomApp, path: &str) -> Result<(), String> {
     let Some(authorize) = app.services.automation_command.as_ref() else { return Ok(()) };
     if !app.automation_input {
         return Ok(());
@@ -491,7 +491,7 @@ mod tests {
 
     /// Drive the real Home source and store with one explicitly completed background lane.
     #[cfg(not(target_arch = "wasm32"))]
-    fn recent_thumbnail_pass(app: &PhotocraftApp, frames: &mut craft::ui::testing::Frames, key: &ThumbKey) -> craft::ui::primitives::TextureState {
+    fn recent_thumbnail_pass(app: &StillroomApp, frames: &mut craft::ui::testing::Frames, key: &ThumbKey) -> craft::ui::primitives::TextureState {
         let ctx = app.ctx().clone();
         let mut state = None;
         frames.frame(Vec::new(), |_| {
@@ -501,7 +501,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn manual_recent_thumbnails(app: &PhotocraftApp) -> (craft::ui::testing::Frames, std::sync::Arc<craft::host::ManualJobs>) {
+    fn manual_recent_thumbnails(app: &StillroomApp) -> (craft::ui::testing::Frames, std::sync::Arc<craft::host::ManualJobs>) {
         let ctx = app.ctx().clone();
         let jobs = std::sync::Arc::new(craft::host::ManualJobs::new());
         // The production accessor uses this same salt; its later options keep this first-created loader.
@@ -530,7 +530,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("background.png");
         std::fs::write(&path, flat_png([20, 60, 100, 255])).unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = true;
         app.push_recent(&path.to_string_lossy());
         let key = ThumbKey::Recent(path);
@@ -553,7 +553,7 @@ mod tests {
         let path = dir.path().join("invalidated.png");
         std::fs::write(&path, flat_png([100, 20, 60, 255])).unwrap();
         let path_string = path.to_string_lossy().into_owned();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = true;
         app.push_recent(&path_string);
         let key = ThumbKey::Recent(path);
@@ -588,17 +588,17 @@ mod tests {
 
     /// The thumbnail source of a fresh pass over `app`.
     #[cfg(not(target_arch = "wasm32"))]
-    fn revision_of(app: &PhotocraftApp, path: &str) -> Revision {
+    fn revision_of(app: &StillroomApp, path: &str) -> Revision {
         let ctx = app.ctx().clone();
         source(app, &ctx).revision(&ThumbKey::Recent(PathBuf::from(path)), &ThumbRequest::for_cell(64.0, 1.0))
     }
 
     /// An app with a 64 x 64 document open at `path`, at document revision 0.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_open_document(path: &str) -> Box<PhotocraftApp> {
+    fn app_with_open_document(path: &str) -> Box<StillroomApp> {
         use photocraft_doc::{ColorMode, Document, SampleType, Size};
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.push_recent(path);
         let doc = Document::new("open_doc.psd", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
         app.session.open_document(doc, Some(path.to_string()));
@@ -610,7 +610,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn set_document_revision(app: &mut PhotocraftApp, revision: u64) {
+    fn set_document_revision(app: &mut StillroomApp, revision: u64) {
         if let Some(st) = app.session.active_mut() {
             st.revision = revision;
         }
@@ -668,7 +668,7 @@ mod tests {
         let path_str = file_path.to_string_lossy().into_owned();
         std::fs::write(&file_path, flat_png([255, 0, 0, 255])).unwrap();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.push_recent(&path_str);
         let before = revision_of(&app, &path_str);
 
@@ -697,7 +697,7 @@ mod tests {
         let path_str = file_path.to_string_lossy().into_owned();
         std::fs::write(&file_path, flat_png([0, 255, 0, 255])).unwrap();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.push_recent(&path_str);
         // An interval no test run outlasts: the passes below are inside it however slow the machine is (the
         // 10 ms test interval ran out on a loaded CI runner, run 46983874718).

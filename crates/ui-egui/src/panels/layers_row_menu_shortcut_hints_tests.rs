@@ -11,17 +11,17 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu_rows};
 use crate::shortcuts::shortcut_label;
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
 /// A document with a white Background, the pixel layer "Base" and the pixel layer "Top" above it, "Top" active.
-fn setup() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Base"})).unwrap();
     let base = active(&app);
@@ -32,7 +32,7 @@ fn setup() -> (Box<PhotocraftApp>, LayerId, LayerId) {
 
 /// The row menu a right-click on `id`'s name opens, with `id` selected as the right-click leaves it: each entry's value
 /// and the key shown beside it.
-fn keys_of(app: &mut PhotocraftApp, id: LayerId) -> HashMap<String, Option<String>> {
+fn keys_of(app: &mut StillroomApp, id: LayerId) -> HashMap<String, Option<String>> {
     app.run("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);

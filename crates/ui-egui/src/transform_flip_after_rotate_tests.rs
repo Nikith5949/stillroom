@@ -6,11 +6,11 @@
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 500 × 400 document with a red 300 × 200 block at 100,100 on its own layer, Free Transform open.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 500, "height": 400, "background": "white"})).unwrap();
     app.sync_views();
     let paint = LayerId(app.run("layer.new.layer", json!({"name": "Paint"})).unwrap()["layer"].as_u64().unwrap());
@@ -22,19 +22,19 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn menu(app: &mut PhotocraftApp, id: &str) {
+fn menu(app: &mut StillroomApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
 /// Where the layer's top-left corner (the box's first corner) lies now.
-fn top_left(app: &PhotocraftApp) -> [f64; 2] {
+fn top_left(app: &StillroomApp) -> [f64; 2] {
     let p = app.ui.transform.as_ref().expect("a box is open").session.quad()[0];
     [p.x, p.y]
 }
 
 /// The options bar's W, H and angle.
-fn readout(app: &PhotocraftApp) -> (f64, f64, f64) {
+fn readout(app: &StillroomApp) -> (f64, f64, f64) {
     let s = &app.ui.transform.as_ref().expect("a box is open").session;
     let p = s.state().parts(s.rect(), s.skew_v());
     (p.w, p.h, p.angle)

@@ -3,30 +3,30 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, handle};
 use crate::panels::preset_panels::tool_presets::{new_params, select};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
     app.sync_views();
 }
 
-fn set_resize(app: &mut PhotocraftApp, on: bool) {
+fn set_resize(app: &mut StillroomApp, on: bool) {
     app.session.prefs.edit(|p| p.general.zoom_resizes_windows = on);
 }
 
-fn resize_on(app: &PhotocraftApp) -> bool {
+fn resize_on(app: &StillroomApp) -> bool {
     app.session.prefs().general.zoom_resizes_windows
 }
 

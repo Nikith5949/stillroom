@@ -14,7 +14,7 @@ use photocraft_engine::jobs::{JobEvent, JobId, JobOutcome, Started};
 use photocraft_engine::prefs::{self, AppearanceMode};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Shell runtime state for preferences, autosave and snapping (not serialised).
 #[derive(Default)]

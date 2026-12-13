@@ -9,13 +9,13 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
 /// The cursor the tool host was asked for at document point (`x`, `y`) with `mods` held. The harness's guide is at
 /// x = 200, so no point here is on it.
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<StillroomApp>>, x: f32, y: f32, mods: Modifiers) -> Option<Cursor> {
     hover(h, x, y, mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -29,7 +29,7 @@ fn arrow() -> Option<Cursor> {
 }
 
 /// A shape layer over 150..250 × 100..200, selected, with `show_transform` for Show Transform Controls.
-fn with_shape(show_transform: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn with_shape(show_transform: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::Move);
     let app = h.state_mut();
     app.run("shape.create", json!({"kind": "rect", "rect": [150, 100, 100, 100], "fill": "#ff0000"})).unwrap();

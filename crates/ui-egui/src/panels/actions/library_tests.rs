@@ -10,23 +10,23 @@ use serde_json::{Value, json};
 
 use super::files_tests::action_set_bytes;
 use super::library;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn new_app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn new_app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn sets(app: &PhotocraftApp) -> Vec<&str> {
+fn sets(app: &StillroomApp) -> Vec<&str> {
     app.session.actions().list.sets()
 }
 
 /// The panel menu's `event`, then the question it opened.
-fn ask(app: &mut PhotocraftApp, event: ActionsEvent) -> DialogId {
+fn ask(app: &mut StillroomApp, event: ActionsEvent) -> DialogId {
     super::apply_actions_events(app, vec![event]);
     question(app)
 }
 
-fn question(app: &PhotocraftApp) -> DialogId {
+fn question(app: &StillroomApp) -> DialogId {
     app.framework.dialogs.get::<StandardPrompt>().map(StackDialog::id).expect("the library question is open")
 }
 
@@ -113,7 +113,7 @@ fn replace_checks_the_chosen_source_and_again_on_ok() {
         if p.get("data").is_some() && policy.get() { Ok(()) } else { Err("payload denied by policy".into()) }
     });
     let services = crate::Services { files: Some(files), automation_command: Some(automation_command), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let ctx = app.ctx().clone();
     app.run("actions.newSet", json!({"name": "Keep"})).unwrap();
     for attempt in 0..2 {

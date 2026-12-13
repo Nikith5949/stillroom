@@ -15,12 +15,12 @@ use super::Tool;
 use super::count_tests::{call, listed, right_click};
 use super::tests::{labels, screen_of};
 use super::{COUNT_MENU, MEASURED_SELECTION_MENU, MenuKind, available, entry_enabled, rows};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A 64 × 48 document: committed "Hello" at the left (no edit running) and a pixel layer "Ink"
 /// active on top. Away from the glyphs: (30, 2); over them: (16, 16).
-fn type_app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn type_app() -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap();
@@ -32,12 +32,12 @@ fn type_app() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// The open menu, or panic with the app state.
-fn open_menu(app: &PhotocraftApp) -> super::CanvasToolMenu {
+fn open_menu(app: &StillroomApp) -> super::CanvasToolMenu {
     app.ui.canvas_tool_menu.clone().expect("the right-click opened a menu")
 }
 
 /// `type_app` with a rectangular selection at (x, y, width, height).
-fn selected_type_app(rect: [i64; 4]) -> (Box<PhotocraftApp>, egui::Context) {
+fn selected_type_app(rect: [i64; 4]) -> (Box<StillroomApp>, egui::Context) {
     let (mut app, ctx) = type_app();
     app.run("select.rect", json!({"x": rect[0], "y": rect[1], "width": rect[2], "height": rect[3]})).unwrap();
     app.sync_views();
@@ -45,7 +45,7 @@ fn selected_type_app(rect: [i64; 4]) -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// The labels of the open menu's greyed rows, in menu order.
-fn greyed(app: &PhotocraftApp, menu: &super::CanvasToolMenu) -> Vec<String> {
+fn greyed(app: &StillroomApp, menu: &super::CanvasToolMenu) -> Vec<String> {
     rows(menu).iter().flatten().filter(|(_, id)| !available(app, menu, id)).map(|(label, _)| (*label).to_string()).collect()
 }
 
@@ -116,7 +116,7 @@ fn rows_are_greyed_as_measured_for_a_pixel_layer() {
 
 #[test]
 fn rasterize_layer_is_enabled_for_an_active_text_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap();
@@ -193,7 +193,7 @@ fn over_committed_type_the_type_layer_menu_stays() {
 
 #[test]
 fn while_editing_the_type_edit_menu_still_opens() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap();
@@ -262,7 +262,7 @@ fn with_a_selection_off_text_right_click_opens_the_selection_menu_inside_and_out
 #[test]
 fn with_a_selection_an_active_text_layer_greys_the_selection_menu_as_measured() {
     // The text layer active (no pixel layer above it) and a live selection.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Type;
     app.run("type.create", json!({"text": "Hello", "size": 14, "x": 1, "y": 22})).unwrap();

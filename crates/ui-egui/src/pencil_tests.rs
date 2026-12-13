@@ -4,13 +4,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::cursor_policy::pencil_tip_is_round;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 120, "height": 80, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#000000", "background": "#ffffff"})).unwrap();
     // Each tool keeps its own brush (#218): switch first, then set the Pencil's options, as the
@@ -21,16 +21,16 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn layer(app: &PhotocraftApp) -> photocraft_engine::doc::Layer {
+fn layer(app: &StillroomApp) -> photocraft_engine::doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().clone()
 }
 
-fn rgba(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 4] {
+fn rgba(app: &StillroomApp, x: i32, y: i32) -> [f32; 4] {
     layer(app).surface().unwrap().rgba(x, y)
 }
 
-fn drag(app: &mut PhotocraftApp, pts: &[(f64, f64)], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, pts: &[(f64, f64)], mods: Modifiers) {
     let (x, y) = pts[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     for &(x, y) in &pts[1..] {
@@ -40,7 +40,7 @@ fn drag(app: &mut PhotocraftApp, pts: &[(f64, f64)], mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
-fn last(app: &PhotocraftApp) -> (String, serde_json::Value) {
+fn last(app: &StillroomApp) -> (String, serde_json::Value) {
     app.session.journal.last().cloned().unwrap()
 }
 
@@ -132,7 +132,7 @@ fn shift_clicked_one_pixel_line_uses_the_clicked_pixels_not_subpixel_positions()
 fn shift_clicked_pencil_does_not_split_a_click_near_a_pixel_boundary() {
     let mut app = app();
     app.run("tools.setBrush", json!({"brush": {"size": 1.0, "hardness": 1.0}})).unwrap();
-    let click = |app: &mut PhotocraftApp, x: f64, y: f64, modifiers| {
+    let click = |app: &mut StillroomApp, x: f64, y: f64, modifiers| {
         tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, modifiers);
         tool_event(app, ToolEvent::Up { x, y }, modifiers);
     };
@@ -287,7 +287,7 @@ fn alt_at_the_press_reverses_erase_to_history_for_one_eraser_stroke() {
         crate::paint_mouse::sync_tool_brush(&mut app);
         app.run("tools.setBrush", json!({"brush": {"size": 15, "hardness": 1.0, "smoothing": {"amount": 0.0}}})).unwrap();
         app.ui.tool_options.eraser_mode = mode.into();
-        let stroke = |app: &mut PhotocraftApp, down: Modifiers, later: Modifiers| {
+        let stroke = |app: &mut StillroomApp, down: Modifiers, later: Modifiers| {
             tool_event(app, ToolEvent::Down { x: 55.0, y: 40.0, pressure: 1.0 }, down);
             tool_event(app, ToolEvent::Move { x: 65.0, y: 40.0, pressure: 1.0 }, later);
             tool_event(app, ToolEvent::Up { x: 65.0, y: 40.0 }, later);

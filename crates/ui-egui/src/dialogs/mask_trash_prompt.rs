@@ -16,7 +16,7 @@ use photocraft_doc::LayerId;
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::mask_thumbs_ui::MaskKind;
 
 /// Marks the params of a [`drop_action`], which [`intercept`] answers with the prompt.
@@ -54,7 +54,7 @@ pub fn drop_action(layer: u64, kind: MaskKind, alt: bool) -> (String, Value) {
 
 /// Opens the prompt for a [`drop_action`], or deletes a vector mask at once when its prompt's "Don't show
 /// again" was ticked; `None` for every other command.
-pub fn intercept(app: &mut PhotocraftApp, command: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn intercept(app: &mut StillroomApp, command: &str, params: &Value) -> Option<Result<Value, String>> {
     let vector = match command {
         LAYER_MASK_DELETE => false,
         VECTOR_MASK_DELETE => true,
@@ -85,7 +85,7 @@ pub fn intercept(app: &mut PhotocraftApp, command: &str, params: &Value) -> Opti
 /// The `PROMPTS` entry: Proceed applies a layer mask (or deletes a vector mask), Alternate deletes a
 /// layer mask, Cancel keeps it. A ticked "Don't show again" is kept when OK deleted the vector mask.
 /// `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(tag) = answer.take_tag::<MaskTrash>() else { return false };
     let command = match (tag.vector, answer.choice) {
         (true, PromptChoice::Proceed) => VECTOR_MASK_DELETE,
@@ -105,7 +105,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Runs `command` on the mask when the document, the layer and its mask are still the ones asked about.
-fn confirm(app: &mut PhotocraftApp, tag: &MaskTrash, command: &str) -> Result<Value, String> {
+fn confirm(app: &mut StillroomApp, tag: &MaskTrash, command: &str) -> Result<Value, String> {
     let state = app.session.active().ok_or(tl!("The document is closed"))?;
     let has_mask = |l: &photocraft_doc::Layer| if tag.vector { l.vector_mask.is_some() } else { l.mask.is_some() };
     if state.doc.id.0 != tag.doc || !state.doc.layer(LayerId(tag.layer)).is_some_and(has_mask) {

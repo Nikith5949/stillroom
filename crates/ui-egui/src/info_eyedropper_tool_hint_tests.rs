@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -29,8 +29,8 @@ const MOVE: &str = "Drag to move the layer or selection.";
 const SHIFT_ALT: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NONE };
 const COMMAND: Modifiers = Modifiers { command: true, mac_cmd: cfg!(target_os = "macos"), ctrl: cfg!(not(target_os = "macos")), ..Modifiers::NONE };
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160, "background": "white"})).unwrap();
     app.ui.tool = Tool::Eyedropper;
     for panel in ["navigator", "histogram", "info"] {
@@ -45,22 +45,22 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The one Eyedropper hint the panel shows.
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<&'static str> {
+fn shown(h: &Harness<'static, Box<StillroomApp>>) -> Vec<&'static str> {
     ALL.into_iter().filter(|text| h.query_by_role_and_label(Role::Label, text).is_some()).collect()
 }
 
-fn hover(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, mods: Modifiers) {
+fn hover(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, mods: Modifiers) {
     h.input_mut().events.extend([Event::ModifiersChanged(mods), Event::PointerMoved(at)]);
     h.run_steps(3);
 }
 
-fn button(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, pressed: bool, modifiers: Modifiers) {
+fn button(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, pressed: bool, modifiers: Modifiers) {
     h.input_mut().events.push(Event::PointerButton { pos: at, pressed, button: PointerButton::Primary, modifiers });
     h.run_steps(2);
 }
 
 /// A colour sampler on the document pixel under the canvas centre; returns that screen point.
-fn sampler_at_centre(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Pos2 {
+fn sampler_at_centre(h: &mut Harness<'static, Box<StillroomApp>>) -> Pos2 {
     let centre = h.state().last_canvas_rect.center();
     hover(h, centre, Modifiers::NONE);
     let at = h.state().hover_doc.expect("the pointer is over the document");
@@ -69,7 +69,7 @@ fn sampler_at_centre(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Pos2 {
     centre
 }
 
-fn samplers(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Vec<[f64; 2]> {
+fn samplers(h: &mut Harness<'static, Box<StillroomApp>>) -> Vec<[f64; 2]> {
     h.state().session.active().map(|d| d.color_samplers.clone()).unwrap_or_default()
 }
 

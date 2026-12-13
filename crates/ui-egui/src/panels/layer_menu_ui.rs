@@ -137,7 +137,7 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
     let empty = l.children().is_none_or(<[Layer]>::is_empty);
     let locked = l.locks.all;
     let hidden = !l.visible;
-    // Layer Cleanup is greyed on every group the reference was measured with; PhotoCraft has no such command.
+    // Layer Cleanup is greyed on every group the reference was measured with; Stillroom has no such command.
     let mut v: Vec<Entry> = vec![Some((tl!("Layer Cleanup"), LAYER_CLEANUP)), None];
     v.push(Some((tl!("New Layer…"), "layer.new.layer")));
     v.push(Some((tl!("New Group…"), "layer.new.group")));
@@ -192,7 +192,7 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
         v.push(Some((tl!("Clear Layer Style"), "layer.layerStyle.clear")));
         v.push(None);
     }
-    // The reference's Copy SVG follows; PhotoCraft has no Copy SVG command yet.
+    // The reference's Copy SVG follows; Stillroom has no Copy SVG command yet.
     if !empty && !hidden {
         v.push(Some((tl!("Copy CSS"), "layer.copyCSS")));
     }

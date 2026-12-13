@@ -7,24 +7,24 @@ use egui_kittest::kittest::Queryable as _;
 use photocraft_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn panel() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn panel() -> egui_kittest::Harness<'static, Box<StillroomApp>> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(4);
     h
 }
 
-fn layers(h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn layers(h: &egui_kittest::Harness<'static, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().doc.layers.len()
 }
 
-fn dialog_open(h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn dialog_open(h: &egui_kittest::Harness<'static, Box<StillroomApp>>) -> bool {
     h.state().framework.dialogs.get::<HostedParamDialog>().is_some_and(|d| d.key().is_some_and(crate::new_layer_ui::owns))
 }
 
@@ -46,26 +46,26 @@ fn shortcut_asks_first_and_alt_shortcut_makes_a_layer_at_once() {
     assert_eq!(layers(&h), 3, "once per press");
 }
 
-fn collapsed_board(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>) -> LayerId {
+fn collapsed_board(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>) -> LayerId {
     let board = LayerId(h.state_mut().run("layer.new.artboard", json!({"rect":[0,0,8,8]})).unwrap()["layer"].as_u64().unwrap());
     h.state_mut().run("layer.setExpanded", json!({"layer":board.0,"expanded":false})).unwrap();
     h.state_mut().run("layer.select", json!({"layer":board.0})).unwrap();
     h.run_steps(3);
     board
 }
-fn confirm_new_layer(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>) {
+fn confirm_new_layer(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>) {
     assert!(dialog_open(h));
     let id = crate::new_layer_ui::testing::top(h.state());
     let ctx = h.ctx.clone();
     crate::dialogs::confirm(h.state_mut(), &ctx, id).unwrap();
     h.run_steps(3);
 }
-fn alt_footer(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>) {
+fn alt_footer(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>) {
     footer_click(h, Modifiers::ALT);
 }
 
 /// Clicks the footer's New Layer button holding `mods` (Alt among them), which opens the dialog.
-fn footer_click(h: &mut egui_kittest::Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) {
+fn footer_click(h: &mut egui_kittest::Harness<'static, Box<StillroomApp>>, mods: Modifiers) {
     h.event(egui::Event::ModifiersChanged(mods));
     h.run_steps(1);
     let point = h.get_by_role_and_label(egui::accesskit::Role::Button, "Create a new layer").rect().center();

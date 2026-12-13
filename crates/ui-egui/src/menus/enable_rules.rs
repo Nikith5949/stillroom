@@ -40,7 +40,7 @@ fn is_locked_drawing(id: &str) -> bool {
 
 /// The alert `id` answers with instead of opening its dialog on the active layer: Flame, Picture
 /// Frame or Tree on a pixel layer with Lock All or Lock Image Pixels.
-pub(crate) fn locked_dialog_refusal(app: &crate::PhotocraftApp, id: &str) -> Option<String> {
+pub(crate) fn locked_dialog_refusal(app: &crate::StillroomApp, id: &str) -> Option<String> {
     if !is_locked_drawing(id) {
         return None;
     }
@@ -194,7 +194,7 @@ fn several_layers_block(doc: &Document, selected: &[LayerId], id: &str) -> bool 
 
 /// Free Transform of one targeted artboard is disabled. Transforming its contents,
 /// a targeted path or channel, or a selection that includes other layers is separate.
-fn free_transform_targets_one_artboard(app: &crate::PhotocraftApp) -> bool {
+fn free_transform_targets_one_artboard(app: &crate::StillroomApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let Some(id) = st.active_layer else { return false };
     if app.ui.transform.is_some() || st.doc.selection.is_some() || !st.doc.layer(id).is_some_and(|layer| layer.artboard().is_some()) {
@@ -211,7 +211,7 @@ fn free_transform_targets_one_artboard(app: &crate::PhotocraftApp) -> bool {
 /// anyway (a shortcut, the control channel's `ui.menu.invoke`), before any session opens. A
 /// control call (`{"ui": …}`) for a Puppet Warp or Perspective Warp already open is not refused: it
 /// commits, cancels or edits that session, opened on one layer, whatever is selected since.
-pub fn refusal(app: &crate::PhotocraftApp, id: &str, params: &serde_json::Value) -> Option<String> {
+pub fn refusal(app: &crate::StillroomApp, id: &str, params: &serde_json::Value) -> Option<String> {
     if id == "edit.freeTransform" && free_transform_targets_one_artboard(app) {
         return Some(tl!("Free Transform is unavailable for an artboard. Select a layer inside it to transform its contents.").into());
     }
@@ -238,7 +238,7 @@ pub fn refusal(app: &crate::PhotocraftApp, id: &str, params: &serde_json::Value)
     })
 }
 
-pub fn disabled(app: &crate::PhotocraftApp, id: &str) -> bool {
+pub fn disabled(app: &crate::StillroomApp, id: &str) -> bool {
     if id == "edit.freeTransform" && free_transform_targets_one_artboard(app) {
         return true;
     }
@@ -486,7 +486,7 @@ mod tests {
         for (name, setup, wants) in cases {
             let mut s = session();
             setup(&mut s);
-            let app = crate::PhotocraftApp::new(s, crate::Services::default());
+            let app = crate::StillroomApp::new(s, crate::Services::default());
             for (id, greyed) in *wants {
                 assert_eq!(disabled(&app, id), *greyed, "{name}: {id}");
             }
@@ -587,7 +587,7 @@ mod tests {
                 // `is_enabled` only reads the app, so one app per world answers for every command; each command then
                 // runs on a world of its own. A copied style is read by Paste Layer Style alone (the engine's
                 // `style_clipboard`), so the other commands run without it only (#15652).
-                let app = crate::PhotocraftApp::new(world(sel, copied), crate::Services::default());
+                let app = crate::StillroomApp::new(world(sel, copied), crate::Services::default());
                 for (cmd, must_change) in commands {
                     if copied && cmd != "layer.layerStyle.pasteLayerStyle" {
                         continue;
@@ -620,7 +620,7 @@ mod tests {
     /// reference. A pixel selection doesn't change that; a saved selection enables Load Selection….
     #[test]
     fn a_lone_background_greys_group_from_layers_and_load_selection() {
-        let mut app = crate::PhotocraftApp::new(session(), crate::Services::default());
+        let mut app = crate::StillroomApp::new(session(), crate::Services::default());
         for id in ["layer.new.groupFromLayers", "select.loadSelection"] {
             assert!(!crate::menus::is_enabled(&app, id), "{id} is greyed on a lone Background");
         }
@@ -645,8 +645,8 @@ mod tests {
         let mut s = session();
         let bg = s.active().unwrap().doc.layers[0].id;
         let layer = photocraft_doc::LayerId(s.execute("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
-        let mut app = crate::PhotocraftApp::new(s, crate::Services::default());
-        let on = |app: &crate::PhotocraftApp, id: &str| crate::menus::is_enabled(app, id);
+        let mut app = crate::StillroomApp::new(s, crate::Services::default());
+        let on = |app: &crate::StillroomApp, id: &str| crate::menus::is_enabled(app, id);
         assert!(on(&app, "layer.new.groupFromLayers") && on(&app, "select.loadSelection"), "a plain layer");
         app.session.execute("layer.select", json!({"layer": bg.0, "mode": "add"})).unwrap();
         assert_eq!(app.session.active().unwrap().selected_layers().len(), 2);

@@ -10,7 +10,7 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panel_docking::show_panel;
 
 /// Extensions handled here rather than by the document importer (`.aco`/`.act`/`.ase` swatches go to
@@ -33,7 +33,7 @@ pub const BRUSH_IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "tif", "tiff", "ps
 
 /// Brushes panel / brush preset picker › Import Brushes…: an `.abr` joins the brush library as a
 /// group (as File › Open does), an image file becomes a new brush preset with that image as its tip.
-pub fn import_brushes(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn import_brushes(app: &mut StillroomApp) -> Result<Value, String> {
     let exts: Vec<&str> = std::iter::once("abr").chain(BRUSH_IMAGE_EXTS.iter().copied()).collect();
     app.pick_file_bytes_filtered(&exts, |app, name, bytes| match open(app, &name, &bytes) {
         Some(r) => r.map(|()| Value::Null),
@@ -42,7 +42,7 @@ pub fn import_brushes(app: &mut PhotocraftApp) -> Result<Value, String> {
 }
 
 /// An image file as a brush tip: a new preset named after the file, made the current brush.
-pub fn import_brush_image(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
+pub fn import_brush_image(app: &mut StillroomApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
     let file = std::path::Path::new(name).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| name.to_string());
     let mut p = source(name, bytes);
     if p.get("data").is_some() {
@@ -58,7 +58,7 @@ pub fn import_brush_image(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> 
 }
 
 /// Import from a gradient picker through the same preset command as File › Open.
-pub(crate) fn import_gradients_dialog(app: &mut PhotocraftApp) {
+pub(crate) fn import_gradients_dialog(app: &mut StillroomApp) {
     let result = app.pick_file_bytes_filtered(&["grd"], |app, name, bytes| {
         if ext(&name) != "grd" {
             return Err(tl!("Choose a gradient file (.grd).").into());
@@ -85,7 +85,7 @@ fn source(name: &str, bytes: &[u8]) -> Value {
 }
 
 /// Import a preset file; `None` when `name` isn't one.
-pub fn open(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> Option<Result<(), String>> {
+pub fn open(app: &mut StillroomApp, name: &str, bytes: &[u8]) -> Option<Result<(), String>> {
     let (cmd, what) = match ext(name).as_str() {
         "abr" => ("brush.presets.importAbr", "brushes"),
         "grd" => ("gradient.presets.importGrd", "gradients"),
@@ -119,7 +119,7 @@ pub fn open(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> Option<Result<
 }
 
 /// Run the import command for a preset file and report it in the status bar.
-pub(crate) fn run_import(app: &mut PhotocraftApp, cmd: &str, what: &str, stem: &str, p: Value) -> Result<(), String> {
+pub(crate) fn run_import(app: &mut StillroomApp, cmd: &str, what: &str, stem: &str, p: Value) -> Result<(), String> {
     app.run(cmd, p).map(|r| {
         // A background import (#210): `jobs_ui` reports the count when it lands.
         if r.get("pending").and_then(Value::as_bool) == Some(true) {
@@ -172,13 +172,13 @@ mod tests {
     use crate::panel_docking::is_shown;
 
     /// The open prompt that asks what to do with a preset group the import clashes with.
-    fn prompt(app: &PhotocraftApp) -> Option<DialogId> {
+    fn prompt(app: &StillroomApp) -> Option<DialogId> {
         crate::dialogs::alerts::prompt_tagged::<crate::preset_group_prompt::PresetClash>(app)
     }
 
     /// Presses the button of the open preset prompt named `label`: Import as New Group is the
     /// default answer, Replace the alternate one.
-    fn press(app: &mut PhotocraftApp, label: &str) {
+    fn press(app: &mut StillroomApp, label: &str) {
         let id = prompt(app).expect("the prompt is open");
         let ctx = app.ctx().clone();
         // PLAN: assumed `dialogs::{confirm, cancel}(app, ctx, id)` (dialogs-w19) also run the follow-up of the answered prompt, which dialogs-w21 hands to the import.
@@ -205,8 +205,8 @@ mod tests {
             tip: LegacyTip::Computed { diameter: 9, hardness: 100, angle: 0, roundness: 100 },
         };
         let abr = write_v12(2, &[round("Chalk"), round("Ink")], true).unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
-        let in_group = |app: &PhotocraftApp, g: &str| app.session.tools.presets.iter().filter(|p| p.group == g).count();
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let in_group = |app: &StillroomApp, g: &str| app.session.tools.presets.iter().filter(|p| p.group == g).count();
         open(&mut app, "Kit.abr", &abr).unwrap().unwrap();
         assert_eq!(in_group(&app, "Kit"), 2);
         assert!(prompt(&app).is_none(), "a new group imports without asking");
@@ -235,7 +235,7 @@ mod tests {
         assert_eq!((in_group(&app, "Kit"), in_group(&app, "Kit (2)")), (2, 2));
         // The status names the file and the group it landed in.
         assert!(app.ui.status.ends_with("from Kit into “Kit (2)”"), "{}", app.ui.status);
-        let size = |app: &PhotocraftApp| app.session.tools.presets.iter().find(|p| p.name == edited).map(|p| p.brush.size);
+        let size = |app: &StillroomApp| app.session.tools.presets.iter().find(|p| p.name == edited).map(|p| p.brush.size);
         assert_eq!(size(&app), Some(77.0), "the edited brush is kept");
 
         // Replace deletes the group's brushes first.
@@ -255,8 +255,8 @@ mod tests {
         let ember =
             GrdGradient { name: "Ember".into(), stops: vec![stop(0.0, GrdColor::Foreground), stop(1.0, GrdColor::Rgb([1.0, 0.0, 0.0]))], ..Default::default() };
         let grd = write(&[ember]);
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
-        let groups = |app: &PhotocraftApp, g: &str| app.session.presets().gradients.iter().filter(|x| x.name == g).count();
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let groups = |app: &StillroomApp, g: &str| app.session.presets().gradients.iter().filter(|x| x.name == g).count();
         open(&mut app, "Fire.grd", &grd).unwrap().unwrap();
         assert_eq!(groups(&app, "Fire"), 1);
         assert!(prompt(&app).is_none(), "a new group imports without asking");
@@ -288,7 +288,7 @@ mod tests {
         let img = photocraft_codecs::Image::from_u8(16, 16, photocraft_codecs::ChannelLayout::Gray, px).unwrap();
         let png = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
         let files = Arc::new(ScriptedFiles::answering([Picked::Contents(vec![("Leaf.png".into(), png)])]));
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files.clone()), ..Default::default() });
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files.clone()), ..Default::default() });
         import_brushes(&mut app).unwrap();
         app.poll_file_dialog();
         match files.requests().as_slice() {

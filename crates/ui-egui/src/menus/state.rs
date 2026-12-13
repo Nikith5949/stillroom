@@ -3,7 +3,7 @@ use craft::menu::{LANGUAGE_COMMAND, THEME_COMMAND};
 use photocraft_engine::color_cmds::ColorExt;
 
 use super::invoke::{panel_alias, proof_preset, workspace_id};
-use super::{DOCUMENT_ITEM, PhotocraftApp, Value};
+use super::{DOCUMENT_ITEM, StillroomApp, Value};
 
 #[cfg(test)]
 #[path = "type_paste_lorem_greyed_tests.rs"]
@@ -14,7 +14,7 @@ mod type_paste_lorem_greyed_tests;
 mod stack_mode_check_mark_tests;
 
 /// Whether View › Zoom Out has stopped at a document-specific minimum.
-pub(crate) fn zoom_out_at_minimum(app: &PhotocraftApp) -> bool {
+pub(crate) fn zoom_out_at_minimum(app: &StillroomApp) -> bool {
     let Some(document) = app.session.active() else { return false };
     let size = document.doc.size;
     let scheme = ZoomScheme::PHOTOSHOP;
@@ -25,7 +25,7 @@ pub(crate) fn zoom_out_at_minimum(app: &PhotocraftApp) -> bool {
 }
 
 /// The layer-opacity History name belongs in Edit > Undo only when Undo reaches that document step.
-pub(super) fn undo_menu_label(app: &PhotocraftApp) -> Option<&'static str> {
+pub(super) fn undo_menu_label(app: &StillroomApp) -> Option<&'static str> {
     if crate::vector_ui::pen_can_undo(app)
         || crate::transform_tool::is_enabled(app, "edit.undo").is_some()
         || crate::crop_ui::is_enabled(app, "edit.undo").is_some()
@@ -43,7 +43,7 @@ pub(super) fn undo_menu_label(app: &PhotocraftApp) -> Option<&'static str> {
     }
 }
 
-pub fn is_enabled(app: &PhotocraftApp, id: &str) -> bool {
+pub fn is_enabled(app: &StillroomApp, id: &str) -> bool {
     if crate::perspective_crop_ui::blocks_menu(app, id) {
         return false;
     }
@@ -215,19 +215,19 @@ fn transform_modes_id() -> egui::Id {
     egui::Id::unique("last-transform-menu-modes")
 }
 
-fn transform_document(app: &PhotocraftApp) -> Option<(photocraft_doc::DocId, u64)> {
+fn transform_document(app: &StillroomApp) -> Option<(photocraft_doc::DocId, u64)> {
     let document = app.session.active()?.doc.id;
     Some((document, app.session.tracked(document)?.source()))
 }
 
-pub(super) fn remember_transform_mode(app: &PhotocraftApp, ctx: &egui::Context, command: &str) {
+pub(super) fn remember_transform_mode(app: &StillroomApp, ctx: &egui::Context, command: &str) {
     if let Some(document) = transform_document(app) {
         ctx.data_mut(|data| data.get_temp_mut_or_default::<TransformModeMemory>(transform_modes_id()).insert(document, command.to_owned()));
     }
 }
 
 /// Drop only closed or replaced document lifetimes; switching tabs and ordinary edits keep theirs.
-pub(crate) fn retain_transform_modes(app: &PhotocraftApp) {
+pub(crate) fn retain_transform_modes(app: &StillroomApp) {
     app.ctx().data_mut(|data| {
         data.get_temp_mut_or_default::<TransformModeMemory>(transform_modes_id())
             .retain(|(document, source), _| app.session.tracked(*document).is_some_and(|live| live.source() == *source));
@@ -235,13 +235,13 @@ pub(crate) fn retain_transform_modes(app: &PhotocraftApp) {
 }
 
 /// The last transform menu mode for this document, kept only for this UI session.
-pub(super) fn last_transform_mode(app: &PhotocraftApp) -> Option<String> {
+pub(super) fn last_transform_mode(app: &StillroomApp) -> Option<String> {
     let document = transform_document(app)?;
     app.ctx().data_mut(|data| data.get_temp_mut_or_default::<TransformModeMemory>(transform_modes_id()).get(&document).cloned())
 }
 
 /// Is a UI-level toggle currently on (for checkmarks)?
-pub(super) fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub(super) fn checked(app: &StillroomApp, id: &str) -> Option<bool> {
     use photocraft_doc::{ColorMode, LayerContent, SampleType, StackMode};
     if let Some(c) = crate::view_cmds::checked(app, id) {
         return Some(c);
@@ -391,7 +391,7 @@ pub(super) fn translated_fade_label(lang: crate::i18n::Lang, label: &str) -> Str
 /// Edit › Fade's label as the menus show it, translated (#13803): `Fade Invert…` while Fade can
 /// run, `Fade…` when it can't. The selection right-click menu shows the same. Read from the engine,
 /// not from the menu rows, so hiding Fade in Edit › Menus does not change the right-click menu.
-pub fn fade_label(app: &crate::PhotocraftApp) -> String {
+pub fn fade_label(app: &crate::StillroomApp) -> String {
     translated_fade_label(crate::i18n::current(), &photocraft_engine::edit_menu_cmds::fade_menu_label(&app.session))
 }
 

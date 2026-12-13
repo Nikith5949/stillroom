@@ -11,7 +11,7 @@ use photocraft_doc::text::{CharStyle, Digits, ParagraphStyle};
 use serde_json::{Value, json};
 
 use super::{color_picker, run};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The rows of a character style.
 pub(crate) const ROWS_CHAR: [StyleAttribute; 10] = [
@@ -240,7 +240,7 @@ fn resolved(style: &Value, paragraph: bool, attribute: StyleAttribute) -> &Value
 }
 
 /// Runs one committed change of the editor as the style's engine command.
-fn apply(app: &mut PhotocraftApp, paragraph: bool, style: &Value, change: &StyleOptionsChange) {
+fn apply(app: &mut StillroomApp, paragraph: bool, style: &Value, change: &StyleOptionsChange) {
     let prefix = if paragraph { "type.paragraphStyle" } else { "type.characterStyle" };
     let id = style["id"].as_u64().unwrap_or(0);
     match change {
@@ -276,7 +276,7 @@ fn apply(app: &mut PhotocraftApp, paragraph: bool, style: &Value, change: &Style
 
 /// Style Options below a style list: the name plus the attributes, a check marking an attribute as part of the
 /// style (unchecked = inherited). `style` is the style's entry of `{prefix}.list`.
-pub(super) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, paragraph: bool, style: &Value) {
+pub(super) fn show(app: &mut StillroomApp, ui: &mut egui::Ui, paragraph: bool, style: &Value) {
     let id = style["id"].as_u64().unwrap_or(0);
     let (char_attrs, para_attrs) = if paragraph { (&style["characterAttrs"], &style["paragraphAttrs"]) } else { (&style["attrs"], &Value::Null) };
     let char_style: CharStyle = serde_json::from_value(resolved(style, paragraph, StyleAttribute::Size).clone()).unwrap_or_default();

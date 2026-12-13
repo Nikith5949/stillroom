@@ -9,15 +9,15 @@ use photocraft_doc::Knot;
 use photocraft_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
 /// 600 x 600 with the closed corner square (100,300) (300,300) (300,500) (100,500) as the saved
 /// path "Path 1", selected in the Paths panel, and Add Anchor Point picked.
-fn square() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn square() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 600, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::AddAnchorPoint;
@@ -28,27 +28,27 @@ fn square() -> Box<PhotocraftApp> {
     app
 }
 
-fn saved(app: &PhotocraftApp) -> photocraft_doc::vector::Path {
+fn saved(app: &StillroomApp) -> photocraft_doc::vector::Path {
     crate::direct_select::path_of(app, &PathRef::Saved(0)).unwrap().into_owned()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn undo_label(app: &PhotocraftApp) -> Option<String> {
+fn undo_label(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
-fn down(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn down(app: &mut StillroomApp, at: [f64; 2]) {
     testing::press(app, at, Modifiers::NONE);
 }
 
-fn to(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn to(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     testing::move_to(app, at, mods);
 }
 
-fn up(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn up(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     testing::release(app, at, mods);
 }
 

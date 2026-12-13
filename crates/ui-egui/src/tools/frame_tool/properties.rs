@@ -2,7 +2,7 @@
 //! commands.
 
 use super::{Target, report, select, stroke, target};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use craft::ui::buttons::Button;
 use craft::ui::choice::Segmented;
 use craft::ui::contract::{Bind, Entry, GlyphLabel, LabelKind, LabelScheme, Props as _, Show as _, ShowContainer as _, SideLabel};
@@ -35,7 +35,7 @@ fn field(ui: &mut Ui, glyph: &'static str, name: &'static str, value: f64, range
 }
 
 /// Frame-aware Properties: W/H/X/Y edit the container; the content can be selected, fitted or replaced.
-pub(crate) fn properties(app: &mut PhotocraftApp, ui: &mut Ui, l: &Layer) {
+pub(crate) fn properties(app: &mut StillroomApp, ui: &mut Ui, l: &Layer) {
     let Some(f) = &l.frame else { return };
     let locked = app.session.active().is_some_and(|st| {
         let locks = st.doc.effective_locks(l.id);

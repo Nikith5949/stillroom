@@ -7,7 +7,7 @@ use craft::behavior::Cursor;
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{self, ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ const SAMPLER_TO: [f64; 2] = [240.5, 170.5];
 const OFF: [f64; 2] = [100.5, 80.5];
 
 /// A 400 x 300 document with a filled layer above the background, one colour sampler at 200,150 and the Eyedropper.
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#3366cc"})).unwrap();
@@ -31,15 +31,15 @@ fn document() -> Box<PhotocraftApp> {
     app
 }
 
-fn samplers(app: &PhotocraftApp) -> Vec<[f64; 2]> {
+fn samplers(app: &StillroomApp) -> Vec<[f64; 2]> {
     app.session.active().unwrap().color_samplers.clone()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_string)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Move { x: from[0], y: from[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
@@ -48,7 +48,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) 
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, mods);
 }
 
-fn hover_cursor(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) -> Option<Cursor> {
+fn hover_cursor(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) -> Option<Cursor> {
     tool_event_response(app, ToolEvent::Move { x: at[0], y: at[1], pressure: 1.0 }, mods).cursor
 }
 

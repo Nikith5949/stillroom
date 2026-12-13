@@ -9,11 +9,11 @@ use photocraft_engine::Session;
 use serde_json::json;
 
 use super::{PhotoLayers, VECTOR_MASK, row_menu};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// A pixel layer "Masked" with a vector mask below a plain layer "Top", which is active.
-fn setup() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 10, "width": 60, "height": 40})).unwrap();
@@ -25,15 +25,15 @@ fn setup() -> (Box<PhotocraftApp>, LayerId) {
     (app, masked)
 }
 
-fn active_id(app: &PhotocraftApp) -> LayerId {
+fn active_id(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
-fn layer(app: &PhotocraftApp, id: LayerId) -> Layer {
+fn layer(app: &StillroomApp, id: LayerId) -> Layer {
     app.session.active().unwrap().doc.layer(id).unwrap().clone()
 }
 
-fn steps(app: &PhotocraftApp) -> Vec<String> {
+fn steps(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().history.entries().to_vec()
 }
 
@@ -44,7 +44,7 @@ fn target(id: LayerId) -> MenuTarget<LayerId> {
 }
 
 /// The menu as (command, label, enabled) rows, `None` for a separator.
-fn menu(app: &PhotocraftApp, id: LayerId) -> Vec<Option<(String, String, bool)>> {
+fn menu(app: &StillroomApp, id: LayerId) -> Vec<Option<(String, String, bool)>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, &target(id))
@@ -57,7 +57,7 @@ fn row(command: &str, label: &str, enabled: bool) -> Option<(String, String, boo
     Some((command.to_string(), label.to_string(), enabled))
 }
 
-fn pick(app: &mut PhotocraftApp, id: LayerId, command: &str) {
+fn pick(app: &mut StillroomApp, id: LayerId, command: &str) {
     let ctx = app.ctx().clone();
     let event = LayersEvent::menu(target(id), format!("{VECTOR_MASK}{command}"));
     crate::panels::layers_events::apply_layers_events(app, &ctx, vec![event]);

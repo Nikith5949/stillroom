@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::dialogs::params;
 
 /// The dialog's key.
@@ -80,14 +80,14 @@ pub fn asks(params: &Value) -> bool {
 }
 
 /// Whether Raw Options is open.
-fn is_open(app: &PhotocraftApp) -> bool {
+fn is_open(app: &StillroomApp) -> bool {
     app.framework.dialogs.open_dialogs().iter().any(|d| d.key.as_deref() == Some(KIND))
 }
 
 /// Parks a `file.openAs` that [`asks`] behind Raw Options, unless automation sent it or the file
 /// is a camera raw. A file that can't be read (missing, not a regular file, over the open size
 /// limit) is left to the engine, which reports it.
-pub fn intercept(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn intercept(app: &mut StillroomApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id != "file.openAs" || app.automation_input || !asks(params) {
         return None;
     }
@@ -145,7 +145,7 @@ impl Check {
 
 /// Takes the answer of a finished [`Check`]: Raw Options opens, or the engine opens the camera raw or
 /// reports the file it can't read.
-pub(crate) fn poll(app: &mut PhotocraftApp) {
+pub(crate) fn poll(app: &mut StillroomApp) {
     let Some(check) = app.raw_options_check.take() else { return };
     match check.raw.try_recv() {
         Err(TryRecvError::Empty) => app.raw_options_check = Some(check),
@@ -162,7 +162,7 @@ pub(crate) fn poll(app: &mut PhotocraftApp) {
 
 /// Opens Raw Options for the file `name` of `len` bytes that `asked` (the `file.openAs` params)
 /// names, starting at [`RawLayout::defaults_for`].
-pub(crate) fn open(app: &mut PhotocraftApp, asked: Value, name: &str, len: u64) -> DialogId {
+pub(crate) fn open(app: &mut StillroomApp, asked: Value, name: &str, len: u64) -> DialogId {
     let layout = RawLayout::defaults_for(len);
     let describe = describe(name, len);
     params::open_param_unsaved(app, KIND, fields_of(&layout), asked, move |fields: &mut DialogFields| {
@@ -202,7 +202,7 @@ fn rows(describe: &str, layout: &RawLayout) -> Vec<Param> {
 
 /// OK: opens the file with the fields as set, reporting a refusal (a size the file can't fill,
 /// a layout not read yet) on the status line. The dialog closes either way.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let params = answer(&params::captured(app, &result.key), &result.fields);
     let outcome = app.run("file.openAs", params);
     crate::dialogs::alerts::report(app, outcome);

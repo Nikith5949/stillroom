@@ -6,13 +6,13 @@ use photocraft_doc::LayerId;
 use photocraft_doc::text::CharStyle;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::tools::type_tool::{self, text_layer};
 
 const TEXT: &str = "ABCDEFGH\nIJKLMNOP";
 
-fn editing(vertical: bool, auto: f32) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing(vertical: bool, auto: f32) -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     let made = app
         .run(
@@ -28,11 +28,11 @@ fn editing(vertical: bool, auto: f32) -> (Box<PhotocraftApp>, LayerId) {
     (app, id)
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// Match input_tests' working eframe route: the full app hook owns native key input and editor focus.
 fn native_editing(auto: f32) -> (H, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     app.sync_views();
     let ctx = app.ctx().clone();
@@ -51,7 +51,7 @@ fn key(h: &mut H, key: Key, modifiers: Modifiers) {
     h.run_steps(2);
 }
 
-fn styles(app: &PhotocraftApp, id: LayerId) -> Vec<CharStyle> {
+fn styles(app: &StillroomApp, id: LayerId) -> Vec<CharStyle> {
     text_layer(&app.session.active().unwrap().doc, id).unwrap().char_runs().into_iter().map(|r| r.style).collect()
 }
 

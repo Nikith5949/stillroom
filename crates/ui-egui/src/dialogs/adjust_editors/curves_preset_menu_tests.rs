@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use crate::adjust_editors::{preset_menu_entries, preset_menu_rows};
 use crate::dialogs::adjust_dialog::{self, open_params};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// The gear button's accessible name.
 const GEAR: &str = "Preset options";
@@ -25,7 +25,7 @@ const SAVE: &str = "Save Preset…";
 const LOAD: &str = "Load Preset…";
 const DELETE: &str = "Delete Current Preset";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A temp folder one test owns, named after the test and this process.
 fn dir(name: &str) -> std::path::PathBuf {
@@ -49,7 +49,7 @@ fn stored_curves() -> Value {
 }
 
 /// An app with a document in `mode`, a scripted file service, and a writer that really writes.
-fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<PhotocraftApp> {
+fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "mode": mode})).expect("a document");
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).expect("a selection");
@@ -60,22 +60,22 @@ fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<PhotocraftApp> {
         write: Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    PhotocraftApp::new(s, services)
+    StillroomApp::new(s, services)
 }
 
 /// An app with an RGB document.
-fn app(files: Arc<ScriptedFiles>) -> Box<PhotocraftApp> {
+fn app(files: Arc<ScriptedFiles>) -> Box<StillroomApp> {
     app_in(files, "rgb")
 }
 
 /// A harness over `app(files)`, running the app's dialogs.
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<StillroomApp>) -> H {
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(Vec2::new(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 

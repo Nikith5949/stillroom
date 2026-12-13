@@ -5,7 +5,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -18,12 +18,12 @@ const HINT: &str = if cfg!(target_os = "macos") {
 
 /// The Info panel's line `label`, not the status node, which keeps the line's announcement for a moment after it
 /// (craft-libs e272db5).
-fn line<'h>(h: &'h Harness<'static, Box<PhotocraftApp>>, label: &'h str) -> Option<egui_kittest::Node<'h>> {
+fn line<'h>(h: &'h Harness<'static, Box<StillroomApp>>, label: &'h str) -> Option<egui_kittest::Node<'h>> {
     h.query_all_by_label(label).find(|node| node.accesskit_node().role() != egui::accesskit::Role::Status)
 }
 
-fn info_harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn info_harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     crate::tool_memory::select(&mut app, tool);
     for panel in ["navigator", "histogram", "info"] {

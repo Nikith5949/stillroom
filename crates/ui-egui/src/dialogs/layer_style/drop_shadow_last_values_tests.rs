@@ -8,28 +8,28 @@ use serde_json::json;
 use super::reset_to_default;
 use super::tests::{app_with_layer, cancel, defaults, draft, edit, first_of, ok};
 use super::{DialogId, open};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const KEYS: [&str; 4] = ["opacity", "distance", "spread", "size"];
 
 /// Opens the dialog on a new Drop Shadow of the active layer.
-fn new_shadow(app: &mut PhotocraftApp) -> DialogId {
+fn new_shadow(app: &mut StillroomApp) -> DialogId {
     open(app, Some(EffectKind::DropShadow.key())).unwrap()
 }
 
-fn values(app: &PhotocraftApp, id: DialogId) -> Vec<Option<f64>> {
+fn values(app: &StillroomApp, id: DialogId) -> Vec<Option<f64>> {
     let shadow = first_of(app, id, EffectKind::DropShadow);
     let e = draft(app, id).style.effect(shadow).unwrap();
     KEYS.iter().map(|k| e.params.number(k)).collect()
 }
 
-fn angle(app: &PhotocraftApp, id: DialogId) -> Option<f64> {
+fn angle(app: &StillroomApp, id: DialogId) -> Option<f64> {
     let shadow = first_of(app, id, EffectKind::DropShadow);
     draft(app, id).style.effect(shadow).and_then(|e| e.params.number("angle"))
 }
 
 /// OK on a new Drop Shadow with Opacity 50, Distance 10, Spread 20, Size 15.
-fn commit_shadow(app: &mut PhotocraftApp) {
+fn commit_shadow(app: &mut StillroomApp) {
     let id = new_shadow(app);
     let shadow = first_of(app, id, EffectKind::DropShadow);
     edit(app, id, |d| {
@@ -41,7 +41,7 @@ fn commit_shadow(app: &mut PhotocraftApp) {
 }
 
 /// A new document with a layer and its Global Light at `angle`.
-fn other_document(app: &mut PhotocraftApp, angle: f64) {
+fn other_document(app: &mut StillroomApp, angle: f64) {
     app.run("file.new", json!({"width": 48, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("layer.layerStyle.globalLight", json!({"angle": angle})).unwrap();

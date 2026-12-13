@@ -35,7 +35,7 @@ use photocraft_geom::Rect;
 use photocraft_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The blend mode a panel key names.
 pub(crate) fn blend_of(key: &str) -> Option<BlendMode> {
@@ -82,7 +82,7 @@ fn effect_kind(e: &Effect) -> Option<EffectKind> {
 
 /// The Smart Filter row selected on its own, while its smart object is active and the row is listed in the Layers
 /// panel in front: a row nobody sees highlighted (the panel closed, minimized or behind another tab) is not selected.
-pub(crate) fn listed_filter(app: &PhotocraftApp) -> Option<crate::smart_ui::FilterDrag> {
+pub(crate) fn listed_filter(app: &StillroomApp) -> Option<crate::smart_ui::FilterDrag> {
     if !super::panel_docking::is_front(app, "layers") {
         return None;
     }
@@ -126,7 +126,7 @@ pub(crate) type Model = Option<Tracked<PhotoLayers>>;
 /// one of [`LayersFacts`] changed. A new build is a new `Tracked`, so the panel's key moves exactly then. It is always
 /// `Some`.
 pub(crate) fn model(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     st: &Tracked<DocState>,
     filter: &LayerFilter,
     foreign_drag: bool,
@@ -158,12 +158,12 @@ pub(crate) fn model(
 
 /// Derives the model as `None` while no document is open: the kept model, which holds the document it showed, is
 /// replaced in the pass that finds the document gone.
-pub(crate) fn no_model(app: &PhotocraftApp) {
+pub(crate) fn no_model(app: &StillroomApp) {
     let _ = craft::ui::runtime::derived::derived(app.ctx(), model_id(), &(), || Model::None);
 }
 
 /// Text being edited through the mask preview is omitted from the Layers panel.
-fn working_text(app: &PhotocraftApp) -> Option<u64> {
+fn working_text(app: &StillroomApp) -> Option<u64> {
     app.ui.text_edit.as_ref().filter(|ed| ed.mask).map(|ed| ed.layer).or_else(|| {
         let document = app.session.active_index()?;
         crate::type_tool::special_mode_mask_layer(app, document).map(|id| id.0)
@@ -171,7 +171,7 @@ fn working_text(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The part of the active layer edits go to ([`LayerTree::selection`]).
-fn edit_target(app: &PhotocraftApp, st: &DocState) -> LayerPart {
+fn edit_target(app: &StillroomApp, st: &DocState) -> LayerPart {
     let ui = &app.ui;
     match st.active_layer.and_then(|id| st.doc.layer(id)) {
         Some(l) if l.frame.is_some() => match crate::frame_tool::target(app, l) {
@@ -229,7 +229,7 @@ pub(crate) struct PhotoLayers {
 }
 
 impl PhotoLayers {
-    pub(crate) fn new(app: &PhotocraftApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
+    pub(crate) fn new(app: &StillroomApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
         let empty = match (filter.by, filter.attribute) {
             (FilterBy::Attribute, LayerAttribute::Empty | LayerAttribute::NotEmpty) => crate::layer_filter_ui::attribute::empty_layers(app),
             _ => None,
@@ -705,7 +705,7 @@ impl LayerTree for PhotoLayers {
 }
 
 /// Whether the Layers panel shows no thumbnails (No Thumbnails).
-fn no_thumbnails(app: &PhotocraftApp) -> bool {
+fn no_thumbnails(app: &StillroomApp) -> bool {
     app.ui.layers_settings.options.thumbnail_size == ThumbSize::None
 }
 
@@ -818,7 +818,7 @@ pub(crate) const COLLAPSE_ALL: &str = "layersPanel:collapseAll";
 pub(crate) const GROUP_THIS: &str = "layersPanel:groupThis";
 /// The arrow menu's Close All Other Groups (Open Other Groups) (#17358).
 pub(crate) const GROUP_OTHERS: &str = "layersPanel:groupOthers";
-/// The group menus' Layer Cleanup, always greyed: the reference greys it on every group measured and PhotoCraft
+/// The group menus' Layer Cleanup, always greyed: the reference greys it on every group measured and Stillroom
 /// has no such command.
 pub(crate) const LAYER_CLEANUP: &str = "layersPanel:layerCleanup";
 /// The effects menu's Disable (Enable) Layer Effects: the Effects row's eye, run on the clicked layer (#18488).
@@ -837,7 +837,7 @@ pub(crate) const MASK_OPTIONS: &str = "layersPanel:maskOptions";
 pub(crate) const MASK_ENHANCE: &str = "layersPanel:enhanceEdge";
 
 /// A type row uses the Type menu's choice lists with checkmarks from the clicked layer.
-fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<String>; 4] {
+fn text_formatting_rows(app: &StillroomApp, text: &TextLayer) -> [MenuRow<String>; 4] {
     let submenu = |path: &[&str], title: &str, checked_id: &str| {
         let entries = crate::menu_catalog::CATALOG
             .iter()
@@ -865,7 +865,7 @@ fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<Strin
 }
 
 /// Use the same adjustment kinds and labels as the New Adjustment Layer menu.
-fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<String> {
+fn replace_adjustment_row(app: &StillroomApp, current: &Adjustment) -> MenuRow<String> {
     let current = photocraft_engine::commands::adjustment_kind(current);
     let enabled = crate::menus::is_enabled(app, "layer.replaceAdjustment");
     let rows = crate::menu_catalog::CATALOG.iter().filter_map(|&(path, label, _, id)| {
@@ -881,7 +881,7 @@ fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<
 
 /// The row menu at `target`: the layer menu (Photoshop's order, trimmed to the kind),
 /// a mask thumbnail's menu, a layer thumbnail's, an effects row's, or the empty space's.
-pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
+pub(crate) fn row_menu_rows(app: &StillroomApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
     let has_selection = tree.doc().selection.is_some();
     let short_background = matches!(menu_kind(tree, target), MenuKind::Layer(id)
         if crate::layer_menu_ui::short_background_menu(tree.doc().mode, tree.doc().is_background(id), target.on_selection));
@@ -1115,7 +1115,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
 /// A layer or group menu's entry with the effective shortcut of its command beside it (#18478). An entry whose command
 /// has no key of its own shows the key that runs it, as the Layer menu does: Merge Down, Merge Group and Merge Clipping
 /// Mask show Merge Layers' key, Release Clipping Mask shows Create Clipping Mask's while that key releases.
-fn shortcut_row(app: &PhotocraftApp, entry: Entry<String>) -> MenuRow<String> {
+fn shortcut_row(app: &StillroomApp, entry: Entry<String>) -> MenuRow<String> {
     let key = entry.value().filter(|id| !id.starts_with("layersPanel:")).and_then(|id| {
         let runs_it = match id.as_str() {
             "layer.mergeDown" | "layer.mergeGroup" => Some("layer.mergeLayers"),
@@ -1132,7 +1132,7 @@ fn shortcut_row(app: &PhotocraftApp, entry: Entry<String>) -> MenuRow<String> {
 
 /// The direct entries used by the existing row-menu tests that exercise no submenus, with or without a shortcut.
 #[cfg(test)]
-pub(crate) fn row_menu(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+pub(crate) fn row_menu(app: &StillroomApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     row_menu_rows(app, tree, target)
         .into_iter()
         .filter_map(|row| match row {
@@ -1168,7 +1168,7 @@ pub(super) fn adjustment_kind(adj: &Adjustment) -> Option<AdjustmentKind> {
 
 /// The thumbnails of the active document's rows.
 pub(crate) struct PhotoThumbs<'a> {
-    app: &'a PhotocraftApp,
+    app: &'a StillroomApp,
     doc: &'a Document,
     display: Option<LayerThumbDisplay>,
     paper: ThumbPaper,
@@ -1186,7 +1186,7 @@ struct ThumbPaper {
 }
 
 impl ThumbPaper {
-    fn of(app: &PhotocraftApp) -> Self {
+    fn of(app: &StillroomApp) -> Self {
         let grid = &app.session.prefs().transparency_and_gamut;
         let colors = if grid.square().is_some() { grid.colors() } else { [[255; 3]; 2] };
         let size = app.ui.layers_settings.options.thumbnail_size;
@@ -1254,7 +1254,7 @@ pub(super) fn uses_thumbnail_display(doc: &Document) -> bool {
 }
 
 impl LayerThumbDisplay {
-    fn new(app: &PhotocraftApp, doc: &Document) -> Option<Self> {
+    fn new(app: &StillroomApp, doc: &Document) -> Option<Self> {
         if !uses_thumbnail_display(doc) {
             return None;
         }
@@ -1324,7 +1324,7 @@ impl LayerThumbDisplay {
 }
 
 impl<'a> PhotoThumbs<'a> {
-    pub(crate) fn new(app: &'a PhotocraftApp, doc: &'a Document) -> Self {
+    pub(crate) fn new(app: &'a StillroomApp, doc: &'a Document) -> Self {
         Self { app, doc, display: LayerThumbDisplay::new(app, doc), paper: ThumbPaper::of(app) }
     }
 

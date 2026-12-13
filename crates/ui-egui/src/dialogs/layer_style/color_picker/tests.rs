@@ -8,31 +8,31 @@ use crate::dialogs::layer_style::tests::{
     cancel, defaults, draft, edit, kind, ok, param,
 };
 use crate::dialogs::layer_style::{self, preview_document};
-use crate::{PhotocraftApp, color_picker_ui};
+use crate::{StillroomApp, color_picker_ui};
 
-fn new_app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn new_app(depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path":"interface.language","value":"en"})).unwrap();
     app.run("file.new", json!({"width":32,"height":24,"depth":depth,"background":"#406080"})).unwrap();
     app
 }
 
 /// Opens the child picker of `parent` for one field.
-fn open_picker(app: &mut PhotocraftApp, parent: DialogId, effect: &str, field: &str, stop: Option<usize>) -> Result<DialogId, String> {
+fn open_picker(app: &mut StillroomApp, parent: DialogId, effect: &str, field: &str, stop: Option<usize>) -> Result<DialogId, String> {
     open(app, parent.value(), effect, field, stop)
 }
 
-fn style(app: &PhotocraftApp, id: DialogId) -> LayerStyle {
+fn style(app: &StillroomApp, id: DialogId) -> LayerStyle {
     draft(app, id).style.clone()
 }
 
 /// The child picker answers `hex`, as the user editing its colour does.
-fn set_color(app: &mut PhotocraftApp, picker: DialogId, hex: &str) {
+fn set_color(app: &mut StillroomApp, picker: DialogId, hex: &str) {
     color_picker_ui::testing::set_color(app, picker, hex);
 }
 
 /// The effect page the dialog shows.
-fn selected(app: &PhotocraftApp, parent: DialogId) -> EffectId {
+fn selected(app: &StillroomApp, parent: DialogId) -> EffectId {
     match draft(app, parent).page {
         LayerStylePage::Effect(id) => id,
         ref other => panic!("an effect page is shown, not {other:?}"),
@@ -57,7 +57,7 @@ fn others(style: &LayerStyle, id: EffectId) -> Vec<(String, StyleValue)> {
     style.effect(id).unwrap().params.0.iter().filter(|(_, v)| matches!(v, StyleValue::Other(_))).map(|(k, v)| (k.clone(), v.clone())).collect()
 }
 
-fn top(app: &PhotocraftApp) -> Option<DialogId> {
+fn top(app: &StillroomApp) -> Option<DialogId> {
     app.framework.dialogs.stack().top()
 }
 

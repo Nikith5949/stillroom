@@ -1,6 +1,6 @@
 //! #21311: Select and Mask's view follows Preferences › General › Zoom with Scroll Wheel, as the document canvas does:
 //! with it on the plain wheel zooms, with it off Alt+wheel does.
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use egui::{Modifiers, pos2, vec2};
 use egui_kittest::{
     Harness,
@@ -10,8 +10,8 @@ use serde_json::json;
 
 /// The whole app on a 400 × 300 document with everything selected and `zoom_with_wheel` set, then Select and Mask
 /// opened on it.
-fn harness(zoom_with_wheel: bool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(zoom_with_wheel: bool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("select.all", json!({})).unwrap();
     app.session.edit_prefs(|p| p.general.zoom_with_scroll_wheel = zoom_with_wheel);
@@ -26,7 +26,7 @@ fn harness(zoom_with_wheel: bool) -> Harness<'static, Box<PhotocraftApp>> {
 
 /// The zoom the workspace's title shows, "Select and Mask (Untitled-1, 262.33%)". The title is in the user's
 /// language: the decimal mark is the separator followed by at most two digits, any other separator groups digits.
-fn shown_zoom(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
+fn shown_zoom(h: &Harness<'static, Box<StillroomApp>>) -> f64 {
     let node = h.query_all_by_label_contains("Select and Mask (").next().expect("the workspace's title");
     let label = node.accesskit_node().label().unwrap_or_default();
     let percent = label.rsplit(", ").next().and_then(|s| s.strip_suffix("%)")).unwrap_or_default();
@@ -38,7 +38,7 @@ fn shown_zoom(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
     format!("{int}.{frac}0").parse().unwrap_or_else(|_| panic!("a zoom in the title: {label:?}"))
 }
 
-fn wheel(h: &Harness<'static, Box<PhotocraftApp>>, modifiers: Modifiers) {
+fn wheel(h: &Harness<'static, Box<StillroomApp>>, modifiers: Modifiers) {
     h.event_modifiers(
         egui::Event::MouseWheel {
             source: egui::MouseWheelSource::Unknown,

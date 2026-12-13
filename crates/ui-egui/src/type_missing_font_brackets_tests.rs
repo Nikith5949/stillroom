@@ -9,15 +9,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 
 const MISSING: &str = "NoFontB";
 const FAMILY: &str = "Font family";
 
 /// A selected type layer in `font`'s Bold style.
-fn app_with(font: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(font: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::Type;
@@ -27,13 +27,13 @@ fn app_with(font: &str) -> Box<PhotocraftApp> {
 }
 
 /// Draws one surface of the type controls.
-type Show = fn(&mut PhotocraftApp, &mut egui::Ui);
+type Show = fn(&mut StillroomApp, &mut egui::Ui);
 
-fn harness(app: Box<PhotocraftApp>, show: Show) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>, show: Show) -> Harness<'static, Box<StillroomApp>> {
     // Wait for the font scan: while it runs the controls repaint every 100 ms and `Harness::run` gives up.
     let _ = photocraft_text::shared();
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1400.0, 1200.0)).with_max_steps(16).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             ui.set_width(1200.0);
             show(app, ui);
         },
@@ -43,16 +43,16 @@ fn harness(app: Box<PhotocraftApp>, show: Show) -> Harness<'static, Box<Photocra
     h
 }
 
-fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     crate::type_tool::options_bar(app, ui);
 }
 
-fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn panel(app: &mut StillroomApp, ui: &mut egui::Ui) {
     crate::type_tool::character_panel(app, ui, false);
 }
 
 /// The family and style the surface shows; its style field is `style_label`.
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>, style_label: &str) -> (String, String) {
+fn shown(h: &Harness<'static, Box<StillroomApp>>, style_label: &str) -> (String, String) {
     let value = |label: &str| h.get_by_role_and_label(Role::ComboBox, label).value().unwrap_or_default();
     (value(FAMILY), value(style_label))
 }

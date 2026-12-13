@@ -109,7 +109,7 @@ impl Desktop {
     }
 }
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<StillroomApp>>;
 
 fn steps<State>(h: &mut Harness<'_, State>, desktop: &RefCell<Desktop>, count: usize) {
     for _ in 0..count {
@@ -140,9 +140,9 @@ fn floating_pair() -> (App, Rc<RefCell<Desktop>>) {
         use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind};
         let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+        StillroomApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 1200, "height": 800, "name": "big"})).unwrap();
         app.run("file.new", json!({"width": 400, "height": 300, "name": "small"})).unwrap();

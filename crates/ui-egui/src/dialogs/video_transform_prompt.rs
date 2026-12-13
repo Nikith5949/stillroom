@@ -6,7 +6,7 @@ use photocraft_doc::{DocId, LayerId};
 use serde_json::json;
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub(crate) const PREF: &str = "edit.freeTransform.videoLayer";
 
@@ -16,7 +16,7 @@ pub(crate) struct VideoTransform {
 }
 
 /// A dialog id pauses the command. A saved warning preference converts first so the caller can continue.
-pub(crate) fn before_begin(app: &mut PhotocraftApp, command: &str) -> Result<Option<DialogId>, String> {
+pub(crate) fn before_begin(app: &mut StillroomApp, command: &str) -> Result<Option<DialogId>, String> {
     let Some(target) = crate::transform_tool::video_layer_to_convert(app) else { return Ok(None) };
     if alerts::dismissed(app, PREF) {
         convert(app, target.2)?;
@@ -32,11 +32,11 @@ pub(crate) fn before_begin(app: &mut PhotocraftApp, command: &str) -> Result<Opt
     Ok(Some(alerts::open_prompt(app, prompt).unwrap_or_else(|open| open)))
 }
 
-fn convert(app: &mut PhotocraftApp, layer: LayerId) -> Result<(), String> {
+fn convert(app: &mut StillroomApp, layer: LayerId) -> Result<(), String> {
     app.run("layer.smartObjects.convertToSmartObject", json!({"layer": layer.0})).map(|_| ())
 }
 
-pub(crate) fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut StillroomApp, ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ask) = answer.take_tag::<VideoTransform>() else { return false };
     if answer.choice == PromptChoice::Proceed {
         let result = if crate::transform_tool::video_layer_to_convert(app) == Some(ask.target) {

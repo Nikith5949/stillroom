@@ -1,9 +1,9 @@
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _receiver) = ControlRequest::new(method, params);
     let reply = if let Reply::Done(reply) = handle(app, &ctx, &request) { reply } else { Value::Null };
@@ -13,8 +13,8 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 
 #[test]
 fn selection_tools_remember_their_own_modes() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-    let mode = |app: &mut PhotocraftApp| call(app, "ui.inspect", json!({}))["selectionMode"].clone();
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
+    let mode = |app: &mut StillroomApp| call(app, "ui.inspect", json!({}))["selectionMode"].clone();
     call(&mut app, "ui.set", json!({"tool":"singleRowMarquee","selectionMode":3}));
     call(&mut app, "ui.set", json!({"tool":"rectMarquee"}));
     assert_eq!(mode(&mut app), 0, "an untouched Rectangular Marquee starts in New mode");
@@ -33,7 +33,7 @@ fn automation_and_tool_memory_ignore_modes_for_tools_without_the_control() {
 
     let mut session = photocraft_engine::Session::new();
     session.load_prefs_json(r#"{"toolOptions":{"selection_modes":{"brush":3,"quickSelection":3,"lasso":1}}}"#).unwrap();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = StillroomApp::new(session, Default::default());
     crate::tool_memory::restore(&mut app);
 
     for tool in ["brush", "quickSelection"] {
@@ -54,8 +54,8 @@ fn the_bar_shows_each_tools_own_selection_operation() {
     use egui_kittest::kittest::{NodeT, Queryable};
 
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1280.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.run("prefs.set", json!({"path":"interface.language","value":"en"})).unwrap();
         app.run("file.new", json!({"width":64,"height":64})).unwrap();
         app
@@ -77,7 +77,7 @@ fn the_bar_shows_each_tools_own_selection_operation() {
 fn selection_modes_survive_tool_memory_reload_and_reset_all_clears_them() {
     use photocraft_engine::prefs::SavedPrefsExt;
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     call(&mut app, "ui.set", json!({"tool":"patch","selectionMode":2}));
     call(&mut app, "ui.set", json!({"tool":"lasso","selectionMode":1}));
     let ctx = app.ctx().clone();
@@ -85,7 +85,7 @@ fn selection_modes_survive_tool_memory_reload_and_reset_all_clears_them() {
 
     let mut session = photocraft_engine::Session::new();
     session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
-    let mut restored = PhotocraftApp::new(session, Default::default());
+    let mut restored = StillroomApp::new(session, Default::default());
     crate::tool_memory::restore(&mut restored);
     assert_eq!(restored.ui.selection_mode(), 1, "the restored Lasso keeps Add");
     call(&mut restored, "ui.set", json!({"tool":"patch"}));

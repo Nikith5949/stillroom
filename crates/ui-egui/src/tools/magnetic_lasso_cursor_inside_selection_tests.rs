@@ -8,7 +8,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -19,7 +19,7 @@ const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 const CTRL_ALT: Modifiers = Modifiers { alt: true, ..Modifiers::COMMAND };
 
 /// The Magnetic Lasso over a 400 x 300 document with a selection from (50, 50) to (150, 150), Caps Lock as given.
-fn selected(caps_lock: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn selected(caps_lock: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut h = harness(Tool::MagneticLasso);
     h.state_mut().run("select.rect", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap();
     WindowHost::of(&h.ctx).set_caps_lock(Some(caps_lock));
@@ -27,7 +27,7 @@ fn selected(caps_lock: bool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn shown_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: (f32, f32), m: Modifiers) -> Option<Cursor> {
+fn shown_at(h: &mut Harness<'static, Box<StillroomApp>>, at: (f32, f32), m: Modifiers) -> Option<Cursor> {
     hover(h, at.0, at.1, m);
     cursor::current(&h.ctx)
 }

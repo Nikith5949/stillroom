@@ -8,14 +8,14 @@ use photocraft_engine::retouch_cmds::{HISTORY_BRUSH_MISSING_LAYER, LiveRetouch};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
 
 const MESSAGE: &str = "Cannot erase to history because the source history state has no matching layer.";
 const GENERIC: &str = "the target did not exist (as pixels, a mask or a channel) in that history state";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 #[derive(Clone, Copy)]
 enum Source {
@@ -24,14 +24,14 @@ enum Source {
     MatchingMask,
 }
 
-fn snapshot(app: &mut PhotocraftApp) -> u64 {
+fn snapshot(app: &mut StillroomApp) -> u64 {
     app.run("history.newSnapshot", json!({"name": "Source"})).unwrap()["snapshot"].as_u64().unwrap()
 }
 
 fn window(source: Source) -> H {
     let mut h = Harness::builder().with_size(vec2(1000.0, 760.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
         let mut origin = matches!(source, Source::MissingLayer).then(|| snapshot(&mut app));
         app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
@@ -57,17 +57,17 @@ fn window(source: Source) -> H {
     h
 }
 
-fn layer(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn layer(app: &StillroomApp) -> &photocraft_doc::Layer {
     let state = app.session.active().unwrap();
     state.doc.layer(state.active_layer.unwrap()).unwrap()
 }
 
-fn mask(app: &PhotocraftApp) -> Vec<f32> {
+fn mask(app: &StillroomApp) -> Vec<f32> {
     let surface = &layer(app).mask.as_ref().unwrap().surface;
     (0..64).flat_map(|y| (0..64).map(move |x| surface.sample_channel(x, y, 0))).collect()
 }
 
-fn pixels(app: &PhotocraftApp) -> Vec<[f32; 4]> {
+fn pixels(app: &StillroomApp) -> Vec<[f32; 4]> {
     let surface = layer(app).surface().unwrap();
     (0..64).flat_map(|y| (0..64).map(move |x| surface.rgba(x, y))).collect()
 }

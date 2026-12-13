@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::stylus::PenSample;
@@ -11,8 +11,8 @@ const Y: f64 = 70.0;
 const START: f64 = 100.0;
 const END: f64 = 500.0;
 
-fn app(size: f32, spacing: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(size: f32, spacing: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 144})).unwrap();
     app.run("edit.fill", json!({"color": "#ffffff"})).unwrap();
     app.ui.tool = Tool::BackgroundEraser;
@@ -27,17 +27,17 @@ fn app(size: f32, spacing: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn tap(app: &mut PhotocraftApp, x: f64, mods: egui::Modifiers) {
+fn tap(app: &mut StillroomApp, x: f64, mods: egui::Modifiers) {
     tool_event(app, ToolEvent::Down { x, y: Y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y: Y }, mods);
 }
 
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn scanline(app: &PhotocraftApp, y: i32) -> Vec<f32> {
+fn scanline(app: &StillroomApp, y: i32) -> Vec<f32> {
     (60..540).map(|x| alpha(app, x, y)).collect()
 }
 

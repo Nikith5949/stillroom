@@ -7,7 +7,7 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 use std::ops::RangeInclusive;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::brush_mode_menu::{self, Item};
 use crate::canvas::testing;
@@ -17,8 +17,8 @@ use crate::state::Tool;
 const START: [f64; 2] = [100.75, 300.75];
 const END: [f64; 2] = [300.75, 300.75];
 
-fn document(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn document(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -38,23 +38,23 @@ fn document(mode: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &StillroomApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn block_pixels(app: &PhotocraftApp, xs: RangeInclusive<i32>) -> Vec<f32> {
+fn block_pixels(app: &StillroomApp, xs: RangeInclusive<i32>) -> Vec<f32> {
     (280..=320).flat_map(|y| xs.clone().map(move |x| alpha(app, x, y))).collect()
 }
 
-fn mode_dropdown(mode: &str) -> Harness<'static, Box<PhotocraftApp>> {
+fn mode_dropdown(mode: &str) -> Harness<'static, Box<StillroomApp>> {
     let mut h =
         Harness::builder().with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_app(|ui, app| crate::panels::options_bar(app, ui), document(mode));
     h.run_steps(4);
     h
 }
 
-fn choose_mode(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) {
+fn choose_mode(h: &mut Harness<'_, Box<StillroomApp>>, label: &str) {
     h.get_by_role_and_label(Role::ComboBox, "Mode").click();
     h.run_steps(2);
     h.get_by_label(label).click();

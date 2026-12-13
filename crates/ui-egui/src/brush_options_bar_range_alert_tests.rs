@@ -8,19 +8,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The options bar of the Brush at 50 % opacity and flow, with the dialog host that draws its alerts.
-fn bar() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar() -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"opacity": 0.5, "flow": 0.5}})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(2400.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -31,12 +31,12 @@ fn bar() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The messages of the open framework alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
 /// Types `text` into the number field named `name` and commits it with Enter.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, name: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, name: &str, text: &str) {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.trim_end_matches(':') == name))
         .unwrap_or_else(|| panic!("the {name} field"))
@@ -59,17 +59,17 @@ fn low_end(message: &str) -> Option<&str> {
     Some(&rest[..rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len())])
 }
 
-type Read = fn(&PhotocraftApp) -> f32;
+type Read = fn(&StillroomApp) -> f32;
 
-fn opacity(app: &PhotocraftApp) -> f32 {
+fn opacity(app: &StillroomApp) -> f32 {
     app.session.tools.brush.opacity
 }
 
-fn flow(app: &PhotocraftApp) -> f32 {
+fn flow(app: &StillroomApp) -> f32 {
     app.session.tools.brush.flow
 }
 
-fn smoothing(app: &PhotocraftApp) -> f32 {
+fn smoothing(app: &StillroomApp) -> f32 {
     app.session.tools.brush.smoothing.amount
 }
 

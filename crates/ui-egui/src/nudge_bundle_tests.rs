@@ -5,13 +5,13 @@ use egui_kittest::Harness;
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
-pub(crate) fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+pub(crate) fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("select.rect", json!({"x": 40, "y": 40, "width": 20, "height": 20})).unwrap();
@@ -24,16 +24,16 @@ pub(crate) fn harness() -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn bounds(h: &Harness<'_, Box<PhotocraftApp>>) -> Rect {
+fn bounds(h: &Harness<'_, Box<StillroomApp>>) -> Rect {
     let st = h.state().session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().content_bounds()
 }
 
-fn steps(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn steps(h: &Harness<'_, Box<StillroomApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
-fn nudge(h: &mut Harness<'_, Box<PhotocraftApp>>, key: egui::Key, frames: usize) {
+fn nudge(h: &mut Harness<'_, Box<StillroomApp>>, key: egui::Key, frames: usize) {
     h.key_press(key);
     h.run_steps(frames);
 }

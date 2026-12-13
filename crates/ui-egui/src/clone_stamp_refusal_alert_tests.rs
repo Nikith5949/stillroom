@@ -5,7 +5,7 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
@@ -18,13 +18,13 @@ const GROUP: &str = "Could not use the clone stamp tool because the source is a 
 const TODAY_GROUP: &str = "Could not use the Clone Stamp Tool because the target layer is a group.";
 
 /// An Alt-click: the clone source.
-fn set_source(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn set_source(app: &mut StillroomApp, x: f64, y: f64) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Up { x, y }, Modifiers::ALT);
 }
 
 /// The Clone Stamp on the painted layer, with a source set.
-fn clone_stamp() -> Box<PhotocraftApp> {
+fn clone_stamp() -> Box<StillroomApp> {
     let mut app = app(Tool::CloneStamp);
     set_source(&mut app, 50.0, 32.0);
     app

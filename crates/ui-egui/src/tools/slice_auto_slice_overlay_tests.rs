@@ -9,7 +9,7 @@ struct Marks {
     solid: usize,
 }
 
-fn marks(app: &mut PhotocraftApp) -> Marks {
+fn marks(app: &mut StillroomApp) -> Marks {
     let ctx = app.ctx().clone();
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0));
     let view = app.ui.views[0].clone();
@@ -42,7 +42,7 @@ fn marks(app: &mut PhotocraftApp) -> Marks {
 
 #[test]
 fn show_slices_draws_the_whole_canvas_auto_slice_when_no_slices_exist() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.session.prefs.edit(|prefs| prefs.guides_grid_and_slices.slice_color = "#ff00ff".into());
     app.ui.tool = Tool::Move;

@@ -8,7 +8,7 @@ use craft::ui::dialog::DialogId;
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::dialogs::alerts;
 use crate::rasterize_prompt::Rasterize;
@@ -17,8 +17,8 @@ use crate::state::Tool;
 /// A 200 x 120 document whose active layer holds `kind` content (a Type, Shape, Smart Object or
 /// fill layer, or plain pixels), the Patch tool active, and a hard 40 x 30 rectangle selected at
 /// 40,40.
-fn app(kind: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(kind: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     // The rasterize step and the patch settle in the pass that asks for them.
     app.background_jobs = false;
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
@@ -44,7 +44,7 @@ fn app(kind: &str) -> Box<PhotocraftApp> {
 }
 
 /// Drags the patch from inside the selection at 55,50 to 115,50: the offset 60,0.
-fn drag_patch(app: &mut PhotocraftApp) {
+fn drag_patch(app: &mut StillroomApp) {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 55.0, y: 50.0, pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: 80.0, y: 50.0, pressure: 1.0 }, m);
@@ -53,33 +53,33 @@ fn drag_patch(app: &mut PhotocraftApp) {
 }
 
 /// The open rasterize prompt, whichever family opened it.
-fn prompt(app: &PhotocraftApp) -> Option<DialogId> {
+fn prompt(app: &StillroomApp) -> Option<DialogId> {
     alerts::prompt_tagged::<Rasterize>(app)
 }
 
 /// OK on the open prompt, as `ui.dialog.confirm` does: the answer acts inside the call.
-fn answer(app: &mut PhotocraftApp, id: DialogId) {
+fn answer(app: &mut StillroomApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The params of every `paint.patch` in the History.
-fn patch_params(app: &PhotocraftApp) -> Vec<Value> {
+fn patch_params(app: &StillroomApp) -> Vec<Value> {
     app.session.journal.iter().filter(|(id, _)| id == "paint.patch").map(|(_, p)| p.clone()).collect()
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The active layer's content, as "Type", "Shape", "Pixel" ...
-fn active_content(app: &PhotocraftApp) -> &'static str {
+fn active_content(app: &StillroomApp) -> &'static str {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().content.kind_name()
 }
 
 /// The selected area as [x, y, width, height], for the Destination mode's moved selection.
-fn selection_bounds(app: &PhotocraftApp) -> [i32; 4] {
+fn selection_bounds(app: &StillroomApp) -> [i32; 4] {
     let sel = app.session.active().unwrap().doc.selection.clone().unwrap();
     let b = sel.content_bounds();
     [b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0]

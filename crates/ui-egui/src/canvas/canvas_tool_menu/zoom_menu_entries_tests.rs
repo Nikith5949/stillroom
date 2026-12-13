@@ -8,8 +8,8 @@ use super::count_tests::{call, listed, right_click};
 use super::*;
 
 /// A 400 × 300 document, everything selected when `selection`, the Zoom tool's menu open on it.
-fn zoom_menu(selection: bool) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn zoom_menu(selection: bool) -> (Box<StillroomApp>, egui::Context) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if selection {
         app.run("select.all", json!({})).unwrap();

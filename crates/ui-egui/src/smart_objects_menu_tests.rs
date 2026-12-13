@@ -4,18 +4,18 @@ use craft::menu::Row;
 use photocraft_doc::{BlendMode, LayerContent, SmartFilter, SmartSource};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::menus::menu_rows;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn submenu(app: &PhotocraftApp) -> Vec<Row> {
+fn submenu(app: &StillroomApp) -> Vec<Row> {
     menu_rows(app).into_iter().filter(|r| r.path == ["Layer", "Smart Objects"]).collect()
 }
 
-fn smart_object_app() -> Box<PhotocraftApp> {
+fn smart_object_app() -> Box<StillroomApp> {
     let mut app = app();
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -33,7 +33,7 @@ fn smart_object_app() -> Box<PhotocraftApp> {
 fn embed_all_linked_is_disabled_without_a_linked_smart_object_and_enabled_with_one() {
     let mut app = smart_object_app();
     app.sync_views();
-    let enabled = |app: &PhotocraftApp, id: &str| submenu(app).iter().find(|r| r.command.id == id).unwrap().enabled;
+    let enabled = |app: &StillroomApp, id: &str| submenu(app).iter().find(|r| r.command.id == id).unwrap().enabled;
     assert!(!enabled(&app, "layer.smartObjects.embedAllLinked"));
     let path = std::env::temp_dir().join(format!("pc-so-menu-{}.pcraft", std::process::id()));
     app.run("layer.smartObjects.convertToLinked", json!({"path": path.to_str().unwrap()})).unwrap();

@@ -12,15 +12,15 @@ use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{control, key, move_to, press, release, shown};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// An 800 x 600 document with the Selection Brush picked, its brush swapped in as a frame does, at
 /// a 20 px tip so the strokes below stay apart.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     pick(&mut app);
     app.session.tools.brush.size = 20.0;
@@ -29,10 +29,10 @@ fn app() -> Box<PhotocraftApp> {
 
 /// The desktop shell (options bar included) on an 800 x 600 white document with the Selection
 /// Brush picked.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
         app.ui.tool = Tool::SelectionBrush;
         app
@@ -42,7 +42,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// A key pressed and released as the platform sends it (the physical key too), then the frames that run it.
-fn press_key(h: &mut Harness<'static, Box<PhotocraftApp>>, key: Key, mods: Modifiers) {
+fn press_key(h: &mut Harness<'static, Box<StillroomApp>>, key: Key, mods: Modifiers) {
     h.event(Event::ModifiersChanged(mods));
     h.event(Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers: mods });
     h.event(Event::Key { key, physical_key: Some(key), pressed: false, repeat: false, modifiers: mods });
@@ -50,28 +50,28 @@ fn press_key(h: &mut Harness<'static, Box<PhotocraftApp>>, key: Key, mods: Modif
     h.run_steps(3);
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut StillroomApp) {
     app.ui.tool = Tool::SelectionBrush;
     crate::paint_mouse::sync_tool_brush(app);
     crate::canvas::testing::open_fitted(app);
 }
 
-fn at(app: &PhotocraftApp, x: i32, y: i32) -> i32 {
+fn at(app: &StillroomApp, x: i32, y: i32) -> i32 {
     app.session.active().unwrap().doc.selection.as_ref().map_or(0, |m| (m.sample_channel(x, y, 0) * 255.0).round() as i32)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn selection(app: &PhotocraftApp) -> Option<Vec<u8>> {
+fn selection(app: &StillroomApp) -> Option<Vec<u8>> {
     let area = photocraft_geom::Rect::new(0, 0, 800, 600);
     app.session.active().unwrap().doc.selection.as_ref().map(|m| m.to_interleaved(area))
 }
 
 /// A drag from 200 to 400 along y = 300 with `between` pressed while the button is held at 400,
 /// then on to 500 and the release there (the reference's measuring stroke).
-fn drag_with_key_at_400(app: &mut PhotocraftApp, between: Key) {
+fn drag_with_key_at_400(app: &mut StillroomApp, between: Key) {
     press(app, [200.0, 300.0], Modifiers::NONE);
     move_to(app, [300.0, 300.0], Modifiers::NONE);
     move_to(app, [400.0, 300.0], Modifiers::NONE);
@@ -214,7 +214,7 @@ fn space_drag_pans_and_selects_nothing() {
 #[test]
 fn caps_lock_shows_the_precise_crosshair() {
     let mut app = app();
-    let ring = |app: &mut PhotocraftApp, x: f64| {
+    let ring = |app: &mut StillroomApp, x: f64| {
         move_to(app, [x, 300.0], Modifiers::NONE);
         app.canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
     };
@@ -247,7 +247,7 @@ fn in_quick_mask_a_stroke_makes_a_selection_not_mask_paint() {
     let mut app = app();
     app.run("select.editInQuickMaskMode", json!({"on": true})).unwrap();
     pick(&mut app);
-    let mask = |app: &PhotocraftApp| app.session.active().unwrap().doc.quick_mask.as_ref().map(|q| q.surface.sample_channel(400, 300, 0));
+    let mask = |app: &StillroomApp| app.session.active().unwrap().doc.quick_mask.as_ref().map(|q| q.surface.sample_channel(400, 300, 0));
     let quick_before = mask(&app);
     tool_event(&mut app, ToolEvent::Down { x: 300.0, y: 300.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(&mut app, ToolEvent::Move { x: 500.0, y: 300.0, pressure: 1.0 }, Modifiers::NONE);

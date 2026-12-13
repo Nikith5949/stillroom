@@ -10,7 +10,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::*;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn kit(name: &str, group: &str) -> paint::BrushPreset {
     paint::BrushPreset { name: name.into(), brush: Default::default(), builtin: false, group: group.into(), folder: Vec::new(), captures: Default::default() }
@@ -24,7 +24,7 @@ fn panel(view: PresetView) -> H {
 
 /// The same panel; unless `open_all`, General Brushes starts collapsed as a built-in group does in a fresh panel (#17654).
 fn panel_from(view: PresetView, open_all: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     *app.session.tools.presets = std::sync::Arc::new(vec![kit("Soft Round", "General Brushes"), kit("Hard Round", "General Brushes"), kit("Pen", "Inks")]);
     app.session.tools.current_preset = Some("Hard Round".into());
     app.ui.brushes_panel.view = view;
@@ -32,7 +32,7 @@ fn panel_from(view: PresetView, open_all: bool) -> H {
         app.ui.brushes_panel.toggled.clear();
     }
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -40,7 +40,7 @@ fn panel_from(view: PresetView, open_all: bool) -> H {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

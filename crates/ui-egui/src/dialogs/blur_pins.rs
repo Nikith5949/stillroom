@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use photocraft_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 pub const COMMAND: &str = "filter.blurGallery.fieldBlur";
 pub const IRIS: &str = "filter.blurGallery.irisBlur";
@@ -67,7 +67,7 @@ pub(crate) fn seed_saved_space(fields: &mut DialogFields, command: &str, recorde
 
 /// The placed content of the active Smart Object, as the engine resolves its filters' pins against it, kept for the
 /// document's revision: the overlay asks on every pass, and the engine reads the object's source to answer.
-fn object_bounds_cached(app: &PhotocraftApp) -> Option<[f64; 4]> {
+fn object_bounds_cached(app: &StillroomApp) -> Option<[f64; 4]> {
     /// (document, layer, revision) and the bounds found for it.
     type Cached = ((u64, u64, u64), Option<[f64; 4]>);
     thread_local! {
@@ -101,7 +101,7 @@ fn rect_array(b: photocraft_geom::Rect) -> [f64; 4] {
 }
 
 /// Whether the active layer is a Smart Object, whose filters the engine resolves without the selection.
-pub(crate) fn smart_layer_active(app: &PhotocraftApp) -> bool {
+pub(crate) fn smart_layer_active(app: &StillroomApp) -> bool {
     app.session
         .active()
         .is_some_and(|st| st.active_layer.and_then(|l| st.doc.layer(l)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Smart(_))))
@@ -111,7 +111,7 @@ pub(crate) fn smart_layer_active(app: &PhotocraftApp) -> bool {
 /// placed content when the filter's pins are for the object (`object`) and it has any, else the canvas (the engine
 /// ignores the selection there, and an empty object falls back to the canvas). On any other layer: the selection's,
 /// else the canvas. Takes `&mut` because the selection's bounds are cached in the app.
-pub(crate) fn document_bounds(app: &mut PhotocraftApp, object: bool) -> Option<[f64; 4]> {
+pub(crate) fn document_bounds(app: &mut StillroomApp, object: bool) -> Option<[f64; 4]> {
     let canvas = app.session.active()?.doc.bounds();
     if smart_layer_active(app) {
         return Some(if object { object_bounds_cached(app).unwrap_or_else(|| rect_array(canvas)) } else { rect_array(canvas) });
@@ -122,13 +122,13 @@ pub(crate) fn document_bounds(app: &mut PhotocraftApp, object: bool) -> Option<[
 }
 
 /// The bounds of a saved filter whose pins are fractions of the canvas, for the row of a dialog that opened on one.
-pub(crate) fn canvas_bounds(app: &mut PhotocraftApp) -> Option<[f64; 4]> {
+pub(crate) fn canvas_bounds(app: &mut StillroomApp) -> Option<[f64; 4]> {
     document_bounds(app, false)
 }
 
 /// The kind, bounds and start pin a Blur Gallery `command` opens with; `None` for another command or without a
 /// document. The bounds are those of a new filter (the object's on a Smart Object).
-pub(crate) fn initial(app: &mut PhotocraftApp, command: &str) -> Option<(BlurKind, [f64; 4], BlurPin)> {
+pub(crate) fn initial(app: &mut StillroomApp, command: &str) -> Option<(BlurKind, [f64; 4], BlurPin)> {
     let kind = kind_of(command)?;
     let bounds = document_bounds(app, true)?;
     Some((kind, bounds, start_of(&DialogFields::new(), kind)))
@@ -290,14 +290,14 @@ pub(crate) fn blur_row(kind: BlurKind, bounds: [f64; 4], canvas: [f64; 4], on_ob
 /// Whether the Blur Gallery pins are drawn and take input: View › Show › Edit Pins hides them, and hides only these (the
 /// pin warp's pins stay). Show Extras is not part of this gate: the pins show with Extras off today and the issue
 /// (#18535) did not measure otherwise.
-pub(crate) fn pins_shown(app: &PhotocraftApp) -> bool {
+pub(crate) fn pins_shown(app: &StillroomApp) -> bool {
     app.ui.view.show.edit_pins
 }
 
 /// The pins over the canvas while a Blur Gallery dialog is the top dialog. Called among the canvas body's controls
 /// with the canvas's rect. Each pass reads the pins from the dialog's fields and writes back only its own edit, so a
 /// second pass in one frame applies only the input it has.
-pub(crate) fn overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
+pub(crate) fn overlay(app: &mut StillroomApp, ui: &mut egui::Ui, at: egui::Rect) {
     if !pins_shown(app) {
         return;
     }

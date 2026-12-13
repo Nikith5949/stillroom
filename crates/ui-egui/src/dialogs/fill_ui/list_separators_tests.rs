@@ -10,11 +10,11 @@ use serde_json::json;
 
 use super::*;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// A document with a selection and the dialog `open` opens, hosted.
-fn dialog(open: fn(&mut PhotocraftApp)) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn dialog(open: fn(&mut StillroomApp)) -> H {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("select.rect", json!({"x": 5, "y": 5, "width": 10, "height": 10})).unwrap();
     crate::theme::install_fonts(app.ctx());
@@ -24,16 +24,16 @@ fn dialog(open: fn(&mut PhotocraftApp)) -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(1200.0, 1400.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
 
-fn fill(app: &mut PhotocraftApp) {
+fn fill(app: &mut StillroomApp) {
     super::open(app);
 }
 
-fn stroke(app: &mut PhotocraftApp) {
+fn stroke(app: &mut StillroomApp) {
     crate::dialogs::stroke_ui::open(app);
 }
 
@@ -71,7 +71,7 @@ fn contents_has_separators_after_color_and_after_history() {
 
 #[test]
 fn contents_keeps_its_entries_and_keys_in_order() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let row = rows(&app, None, None).into_iter().find(|r| r.key == "contents").expect("a Contents row");
     let ParamKind::Choice { options, .. } = &row.kind else { panic!("Contents is a choice row") };
     let keys: Vec<&str> = options.iter().map(|(k, _)| k.as_str()).collect();
@@ -80,7 +80,7 @@ fn contents_keeps_its_entries_and_keys_in_order() {
 
 #[test]
 fn fill_and_stroke_mode_lists_keep_their_group_separators() {
-    for (name, open) in [("Fill", fill as fn(&mut PhotocraftApp)), ("Stroke", stroke)] {
+    for (name, open) in [("Fill", fill as fn(&mut StillroomApp)), ("Stroke", stroke)] {
         let mut h = dialog(open);
         let [darker, lighten, screen] = positions(&mut h, "Mode", ["Darker Color", "Lighten", "Screen"]);
         assert!(separated(darker, lighten, screen - lighten), "{name}: a separator above Lighten");

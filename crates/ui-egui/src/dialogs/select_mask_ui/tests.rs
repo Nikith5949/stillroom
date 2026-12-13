@@ -3,12 +3,12 @@ use craft::imaging::ui::mask_view::MaskViewMode;
 
 /// A 160 × 100 document: warm on the left (x < 80), cool on the right, with the top-left
 /// 20 × 20 selected.
-fn app_with_selection() -> Box<PhotocraftApp> {
+fn app_with_selection() -> Box<StillroomApp> {
     app_sized(160, 100)
 }
 
-fn app_sized(w: i32, h: i32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_sized(w: i32, h: i32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": w, "height": h, "depth": 8})).unwrap();
     app.session
         .edit("paint", |doc, _| {
@@ -25,30 +25,30 @@ fn app_sized(w: i32, h: i32) -> Box<PhotocraftApp> {
 
 /// Sends `v` to the open workspace the way `ui.menu.invoke`'s `{ui: …}` does; the reply merges the workspace's
 /// fields with the app facts.
-fn try_ui(app: &mut PhotocraftApp, v: Value) -> Result<Value, String> {
+fn try_ui(app: &mut StillroomApp, v: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     crate::control::dialogs::workspace_ui(app, &ctx, "select.selectAndMask", &v)
 }
 
-fn ui(app: &mut PhotocraftApp, v: Value) -> Value {
+fn ui(app: &mut StillroomApp, v: Value) -> Value {
     try_ui(app, v).unwrap()
 }
 
 /// The workspace's fields and app facts as the control reply gives them.
-fn fields(app: &mut PhotocraftApp) -> Value {
+fn fields(app: &mut StillroomApp) -> Value {
     ui(app, json!({}))
 }
 
 /// Runs `n` frames of the app (its key route, document area and hosted dialogs, with the app's per-frame checks): the
 /// workspace asks for its preview in its pass, and the framework's job runtime runs only inside the app's frame.
-fn frames(app: &mut PhotocraftApp, n: usize) {
+fn frames(app: &mut StillroomApp, n: usize) {
     for _ in 0..n {
         crate::canvas::testing::frame(app);
     }
 }
 
 /// The reduced-copy pixels selected by the preview that lands after the frames the pending edits need.
-fn selected(app: &mut PhotocraftApp) -> u64 {
+fn selected(app: &mut StillroomApp) -> u64 {
     frames(app, 3);
     ui(app, json!({"waitPreview": true}));
     frames(app, 2);
@@ -56,55 +56,55 @@ fn selected(app: &mut PhotocraftApp) -> u64 {
 }
 
 /// The open workspace.
-fn workspace(app: &PhotocraftApp) -> &SelectMaskWorkspace {
+fn workspace(app: &StillroomApp) -> &SelectMaskWorkspace {
     let (id, ..) = app.select_mask_target.as_ref().expect("Select and Mask is open");
     app.framework.dialogs.get_by_id::<Hosted>(*id).expect("the workspace is on the dialog host").workspace()
 }
 
 /// The tool edits and Refine Edge Brush strokes the workspace has recorded.
-fn recorded(app: &PhotocraftApp) -> (usize, usize) {
+fn recorded(app: &StillroomApp) -> (usize, usize) {
     let session = workspace(app).session();
     (session.edits.len(), session.strokes.len())
 }
 
-fn cov(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn cov(app: &StillroomApp, x: i32, y: i32) -> f32 {
     app.session.active().unwrap().doc.selection.as_ref().map_or(0.0, |s| s.sample_channel(x, y, 0))
 }
 
 /// The source the open workspace shows.
-fn src(app: &PhotocraftApp) -> &PcSelectMaskSource {
+fn src(app: &StillroomApp) -> &PcSelectMaskSource {
     source(app).expect("Select and Mask is open")
 }
 
 /// The `select.refineEdge` params OK would run now: the workspace's command as `run_held_ok` sends it.
-fn commit_params(app: &PhotocraftApp) -> Value {
+fn commit_params(app: &StillroomApp) -> Value {
     let (id, ..) = app.select_mask_target.as_ref().expect("Select and Mask is open");
     let hosted = app.framework.dialogs.get_by_id::<Hosted>(*id).expect("the workspace is on the dialog host");
     command_params(&hosted.workspace().command(), src(app).target_mask)
 }
 
 /// The request the last preview job was started for.
-fn last_request(app: &PhotocraftApp) -> Option<SelectMaskPreviewRequest> {
+fn last_request(app: &StillroomApp) -> Option<SelectMaskPreviewRequest> {
     lock(&src(app).shared.last_request).clone()
 }
 
 /// How many edits the preview's cached selection already has applied.
-fn cached_edits(app: &PhotocraftApp) -> Option<usize> {
+fn cached_edits(app: &StillroomApp) -> Option<usize> {
     lock(&src(app).shared.cache).as_ref().map(|cache| cache.base.edits.len())
 }
 
 /// The document revision the preview's cached selection was computed from.
-fn cached_revision(app: &PhotocraftApp) -> Option<u64> {
+fn cached_revision(app: &StillroomApp) -> Option<u64> {
     lock(&src(app).shared.cache).as_ref().map(|cache| cache.base.revision)
 }
 
 /// The reduction of the preview the ants outline; 0 while there are no ants.
-fn ants_k(app: &PhotocraftApp) -> u32 {
+fn ants_k(app: &StillroomApp) -> u32 {
     src(app).ants().map_or(0, |(_, k)| k)
 }
 
 /// Lets the workspace's source follow the document, as the app does each pass.
-fn follow(app: &mut PhotocraftApp) {
+fn follow(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     take(app, &ctx);
 }
@@ -195,7 +195,7 @@ fn edits_scale_to_the_reduced_copy() {
 }
 
 /// Queues one pointer event and runs frames, so the tool host delivers it to the workspace's canvas.
-fn pointer(app: &mut PhotocraftApp, event: Value) {
+fn pointer(app: &mut StillroomApp, event: Value) {
     call(app, "ui.pointer", json!({"events": [event]}));
     frames(app, 3);
 }
@@ -256,7 +256,7 @@ fn the_preview_reuses_the_edits_it_applied() {
 /// on a repainted image previews what OK would commit.
 #[test]
 fn the_preview_recomputes_the_edits_after_the_document_changes() {
-    let warm = |app: &mut PhotocraftApp| {
+    let warm = |app: &mut StillroomApp| {
         app.session
             .edit("paint", |doc, _| {
                 doc.layers[0].surface_mut().unwrap().fill_rect(Rect::new(0, 0, 160, 100), &[0.85, 0.55, 0.25, 1.0]);
@@ -327,7 +327,7 @@ fn a_preview_of_an_old_revision_is_dropped() {
     assert_eq!(selected(&mut app), 160 * 100, "the new preview shows the new selection");
 }
 
-fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn call(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let (req, _rx) = crate::control::ControlRequest::new(method, params);
     let ctx = app.ctx().clone();
     match crate::control::handle(app, &ctx, &req) {
@@ -337,7 +337,7 @@ fn call(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 }
 
 /// A second document with its own selection, the first one active again.
-fn two_documents() -> Box<PhotocraftApp> {
+fn two_documents() -> Box<StillroomApp> {
     let mut app = app_with_selection();
     app.session.execute("file.new", json!({"width": 160, "height": 100, "depth": 8})).unwrap();
     app.session.execute("select.rect", json!({"x": 100, "y": 50, "width": 30, "height": 30})).unwrap();
@@ -346,7 +346,7 @@ fn two_documents() -> Box<PhotocraftApp> {
     app
 }
 
-fn fingerprint(app: &PhotocraftApp, i: usize) -> (u64, Option<f32>, Option<f32>) {
+fn fingerprint(app: &StillroomApp, i: usize) -> (u64, Option<f32>, Option<f32>) {
     let st = &app.session.documents()[i];
     let sel = st.doc.selection.as_ref();
     (st.revision, sel.map(|s| s.sample_channel(10, 10, 0)), sel.map(|s| s.sample_channel(120, 50, 0)))

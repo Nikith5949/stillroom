@@ -5,7 +5,7 @@
 //! (`LayersPanel::reveal`); this module decides when, and whether the groups open.
 //!
 //! The command dispatch takes a [`mark`] before a command and calls [`file`] after it; when the
-//! active layer moved, the reveal waits in `PhotocraftApp::pending_reveal` until the panel next
+//! active layer moved, the reveal waits in `StillroomApp::pending_reveal` until the panel next
 //! draws and applies it, so a hidden panel reveals the layer when it is shown again.
 //!
 //! Only a change of the active layer reveals: closing the group that holds it, or scrolling
@@ -14,7 +14,7 @@
 use craft::layers::ui::panel::Groups;
 use photocraft_doc::LayerId;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The active document and layer at one moment: what [`file`] compares across a command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,14 +24,14 @@ pub(crate) struct Mark {
 }
 
 /// The active document index and active layer now.
-pub(crate) fn mark(app: &PhotocraftApp) -> Mark {
+pub(crate) fn mark(app: &StillroomApp) -> Mark {
     Mark { document: app.session.active_index(), layer: app.session.active().and_then(|st| st.active_layer) }
 }
 
 /// Called after a command ran, with the [`mark`] taken before it. When the active layer changed
 /// inside the same document, files the reveal for the Layers panel's next draw; a switch of
 /// document reveals nothing.
-pub(crate) fn file(app: &mut PhotocraftApp, before: Mark) {
+pub(crate) fn file(app: &mut StillroomApp, before: Mark) {
     let after = mark(app);
     // The marker says the latest active-layer change was a Move-way pick of that layer: it holds only
     // while no later change happened (the engine's change count is unchanged), whether or not the
@@ -53,6 +53,6 @@ pub(crate) fn file(app: &mut PhotocraftApp, before: Mark) {
 /// The pending reveal: the layer and what its closed parent groups do. The Layers panel takes it
 /// once its real run applied it (`LayersOutput::requests_taken`), so a measuring run or a later
 /// pass of the same frame reveals nothing again.
-pub(crate) fn take(app: &mut PhotocraftApp) -> Option<(LayerId, Groups)> {
+pub(crate) fn take(app: &mut StillroomApp) -> Option<(LayerId, Groups)> {
     app.pending_reveal.take()
 }

@@ -13,7 +13,7 @@ use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// Does the Move tool drag (and do the arrow keys nudge) the selected pixels of the active layer
@@ -22,7 +22,7 @@ use crate::state::Tool;
 /// several selected layers still move whole, as without one. The canvas cursor asks before the
 /// press, and the ⌘ stand-in (the host's `StandInKey::Command`) runs the Move tool for a press made
 /// with ⌘ held, also when ⌘ comes with the event (#2768).
-pub(crate) fn moves_selected_pixels_with(app: &PhotocraftApp, tool: Tool) -> bool {
+pub(crate) fn moves_selected_pixels_with(app: &StillroomApp, tool: Tool) -> bool {
     let Some(st) = app.session.active() else { return false };
     tool == Tool::Move
         && app.ui.transform.is_none()
@@ -35,17 +35,17 @@ pub(crate) fn moves_selected_pixels_with(app: &PhotocraftApp, tool: Tool) -> boo
 /// Floats the selected pixels and moves them by (dx, dy) (`select.float`): cuts them the first
 /// time, or with `copy` (⌥) floats a duplicate and leaves them; `copy` on a piece already floating
 /// drops it where it is and floats a copy of it. False when it failed (reported in the status bar).
-pub(crate) fn float_selected(app: &mut PhotocraftApp, copy: bool, dx: f64, dy: f64) -> bool {
+pub(crate) fn float_selected(app: &mut StillroomApp, copy: bool, dx: f64, dy: f64) -> bool {
     float_selected_as(app, copy, dx, dy, None)
 }
 
 /// The start of a Move-tool drag of the selected pixels. An ⌥-drag copy is one "Duplicate" step,
 /// as in Photoshop (#11383); a plain drag is "Move".
-pub(crate) fn float_selected_for_drag(app: &mut PhotocraftApp, copy: bool) -> bool {
+pub(crate) fn float_selected_for_drag(app: &mut StillroomApp, copy: bool) -> bool {
     float_selected_as(app, copy, 0.0, 0.0, copy.then(|| tl!("Duplicate")))
 }
 
-fn float_selected_as(app: &mut PhotocraftApp, copy: bool, dx: f64, dy: f64, step_name: Option<&str>) -> bool {
+fn float_selected_as(app: &mut StillroomApp, copy: bool, dx: f64, dy: f64, step_name: Option<&str>) -> bool {
     let floating = app.session.active().is_some_and(|st| photocraft_engine::float_cmds::floating(st).is_some());
     let dropped = if copy && floating { app.run("select.drop", json!({})) } else { Ok(json!(null)) };
     match dropped.and_then(|_| app.run("select.float", json!({"dx": dx, "dy": dy, "copy": copy, "stepName": step_name}))) {
@@ -335,7 +335,7 @@ fn snapshot_pool() -> Option<&'static rayon::ThreadPool> {
 /// A costly drag's snapshot at the pointer, once its render has arrived (taking it), as shapes for
 /// the picture slot of a canvas showing document `idx` (over the picture, under the controls):
 /// none unless the drag is in that document.
-pub(crate) fn snapshot_shapes(app: &mut PhotocraftApp, ctx: &egui::Context, view: &craft::behavior::CanvasView, idx: usize) -> Vec<egui::Shape> {
+pub(crate) fn snapshot_shapes(app: &mut StillroomApp, ctx: &egui::Context, view: &craft::behavior::CanvasView, idx: usize) -> Vec<egui::Shape> {
     if !app.move_preview.as_ref().is_some_and(|p| app.session.documents().get(idx).is_some_and(|st| st.doc.id == p.doc)) {
         return Vec::new();
     }
@@ -427,7 +427,7 @@ impl MovePreview {
 }
 
 /// `layer.translate` params, plus `"wrap": true` while View › Pattern Preview is on.
-pub(crate) fn pattern_wrap(app: &PhotocraftApp, mut args: serde_json::Value) -> serde_json::Value {
+pub(crate) fn pattern_wrap(app: &StillroomApp, mut args: serde_json::Value) -> serde_json::Value {
     if app.ui.view.pattern_preview
         && let Some(obj) = args.as_object_mut()
     {
@@ -438,20 +438,20 @@ pub(crate) fn pattern_wrap(app: &PhotocraftApp, mut args: serde_json::Value) -> 
 
 /// The whole-pixel offset of the current Move drag on document `idx`, if one is under way. The
 /// tool's ΔX/ΔY readout shows the same value (#5727); Free Transform shows its own.
-fn drag_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+fn drag_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     app.canvas_tools.mover.offset()
 }
 
 /// The offset of the drag in progress: the selection tools' drag of the selection, else the Move
 /// tool's drag of the selected pixels.
-fn drag_delta(app: &PhotocraftApp) -> (i32, i32) {
+fn drag_delta(app: &StillroomApp) -> (i32, i32) {
     app.canvas_tools.selection.drag_offset().or_else(|| app.canvas_tools.mover.offset()).unwrap_or((0, 0))
 }
 
 /// The document to show while a Move drag is under way on document `idx`: the moving layers at
 /// the pointer. `None` without a drag (or when the layers can't move: locked, say; the drag then
 /// shows its arrow and the release reports why).
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() == Some(idx)
         && let Some(st) = app.session.documents().get(idx)
         && photocraft_engine::float_cmds::floating(st).is_some()
@@ -604,7 +604,7 @@ pub(crate) fn with_descendants(doc: &Document, ids: &[LayerId]) -> Vec<LayerId> 
 /// offset of the latest Move drag frame drawn ([`display_doc`]) when the layer moves with the drag,
 /// so its Layer Edges outline moves in lockstep with its pixels (#2413). `None` when it shows
 /// where it is.
-pub(crate) fn shown_layer_offset(app: &PhotocraftApp, doc: DocId, revision: u64, id: LayerId) -> Option<(i32, i32)> {
+pub(crate) fn shown_layer_offset(app: &StillroomApp, doc: DocId, revision: u64, id: LayerId) -> Option<(i32, i32)> {
     let p = app.move_preview.as_ref().filter(|p| p.doc == doc && p.revision == revision && !p.floating && p.shown.is_some())?;
     if !p.moving.contains(&id) {
         return None;
@@ -617,7 +617,7 @@ pub(crate) fn shown_layer_offset(app: &PhotocraftApp, doc: DocId, revision: u64,
 }
 
 /// A floating selection's offset plus a drag of it in progress ([`drag_delta`]).
-pub(crate) fn floating_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
+pub(crate) fn floating_offset(app: &StillroomApp) -> Option<(i32, i32)> {
     let f = photocraft_engine::float_cmds::floating(app.session.active()?)?;
     let d = drag_delta(app);
     Some((f.offset.0 + d.0, f.offset.1 + d.1))
@@ -626,7 +626,7 @@ pub(crate) fn floating_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
 /// The document shown while a selection floats: the cut piece at its offset, over the cut-out
 /// layer. Only the piece's area changes between offsets, so each move costs the piece, not the
 /// layer.
-fn floating_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+fn floating_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let offset = floating_offset(app)?;
     let st = app.session.documents().get(idx)?;
     let f = photocraft_engine::float_cmds::floating(st)?;
@@ -671,7 +671,7 @@ fn floating_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u
 /// What changed between preview (or document) key `seen` and `now` of the current Move drag on
 /// document `doc` at `revision`: where the moving layers were in both. `None` when either key
 /// isn't one of this drag's (the canvas then recomposites everything).
-pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: DocId, revision: u64, seen: u64, now: u64) -> Option<Rect> {
     let p = app.move_preview.as_ref().filter(|p| p.doc == doc && p.revision == revision)?;
     if seen == now || (seen < BASE && seen != 0) || (now < BASE && now != 0) {
         return None;
@@ -704,7 +704,7 @@ pub(crate) struct MoveDrop {
 /// layers landed (widened by `reach` for their effects); for another preview, where it drew the
 /// layers plus `moved`, the move's own damage (where they were and are), since the pointer may
 /// have gone beyond both before the release. `None` when unknown: the caller redraws everything.
-pub(crate) fn drop_damage(app: &PhotocraftApp, doc: DocId, revision: u64, key: u64, moved: Option<Rect>, reach: i32) -> Option<Rect> {
+pub(crate) fn drop_damage(app: &StillroomApp, doc: DocId, revision: u64, key: u64, moved: Option<Rect>, reach: i32) -> Option<Rect> {
     let d = app.move_drop.as_ref().filter(|d| d.doc == doc && d.revision == revision)?;
     if let Some((k, r)) = d.landed
         && k == key
@@ -723,12 +723,12 @@ pub(crate) fn drop_damage(app: &PhotocraftApp, doc: DocId, revision: u64, key: u
 }
 
 /// Whether a Move drag shows (or is about to show) a snapshot of its layers rather than an arrow.
-pub(crate) fn snapshot_drag(app: &PhotocraftApp) -> bool {
+pub(crate) fn snapshot_drag(app: &StillroomApp) -> bool {
     app.move_preview.as_ref().is_some_and(|p| p.snapshot.is_some())
 }
 
 /// Whether the canvas shows a Move drag's layers at the pointer.
-pub(crate) fn showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn showing(app: &StillroomApp) -> bool {
     app.move_preview.as_ref().is_some_and(|p| p.shown.is_some())
 }
 
@@ -740,7 +740,7 @@ pub(crate) fn is_preview_key(key: u64) -> bool {
 /// Does a Move drag of whole layers take the selection along? With several layers selected, as
 /// in Photoshop (#7538), or a lone layer that moves whole (a shape or type layer, #21860): their
 /// selected pixels can't float, so the layers move and the marching ants follow them.
-pub(crate) fn carries_selection(app: &PhotocraftApp) -> bool {
+pub(crate) fn carries_selection(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| {
         let selected = st.selected_layers();
         st.doc.selection.is_some()
@@ -750,7 +750,7 @@ pub(crate) fn carries_selection(app: &PhotocraftApp) -> bool {
 
 /// Release: one `layer.translate` by the drag's offset. The canvas already shows the result, so
 /// its caches are told it showed the document: the command's damage rect refreshes that area.
-pub(crate) fn finish(app: &mut PhotocraftApp, dx: f64, dy: f64) {
+pub(crate) fn finish(app: &mut StillroomApp, dx: f64, dy: f64) {
     // Within the range the preview and the ΔX/ΔY readout show (`drag_offset`), so the release
     // commits the offset they showed even at the lowest zoom of a huge document.
     let (dx, dy) = (dx.clamp(-1e7, 1e7), dy.clamp(-1e7, 1e7));

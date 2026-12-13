@@ -8,10 +8,10 @@ use craft::host::{FileFilter, ScriptedFiles};
 use std::sync::Arc;
 
 /// An app with an untitled document, over a file service that keeps its dialogs open.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app() -> (Box<StillroomApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     (app, files)
 }

@@ -3,11 +3,11 @@
 use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{clear_of_dialogs, click, shown};
 
 /// The pins the open dialog holds.
-fn pins(app: &PhotocraftApp) -> Vec<Value> {
+fn pins(app: &StillroomApp) -> Vec<Value> {
     match app.framework.dialogs.get::<HostedParamDialog>().and_then(|d| d.fields().get("pins").cloned()) {
         Some(FieldValue::Json(Value::Array(list))) => list,
         other => panic!("the dialog holds no pins: {other:?}"),
@@ -18,7 +18,7 @@ fn pins(app: &PhotocraftApp) -> Vec<Value> {
 #[test]
 fn a_click_on_the_canvas_adds_a_pin_where_it_lands() {
     for command in [crate::blur_pins::COMMAND, crate::blur_pins::IRIS, crate::blur_pins::SPIN] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         crate::filter_dialog::open(&mut app, command).unwrap();
         shown(&mut app);

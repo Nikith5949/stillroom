@@ -7,12 +7,12 @@ use craft::ui::primitives::textures::{ThumbRender, ThumbRequest, ThumbSource};
 use serde_json::json;
 
 use super::{ChannelThumbs, Row};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The test document of the issue: 200 x 100 px, the left half red (255,0,0) and the right half
 /// blue (0,0,255), converted to Multichannel from `mode`.
-fn multichannel_app(mode: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn multichannel_app(mode: &str) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "mode": mode, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Halves"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
@@ -27,7 +27,7 @@ fn multichannel_app(mode: &str) -> Box<PhotocraftApp> {
 }
 
 /// The grey level of the rendered thumbnail of `row` at the horizontal `fraction` of its width.
-fn level_at(app: &PhotocraftApp, row: Row, fraction: f32) -> u8 {
+fn level_at(app: &StillroomApp, row: Row, fraction: f32) -> u8 {
     let st = app.session.active().unwrap();
     let source = ChannelThumbs::new(app, st);
     let request = ThumbRequest::for_cell(56.0, 1.0);
@@ -37,7 +37,7 @@ fn level_at(app: &PhotocraftApp, row: Row, fraction: f32) -> u8 {
 }
 
 /// "White" or "black" as the issue words it, allowing the thumbnail's resampling a margin.
-fn assert_ink(app: &PhotocraftApp, row: Row, ink_on_left: bool, what: &str) {
+fn assert_ink(app: &StillroomApp, row: Row, ink_on_left: bool, what: &str) {
     let (left, right) = (level_at(app, row, 0.2), level_at(app, row, 0.8));
     let (printed, paper) = if ink_on_left { (left, right) } else { (right, left) };
     assert!(printed <= 40, "{what}: ink prints dark, got {printed}");
@@ -60,7 +60,7 @@ fn multichannel_ink_thumbnails_read_dark_where_the_ink_prints() {
 fn a_white_document_converted_from_cmyk_shows_no_ink() {
     // A white CMYK document has no ink on any plate. Today its four ink thumbnails are black (the
     // issue's "four black thumbnails"): with ink read dark, no ink reads white.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "mode": "cmyk", "background": "white"})).unwrap();
     app.run("image.mode.multichannel", json!({})).unwrap();
     let names: Vec<String> = app.session.active().unwrap().doc.channels.iter().map(|c| c.name.clone()).collect();
@@ -88,7 +88,7 @@ fn alpha_channel_thumbnails_keep_their_stored_value() {
 #[test]
 fn a_spot_channel_in_an_rgb_document_keeps_its_stored_value() {
     // Not a Multichannel ink: an ordinary spot channel keeps today's look.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "mode": "rgb", "background": "white"})).unwrap();
     app.run("channel.newSpot", json!({"name": "Spot", "color": "#c8102e"})).unwrap();
     // `channel.newSpot` starts empty; fill the spot channel itself to see what it shows.

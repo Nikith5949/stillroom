@@ -7,14 +7,14 @@ use egui::Modifiers;
 use photocraft_doc::vector::Path;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// The measured document: 800 × 600 px with an open straight subpath from (400, 300) to (700, 300)
 /// in the saved path "Path 1", selected in the Paths panel, shown at `zoom`.
-fn app(tool: Tool, zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool, zoom: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = zoom;
@@ -27,15 +27,15 @@ fn app(tool: Tool, zoom: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn saved(app: &PhotocraftApp) -> Path {
+fn saved(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Path 1").unwrap().path.clone()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut StillroomApp, at: [f64; 2]) {
     testing::click(app, at, Modifiers::NONE);
 }
 

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::app::framework::BuildApp as _;
 use crate::state::{Tool, ToolOptions};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 #[test]
 fn old_healing_settings_start_unaligned_and_round_trip_independently() {
@@ -27,7 +27,7 @@ fn old_healing_settings_start_unaligned_and_round_trip_independently() {
     }
 }
 
-fn pick_tool(app: &mut PhotocraftApp, tool: Tool) {
+fn pick_tool(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
 }
@@ -39,7 +39,7 @@ fn healing_and_clone_checkboxes_feed_only_their_own_stroke_setting() {
     let mut session = Session::new();
     session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     session.execute("cloneSource.set", json!({"source": [2, 2]})).unwrap();
-    let mut app = PhotocraftApp::new(session, Services::default());
+    let mut app = StillroomApp::new(session, Services::default());
     pick_tool(&mut app, Tool::Healing);
     // Leave room for Clone Stamp's extra fields and the fixed controls at the end of the bar.
     let mut h = Harness::builder().with_size(egui::vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_app(
@@ -76,7 +76,7 @@ fn reset_healing_leaves_clone_alignment_and_other_tool_brushes_alone() {
     for clone_aligned in [false, true] {
         let mut session = Session::new();
         session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
-        let mut app = PhotocraftApp::new(session, Services::default());
+        let mut app = StillroomApp::new(session, Services::default());
         pick_tool(&mut app, Tool::Brush);
         app.session.tools.brush.angle = 31.0;
         app.session.tools.brush.pressure_size = true;
@@ -189,7 +189,7 @@ fn omitted_healing_alignment_restarts_the_sample_without_reusing_or_replacing_an
 fn pending_retouch_stroke_keeps_its_alignment_after_selection_changes() {
     for tool in [Tool::Healing, Tool::CloneStamp] {
         for switched in [false, true] {
-            let mut app = PhotocraftApp::new(sampled_session(8), Services::default());
+            let mut app = StillroomApp::new(sampled_session(8), Services::default());
             app.ui.tool = if switched { if tool == Tool::Healing { Tool::CloneStamp } else { Tool::Healing } } else { tool };
             app.ui.tool_options.healing_aligned = false;
             app.ui.tool_options.clone_aligned = true;
@@ -207,7 +207,7 @@ fn pending_retouch_stroke_keeps_its_alignment_after_selection_changes() {
 
 #[test]
 fn healing_source_mapping_uses_its_own_alignment_without_changing_the_anchor() {
-    let mut app = PhotocraftApp::new(sampled_session(8), Services::default());
+    let mut app = StillroomApp::new(sampled_session(8), Services::default());
     app.session.presets_mut().clone.active_mut().anchor = Some([24.0, 24.0]);
     for (healing, clone) in [(false, true), (true, false), (false, false), (true, true)] {
         app.ui.tool_options.healing_aligned = healing;

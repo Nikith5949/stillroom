@@ -4,7 +4,7 @@
 use craft::keymap::{Binding, CommandDef, CommandKind, Scope};
 use craft::ui::runtime::commands::{CommandRef, FirePhase};
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 
 /// The id of the command that selects `tool`.
 pub(crate) fn id(tool: Tool) -> String {
@@ -21,12 +21,12 @@ pub(crate) fn default(tool: Tool) -> Option<String> {
 }
 
 /// The key that selects `tool` now: the user's own, else its letter.
-pub(crate) fn shortcut(app: &PhotocraftApp, tool: Tool) -> Option<String> {
+pub(crate) fn shortcut(app: &StillroomApp, tool: Tool) -> Option<String> {
     crate::shortcuts::effective_shortcut(app, &id(tool), default(tool).as_deref())
 }
 
 /// Whether the user left `tool`'s key alone: a tool the user gave its own key leaves its letter's group.
-pub(crate) fn uses_default(app: &PhotocraftApp, tool: Tool) -> bool {
+pub(crate) fn uses_default(app: &StillroomApp, tool: Tool) -> bool {
     !app.session.prefs().shortcuts.contains_key(&id(tool))
 }
 
@@ -34,7 +34,7 @@ pub(crate) fn uses_default(app: &PhotocraftApp, tool: Tool) -> bool {
 /// default while unchanged, or a single letter the user gave it and another tool as well, either assigned or
 /// as the default of a tool of its group (#14208). A key only `tool` has stays an ordinary shortcut that
 /// selects just that tool (#4086).
-pub(crate) fn letter(app: &PhotocraftApp, tool: Tool) -> Option<char> {
+pub(crate) fn letter(app: &StillroomApp, tool: Tool) -> Option<char> {
     if uses_default(app, tool) {
         return (tool.key() != '\0').then_some(tool.key());
     }
@@ -44,20 +44,20 @@ pub(crate) fn letter(app: &PhotocraftApp, tool: Tool) -> Option<char> {
 }
 
 /// A single letter the user assigned to `tool`, upper case.
-fn user_letter(app: &PhotocraftApp, tool: Tool) -> Option<char> {
+fn user_letter(app: &StillroomApp, tool: Tool) -> Option<char> {
     let mut chars = app.session.prefs().shortcuts.get(&id(tool))?.chars();
     let c = chars.next().filter(char::is_ascii_alphabetic)?;
     chars.next().is_none().then(|| c.to_ascii_uppercase())
 }
 
 /// The first tool, in toolbar order, that the tool keys give `letter` ([`letter`]): the one its Shift+letter row names.
-pub(crate) fn first_with_letter(app: &PhotocraftApp, letter: char) -> Option<Tool> {
+pub(crate) fn first_with_letter(app: &StillroomApp, letter: char) -> Option<Tool> {
     Tool::ALL.into_iter().filter(|t| self::letter(app, *t) == Some(letter)).min_by_key(|t| crate::panels::toolbar::toolbar_position(*t))
 }
 
 /// The letters users gave to several tools that are no tool's default, each with its first tool in toolbar
 /// order: each needs its own Shift+letter cycle row (#14208).
-pub(crate) fn shared_letters(app: &PhotocraftApp) -> Vec<(char, Tool)> {
+pub(crate) fn shared_letters(app: &StillroomApp) -> Vec<(char, Tool)> {
     let defaults = group_letters();
     let mut groups: Vec<(char, Tool)> = Vec::new();
     for t in Tool::ALL {
@@ -75,7 +75,7 @@ pub(crate) fn shared_letters(app: &PhotocraftApp) -> Vec<(char, Tool)> {
 /// letter as the default key.
 // The runtime's own definition of each tool (`panels::tool_commands::ToolCommand`) carries the same letter and group, which is what binds the key
 // and shows in tooltips; these rows keep the Keyboard Shortcuts dialog's tool pages.
-pub(crate) fn defs(_app: &PhotocraftApp) -> Vec<CommandDef> {
+pub(crate) fn defs(_app: &StillroomApp) -> Vec<CommandDef> {
     Tool::ALL
         .into_iter()
         .map(|t| {
@@ -108,7 +108,7 @@ pub(crate) fn preview_mode_def() -> CommandDef {
 /// held over Object Selection for the moment (a held tool letter, e.g. H) still lets the key up turn it off, so the
 /// overlay does not stay on once that tool springs back. The drain calls it for every fired command, so the runtime's
 /// typing rule already kept text fields out.
-pub(crate) fn preview_mode_key(app: &mut PhotocraftApp, phase: FirePhase) {
+pub(crate) fn preview_mode_key(app: &mut StillroomApp, phase: FirePhase) {
     let held_over = app.ui.spring.as_ref().is_some_and(|s| s.tool == app.ui.tool && s.previous == Tool::ObjectSelection);
     let object_selection = app.ui.tool == Tool::ObjectSelection || (phase == FirePhase::Release && held_over);
     if !object_selection || app.session.active().is_none() {
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn every_toolbar_tool_has_a_unique_live_shortcut_row() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
         let ctx = app.ctx().clone();
         let rows = crate::shortcut_dispatch::command_rows(&app);
         let mut ids = std::collections::HashSet::new();

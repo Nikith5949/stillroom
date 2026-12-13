@@ -3,11 +3,11 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{control, ctx, shown};
 
-fn app(width: u32, height: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(width: u32, height: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
     app.sync_views();
@@ -15,7 +15,7 @@ fn app(width: u32, height: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn zoom(app: &PhotocraftApp) -> f64 {
+fn zoom(app: &StillroomApp) -> f64 {
     f64::from(app.ui.views[app.session.active_index().unwrap()].zoom)
 }
 

@@ -4,19 +4,19 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, handle};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
 /// Run a menu command as the control channel does, then the frame's sync.
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
@@ -24,7 +24,7 @@ fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
 }
 
 /// Pick `tool`, and swap its brush in as a frame does.
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut StillroomApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
@@ -32,7 +32,7 @@ fn pick(app: &mut PhotocraftApp, tool: Tool) {
 
 /// Size, hardness, spacing, angle, roundness, opacity and smoothing of the live brush, as
 /// `brush.get` reports the tip.
-fn tip(app: &mut PhotocraftApp) -> [f64; 7] {
+fn tip(app: &mut StillroomApp) -> [f64; 7] {
     let b = app.run("brush.get", json!({})).unwrap();
     let [size, hardness, spacing, angle, roundness] = ["size", "hardness", "spacing", "angle", "roundness"].map(|k| b[k].as_f64().unwrap());
     let brush = &app.session.tools.brush;
@@ -41,7 +41,7 @@ fn tip(app: &mut PhotocraftApp) -> [f64; 7] {
 }
 
 /// A tip that is no tool's starting tip, so a reset has something to undo.
-fn scramble(app: &mut PhotocraftApp) {
+fn scramble(app: &mut StillroomApp) {
     let b = &mut app.session.tools.brush;
     (b.size, b.hardness, b.spacing, b.angle, b.roundness, b.opacity, b.smoothing.amount) = (57.0, 0.4, 0.6, 30.0, 0.5, 0.3, 0.3);
 }

@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::super::contact_sheet_layout_tests::{H, field, harness, set};
 use super::{RES_UNIT, Stamp, defaults, read, spacing_px, write};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The PostScript name of the default caption font's regular face.
 const INTER: &str = "Inter-Regular";
@@ -270,11 +270,11 @@ fn a_file_that_is_not_a_settings_file_is_an_error() {
 
 /// The dialog open from the menu, on a fresh app.
 fn opened() -> (H, DialogId) {
-    opened_over(PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()))
+    opened_over(StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default()))
 }
 
 /// The dialog open from the menu over `app`.
-fn opened_over(mut app: Box<PhotocraftApp>) -> (H, DialogId) {
+fn opened_over(mut app: Box<StillroomApp>) -> (H, DialogId) {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, super::super::COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().map(str::to_owned).or_else(|| reply["dialog"].as_u64().map(|v| v.to_string())).expect("the reply names a dialog");
@@ -392,7 +392,7 @@ fn reset_asks_first_and_yes_restores_the_defaults_with_no_folder() {
 fn a_load_answered_after_the_dialog_reopened_changes_nothing() {
     let files = std::sync::Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let (mut h, id) = opened_over(PhotocraftApp::new(photocraft_engine::Session::new(), services));
+    let (mut h, id) = opened_over(StillroomApp::new(photocraft_engine::Session::new(), services));
     let ctx = h.ctx.clone();
     super::super::footer(h.state_mut(), &ctx, id, "load");
     crate::dialogs::testing::cancel(h.state_mut(), id).expect("the dialog closes");

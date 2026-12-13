@@ -8,14 +8,14 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// The epic's test document: 1000 x 800, white Background, A red (100,100)-(300,260), C green (400,100)-(500,200)
 /// and B blue (600,400)-(750,520) on top and active; the Move tool without Auto-Select, Snap and Smart Guides on, the view fitted
 /// (the test window is smaller than the document at 100 %; the 2 px offsets below are within the snap distance at
 /// any zoom that fits).
-fn test_document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn test_document() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, rect, color) in [("A", [100, 100, 200, 160], "#ff0000"), ("C", [400, 100, 100, 100], "#00ff00"), ("B", [600, 400, 150, 120], "#0000ff")] {
@@ -32,7 +32,7 @@ fn test_document() -> Box<PhotocraftApp> {
 }
 
 /// Drags B from its centre (675, 460) by `by` and returns the snap lines of the last move.
-fn drag_b(app: &mut PhotocraftApp, by: [f64; 2]) -> Vec<SnapLine> {
+fn drag_b(app: &mut StillroomApp, by: [f64; 2]) -> Vec<SnapLine> {
     let m = egui::Modifiers::NONE;
     let (x, y) = (675.0 + by[0], 460.0 + by[1]);
     tool_event(app, ToolEvent::Down { x: 675.0, y: 460.0, pressure: 1.0 }, m);

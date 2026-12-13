@@ -6,7 +6,7 @@ use egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The measured file: 16 bytes, read as 4 rows of 4 gray pixels.
 const NOTES: &[u8] = b"hello world 1234";
@@ -23,11 +23,11 @@ fn notes_file(case: &str, bytes: &[u8]) -> String {
 
 /// An app with no document under a harness whose passes run the dialog host.
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
-    Harness::<'static, Box<PhotocraftApp>>::builder()
+    let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    Harness::<'static, Box<StillroomApp>>::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 800.0))
-        .build_ui_state(|ui: &mut egui::Ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app)
+        .build_ui_state(|ui: &mut egui::Ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app)
 }
 
 /// Open As `path` as the raw type with no Raw Options field, as a recorded step or the menu
@@ -70,7 +70,7 @@ fn greyed(h: &H, label: &str) -> bool {
 }
 
 /// The active document's pixels as 8-bit gray values, row by row.
-fn gray_bytes(app: &PhotocraftApp) -> Vec<u8> {
+fn gray_bytes(app: &StillroomApp) -> Vec<u8> {
     let doc = &app.session.active().unwrap().doc;
     let surface = doc.layers[0].surface().unwrap();
     let (w, h) = (doc.size.width as i32, doc.size.height as i32);

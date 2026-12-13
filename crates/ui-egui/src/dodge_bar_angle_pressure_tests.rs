@@ -7,19 +7,19 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_engine::actions_cmds::ActionsExt as _;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Tool};
+use crate::{StillroomApp, Tool};
 
-pub(super) type H = Harness<'static, Box<PhotocraftApp>>;
+pub(super) type H = Harness<'static, Box<StillroomApp>>;
 
 pub(super) const PRESSURE: &str = "Always use pressure for size";
 
 pub(super) fn bar() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 160, "height": 160})).unwrap();
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -118,7 +118,7 @@ pub(super) fn check_angle_range(tool: Tool) {
     }
 }
 
-pub(super) fn affected_height(app: &mut PhotocraftApp, command: &str, y: i32, force: f32) -> usize {
+pub(super) fn affected_height(app: &mut StillroomApp, command: &str, y: i32, force: f32) -> usize {
     app.run(command, json!({"points": [[80.5, f64::from(y) + 0.5, force]]})).unwrap();
     let state = app.session.active().unwrap();
     let surface = state.doc.layer(state.active_layer.unwrap()).unwrap().surface().unwrap();

@@ -13,8 +13,8 @@ use crate::canvas::testing::{self, ToolEvent, tool_event, tool_event_response};
 
 /// A 400 x 300 document at 100 % with two filled layers: "target" at (300..350, 200..260) and the active "mover" at
 /// (40..90, 40..80). Snap and Smart Guides off, so a drag moves by exactly the pointer's offset.
-fn app() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<StillroomApp>, LayerId, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -35,15 +35,15 @@ fn app() -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, target, mover)
 }
 
-fn bounds(app: &PhotocraftApp, id: LayerId) -> photocraft_geom::Rect {
+fn bounds(app: &StillroomApp, id: LayerId) -> photocraft_geom::Rect {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     tool_event(app, ToolEvent::Move { x: mid[0], y: mid[1], pressure: 1.0 }, mods);
@@ -52,7 +52,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) 
 }
 
 /// The cursor the canvas asked for in the last frame.
-fn cursor(app: &PhotocraftApp) -> Option<Cursor> {
+fn cursor(app: &StillroomApp) -> Option<Cursor> {
     app.canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 

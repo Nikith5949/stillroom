@@ -1,7 +1,7 @@
 use craft::ui::contract::Show as _;
 use craft::ui::shell::{Title, TitleBar};
 
-use super::{PhotocraftApp, brand};
+use super::{StillroomApp, brand};
 
 // ----------------------------------------------------------------------------- title bar
 
@@ -10,7 +10,7 @@ use super::{PhotocraftApp, brand};
 /// Window › Workspace, Edit › Search and Window › Appearance (#13577).
 /// The framework `TitleBar` follows the window's frame: with the app's own frame (Windows and Linux) it is also the
 /// window's title bar and the caption buttons take its ends; with the system's frame it shows the content and no title.
-pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn title_bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let title = title_text(app);
     let out = TitleBar::new().show_titled(
         ui,
@@ -34,11 +34,11 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// no document open. With Preferences › Interface › Show File Name In Title off, the file name drops out and the app
 /// name (and the dot) remains, since the tabs already name the file (#5037). A Copyrighted document's title starts
 /// with the tab's "© ", whether the name shows or not (#13993).
-pub(crate) fn title_text(app: &PhotocraftApp) -> String {
+pub(crate) fn title_text(app: &StillroomApp) -> String {
     title_text_for(app, crate::os_window::identity())
 }
 
-fn title_text_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentity) -> String {
+fn title_text_for(app: &StillroomApp, identity: crate::os_window::LaunchIdentity) -> String {
     let active = app.session.active();
     let document = active.map(|d| (d.doc.name.as_str(), d.is_dirty()));
     let mark = active.map(|d| crate::canvas::tabs::copyright_prefix(app, d)).unwrap_or_default();
@@ -54,11 +54,11 @@ fn title_text_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentit
 /// The OS window title retains its channel through document/dirty/preference changes.
 /// Stable formatting is unchanged; Nightly never falls back to the stable brand name. A Copyrighted
 /// document's name, or the app name standing in for it, carries the tab's "© " prefix (#13993).
-pub fn window_title(app: &PhotocraftApp) -> String {
+pub fn window_title(app: &StillroomApp) -> String {
     window_title_for(app, crate::os_window::identity())
 }
 
-fn window_title_for(app: &PhotocraftApp, identity: crate::os_window::LaunchIdentity) -> String {
+fn window_title_for(app: &StillroomApp, identity: crate::os_window::LaunchIdentity) -> String {
     let active = app.session.active();
     let document = active.map(|d| (d.doc.name.as_str(), d.is_dirty()));
     let mark = active.map(|d| crate::canvas::tabs::copyright_prefix(app, d)).unwrap_or_default();

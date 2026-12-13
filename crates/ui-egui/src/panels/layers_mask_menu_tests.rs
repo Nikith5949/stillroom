@@ -8,12 +8,12 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{self, PhotoLayers, row_menu};
 
 /// A pixel layer with a layer mask, active.
-fn setup() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 10, "width": 60, "height": 40})).unwrap();
@@ -24,7 +24,7 @@ fn setup() -> (Box<PhotocraftApp>, LayerId) {
     (app, masked)
 }
 
-fn active_id(app: &PhotocraftApp) -> LayerId {
+fn active_id(app: &StillroomApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
@@ -35,7 +35,7 @@ fn target(id: LayerId) -> MenuTarget<LayerId> {
 }
 
 /// The menu as (label, enabled) rows, `None` for a separator.
-fn menu(app: &PhotocraftApp, id: LayerId) -> Vec<Option<(String, bool)>> {
+fn menu(app: &StillroomApp, id: LayerId) -> Vec<Option<(String, bool)>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, &target(id)).iter().map(|e| e.value().map(|_| (e.label().as_str().to_string(), e.is_enabled()))).collect()

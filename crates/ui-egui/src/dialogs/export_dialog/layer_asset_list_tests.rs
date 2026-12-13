@@ -13,7 +13,7 @@ type Written = Rc<RefCell<Vec<String>>>;
 /// A 40x30 document with one painted pixel layer per entry of `layers` (name, x, y, width, height),
 /// bottom to top. Returns the app, its layers in Layers panel order (top row first), the paths its
 /// writer was asked for, and its file dialogs, which stay open until the test answers them.
-fn painted_layers(layers: &[(&str, i32, i32, u32, u32)]) -> (Box<PhotocraftApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
+fn painted_layers(layers: &[(&str, i32, i32, u32, u32)]) -> (Box<StillroomApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let written = Written::default();
     let capture = written.clone();
@@ -26,7 +26,7 @@ fn painted_layers(layers: &[(&str, i32, i32, u32, u32)]) -> (Box<PhotocraftApp>,
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     let mut created = Vec::new();
     for (name, x, y, width, height) in layers {
@@ -39,28 +39,28 @@ fn painted_layers(layers: &[(&str, i32, i32, u32, u32)]) -> (Box<PhotocraftApp>,
 }
 
 /// `Bottom` (30x5), `Middle` (20x20) and `Square` (10x6), bottom to top.
-fn layered_app() -> (Box<PhotocraftApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
+fn layered_app() -> (Box<StillroomApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
     painted_layers(&[("Bottom", 0, 0, 30, 5), ("Middle", 0, 0, 20, 20), ("Square", 4, 2, 10, 6)])
 }
 
 /// `Dup`, `Dup` and `Top`, each 4x4, bottom to top.
-fn duplicated_layers_app() -> (Box<PhotocraftApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
+fn duplicated_layers_app() -> (Box<StillroomApp>, Vec<LayerId>, Written, Arc<ScriptedFiles>) {
     painted_layers(&[("Dup", 0, 0, 4, 4), ("Dup", 4, 0, 4, 4), ("Top", 8, 0, 4, 4)])
 }
 
 /// The dialog host, so a frame runs the hosted dialog and draws its title.
-fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(900.0, 700.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h
 }
 
 /// Every string a frame draws, so a dialog's title can be read.
-fn drawn_text(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn drawn_text(h: &Harness<'_, Box<StillroomApp>>) -> Vec<String> {
     fn collect(shape: &egui::Shape, text: &mut Vec<String>) {
         match shape {
             egui::Shape::Text(shape) => text.push(shape.galley.job.text.clone()),
@@ -77,7 +77,7 @@ fn drawn_text(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
 
 /// Layer > Export As on `ids` as PNG, writing into the folder `dir`: the first OK asks for the
 /// folder, the test answers it, and the next OK writes the files.
-fn export_folder(app: &mut PhotocraftApp, files: &ScriptedFiles, ids: &[LayerId], dir: &Path) {
+fn export_folder(app: &mut StillroomApp, files: &ScriptedFiles, ids: &[LayerId], dir: &Path) {
     let ctx = app.ctx().clone();
     let id = open_layers(app, ids).expect("the dialog opens for several layers");
     app.framework.dialogs.set_json_field(&ctx, id, "format", json!("png")).expect("the format row");

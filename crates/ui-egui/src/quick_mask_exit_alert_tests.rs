@@ -8,40 +8,40 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 
 /// The whole app around a 200 x 100 white document, with 50,25-150,75 selected when `selected`.
-fn harness(selected: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(selected: bool) -> Harness<'static, Box<StillroomApp>> {
     let mut s = photocraft_engine::Session::new();
     s.execute("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     if selected {
         s.execute("select.rect", json!({"x": 50, "y": 25, "width": 100, "height": 50})).unwrap();
     }
-    app_harness(PhotocraftApp::new(s, crate::Services::default()))
+    app_harness(StillroomApp::new(s, crate::Services::default()))
 }
 
 /// The open "Don't show again" alerts.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<craft::ui::dialog::DialogId> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<craft::ui::dialog::DialogId> {
     crate::dialogs::alerts::alerts(h.state())
 }
 
-fn in_quick_mask(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn in_quick_mask(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.state().session.active().unwrap().doc.quick_mask.is_some()
 }
 
-fn selected(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn selected(h: &Harness<'static, Box<StillroomApp>>) -> bool {
     h.state().session.active().unwrap().doc.selection.is_some()
 }
 
 /// The History state count and the last state's name.
-fn history(h: &Harness<'static, Box<PhotocraftApp>>) -> (usize, Option<String>) {
+fn history(h: &Harness<'static, Box<StillroomApp>>) -> (usize, Option<String>) {
     let history = &h.state().session.active().unwrap().history;
     (history.past_len(), history.undo_label().map(str::to_owned))
 }
 
 /// Enters Quick Mask with Q and fills the mask with `color`.
-fn enter_and_fill(h: &mut Harness<'static, Box<PhotocraftApp>>, color: &str) {
+fn enter_and_fill(h: &mut Harness<'static, Box<StillroomApp>>, color: &str) {
     tap(h, Key::Q, Modifiers::NONE);
     assert!(in_quick_mask(h), "Q enters Quick Mask");
     h.state_mut().run("edit.fill", json!({"color": color})).unwrap();
@@ -49,13 +49,13 @@ fn enter_and_fill(h: &mut Harness<'static, Box<PhotocraftApp>>, color: &str) {
 }
 
 /// Clicks the toolbar's Quick Mask button.
-fn click_quick_mask_button(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn click_quick_mask_button(h: &mut Harness<'static, Box<StillroomApp>>) {
     h.get_by_label_contains("Edit in Quick Mask Mode").click();
     h.run_steps(3);
 }
 
 /// The alert is up with "Don't show again"; OK closes it and leaves the exit as it was.
-fn ok_leaves_no_selection(h: &mut Harness<'static, Box<PhotocraftApp>>, before: usize) {
+fn ok_leaves_no_selection(h: &mut Harness<'static, Box<StillroomApp>>, before: usize) {
     assert_eq!(alerts(h).len(), 1, "the alert");
     assert!(crate::dialogs::alerts::prompt_tagged::<crate::dialogs::alerts::AlertOnce>(h.state()).is_some(), "with Don't show again");
     assert!(h.query_by_label_contains("No pixels are selected.").is_some(), "the alert says no pixels are selected");

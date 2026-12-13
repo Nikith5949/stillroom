@@ -1,4 +1,4 @@
-//! PhotoCraft selects image pasteboard bounds for its canvas and scrollbars (#16776, #17789).
+//! Stillroom selects image pasteboard bounds for its canvas and scrollbars (#16776, #17789).
 
 use egui::accesskit::Role;
 use egui::{Modifiers, PointerButton, Pos2, Rect, vec2};
@@ -6,10 +6,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use super::{PhotocraftApp, active_view};
+use super::{StillroomApp, active_view};
 
-fn harness(size: [u32; 2]) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(size: [u32; 2]) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": size[0], "height": size[1]})).expect("new document");
     app.session.edit_prefs(|prefs| {
         prefs.tools.overscroll = false;
@@ -27,7 +27,7 @@ fn harness(size: [u32; 2]) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn wheel_to_end(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn wheel_to_end(h: &mut Harness<'static, Box<StillroomApp>>) {
     let at = active_view(h.state()).expect("shown canvas").rect.center();
     h.hover_at(at);
     h.run_steps(1);
@@ -41,7 +41,7 @@ fn wheel_to_end(h: &mut Harness<'static, Box<PhotocraftApp>>) {
     h.run_steps(8);
 }
 
-fn bar_rect(h: &Harness<'static, Box<PhotocraftApp>>, horizontal: bool) -> Rect {
+fn bar_rect(h: &Harness<'static, Box<StillroomApp>>, horizontal: bool) -> Rect {
     let canvas = active_view(h.state()).expect("shown canvas").rect;
     h.query_all_by_role(Role::ScrollBar)
         .map(|node| node.rect())
@@ -49,13 +49,13 @@ fn bar_rect(h: &Harness<'static, Box<PhotocraftApp>>, horizontal: bool) -> Rect 
         .expect("the document canvas has both scrollbars")
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, at: Pos2, pressed: bool) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, at: Pos2, pressed: bool) {
     h.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
     h.run_steps(1);
 }
 
 /// A centred document has its thumb centred on each track. Capture it and drag past the track end.
-fn drag_bar_to_end(h: &mut Harness<'static, Box<PhotocraftApp>>, horizontal: bool) {
+fn drag_bar_to_end(h: &mut Harness<'static, Box<StillroomApp>>, horizontal: bool) {
     let bar = bar_rect(h, horizontal);
     let start = bar.center();
     let end = if horizontal { Pos2::new(bar.right() + 2000.0, start.y) } else { Pos2::new(start.x, bar.bottom() + 2000.0) };
@@ -68,7 +68,7 @@ fn drag_bar_to_end(h: &mut Harness<'static, Box<PhotocraftApp>>, horizontal: boo
     h.run_steps(4);
 }
 
-fn assert_image_end(h: &Harness<'static, Box<PhotocraftApp>>, size: [u32; 2]) {
+fn assert_image_end(h: &Harness<'static, Box<StillroomApp>>, size: [u32; 2]) {
     let view = active_view(h.state()).expect("shown canvas");
     assert_eq!(view.zoom, 1.0);
     for (center, length, room) in [(view.center.x, size[0], view.rect.width()), (view.center.y, size[1], view.rect.height())] {
@@ -100,7 +100,7 @@ fn scrollbar_thumbs_share_the_image_strip_range() {
 #[test]
 fn a_fully_fitting_image_stays_centred_with_overscroll_off() {
     let mut h = harness([100, 80]);
-    let assert_centred = |h: &Harness<'static, Box<PhotocraftApp>>| {
+    let assert_centred = |h: &Harness<'static, Box<StillroomApp>>| {
         let view = active_view(h.state()).expect("shown canvas");
         // The stored camera centre belongs to the whole canvas, including its scrollbar chrome.
         // The image stays centred in the visible area left above and to the left of those bars.

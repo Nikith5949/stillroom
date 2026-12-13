@@ -2,21 +2,21 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32})).unwrap();
     app.sync_views();
     app
 }
 
-fn targets(app: &PhotocraftApp) -> [bool; 5] {
+fn targets(app: &StillroomApp) -> [bool; 5] {
     let flags = app.ui.view.snap_to;
     [flags.guides, flags.grid, flags.layers, flags.slices, flags.document_bounds]
 }
 
-fn menu(app: &mut PhotocraftApp, id: &str, params: Value) -> Value {
+fn menu(app: &mut StillroomApp, id: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap()
 }

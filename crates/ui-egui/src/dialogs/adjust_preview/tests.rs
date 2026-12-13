@@ -435,15 +435,15 @@ fn preview_changes_nothing_outside_its_region() {
     }
 }
 
-fn app_with(doc: Document, target: LayerId) -> Box<PhotocraftApp> {
+fn app_with(doc: Document, target: LayerId) -> Box<StillroomApp> {
     let mut s = photocraft_engine::Session::new();
     s.add_document(doc, None);
     s.select_layer(target).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    StillroomApp::new(s, crate::Services::default())
 }
 
 /// Lays `edits` over the open dialog's parameters and puts the result into the hosted value, as the editor's widgets do.
-fn edit(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId, edits: &Value) {
+fn edit(app: &mut StillroomApp, id: craft::ui::dialog::DialogId, edits: &Value) {
     let mut params = crate::adjust_dialog::open_params(app).unwrap();
     if let (Some(params), Some(edits)) = (params.as_object_mut(), edits.as_object()) {
         params.extend(edits.clone());
@@ -452,19 +452,19 @@ fn edit(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId, edits: &Value)
 }
 
 /// The open dialog's engine parameters, read from the hosted value.
-fn params_now(app: &PhotocraftApp) -> Value {
+fn params_now(app: &StillroomApp) -> Value {
     crate::adjust_dialog::open_params(app).unwrap()
 }
 
 /// Sets the dialog's Preview box through the control channel (`ui.dialog.set`).
-fn set_preview(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId, on: bool) {
+fn set_preview(app: &mut StillroomApp, id: craft::ui::dialog::DialogId, on: bool) {
     let ctx = app.ctx().clone();
     let (request, _) = crate::control::ControlRequest::new("ui.dialog.set", json!({"dialog": id, "field": "preview", "value": on}));
     assert!(matches!(crate::control::handle(app, &ctx, &request), crate::control::Reply::Done(_)));
 }
 
 /// Cancel in the open dialog `id`.
-fn close_dialog(app: &mut PhotocraftApp, id: craft::ui::dialog::DialogId) {
+fn close_dialog(app: &mut StillroomApp, id: craft::ui::dialog::DialogId) {
     crate::dialogs::testing::cancel(app, id).unwrap();
 }
 
@@ -629,7 +629,7 @@ fn an_adjustment_preview_keeps_the_canvas_reason() {
     let (mut doc, _) = document(ColorMode::Rgb, SampleType::U8, false);
     doc.layers.push(Layer::new("adj", LayerContent::Adjustment(photocraft_doc::Adjustment::Invert)));
     let adj = doc.layers[4].id;
-    let canvas_back_on_gpu = |app: &crate::PhotocraftApp| app.render_path.history().any(|c| !c.preview && c.reason.is_none());
+    let canvas_back_on_gpu = |app: &crate::StillroomApp| app.render_path.history().any(|c| !c.preview && c.reason.is_none());
     let mut app = app_with(doc.clone(), adj);
     app.render_path.assume_gpu = true;
     let doc_id = app.session.active().unwrap().doc.id.0;

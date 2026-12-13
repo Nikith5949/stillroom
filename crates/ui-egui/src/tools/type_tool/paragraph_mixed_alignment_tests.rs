@@ -4,11 +4,11 @@ use photocraft_doc::{LayerId, text::TextAlign};
 use serde_json::json;
 
 use super::vertical_align_buttons_tests::{HORIZONTAL, align_of, bar, lit, new_app};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 use crate::state::Tool;
 
-fn fixture() -> (Box<PhotocraftApp>, [LayerId; 3]) {
+fn fixture() -> (Box<StillroomApp>, [LayerId; 3]) {
     let mut app = new_app(Tool::Type);
     let layers = ["left", "center", "right"].map(|align| {
         let made = app.run("type.create", json!({"text": align, "align": align, "x": 300, "y": 80})).unwrap();
@@ -18,20 +18,20 @@ fn fixture() -> (Box<PhotocraftApp>, [LayerId; 3]) {
     (app, layers)
 }
 
-fn select(app: &mut PhotocraftApp, layers: &[LayerId]) {
+fn select(app: &mut StillroomApp, layers: &[LayerId]) {
     for (index, layer) in layers.iter().enumerate() {
         let mode = if index == 0 { "replace" } else { "add" };
         app.run("layer.select", json!({"layer": layer.0, "mode": mode})).unwrap();
     }
 }
 
-fn paragraph_panel(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn paragraph_panel(app: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(440.0, 520.0)).build_app(|ui, app| super::character_panel(app, ui, true), app);
     h.run_steps(4);
     h
 }
 
-fn pressed(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<&'static str> {
+fn pressed(h: &Harness<'static, Box<StillroomApp>>) -> Vec<&'static str> {
     HORIZONTAL.into_iter().filter(|label| lit(h, label)).collect()
 }
 

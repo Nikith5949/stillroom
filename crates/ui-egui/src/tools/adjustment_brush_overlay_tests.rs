@@ -8,14 +8,14 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::OverlayPrep;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 200 x 200 document whose active layer is an adjustment layer made by one Adjustment Brush
 /// stroke across row 60 (a 100 px soft round), over a grey painted layer.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#808080"})).unwrap();
@@ -30,22 +30,22 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &StillroomApp) -> &photocraft_doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
 
-fn mask_at(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn mask_at(app: &StillroomApp, x: i32, y: i32) -> f32 {
     active(app).mask.as_ref().expect("a mask").surface.sample_channel(x, y, 0)
 }
 
-fn prep(app: &mut PhotocraftApp) -> Option<OverlayPrep> {
+fn prep(app: &mut StillroomApp) -> Option<OverlayPrep> {
     let ctx = app.ctx().clone();
     OverlayPrep::new(app, &ctx, 0, None, None)
 }
 
 /// What the canvas's second display draws over pixel (x, y); `None` while it draws nothing.
-fn over(app: &mut PhotocraftApp, x: i32, y: i32) -> Option<Color32> {
+fn over(app: &mut StillroomApp, x: i32, y: i32) -> Option<Color32> {
     let prep = prep(app)?;
     let source = prep.source(app);
     let mut out = ColorImage::filled([1, 1], Color32::TRANSPARENT);
@@ -61,7 +61,7 @@ fn the_box_is_off_with_its_tooltip_and_ticking_it_changes_nothing_in_the_documen
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,

@@ -6,13 +6,13 @@ use photocraft_doc::vector::Path;
 use photocraft_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = tool;
@@ -20,7 +20,7 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// A square work path; knot 1 at (120, 40) is smooth, so the top edge (0 → 1) is a curve.
-fn with_path(app: &mut PhotocraftApp) {
+fn with_path(app: &mut StillroomApp) {
     let path = json!({"subpaths": [{"closed": true, "knots": [
         [40, 40],
         {"anchor": [120, 40], "in": [100, 20], "out": [140, 60], "smooth": true},
@@ -30,15 +30,15 @@ fn with_path(app: &mut PhotocraftApp) {
     app.run("path.set", json!({"name": "work", "path": path})).unwrap();
 }
 
-fn work(app: &PhotocraftApp) -> Path {
+fn work(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.work_path.clone().unwrap()
 }
 
-pub(super) fn steps(app: &PhotocraftApp) -> usize {
+pub(super) fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-pub(super) fn click(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+pub(super) fn click(app: &mut StillroomApp, at: [f64; 2], mods: Modifiers) {
     testing::click(app, at, mods);
 }
 
@@ -141,7 +141,7 @@ fn a_click_off_the_paths_starts_no_pen_path() {
     }
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     testing::press(app, from, Modifiers::NONE);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     for at in [mid, to] {

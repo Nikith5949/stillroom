@@ -15,7 +15,7 @@ use super::{
 };
 use crate::Session;
 
-/// Everything PhotoCraft keeps in its settings file: the preferences at the top level (their
+/// Everything Stillroom keeps in its settings file: the preferences at the top level (their
 /// sections as `[general]`, `[interface]`, ...), Edit › Color Settings as `colorSettings` and the
 /// preset libraries as `presets`. The type the settings store holds
 /// (`craft::settings::SettingsStore<SavedPrefs>`); [`SavedPrefsExt::saved_prefs`] and
@@ -49,7 +49,7 @@ impl Serialize for SavedPrefs {
 }
 
 impl craft::settings::Settings for SavedPrefs {
-    const APP_ID: &'static str = "photocraft";
+    const APP_ID: &'static str = "stillroom";
     const SCHEMA_VERSION: u32 = 2;
 
     fn migrate(from: u32, doc: &mut craft::settings::DocumentMut) -> Result<(), craft::settings::MigrateError> {
@@ -198,7 +198,7 @@ pub fn store_options(dir: Option<&std::path::Path>) -> craft::settings::OpenOpti
 
 /// The preferences saved in `dir` as the app's settings store loads them, read without opening the store
 /// (`craft::settings::SettingsStore::read`, which writes nothing): the launch reads before the window opens and
-/// `photocraft-cli mcp`. Defaults without a folder.
+/// `stillroom-cli mcp`. Defaults without a folder.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_saved(dir: Option<&std::path::Path>) -> SavedPrefs {
     craft::settings::SettingsStore::read(&store_options(dir)).0

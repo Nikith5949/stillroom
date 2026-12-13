@@ -8,7 +8,7 @@ use egui::{Modifiers, Vec2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<StillroomApp>>;
 
 fn invoke(h: &mut AppHarness, command: &str, params: Value) {
     let ctx = h.ctx.clone();
@@ -24,8 +24,8 @@ fn column<'a>(h: &'a AppHarness, panel: &str) -> &'a Column<String> {
 #[test]
 fn a_collapsed_dock_shows_named_flyouts_and_keeps_the_built_in_icon_rail() {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).expect("set the fixture's language");
         app.run("file.new", json!({"width": 400, "height": 300})).expect("open a test document");
         app

@@ -16,32 +16,32 @@ use crate::state::Tool;
 
 /// A 40 x 20 document with `tool` selected, in a harness that runs the app's dialog pass, so a click or a key reaches
 /// the hosted picker.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     crate::tool_memory::select(&mut app, tool);
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(760.0, 480.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h
 }
 
 /// The tool `ui.inspect` reports.
-fn inspected_tool(app: &mut PhotocraftApp) -> Value {
+fn inspected_tool(app: &mut StillroomApp) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.inspect", json!({}));
     let Reply::Done(reply) = handle(app, &ctx, &req) else { panic!("ui.inspect replies at once") };
     reply["result"]["tool"].clone()
 }
 
-fn history_steps(app: &PhotocraftApp) -> usize {
+fn history_steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// Closes the picker the way `action` names.
-fn close_with(h: &mut Harness<'static, Box<PhotocraftApp>>, action: &str) {
+fn close_with(h: &mut Harness<'static, Box<StillroomApp>>, action: &str) {
     match action {
         "Enter" => h.key_press(egui::Key::Enter),
         "Escape" => h.key_press(egui::Key::Escape),
@@ -120,7 +120,7 @@ fn ok_sets_the_colour_with_the_previous_tool_back() {
 /// layer's colour where a layer above covers it. The foreground stays until OK.
 #[test]
 fn a_canvas_click_samples_with_the_eyedroppers_sample_setting() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20, "background": "transparent"})).unwrap();
     let below = app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 40, 20], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 40, 20], "fill": "#00ff00"})).unwrap();
@@ -145,7 +145,7 @@ fn a_canvas_click_samples_with_the_eyedroppers_sample_setting() {
 /// the Eyedropper is current from the pass after, and the Move tool comes back when the picker closes.
 #[test]
 fn a_running_drag_keeps_its_tool_until_the_release() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     crate::tool_memory::select(&mut app, Tool::Move);
     crate::canvas::testing::clear_of_dialogs(&mut app, [10.0, 10.0]);
@@ -168,7 +168,7 @@ fn a_running_drag_keeps_its_tool_until_the_release() {
 /// While type is being edited the picker leaves the Type tool: another tool would commit the edit.
 #[test]
 fn a_type_edit_keeps_the_type_tool() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     crate::tool_memory::select(&mut app, Tool::Type);
     let layer = app.run("type.create", json!({"text": "Hello", "color": "#000000", "size": 24, "x": 20, "y": 50})).unwrap()["layer"].as_u64().unwrap();
@@ -232,7 +232,7 @@ fn a_tool_tapped_while_open_stands() {
 /// Eyedropper's Sample setting is the toolbar pickers' alone, and the tool stays.
 #[test]
 fn another_picker_samples_every_layer() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 20, "background": "transparent"})).unwrap();
     let below = app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 40, 20], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [0, 0, 40, 20], "fill": "#00ff00"})).unwrap();

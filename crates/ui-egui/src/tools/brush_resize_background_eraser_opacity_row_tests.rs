@@ -13,8 +13,8 @@ use crate::canvas::{ToolEvent, testing};
 /// A 200 x 100 white document at 100 % zoom with `tool` active and a 40 px, `hardness`, 100 % opaque
 /// brush. The window is made a Mac's: off macOS the host reports Ctrl as the command key, and the
 /// Ctrl+Alt chord needs Ctrl its own key.
-fn app(tool: Tool, hardness: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool, hardness: f32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("tools.setBrush", json!({"brush": {"size": 40, "hardness": hardness, "opacity": 1.0}})).unwrap();
     app.ui.tool = tool;
@@ -28,7 +28,7 @@ fn chord() -> egui::Modifiers {
 }
 
 /// The rows the readout asked for at `ev`, as (label, value) pairs.
-fn readout(app: &mut PhotocraftApp, ev: ToolEvent) -> Vec<(String, String)> {
+fn readout(app: &mut StillroomApp, ev: ToolEvent) -> Vec<(String, String)> {
     crate::canvas::tool_event_response(app, ev, chord())
         .readout
         .map(|r| r.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())

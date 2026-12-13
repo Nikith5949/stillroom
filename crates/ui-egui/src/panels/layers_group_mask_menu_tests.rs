@@ -8,13 +8,13 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const APPLY: &str = "layer.layerMask.apply";
 
 /// The menu a right-click on `id`'s layer mask thumbnail builds for the panel.
-fn mask_menu(app: &PhotocraftApp, id: LayerId) -> Vec<Entry<String>> {
+fn mask_menu(app: &StillroomApp, id: LayerId) -> Vec<Entry<String>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     let mut target = MenuTarget::new(Some(LayerRowKey::Layer(id)));
@@ -27,10 +27,10 @@ fn enabled_of(menu: &[Entry<String>], value: &str) -> bool {
 }
 
 /// A 60 x 40 document with a pixel layer, a group and an adjustment layer, each with a layer mask.
-fn masked_layers() -> (Box<PhotocraftApp>, LayerId, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn masked_layers() -> (Box<StillroomApp>, LayerId, LayerId, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 60, "height": 40, "background": "white"})).unwrap();
-    let created = |app: &mut PhotocraftApp| app.session.active().unwrap().active_layer.unwrap();
+    let created = |app: &mut StillroomApp| app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.new.layer", json!({"name": "Pix"})).unwrap();
     let pixel = created(&mut app);
     app.run("layer.new.group", json!({"name": "G"})).unwrap();

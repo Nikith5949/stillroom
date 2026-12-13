@@ -13,15 +13,15 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 
-type QualityHarness = Harness<'static, Box<PhotocraftApp>>;
+type QualityHarness = Harness<'static, Box<StillroomApp>>;
 
 /// An app with a 20 x 10 document; its exporter and writer accept everything. The Export
 /// preferences are the shipped ones except that WebP is asked lossy, so its Quality row is drawn
 /// (the shipped preference is lossless, where the dialog offers no Quality row for WebP at all).
-fn quality_app() -> Box<PhotocraftApp> {
+fn quality_app() -> Box<StillroomApp> {
     let services =
         crate::Services { export: Some(Box::new(|_, _, _| Ok((Vec::new(), Vec::new())))), write: Some(Box::new(|_, _| Ok(()))), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 20, "height": 10})).unwrap();
     app.session.prefs.edit(|p| p.export.webp_lossless = false);
     app
@@ -33,12 +33,12 @@ fn quality_harness() -> QualityHarness {
 }
 
 /// The Export As dialog of `app` open, driven through its own frames.
-fn harness_for(app: Box<PhotocraftApp>) -> QualityHarness {
+fn harness_for(app: Box<StillroomApp>) -> QualityHarness {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1100.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<StillroomApp>| crate::dialogs::run(app, ui), app);
     open(h.state_mut()).unwrap();
     h.run_steps(4);
     h

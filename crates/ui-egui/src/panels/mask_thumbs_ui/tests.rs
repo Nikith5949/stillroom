@@ -17,19 +17,19 @@ use super::super::layers_events::apply_layers_events;
 use super::super::layers_events::tests::{canvas_px, dotted, session};
 use super::super::layers_tree::{PhotoLayers, PhotoThumbs};
 use super::{MaskKind, vector_thumb_image};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-fn app_of(session: photocraft_engine::Session) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+fn app_of(session: photocraft_engine::Session) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(session, crate::Services::default());
     app.background_jobs = false;
     app.sync_views();
     app
 }
 
-fn harness(session: photocraft_engine::Session, ppp: f32, dock_width: f32) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(session: photocraft_engine::Session, ppp: f32, dock_width: f32) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 1000.0)).with_pixels_per_point(ppp).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (req, _rx) = crate::control::ControlRequest::new("ui.set", json!({"theme": "promedium", "dockWidth": dock_width}));
@@ -38,7 +38,7 @@ fn harness(session: photocraft_engine::Session, ppp: f32, dock_width: f32) -> Ha
     h
 }
 
-fn click_with(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2, modifiers: Modifiers) {
+fn click_with(h: &mut Harness<'_, Box<StillroomApp>>, at: Pos2, modifiers: Modifiers) {
     h.hover_at(at);
     h.event(egui::Event::ModifiersChanged(modifiers));
     h.run_steps(1);
@@ -50,25 +50,25 @@ fn click_with(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2, modifiers: Modi
     h.run_steps(2);
 }
 
-fn layer(app: &PhotocraftApp, id: u64) -> photocraft_doc::Layer {
+fn layer(app: &StillroomApp, id: u64) -> photocraft_doc::Layer {
     app.session.active().unwrap().doc.layer(LayerId(id)).unwrap().clone()
 }
 
-fn name(h: &Harness<'_, Box<PhotocraftApp>>, id: u64) -> String {
+fn name(h: &Harness<'_, Box<StillroomApp>>, id: u64) -> String {
     layer(h.state(), id).name
 }
 
-fn mask_rect(h: &Harness<'_, Box<PhotocraftApp>>, id: u64, kind: MaskKind) -> Rect {
+fn mask_rect(h: &Harness<'_, Box<StillroomApp>>, id: u64, kind: MaskKind) -> Rect {
     let part = if kind == MaskKind::Pixel { LayerPart::LayerMask } else { LayerPart::VectorMask };
     crate::layers_panel_nodes::thumb(h, &name(h, id), part)
 }
 
-fn mask_view(app: &PhotocraftApp) -> serde_json::Value {
+fn mask_view(app: &StillroomApp) -> serde_json::Value {
     photocraft_engine::inspect::document(app.session.active().unwrap())["layerMaskView"].clone()
 }
 
 /// A click on a layer's thumbnail (`Some(part)`) or elsewhere on its row, as the panel reports it.
-fn click_row(app: &mut PhotocraftApp, ctx: &egui::Context, id: u64, part: Option<LayerPart>) {
+fn click_row(app: &mut StillroomApp, ctx: &egui::Context, id: u64, part: Option<LayerPart>) {
     let select = LayerSelect::new(SelectionChange::Set(vec![LayerId(id)]), part);
     apply_layers_events(app, ctx, vec![LayersEvent::Select(select)]);
 }
@@ -110,7 +110,7 @@ fn vector_thumbnail_is_white_inside_grey_outside_at_the_document_aspect() {
 fn channels_list_the_layer_mask_and_keep_the_aspect() {
     let (s, masked, _) = session();
     let mut app = app_of(s);
-    let names = |app: &PhotocraftApp| crate::channels_panel::rows(app).iter().map(|row| row.name.to_string()).collect::<Vec<_>>();
+    let names = |app: &StillroomApp| crate::channels_panel::rows(app).iter().map(|row| row.name.to_string()).collect::<Vec<_>>();
     assert_eq!(names(&app), ["RGB", "Red", "Green", "Blue", "Masked Mask"], "the mask is a temporary row below the colour channels");
     // A layer without a mask has no mask row.
     app.run("layer.layerMask.delete", json!({"layer": masked})).unwrap();
@@ -206,7 +206,7 @@ fn a_targeted_vector_mask_yields_to_alpha_quick_mask_and_explicit_targets() {
     let ctx = app.ctx().clone();
     click_row(&mut app, &ctx, masked, Some(LayerPart::VectorMask));
     assert!(app.ui.vector_mask_target && app.vector_mask_targeted());
-    let target = |app: &PhotocraftApp, p: serde_json::Value| app.with_mask_target("edit.transform.flipHorizontal", p);
+    let target = |app: &StillroomApp, p: serde_json::Value| app.with_mask_target("edit.transform.flipHorizontal", p);
     assert_eq!(target(&app, json!({}))["target"], "vectorMask");
     assert_eq!(target(&app, json!({"target": "pixels"}))["target"], "pixels", "an explicit target wins");
     let before = layer(&app, masked).vector_mask.unwrap().path;
@@ -370,7 +370,7 @@ fn a_new_adjustment_or_fill_layer_shows_its_settings_until_the_mask_thumbnail_is
 }
 
 /// The group (by its place in the docking layout) that holds panel `id` is minimized.
-fn group_minimized(app: &PhotocraftApp, id: &str) -> bool {
+fn group_minimized(app: &StillroomApp, id: &str) -> bool {
     let layout = &app.ui.docking.layout();
     let place = layout.place(&id.into()).expect("the panel is docked");
     layout.group(&place).expect("its group").minimized

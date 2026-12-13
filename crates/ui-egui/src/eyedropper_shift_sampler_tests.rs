@@ -5,7 +5,7 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 
@@ -13,8 +13,8 @@ const SHIFT: Modifiers = Modifiers::SHIFT;
 const SHIFT_ALT: Modifiers = Modifiers { alt: true, shift: true, ctrl: false, mac_cmd: false, command: false };
 
 /// 800 × 600, white, with a blue (30,30,220) rectangle at 600,350–700,450; the Eyedropper.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("select.rect", json!({"x": 600, "y": 350, "width": 100, "height": 100})).unwrap();
     app.run("edit.fill", json!({"color": "#1e1edc"})).unwrap();
@@ -25,7 +25,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The messages of the open alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &StillroomApp) -> Vec<String> {
     app.framework
         .dialogs
         .open_dialogs()
@@ -35,16 +35,16 @@ fn alerts(app: &PhotocraftApp) -> Vec<String> {
         .collect()
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, m: Modifiers) {
+fn click(app: &mut StillroomApp, x: f64, y: f64, m: Modifiers) {
     crate::canvas::tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
     crate::canvas::tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn samplers(app: &PhotocraftApp) -> Vec<[f64; 2]> {
+fn samplers(app: &StillroomApp) -> Vec<[f64; 2]> {
     app.session.active().unwrap().color_samplers.clone()
 }
 
-fn foreground(app: &PhotocraftApp) -> [u8; 3] {
+fn foreground(app: &StillroomApp) -> [u8; 3] {
     let c = app.session.tools.foreground;
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)
 }

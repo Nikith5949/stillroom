@@ -7,11 +7,11 @@ use photocraft_doc::LayerId;
 use photocraft_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::layers_panel_nodes::{menu_position as at, row_menu_values as menu};
 
-fn setup() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "SO"})).unwrap();
     app.session
@@ -60,7 +60,7 @@ fn convert_to_smart_object_from_a_smart_object_row_nests_it() {
 
 #[test]
 fn a_pixel_layer_row_does_not_gain_the_smart_object_block() {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
     let id = app.session.active().and_then(|st| st.active_layer).unwrap();

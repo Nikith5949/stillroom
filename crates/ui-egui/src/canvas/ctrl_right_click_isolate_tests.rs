@@ -2,14 +2,14 @@ use egui::Modifiers;
 use serde_json::json;
 
 use super::ISOLATE;
-use crate::{PhotocraftApp, canvas::testing, canvas_tool_menu, state::Tool};
+use crate::{StillroomApp, canvas::testing, canvas_tool_menu, state::Tool};
 
 const HIT: [f64; 2] = [30.0, 25.0];
 const TOOLS: [Tool; 7] =
     [Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleRowMarquee, Tool::SingleColumnMarquee, Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso];
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
@@ -20,7 +20,7 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn rows(app: &PhotocraftApp) -> Vec<craft::ui::contract::Entry<String>> {
+fn rows(app: &StillroomApp) -> Vec<craft::ui::contract::Entry<String>> {
     let menu = app.ui.canvas_tool_menu.as_ref().expect("the layer picker opens");
     assert!(matches!(menu.kind, canvas_tool_menu::MenuKind::Layers { .. }));
     canvas_tool_menu::entries(app, menu)

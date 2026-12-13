@@ -2,7 +2,7 @@
 //! Original synthetic color layers; an OS-viewport stand-in feeds the normal window/tool path.
 
 use crate::canvas::document_display::CanvasHost;
-use crate::{PhotocraftApp, state::Tool};
+use crate::{StillroomApp, state::Tool};
 use craft::behavior::kurbo::Point;
 use craft::color_ui::ui::{SampleSize, SampleSource};
 use craft::ui::canvas::ToolHost;
@@ -67,7 +67,7 @@ impl Host {
     }
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 struct Desktop {
     h: H,
     host: Rc<RefCell<Host>>,
@@ -85,9 +85,9 @@ impl Desktop {
             use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
             let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
             let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-            PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+            StillroomApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
             cc.egui_ctx.set_embed_viewports(false);
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
             app.background_jobs = false;
             app.run("file.new", json!({"name":"Source A","width":800,"height":600,"background":"white"})).unwrap();
             app.run("layer.new.layer", json!({"name":"Red"})).unwrap();
@@ -186,7 +186,7 @@ fn near(actual: [f32; 4], expected: [f32; 3]) {
         assert!((a - e).abs() <= 1.0 / 255.0, "actual {actual:?}, expected {expected:?}");
     }
 }
-fn saved(app: &PhotocraftApp) -> Vec<(photocraft_doc::DocId, Option<photocraft_doc::LayerId>, usize, u64)> {
+fn saved(app: &StillroomApp) -> Vec<(photocraft_doc::DocId, Option<photocraft_doc::LayerId>, usize, u64)> {
     app.session.documents().iter().map(|state| (state.doc.id, state.active_layer, state.history.past_len(), state.revision)).collect()
 }
 

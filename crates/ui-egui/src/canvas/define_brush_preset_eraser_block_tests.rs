@@ -2,13 +2,13 @@ use craft::ui::dialog::DialogId;
 use photocraft_engine::paint::TipShape;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const NAME: &str = "Sampled Eraser";
 
-fn eraser(mode: &str, paint: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn eraser(mode: &str, paint: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     if paint {
         app.run("select.rect", json!({"x": 4, "y": 4, "width": 8, "height": 6})).unwrap();
@@ -19,7 +19,7 @@ fn eraser(mode: &str, paint: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn open_define_dialog(app: &mut PhotocraftApp) -> DialogId {
+fn open_define_dialog(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.defineBrushPreset", json!({})).unwrap();
     let id = app.framework.dialogs.stack().top().expect("the Brush Name dialog");

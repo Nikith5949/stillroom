@@ -9,7 +9,7 @@ use craft::ui::runtime::env::{BodyMode, Env, Label, ShellEntry};
 use craft::ui::shell::{ShellRegion, ShellWords};
 use craft::ui::text::InvalidZoom;
 
-use super::{PhotocraftApp, chrome_ui};
+use super::{StillroomApp, chrome_ui};
 
 // ----------------------------------------------------------------------------- status bar
 
@@ -71,14 +71,14 @@ enum StatusEvent {
 }
 
 /// Retain the shell status slot when an arrangement shows multiple docked document groups.
-pub(crate) fn uses_shell_slot(app: &PhotocraftApp) -> bool {
+pub(crate) fn uses_shell_slot(app: &StillroomApp) -> bool {
     let windows = &app.ui.document_windows;
     let count = windows.docked.len();
     count >= 2 && windows.arrangement.is_some_and(|layout| layout.group_count(count).is_some())
 }
 
 /// Lay out the single status bar at the bottom of the dock's document area.
-pub(crate) fn document_area_status(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn document_area_status(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let env = Env::of(ui);
     let normal_body = env.get::<ShellEntry>().0.is_some_and(|shell| shell.body_mode() == BodyMode::Normal);
     if !normal_body || !app.ui.panels.status_bar || app.home_screen_up() || uses_shell_slot(app) {
@@ -105,7 +105,7 @@ struct StatusRegion<'a> {
     rect: egui::Rect,
     label: Label,
     #[memo_props(covered_by = "version", reason = "the status version holds the app data the bar shows")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut StillroomApp,
 }
 
 fn status_region(region: &mut StatusRegion<'_>, ui: &mut egui::Ui) {
@@ -120,7 +120,7 @@ fn status_region(region: &mut StatusRegion<'_>, ui: &mut egui::Ui) {
 /// replay separately, so a run that changed only one runs only that one. The bar stays the pane's direct child.
 /// It fills the pane's height and centres its content there, where a memoized view around it
 /// would be moved down onto the slot row's line and clipped at the window's bottom edge.
-pub fn status_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn status_bar(app: &mut StillroomApp, ui: &mut egui::Ui) {
     let job = crate::jobs_ui::status_job(app);
     let values = chrome_ui::status_values(app);
     let item = chrome_ui::status_item(&app.ui.chrome);
@@ -227,7 +227,7 @@ fn body_members(props: &mut StatusProps<'_>, ui: &mut egui::Ui) {
 /// picked in the main status bar's menu, which picking here changes too), as the reference application's floating
 /// document windows have along their bottom (#16415). `view` is the window's canvas as its last pass showed it; a window
 /// not shown yet has an empty bar. Returns a view the zoom field set.
-pub(crate) fn document_window_status(app: &mut PhotocraftApp, ui: &mut egui::Ui, doc: usize, view: Option<CanvasView>) -> Option<CanvasView> {
+pub(crate) fn document_window_status(app: &mut StillroomApp, ui: &mut egui::Ui, doc: usize, view: Option<CanvasView>) -> Option<CanvasView> {
     let values = chrome_ui::status_values_of(app, doc);
     let item = chrome_ui::status_item(&app.ui.chrome);
     let size = app.session.documents().get(doc).map(|st| Size::new(st.doc.size.width as f64, st.doc.size.height as f64));

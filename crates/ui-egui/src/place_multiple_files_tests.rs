@@ -11,21 +11,21 @@ use std::sync::Arc;
 
 /// An app with one 40×30 document whose file dialogs answer `answers` in order (then Cancel), and
 /// its file service.
-fn app_answering(answers: impl IntoIterator<Item = Picked>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app_answering(answers: impl IntoIterator<Item = Picked>) -> (Box<StillroomApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::answering(answers));
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     (app, files)
 }
 
 /// An app with one 40×30 document whose File › Place Embedded dialog will answer `picked`.
-fn app_picking(picked: Picked) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app_picking(picked: Picked) -> (Box<StillroomApp>, Arc<ScriptedFiles>) {
     app_answering([picked])
 }
 
 /// File › Place Embedded from the menu, its dialog shown and answered at the end of the frame.
-fn place_embedded(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn place_embedded(app: &mut StillroomApp, ctx: &egui::Context) {
     menus::invoke(app, ctx, "file.placeEmbedded", json!({})).unwrap();
     app.poll_file_dialog();
 }
@@ -38,23 +38,23 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 }
 
 /// The active document's layer names, bottom to top.
-fn names(app: &PhotocraftApp) -> Vec<String> {
+fn names(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().doc.layers.iter().map(|l| l.name.clone()).collect()
 }
 
 /// The active layer's name.
-fn active_name(app: &PhotocraftApp) -> String {
+fn active_name(app: &StillroomApp) -> String {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().name.clone()
 }
 
 /// How many history states the active document has behind it.
-fn history_steps(app: &PhotocraftApp) -> usize {
+fn history_steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The open Free Transform box of a placed layer, as (left, top, right, bottom) in document pixels.
-fn place_box(app: &PhotocraftApp) -> [f64; 4] {
+fn place_box(app: &StillroomApp) -> [f64; 4] {
     let t = app.ui.transform.as_ref().expect("a placed file is in Free Transform");
     assert_eq!(t.made, Some(crate::state::MadeLayer::Place));
     let quad = t.session.quad();
@@ -211,7 +211,7 @@ fn background_places_follow_one_another() {
     let (mut app, _) = app_picking(Picked::Contents(vec![("first.png".into(), png(20, 10)), ("second.png".into(), png(8, 6))]));
     app.background_jobs = true;
     place_embedded(&mut app, &ctx);
-    let wait = |app: &mut PhotocraftApp, done: &dyn Fn(&PhotocraftApp) -> bool| {
+    let wait = |app: &mut StillroomApp, done: &dyn Fn(&StillroomApp) -> bool| {
         let t = std::time::Instant::now();
         while !done(app) {
             assert!(t.elapsed() < std::time::Duration::from_secs(30), "not placed after 30 s");

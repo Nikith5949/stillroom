@@ -5,13 +5,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 use craft::draw::ui::VectorMode;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::FreeformPen;
@@ -20,7 +20,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// An app drawing into the saved path "Saved drawing", with a Work Path beside it.
-fn freeform_app() -> Box<PhotocraftApp> {
+fn freeform_app() -> Box<StillroomApp> {
     let mut app = app();
     for name in ["work", "Saved drawing"] {
         app.run("path.set", json!({"name": name, "path":{"subpaths":[{"knots":[[20,20],[220,20]]}]}})).unwrap();
@@ -31,7 +31,7 @@ fn freeform_app() -> Box<PhotocraftApp> {
 }
 
 /// A ⌥-click at the document point `(x, y)`, with a drag of `drag_by` px when given.
-fn alt_click_raw(app: &mut PhotocraftApp, x: f64, y: f64, drag_by: Option<f64>) {
+fn alt_click_raw(app: &mut StillroomApp, x: f64, y: f64, drag_by: Option<f64>) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::ALT);
     if let Some(d) = drag_by {
         tool_event(app, ToolEvent::Move { x: x + d, y: y + d, pressure: 1.0 }, Modifiers::ALT);
@@ -40,12 +40,12 @@ fn alt_click_raw(app: &mut PhotocraftApp, x: f64, y: f64, drag_by: Option<f64>) 
 }
 
 /// Whether the Freeform Pen has a trace open: after a release with ⌥ held the trace stays open between presses.
-fn tracing(app: &PhotocraftApp) -> bool {
+fn tracing(app: &StillroomApp) -> bool {
     app.canvas_tools.vector.freeform.draft.is_open()
 }
 
 /// A freehand run released with ⌥ held, then a ⌥-click: the fitted path stays in progress.
-fn freeform_run_and_straight_click(app: &mut PhotocraftApp) {
+fn freeform_run_and_straight_click(app: &mut StillroomApp) {
     testing::press(app, [50.0, 50.0], Modifiers::NONE);
     testing::move_to(app, [90.0, 40.0], Modifiers::NONE);
     testing::move_to(app, [120.0, 50.0], Modifiers::NONE);

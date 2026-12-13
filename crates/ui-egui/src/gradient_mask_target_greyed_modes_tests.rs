@@ -6,14 +6,14 @@ use photocraft_doc::BlendMode;
 use serde_json::json;
 
 use super::mode_entries;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 const GREYED_ON_A_MASK: [BlendMode; 6] =
     [BlendMode::DarkerColor, BlendMode::LighterColor, BlendMode::Hue, BlendMode::Saturation, BlendMode::Color, BlendMode::Luminosity];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "white"})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = true;
@@ -21,7 +21,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The greyed entries of the Mode list: `None` is Behind.
-fn greyed(app: &PhotocraftApp) -> Vec<Option<BlendMode>> {
+fn greyed(app: &StillroomApp) -> Vec<Option<BlendMode>> {
     mode_entries(app).iter().filter(|e| !e.is_enabled()).filter_map(|e| e.value().copied()).collect()
 }
 

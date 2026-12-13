@@ -5,14 +5,14 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp;
 use crate::state::Tool;
 
 const ANGLE_RANGE_MESSAGE: &str = "An integer between -180 ° and 180 ° is required. Closest value inserted.";
 
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     let mut h = Harness::builder().with_size(vec2(1600.0, 400.0)).build_app(
@@ -26,15 +26,15 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn field<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>) -> Option<egui_kittest::Node<'a>> {
+fn field<'a>(h: &'a Harness<'static, Box<StillroomApp>>) -> Option<egui_kittest::Node<'a>> {
     number_field(h, "Angle")
 }
 
-fn number_field<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &str) -> Option<egui_kittest::Node<'a>> {
+fn number_field<'a>(h: &'a Harness<'static, Box<StillroomApp>>, label: &str) -> Option<egui_kittest::Node<'a>> {
     h.query_all_by_role(egui::accesskit::Role::SpinButton).find(|node| node.accesskit_node().label().is_some_and(|name| name.trim_end_matches(':') == label))
 }
 
-fn type_angle(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_angle(h: &mut Harness<'static, Box<StillroomApp>>, text: &str) {
     field(h).expect("Smudge Angle").click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -44,7 +44,7 @@ fn type_angle(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
     h.run_steps(3);
 }
 
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'static, Box<StillroomApp>>) -> Vec<String> {
     h.state().framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_owned)).collect()
 }
 

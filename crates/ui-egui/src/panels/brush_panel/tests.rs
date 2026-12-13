@@ -14,16 +14,16 @@ use photocraft_engine::paint::{Control, GrayTile, MaskMode, Pattern, PatternStyl
 use super::brushes::{BrushKey, apply_events, parts_of, preset_rows, run_picks};
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default())
 }
 
-fn last_journal(app: &PhotocraftApp) -> Option<(String, Value)> {
+fn last_journal(app: &StillroomApp) -> Option<(String, Value)> {
     app.session.journal.last().cloned()
 }
 
 /// The visible options caption, not the numeric field it names.
-fn caption_rect(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> egui::Rect {
+fn caption_rect(h: &Harness<'_, Box<StillroomApp>>, text: &str) -> egui::Rect {
     h.query_all(egui_kittest::kittest::by().label(text).include_labels())
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Label)
         .unwrap_or_else(|| panic!("the `{text}` caption"))
@@ -249,12 +249,12 @@ fn section_locks_round_trip_and_survive_preset_picks() {
 }
 
 /// A harness that shows the options bar with `tool` in the Studio (non-pro) theme.
-fn options_bar_harness(tool: crate::state::Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn options_bar_harness(tool: crate::state::Tool) -> Harness<'static, Box<StillroomApp>> {
     let mut app = app();
     app.ui.tool = tool;
     // As tall as a window, so the bar's menus open in full below it.
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(2400.0, 600.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -262,7 +262,7 @@ fn options_bar_harness(tool: crate::state::Tool) -> Harness<'static, Box<Photocr
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(4);
     h
 }
@@ -383,11 +383,11 @@ fn mixer_brush_clean_brush_and_the_automatic_load_keep_the_foreground_out() {
 
 /// A harness that draws the registry body of `panel` (`"brushSettings"` or `"brushes"`) with
 /// `section` selected.
-fn harness(panel: &'static str, section: usize) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(panel: &'static str, section: usize) -> Harness<'static, Box<StillroomApp>> {
     let mut app = app();
     app.ui.brush_section = section;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1200.0, 900.0)).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -396,7 +396,7 @@ fn harness(panel: &'static str, section: usize) -> Harness<'static, Box<Photocra
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
@@ -472,14 +472,14 @@ fn kit(name: &str, group: &str, folder: &[&str]) -> paint::BrushPreset {
 }
 
 /// The rows `preset_rows` gives for `app`, drawn in a frame (the rows read the frame's environment).
-fn rows_of(app: Box<PhotocraftApp>, view: PresetView) -> Vec<PresetRow<BrushKey>> {
+fn rows_of(app: Box<StillroomApp>, view: PresetView) -> Vec<PresetRow<BrushKey>> {
     let mut h = Harness::builder().with_size(vec2(200.0, 200.0)).with_context(app.ctx().clone()).build_ui_state(
-        move |ui, st: &mut (Box<PhotocraftApp>, Vec<PresetRow<BrushKey>>)| {
+        move |ui, st: &mut (Box<StillroomApp>, Vec<PresetRow<BrushKey>>)| {
             st.1 = preset_rows(st.0.session.tools.presets.as_slice(), &Env::of(ui), parts_of(view));
         },
         (app, Vec::new()),
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(2);
     std::mem::take(&mut h.state_mut().1)
 }
@@ -509,7 +509,7 @@ fn preset_rows_nest_presets_in_panel_order() {
     assert_eq!(out.last().map(String::as_str), Some(format!("{}:Deep", max + 1).as_str()));
 }
 
-fn fixture() -> Box<PhotocraftApp> {
+fn fixture() -> Box<StillroomApp> {
     let mut app = app();
     *app.session.tools.presets = std::sync::Arc::new(vec![
         kit("A1", "Alpha", &[]),
@@ -601,15 +601,15 @@ fn brushes_panel_events_run_their_commands() {
 
 /// A fresh session with the Brush tool: shortcuts, the options bar and the Brush Settings body,
 /// in the default theme (#258).
-fn app_harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness() -> Harness<'static, Box<StillroomApp>> {
     app_harness_with_language(crate::i18n::Lang::EN)
 }
 
-fn app_harness_with_language(lang: crate::i18n::Lang) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness_with_language(lang: crate::i18n::Lang) -> Harness<'static, Box<StillroomApp>> {
     let mut app = app();
     app.ui.tool = crate::state::Tool::Brush;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1400.0, 900.0)).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut StillroomApp| {
             let ctx = ui.ctx().clone();
             if !ctx.fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
@@ -626,7 +626,7 @@ fn app_harness_with_language(lang: crate::i18n::Lang) -> Harness<'static, Box<Ph
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::default());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::default());
     h.run_steps(4);
     h
 }
@@ -768,16 +768,16 @@ fn fixed_size_shows_and_takes_the_unit_picked_on_its_fields() {
     (o.marquee_style, o.marquee_width, o.marquee_height) = ("fixedSize".into(), 100.0, 50.0);
     assert_eq!(o.marquee_unit, "pixels");
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1400.0, 360.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut StillroomApp| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::panels::options_bar(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
-    let has = |h: &Harness<'static, Box<PhotocraftApp>>, v: f64| h.query_all_by_role(Role::SpinButton).any(|n| n.accesskit_node().numeric_value() == Some(v));
+    let has = |h: &Harness<'static, Box<StillroomApp>>, v: f64| h.query_all_by_role(Role::SpinButton).any(|n| n.accesskit_node().numeric_value() == Some(v));
     assert!(has(&h, 100.0) && has(&h, 50.0));
 
     // A right-click on Width lists the units; Millimeters shows Width in mm, Height keeps its own unit (#18145).
@@ -820,7 +820,7 @@ fn fixed_size_shows_and_takes_the_unit_picked_on_its_fields() {
 #[test]
 fn brush_settings_hamburger_menu_actions() {
     let command = |c: BrushSettingsCommand| CommandRef::from(c);
-    let state = |app: &PhotocraftApp, c: BrushSettingsCommand| command_states(app).into_iter().find(|(r, _)| *r == command(c)).map(|(_, s)| s).unwrap();
+    let state = |app: &StillroomApp, c: BrushSettingsCommand| command_states(app).into_iter().find(|(r, _)| *r == command(c)).map(|(_, s)| s).unwrap();
 
     // 1. The menu offers Photoshop's four actions in order.
     let mut app = app();
@@ -873,7 +873,7 @@ fn brush_settings_hamburger_menu_actions() {
     eraser.texture.scale = 1.0;
     app.ui.tool_brushes = vec![(crate::state::Tool::Pencil, pencil), (crate::state::Tool::Eraser, eraser)];
     assert!(run_fired(&mut app, &ctx, &command(BrushSettingsCommand::CopyTexture)));
-    let scale = |app: &PhotocraftApp, tool| app.ui.tool_brushes.iter().find(|(t, _)| *t == tool).unwrap().1.texture.scale;
+    let scale = |app: &StillroomApp, tool| app.ui.tool_brushes.iter().find(|(t, _)| *t == tool).unwrap().1.texture.scale;
     assert_eq!(scale(&app, crate::state::Tool::Pencil), 2.5);
     assert_eq!(scale(&app, crate::state::Tool::Eraser), 1.0, "a tool with Texture off keeps its own");
 }

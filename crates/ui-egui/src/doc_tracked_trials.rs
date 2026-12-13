@@ -12,21 +12,21 @@ use photocraft_engine::channel_cmds::ChannelTarget;
 use photocraft_engine::jobs::Started;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::states_id;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 /// The app with two new documents, A (index 0) and B (index 1), each with a pixel layer, B active, settled.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut s = photocraft_engine::Session::new();
         for _ in 0..2 {
             s.execute("file.new", json!({"width": 200, "height": 100})).unwrap();
             s.execute("layer.new.layer", json!({})).unwrap();
         }
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        StillroomApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(8);
     h

@@ -9,7 +9,7 @@ use egui_kittest::kittest::Queryable;
 use photocraft_doc::vector::{Path, PathOp};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -17,8 +17,8 @@ const SQUARE: [[i32; 2]; 4] = [[100, 300], [300, 300], [300, 500], [100, 500]];
 const TRIANGLE: [[i32; 2]; 3] = [[400, 300], [600, 300], [500, 500]];
 const NONE: Modifiers = Modifiers::NONE;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -27,38 +27,38 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The issue's "Path 1": a square and a triangle, targeted in the Paths panel.
-fn with_path_1(app: &mut PhotocraftApp, name: &str) {
+fn with_path_1(app: &mut StillroomApp, name: &str) {
     let subpaths = json!([{"closed": true, "op": "combine", "knots": SQUARE}, {"closed": true, "op": "combine", "knots": TRIANGLE}]);
     app.run("path.set", json!({"name": name, "path": {"subpaths": subpaths}})).unwrap();
     app.ui.selected_path = Some(name.into());
 }
 
-fn saved(app: &PhotocraftApp) -> Path {
+fn saved(app: &StillroomApp) -> Path {
     app.session.active().unwrap().doc.paths[0].path.clone()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &StillroomApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
     testing::press(app, from, NONE);
     testing::move_to(app, [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0], NONE);
     testing::move_to(app, to, NONE);
     testing::release(app, to, NONE);
 }
 
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut StillroomApp, at: [f64; 2]) {
     testing::press(app, at, NONE);
     testing::release(app, at, NONE);
 }
 
 /// One drag, one step named `name`.
-fn assert_drag_step(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], name: &str) {
+fn assert_drag_step(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2], name: &str) {
     let n = steps(app);
     drag(app, from, to);
     assert_eq!(steps(app), n + 1, "one History step ({})", app.ui.status);
@@ -116,24 +116,24 @@ fn work_path_drags_keep_their_names() {
 }
 
 /// The vector tools' options bar for `tool`, laid out once.
-fn bar(app: Box<PhotocraftApp>, tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<StillroomApp>, tool: Tool) -> Harness<'static, Box<StillroomApp>> {
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_size(vec2(1400.0, 400.0)).with_context(ctx).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 ui.horizontal(|ui| crate::vector_ui::options_bar(app, ui, tool));
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// Picks `entry` from the Path operations menu of `tool`'s bar: the step count before and the
 /// harness after.
-fn pick(app: Box<PhotocraftApp>, tool: Tool, entry: &str) -> (usize, Harness<'static, Box<PhotocraftApp>>) {
+fn pick(app: Box<StillroomApp>, tool: Tool, entry: &str) -> (usize, Harness<'static, Box<StillroomApp>>) {
     let n = steps(&app);
     let mut h = bar(app, tool);
     h.get_by_label("Path operations").click();
@@ -143,7 +143,7 @@ fn pick(app: Box<PhotocraftApp>, tool: Tool, entry: &str) -> (usize, Harness<'st
     (n, h)
 }
 
-fn assert_one_step(n: usize, h: &Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn assert_one_step(n: usize, h: &Harness<'_, Box<StillroomApp>>, name: &str) {
     let app = h.state();
     assert_eq!(steps(app), n + 1, "one History step ({})", app.ui.status);
     assert_eq!(last_step(app).as_deref(), Some(name));

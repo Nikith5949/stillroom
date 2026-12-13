@@ -1,6 +1,6 @@
-use super::{PhotocraftApp, theme};
+use super::{StillroomApp, theme};
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Shows `theme` and saves it as the theme of its mode, which becomes the appearance mode.
     pub fn set_theme(&mut self, ctx: &egui::Context, theme: theme::AppTheme) {
         if let Err(e) = self.save_theme(&theme) {
@@ -65,7 +65,7 @@ impl PhotocraftApp {
     }
 }
 
-impl PhotocraftApp {
+impl StillroomApp {
     /// Install the app's icons, fonts, image loaders and the theme. Call from the app creator
     /// (and again for a replacement Context) before the first `run_ui` so the very first frame
     /// renders; otherwise `logic` does it and the first frame is skipped.
@@ -111,7 +111,7 @@ impl PhotocraftApp {
         theme::install_runtime(ctx, frame, settings);
         egui_extras::install_image_loaders(ctx);
         theme::apply(ctx, &theme);
-        // egui's own ⌘+ / ⌘- / ⌘0 scale the whole interface; PhotoCraft zooms the canvas instead
+        // egui's own ⌘+ / ⌘- / ⌘0 scale the whole interface; Stillroom zooms the canvas instead
         // (shortcuts.rs), like Photoshop.
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
         // A pointer move that changes nothing under the pointer runs no frame (#17148).
@@ -134,7 +134,7 @@ mod tests {
         input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(2.0);
         ctx.input_mut(|state| state.raw = input.clone());
         let interface = Interface { language: "ja".into(), ui_font_size: UiFontSize::Large, ui_scale: UiScale::P100, ..Default::default() };
-        PhotocraftApp::setup(&ctx, theme::AppTheme::default(), None, None, Some(&interface));
+        StillroomApp::setup(&ctx, theme::AppTheme::default(), None, None, Some(&interface));
         ctx.run_ui(input, |ui| {
             assert_eq!(crate::i18n::current(), crate::i18n::Lang::from_pref("ja"));
             assert_eq!(ui.ctx().pixels_per_point(), 1.0);

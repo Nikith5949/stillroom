@@ -7,14 +7,14 @@ use serde_json::json;
 
 use super::*;
 
-fn app(color: &str, mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(color: &str, mode: &str, depth: u32) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": color, "mode": mode, "depth": depth})).unwrap();
     app.hover_doc = Some([3.5, 3.5]);
     app
 }
 
-fn picker(app: &PhotocraftApp, rgb: [u8; 3]) -> [u8; 4] {
+fn picker(app: &StillroomApp, rgb: [u8; 3]) -> [u8; 4] {
     let converter = CmykConverter::new(app.session.color().working(photocraft_doc::ColorMode::Cmyk)).unwrap();
     converter.from_srgb(rgb.map(|v| f32::from(v) / 255.0)).map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as u8)
 }

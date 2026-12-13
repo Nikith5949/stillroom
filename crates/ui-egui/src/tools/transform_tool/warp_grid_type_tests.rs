@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 /// Whether one pass of [`show_warp`] over `app`'s open Warp shows the grid.
-fn shows_grid(app: &PhotocraftApp) -> bool {
+fn shows_grid(app: &StillroomApp) -> bool {
     let (Some(t), Some(pv)) = (app.ui.transform.as_ref(), app.transform_preview.as_ref()) else { panic!("Warp is open") };
     let w = t.session.warp().expect("the Warp phase");
     let mut out = Shown::default();
@@ -20,8 +20,8 @@ fn shows_grid(app: &PhotocraftApp) -> bool {
 }
 
 /// A 64 × 64 document whose active layer is a pixel layer with a red square, or a type layer.
-fn app_with(type_layer: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(type_layer: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     if type_layer {

@@ -1,6 +1,6 @@
 //! The painting cursor of the brush tools, over the framework's `BrushCursor`.
 //!
-//! The app keeps one [`BrushTip`] for the brush (`PhotocraftApp::brush_tip`), rebuilt by [`sync_tip`] only when
+//! The app keeps one [`BrushTip`] for the brush (`StillroomApp::brush_tip`), rebuilt by [`sync_tip`] only when
 //! a field the outline depends on changes, so the framework reuses its cursor image while the pointer moves.
 //! The Pencil and the Eraser in Pencil or Block mode have no held tip: their pixel cell follows the pointer, so
 //! [`cursor`] builds it per call.
@@ -18,7 +18,7 @@ use photocraft_engine::prefs::{BrushTipOutlineWeight, PaintingCursor as Painting
 use photocraft_paint::brush::{BrushSettings, Control, TipShape};
 use photocraft_paint::dynamics::{StepInput, apply_pose, control_angle};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The brush fields a tip's outline depends on. The size is part of it only for a plain round tip, whose radii
@@ -56,7 +56,7 @@ fn is_plain(b: &BrushSettings) -> bool {
 
 /// The size and kind of the aliased cursor tip the `tool` has: the Pencil's, the Eraser's in Pencil mode, and the
 /// Eraser's square Block (`true`), which takes the block size.
-fn aliased(app: &PhotocraftApp, tool: Tool) -> Option<(f32, bool)> {
+fn aliased(app: &StillroomApp, tool: Tool) -> Option<(f32, bool)> {
     if crate::eraser_ui::block_mode(app, tool) {
         return Some((crate::eraser_ui::block_size(app), true));
     }
@@ -65,7 +65,7 @@ fn aliased(app: &PhotocraftApp, tool: Tool) -> Option<(f32, bool)> {
 
 /// Builds the held tip for the active brush when its outline changed; a size change alone only updates the
 /// diameter. Runs once per pass before the tool host, so [`cursor`] only reads.
-pub(crate) fn sync_tip(app: &mut PhotocraftApp) {
+pub(crate) fn sync_tip(app: &mut StillroomApp) {
     if aliased(app, app.ui.tool).is_some() {
         return;
     }
@@ -224,7 +224,7 @@ fn read_tone(doc: &photocraft_doc::Document, shown: photocraft_geom::Rect, side:
 /// so a move within one pixel composites nothing. The composite runs on a worker thread (a layer with effects can
 /// take seconds to build its maps after each stroke): until it arrives the ring keeps the look it had, and the canvas
 /// runs again every [`READ_POLL_SECONDS`] to take it.
-pub(crate) fn ring_tone(app: &mut PhotocraftApp, cx: &ToolContext<'_>, stroking: bool) -> RingTone {
+pub(crate) fn ring_tone(app: &mut StillroomApp, cx: &ToolContext<'_>, stroking: bool) -> RingTone {
     // A finished read is taken first, whichever pixel it was for: it is the newest answer there is.
     let done = app
         .ring_backdrop
@@ -316,7 +316,7 @@ fn outline_weight(pref: BrushTipOutlineWeight) -> OutlineWeight {
 
 /// The cursor of the active painting tool over the canvas. Reads the tip [`sync_tip`] built; with no view or no
 /// tip it is the system arrow. The ring takes the [`ring_tone`] of the backdrop, held while `painting`.
-pub(crate) fn cursor(app: &mut PhotocraftApp, cx: &ToolContext<'_>, painting: bool) -> Cursor {
+pub(crate) fn cursor(app: &mut StillroomApp, cx: &ToolContext<'_>, painting: bool) -> Cursor {
     let arrow = Cursor::System(CursorIcon::Default);
     let Some(space) = cx.space() else { return arrow };
     let tool = app.ui.tool;

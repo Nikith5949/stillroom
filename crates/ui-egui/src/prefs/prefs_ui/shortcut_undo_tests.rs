@@ -1,6 +1,6 @@
 //! #14314: Edit › Keyboard Shortcuts has one Undo button. It steps the last committed key change back, then reads
 //! Redo and steps it forward again. How the button follows recording and conflicts is craft-menu's own (its
-//! `undo_toggle` trials); this drives PhotoCraft's dialog through it.
+//! `undo_toggle` trials); this drives Stillroom's dialog through it.
 
 use craft::keymap::{Binding, CommandRef};
 use egui::accesskit::Role;
@@ -9,10 +9,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::shortcut_capture_tests::{harness, tap};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// Whether each footer button named `name` can be clicked.
-fn buttons(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Vec<bool> {
+fn buttons(h: &Harness<'_, Box<StillroomApp>>, name: &str) -> Vec<bool> {
     h.query_all_by_role(Role::Button)
         .filter(|node| node.accesskit_node().label().as_deref() == Some(name))
         .map(|node| !node.accesskit_node().is_disabled())
@@ -20,7 +20,7 @@ fn buttons(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Vec<bool> {
 }
 
 /// Clicks the one button named `name`.
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn click(h: &mut Harness<'_, Box<StillroomApp>>, name: &str) {
     let button = h
         .query_all_by_role(Role::Button)
         .find(|node| node.accesskit_node().label().as_deref() == Some(name))
@@ -29,7 +29,7 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
     h.run_steps(2);
 }
 
-fn copy_keys(app: &PhotocraftApp) -> Vec<Binding> {
+fn copy_keys(app: &StillroomApp) -> Vec<Binding> {
     app.prefs_rt.shortcuts.as_ref().expect("the dialog is open").keymap.bindings(&CommandRef::new("edit.copy"))
 }
 

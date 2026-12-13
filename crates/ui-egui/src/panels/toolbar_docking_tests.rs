@@ -14,10 +14,10 @@ use serde_json::json;
 const SIZE: egui::Vec2 = egui::vec2(1200.0, 800.0);
 
 /// The whole app in a 1200 x 800 window with a small document open.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(SIZE).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        StillroomApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).expect("set the fixture's label language");
         app.run("file.new", json!({"width": 64, "height": 64})).expect("new document");
         app
@@ -27,19 +27,19 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Moves the toolbar's column beside the column holding `anchor`, after it in the dock's column order or before it.
-fn dock_toolbar_beside(h: &mut Harness<'static, Box<PhotocraftApp>>, anchor: &str, after: bool) {
+fn dock_toolbar_beside(h: &mut Harness<'static, Box<StillroomApp>>, anchor: &str, after: bool) {
     let action = Action::move_column(TOOLBAR.to_owned(), Target::at(anchor.to_owned(), DockPlacement::column(after)));
     crate::panel_docking::apply(h.state_mut(), vec![action]).expect("the toolbar docks beside the column");
     h.run_steps(6);
 }
 
 /// The rect of the innermost node named `label`.
-fn rect_of(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> Option<Rect> {
+fn rect_of(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> Option<Rect> {
     h.query_all_by_label(label).last().map(|node| node.rect())
 }
 
 /// Right-clicks the middle of `rect`, which opens a tool slot's flyout.
-fn right_click(h: &mut Harness<'static, Box<PhotocraftApp>>, rect: Rect) {
+fn right_click(h: &mut Harness<'static, Box<StillroomApp>>, rect: Rect) {
     let at: Pos2 = rect.center();
     h.event(egui::Event::PointerMoved(at));
     h.run_steps(1);
@@ -50,7 +50,7 @@ fn right_click(h: &mut Harness<'static, Box<PhotocraftApp>>, rect: Rect) {
     h.run_steps(4);
 }
 
-fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'static, Box<StillroomApp>>, from: Pos2, to: Pos2) {
     let button = |pos, pressed| egui::Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
     h.event(egui::Event::PointerMoved(from));
     h.run_steps(1);
@@ -66,7 +66,7 @@ fn drag(h: &mut Harness<'static, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
 
 /// The Lasso slot's flyout rows, opened from the toolbar: the slot's button (it shows the Selection
 /// Brush, the slot's first tool) and the Polygonal Lasso row.
-fn lasso_flyout(h: &mut Harness<'static, Box<PhotocraftApp>>) -> (Rect, Rect) {
+fn lasso_flyout(h: &mut Harness<'static, Box<StillroomApp>>) -> (Rect, Rect) {
     let button = rect_of(h, "Selection Brush Tool").expect("the Lasso slot is drawn");
     right_click(h, button);
     let row = rect_of(h, "Polygonal Lasso Tool").expect("the Lasso flyout is open");
@@ -107,7 +107,7 @@ fn flyouts_open_to_the_right_at_the_left_edge() {
 }
 
 /// Where the toolbar is: in a frame of the docked tree (`Node`), in a dock column or floating.
-fn toolbar_place(app: &PhotocraftApp) -> Option<PanelPlace> {
+fn toolbar_place(app: &StillroomApp) -> Option<PanelPlace> {
     app.ui.docking.layout().place(&TOOLBAR.to_owned())
 }
 
@@ -115,7 +115,7 @@ fn toolbar_place(app: &PhotocraftApp) -> Option<PanelPlace> {
 /// while docking it at either edge still works.
 #[test]
 fn the_toolbar_never_docks_beside_the_canvas() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     let before = serde_json::to_value(&app.ui.docking).unwrap();
     for zone in ["top", "bottom", "left", "right"] {
@@ -130,14 +130,14 @@ fn the_toolbar_never_docks_beside_the_canvas() {
 /// A workspace saved while the toolbar could still dock below the canvas loads with it in a dock column of its own.
 #[test]
 fn a_saved_toolbar_below_the_canvas_loads_in_a_dock_column() {
-    let mut old = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut old = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     // Unrestricted permissions, as the release before this change let the toolbar dock there.
     let below = Action::move_column(TOOLBAR.to_owned(), Target::at(CANVAS.to_owned(), DockPlacement::Split(DockSide::Bottom)));
     std::sync::Arc::make_mut(&mut old.ui.docking).apply(below, false, |_: &String| Permissions::ALL).unwrap();
     assert!(matches!(toolbar_place(&old), Some(PanelPlace::Node(_))));
     let saved = crate::panel_docking::snapshot(&old);
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     crate::panel_docking::load(&mut app, &saved);
     assert!(matches!(toolbar_place(&app), Some(PanelPlace::Dock { .. })), "{:?}", toolbar_place(&app));
     assert!(app.ui.docking.layout().contains(&CANVAS.to_owned()));
@@ -149,7 +149,7 @@ fn the_floating_toolbar_switches_columns_by_its_header_button() {
     h.state_mut().run("window.panel.float", json!({"panel": TOOLBAR, "column": true, "x": 350, "y": 90})).expect("the Tools palette floats");
     h.run_steps(4);
 
-    let placement = |app: &PhotocraftApp| {
+    let placement = |app: &StillroomApp| {
         let window = app.ui.docking.layout().floating.iter().find(|window| window.panels().any(|panel| panel == TOOLBAR)).expect("floating Tools");
         (window.rect, window.column.steps)
     };

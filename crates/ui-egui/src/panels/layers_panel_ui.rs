@@ -14,7 +14,7 @@ use craft::ui::runtime::env::Env;
 use photocraft_doc::Document;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const OPTIONS_PREF: &str = "ui.layersPanelOptions";
 const CLIP_PREF: &str = "interface.clipThumbnailsToLayerBounds";
@@ -83,7 +83,7 @@ fn settings_of(saved: &Value) -> LayersSettings {
 
 /// Save independently of Workspace > Remember Workspace Changes, as Photoshop does. A pick of the
 /// current value writes nothing unless the saved entry is missing or stale.
-pub fn persist_options(app: &mut PhotocraftApp) {
+pub fn persist_options(app: &mut StillroomApp) {
     let value = options_value(&app.ui.layers_settings);
     if app.session.prefs().dialogs.get(OPTIONS_PREF) == Some(&value) {
         return;
@@ -94,7 +94,7 @@ pub fn persist_options(app: &mut PhotocraftApp) {
 }
 
 /// Restore independently from a saved workspace. Older preferences retain the defaults.
-pub fn restore_options(app: &mut PhotocraftApp) {
+pub fn restore_options(app: &mut StillroomApp) {
     let saved = app.session.prefs().dialogs.get(OPTIONS_PREF).map(settings_of);
     if let Some(settings) = saved {
         app.ui.layers_settings = settings;
@@ -103,19 +103,19 @@ pub fn restore_options(app: &mut PhotocraftApp) {
 
 /// Thumbnail Contents as the shared preference has it: Layer Bounds is Clip Thumbnails to Layer
 /// Bounds (#4281), which frames each layer's pixels instead of the canvas.
-pub fn thumbnail_contents(app: &PhotocraftApp) -> ThumbContents {
+pub fn thumbnail_contents(app: &StillroomApp) -> ThumbContents {
     if app.session.prefs().interface.clip_thumbnails_to_layer_bounds { ThumbContents::LayerBounds } else { ThumbContents::EntireDocument }
 }
 
 /// Writes Thumbnail Contents into the clip preference when it differs.
-fn set_contents(app: &mut PhotocraftApp, contents: ThumbContents) -> Result<(), String> {
+fn set_contents(app: &mut StillroomApp, contents: ThumbContents) -> Result<(), String> {
     if contents == thumbnail_contents(app) {
         return Ok(());
     }
     app.run("prefs.set", json!({"path": CLIP_PREF, "value": contents == ThumbContents::LayerBounds})).map(|_| ())
 }
 
-fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
+fn report(app: &mut StillroomApp, result: Result<(), String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -123,8 +123,8 @@ fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
 }
 
 /// The rows of the Layers panel menu, above the framework's own rows (Filter Options, Panel Options…, Collapse All Groups,
-/// Clip Thumbnails to Layer Bounds). Animation Options is not offered: PhotoCraft has no frame-unification buttons.
-pub(crate) fn panel_rows(app: &PhotocraftApp) -> Vec<PanelRow> {
+/// Clip Thumbnails to Layer Bounds). Animation Options is not offered: Stillroom has no frame-unification buttons.
+pub(crate) fn panel_rows(app: &StillroomApp) -> Vec<PanelRow> {
     // A pending crop's panel menu has nothing for its rows, only Tab Group (#17661).
     if crate::layer_row_ui::CropRows::of(app).is_some() {
         return crop_rows();
@@ -195,7 +195,7 @@ fn crop_rows() -> Vec<PanelRow> {
 
 /// The states of the framework's settings rows: Show Filters and Clip Thumbnails are checked when on. Duplicate Layer…
 /// reads Duplicate Layers… with several layers selected (#14615).
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     let row = |command: LayersPanelCommands, state: CommandState| (CommandRef::from(command), state);
     let mut states = vec![
         row(LayersPanelCommands::ShowFilters, CommandState::new().checked(app.ui.layers_settings.show_filters)),
@@ -239,7 +239,7 @@ struct StatesFacts<'a> {
 }
 
 /// [`command_states`], derived from [`StatesFacts`].
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = StatesFacts {
         rules: crate::menus::facts::RuleFacts::of(app),
         language: crate::i18n::current().code(),
@@ -249,9 +249,9 @@ pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::syn
     crate::app::framework::derived_states(app, name, &facts, || command_states(app))
 }
 
-/// Runs a fired settings command of the panel menu. `false` for every other command: PhotoCraft's `layer.arrange.*`
+/// Runs a fired settings command of the panel menu. `false` for every other command: Stillroom's `layer.arrange.*`
 /// bindings stay the one path of the stacking keys, and the catalogue commands run through the menus.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     if LayersMenuCommand::from_ref(command).is_some() {
         open_lock_layers(app);
         return true;
@@ -282,7 +282,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: 
 }
 
 /// Opens the Panel Options dialog over the current options.
-pub(crate) fn open_options(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_options(app: &mut StillroomApp) -> DialogId {
     let mut options = app.ui.layers_settings.options.clone();
     options.thumbnail_contents = thumbnail_contents(app);
     app.framework.dialogs.open(LayersOptionsDialog::new(options))
@@ -290,7 +290,7 @@ pub(crate) fn open_options(app: &mut PhotocraftApp) -> DialogId {
 
 /// Takes the Panel Options dialog's answer: OK saves the options and sets Thumbnail Contents in the shared preference;
 /// Cancel changes nothing.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut StillroomApp, _ctx: &egui::Context) {
     let Some(DialogResult::Ok(options)) = app.framework.dialogs.take::<LayersOptionsDialog>() else { return };
     let contents = options.thumbnail_contents;
     app.ui.layers_settings.options = options;
@@ -311,7 +311,7 @@ fn lock_params() -> Vec<Param> {
 }
 
 /// Opens the Lock Layers dialog with All ticked ([`LayersMenuCommand::LockLayersDialog`]).
-pub(crate) fn open_lock_layers(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_lock_layers(app: &mut StillroomApp) -> DialogId {
     let dialog = HostedParamDialog::new(app.ctx(), LOCK_LAYERS, DialogFields::new(), |fields| {
         ParamDialog::new(LOCK_LAYERS, tl!("Lock Layers"), lock_params()).values(Bind::bound(fields))
     });
@@ -324,7 +324,7 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// Runs the Lock Layers dialog's OK.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut StillroomApp, _ctx: &egui::Context, result: ParamResult) {
     let on = |key: &str| result.fields.bool(key).unwrap_or(false);
     let params = json!({"transparency": on("transparency"), "pixels": on("pixels"), "position": on("position"), "artboard": on("artboard"), "all": on("all")});
     let outcome = app.run(LOCK_LAYERS, params).map(|_| ());
@@ -343,7 +343,7 @@ pub(crate) struct ReorderPreview {
 
 /// Cache the on-canvas preview of the layer drop in `payload` (a `layer.moveTo` request), unless Preview on Canvas is off.
 /// Marks the destination as hovered every frame; the preview itself is rebuilt only when the target changes.
-pub(crate) fn preview_reorder(app: &mut PhotocraftApp, payload: &serde_json::Value) {
+pub(crate) fn preview_reorder(app: &mut StillroomApp, payload: &serde_json::Value) {
     if !app.ui.layers_settings.options.preview_on_canvas_when_reordering {
         app.reorder_preview = None;
         return;
@@ -374,12 +374,12 @@ pub(crate) fn preview_reorder(app: &mut PhotocraftApp, payload: &serde_json::Val
 
 /// What the canvas shows of the reorder preview, for its version (`region_versions::canvas`): its key changes with the
 /// drop target, which can change while the hovered layer stays the same (above or below one row).
-pub(crate) fn reorder_canvas_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn reorder_canvas_key(app: &StillroomApp) -> Option<u64> {
     app.reorder_preview.as_ref().map(|cache| cache.key)
 }
 
 /// The cached reorder preview and its compositor cache key for document `index`, if it was built for that document's current revision.
-pub(crate) fn display_reorder(app: &PhotocraftApp, index: usize) -> Option<(std::sync::Arc<Document>, u64)> {
+pub(crate) fn display_reorder(app: &StillroomApp, index: usize) -> Option<(std::sync::Arc<Document>, u64)> {
     if !app.ui.layers_settings.options.preview_on_canvas_when_reordering {
         return None;
     }
@@ -413,10 +413,10 @@ mod tests {
     use super::*;
     use photocraft_engine::Session;
 
-    fn app_with_document() -> Box<PhotocraftApp> {
+    fn app_with_document() -> Box<StillroomApp> {
         let mut session = Session::new();
         session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
-        PhotocraftApp::new(session, crate::Services::default())
+        StillroomApp::new(session, crate::Services::default())
     }
 
     fn fired(command: LayersPanelCommands) -> CommandRef {
@@ -449,7 +449,7 @@ mod tests {
     fn disabling_default_fill_masks_never_targets_an_absent_mask() {
         let mut session = Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = StillroomApp::new(session, crate::Services::default());
         app.ui.layers_settings.options.use_default_masks_on_fill_layers = false;
         persist_options(&mut app);
         app.run("layer.newFillLayer.solidColor", json!({"color": "#778899"})).unwrap();
@@ -536,7 +536,7 @@ mod tests {
     /// #143: Collapse All Groups closes every group, and the closed state survives a PSD and a .pcraft round trip.
     #[test]
     fn collapse_all_groups_closes_every_group_and_it_is_saved() {
-        let mut app = PhotocraftApp::new(nested(), crate::Services::default());
+        let mut app = StillroomApp::new(nested(), crate::Services::default());
         let ctx = app.ctx().clone();
         assert!(groups_open(&app.session).iter().all(|o| *o));
         assert!(run_fired(&mut app, &ctx, &fired(LayersPanelCommands::CollapseAll)));
@@ -557,13 +557,13 @@ mod tests {
     /// one New Group dialog.
     #[test]
     fn the_new_group_rows_open_the_one_new_group_dialog() {
-        let app = PhotocraftApp::new(nested(), crate::Services::default());
+        let app = StillroomApp::new(nested(), crate::Services::default());
         let rows = panel_rows(&app);
         let at = |id: &str| rows.iter().position(|r| matches!(r, PanelRow::Command(c) if c.id == id)).unwrap_or_else(|| panic!("no row {id}"));
         let collapse = at(fired(LayersPanelCommands::CollapseAll).id.as_str());
         for command in [crate::new_group_ui::NEW_GROUP, crate::new_group_ui::FROM_LAYERS] {
             assert!(at(command) < collapse, "{command} comes before Collapse All Groups");
-            let mut app = PhotocraftApp::new(nested(), crate::Services::default());
+            let mut app = StillroomApp::new(nested(), crate::Services::default());
             let app_ctx = app.ctx().clone();
             crate::menus::invoke(&mut app, &app_ctx, command, json!({})).unwrap();
             assert!(app.dialog_open(), "{command} opens the New Group dialog");

@@ -1,11 +1,11 @@
 use super::{frame, menu};
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 use photocraft_engine::Session;
 use serde_json::json;
 
 #[test]
 fn print_size_uses_whole_screen_ppi_without_rounding_the_document() {
-    let mut app = PhotocraftApp::new(Session::new(), Services::default());
+    let mut app = StillroomApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 320, "height": 240})).unwrap();
     let ctx = app.ctx().clone();
 

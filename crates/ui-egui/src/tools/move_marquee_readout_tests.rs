@@ -5,12 +5,12 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
 /// A white document whose only layer is the locked Background, with the Move tool and Auto-Select on: a press
 /// anywhere on the canvas starts the layer marquee.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
@@ -19,7 +19,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The readout rows of the pass that moves the pointer to `to`, as label and value text.
-fn readout(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<(String, String)> {
+fn readout(app: &mut StillroomApp, to: [f64; 2]) -> Vec<(String, String)> {
     tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, egui::Modifiers::NONE)
         .readout
         .expect("the layer marquee has a readout")

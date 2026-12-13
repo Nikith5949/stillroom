@@ -1,4 +1,4 @@
-//! #21093: the pointers PhotoCraft paints over the canvas are black and white, as the reference application's, not
+//! #21093: the pointers Stillroom paints over the canvas are black and white, as the reference application's, not
 //! tinted by the theme's accent.
 
 use craft::behavior::Cursor;

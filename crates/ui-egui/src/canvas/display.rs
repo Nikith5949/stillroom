@@ -1,5 +1,5 @@
 use super::strokes::live_stroke;
-use super::{Document, PhotocraftApp};
+use super::{Document, StillroomApp};
 use photocraft_doc::LayerContent;
 use photocraft_engine::color_cmds::ColorExt;
 
@@ -61,7 +61,7 @@ pub(crate) fn display_image(display: Option<&photocraft_engine::display_color::C
 /// with it (folded into the canvas caches' preview keys, so a monitor or profile change
 /// re-renders).
 pub(crate) fn canvas_display(
-    app: &PhotocraftApp,
+    app: &StillroomApp,
     doc: &Document,
     display: Option<u32>,
 ) -> (Option<std::sync::Arc<photocraft_engine::display_color::CanvasDisplay>>, u64) {
@@ -103,12 +103,12 @@ pub(crate) const GPU_OUTPUT: u32 = u32::MAX;
 
 /// The document to render: the committed one, or a clone with the live adjustment preview applied. It shows no
 /// proposed gradient: only a canvas picture does ([`display_doc_live`]).
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> (std::sync::Arc<Document>, u64) {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> (std::sync::Arc<Document>, u64) {
     display_doc_live(app, idx, None)
 }
 
 /// [`display_doc`] with the gradient `live` a tool proposes this pass. Nothing is kept for the next pass.
-pub(crate) fn display_doc_live(app: &mut PhotocraftApp, idx: usize, live: LiveProposal<'_>) -> (std::sync::Arc<Document>, u64) {
+pub(crate) fn display_doc_live(app: &mut StillroomApp, idx: usize, live: LiveProposal<'_>) -> (std::sync::Arc<Document>, u64) {
     if let Some(shown) = crate::frame_tool::display_doc(app, idx) {
         return shown;
     }
@@ -241,7 +241,7 @@ pub(crate) fn display_doc_live(app: &mut PhotocraftApp, idx: usize, live: LivePr
 /// `display_doc`'s live-adjust and Duotone documents, built once per document snapshot and key
 /// rather than on each of its 3–4 calls a frame (#4527): each build clones the whole document.
 fn memo_display(
-    app: &mut PhotocraftApp,
+    app: &mut StillroomApp,
     snapshot: &std::sync::Arc<Document>,
     key: u64,
     build: impl FnOnce() -> Option<Document>,
@@ -270,7 +270,7 @@ const DISPLAY_LUT: usize = 33;
 /// `doc`'s colour management: document → monitor profile and View › Proof Colors / Gamut
 /// Warning (the 32-bit preview is applied by the canvas shader, see [`hdr_preview`]). Returns the canvas `display` mode (0 none — the identity, e.g. sRGB on
 /// an sRGB monitor —, 1 LUT, 2 LUT + gamut warning, 3 matrix/shaper).
-pub(super) fn sync_display_lut(app: &mut PhotocraftApp, doc: &photocraft_doc::Document, key: u64, display: Option<u32>) -> u8 {
+pub(super) fn sync_display_lut(app: &mut StillroomApp, doc: &photocraft_doc::Document, key: u64, display: Option<u32>) -> u8 {
     let Some(gpu) = app.gpu.clone() else { return 0 };
     let output = display.unwrap_or(0);
     // Rebuild only when anything feeding the LUT changes.
@@ -309,6 +309,6 @@ pub(super) fn sync_display_lut(app: &mut PhotocraftApp, doc: &photocraft_doc::Do
 }
 
 /// View › 32-bit Preview Options for the GPU canvas shader: (exposure, gamma) when active.
-pub(super) fn hdr_preview(app: &PhotocraftApp, doc: &photocraft_doc::Document) -> Option<[f32; 2]> {
+pub(super) fn hdr_preview(app: &StillroomApp, doc: &photocraft_doc::Document) -> Option<[f32; 2]> {
     app.session.color().hdr_preview(doc).map(|h| [h.exposure, h.gamma])
 }

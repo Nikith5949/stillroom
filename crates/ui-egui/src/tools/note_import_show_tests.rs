@@ -6,15 +6,15 @@ use std::sync::Arc;
 use craft::host::{Picked, ScriptedFiles};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::panel_docking::{is_front, is_shown, show_panel};
 use crate::tools::analysis::NOTES;
 
 /// A document with no notes, file dialogs the test answers, and a saved document holding two notes.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Vec<u8>) {
+fn app() -> (Box<StillroomApp>, Arc<ScriptedFiles>, Vec<u8>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     for x in [10, 60] {
         app.run("notes.add", json!({"x": x, "y": 20})).unwrap();
@@ -24,13 +24,13 @@ fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Vec<u8>) {
     (app, files, source)
 }
 
-fn import(app: &mut PhotocraftApp, files: &ScriptedFiles, picked: Picked) {
+fn import(app: &mut StillroomApp, files: &ScriptedFiles, picked: Picked) {
     crate::menus::invoke(app, &egui::Context::default(), "file.import.notes", json!({})).unwrap();
     files.answer(picked).expect("Import Notes opens a file dialog");
     app.poll_file_dialog();
 }
 
-fn notes(app: &PhotocraftApp) -> usize {
+fn notes(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.notes.len()
 }
 

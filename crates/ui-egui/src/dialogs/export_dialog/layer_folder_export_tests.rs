@@ -56,7 +56,7 @@ mod planted_link {
 
     /// A document with filled layers `a/b:c*?`, `Dup` and `Dup` (bottom to top), plus an empty layer. Its file dialogs
     /// stay open until the test answers them.
-    fn app() -> (Box<PhotocraftApp>, Vec<LayerId>, LayerId, Written, Arc<ScriptedFiles>) {
+    fn app() -> (Box<StillroomApp>, Vec<LayerId>, LayerId, Written, Arc<ScriptedFiles>) {
         let written = Written::default();
         let capture = written.clone();
         let files = Arc::new(ScriptedFiles::held());
@@ -71,7 +71,7 @@ mod planted_link {
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
         app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
         app.run("layer.new.layer", json!({"name": "Blank"})).unwrap();
         let empty = app.session.active().unwrap().active_layer.unwrap();
@@ -86,7 +86,7 @@ mod planted_link {
 
     /// Layer › Export As on `ids` as PNG: Export asks for a destination, which the user answers with `path`. Returns the
     /// destination request.
-    fn export_layers_to(app: &mut PhotocraftApp, files: &ScriptedFiles, ids: &[LayerId], path: &std::path::Path) -> craft::host::PickRequest {
+    fn export_layers_to(app: &mut StillroomApp, files: &ScriptedFiles, ids: &[LayerId], path: &std::path::Path) -> craft::host::PickRequest {
         let ctx = app.ctx().clone();
         let id = open_layers(app, ids).unwrap();
         app.framework.dialogs.set_json_field(&ctx, id, "format", json!("png")).unwrap();

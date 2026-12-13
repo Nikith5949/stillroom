@@ -15,7 +15,7 @@ use egui::Color32;
 use photocraft_paint::{BrushSettings, StrokePoint, StrokeRenderer};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// A drag's footprint mask.
@@ -51,7 +51,7 @@ impl OverlayTint {
     /// The tint of a trail painted as `tone`: only the Remove tool's (`Danger`) reads the popup's pair,
     /// every other tone paints itself. Keyed on the tone the trail was made with, not on the tool now
     /// in the bar, so a spring-loaded key cannot restyle a stroke already being painted (#12549).
-    pub(crate) fn of(app: &PhotocraftApp, tone: TrailTone) -> Self {
+    pub(crate) fn of(app: &StillroomApp, tone: TrailTone) -> Self {
         if tone != TrailTone::Danger {
             return Self::plain();
         }
@@ -106,7 +106,7 @@ struct Dabs {
 impl Trail {
     /// An empty trail over a document of `doc` pixels. Big documents are stamped at a reduced
     /// scale (the mask's longest side is 1024 texels).
-    /// `serials` keeps its texture apart from earlier trails' (the app's [`PhotocraftApp::texture_serials`]).
+    /// `serials` keeps its texture apart from earlier trails' (the app's [`StillroomApp::texture_serials`]).
     pub fn new(serials: &mut craft::ui::primitives::Serials, doc: [u32; 2]) -> Self {
         let bounds = Rect::new(0.0, 0.0, f64::from(doc[0]), f64::from(doc[1]));
         Self { mask: CoverageMask::new(serials, bounds, 1024), fed: 0, dabs: None, tone: TrailTone::Light }
@@ -308,7 +308,7 @@ fn tone_of(tool: Tool) -> TrailTone {
 /// `app.canvas_tools` is out of the app while its family runs). Quick Selection shows the brush
 /// footprint, the Remove Tool the dabs' whole reach, every other tool the dabs' own coverage.
 /// A pass that feeds the same points again stamps nothing.
-pub(crate) fn feed(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]]) {
+pub(crate) fn feed(app: &mut StillroomApp, tool: Tool, points: &[[f64; 3]]) {
     let Some(st) = app.session.active() else { return };
     let size = [st.doc.size.width, st.doc.size.height];
     let mut brush = (*app.session.tools.brush).clone();
@@ -334,7 +334,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]]) {
 /// Shows the live stroke's trail and, while Remove strokes wait for Enter, their tint. A part
 /// with no trail does nothing. The Remove tool shows the colour and opacity its Overlay options popup
 /// set (#12549); every other tool's trail paints its tone exactly as before.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut StillroomApp, rect: egui::Rect) {
     // The live stroke's tint comes from the tone its own trail carries, so a spring-loaded tool key
     // pressed in the middle of a stroke cannot restyle the footprint already being painted (#12549).
     let live_tone = app.trail.as_ref().map(|trail| trail.tone);

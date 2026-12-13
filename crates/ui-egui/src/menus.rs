@@ -8,7 +8,7 @@ use craft::ui::contract::MemoProps;
 use craft::ui::runtime::commands::{CommandGate, CommandSet as _, EditCommands};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 mod bar;
 pub mod enable_rules;
@@ -40,7 +40,7 @@ pub(crate) use state::{retain_transform_modes, reveal_label};
 /// What may run from the menus now: the gate (a dialog, the shortcut recorder) and the per-command
 /// rules (a full-window workspace, a pending crop). Both bars, the runtime's command gate and
 /// [`allows`] read this one function.
-pub(crate) fn menu_gate(app: &PhotocraftApp) -> (Gate, ModalRules) {
+pub(crate) fn menu_gate(app: &StillroomApp) -> (Gate, ModalRules) {
     let gate = Gate::default().modal(app.dialog_open() || crate::prefs_ui::shortcuts_open(app)).recording_shortcut(crate::prefs_ui::recording(app));
     let workspace = app.smart_svg.modal_open() || crate::distort_ui::modal_workspace(app).is_some();
     let pending = crate::crop_ui::pending(app);
@@ -57,13 +57,13 @@ pub(crate) fn menu_gate(app: &PhotocraftApp) -> (Gate, ModalRules) {
     (gate, rules)
 }
 
-/// The runtime's gate over commands. Only PhotoCraft's catalogue commands are gated here: framework
+/// The runtime's gate over commands. Only Stillroom's catalogue commands are gated here: framework
 /// command sets and dialog-scoped commands pass, and the runtime's own modal rule decides them. The shell's
 /// screen-mode commands are judged as their View › Screen Mode rows, and the rows' own rules
 /// ([`refused`]) apply to them: their keys and menu items are one command. The framework's edit commands
-/// carry PhotoCraft's ids (`edit.cut`), so while a dialog is open they pass too: the runtime gives them to the
+/// carry Stillroom's ids (`edit.cut`), so while a dialog is open they pass too: the runtime gives them to the
 /// focused text field, whose own selection and clipboard enable them, or refuses them (#18268).
-pub(crate) fn command_gate(app: &PhotocraftApp) -> CommandGate {
+pub(crate) fn command_gate(app: &StillroomApp) -> CommandGate {
     let (gate, rules) = menu_gate(app);
     // The refusals follow the rows' rules, so they are derived from the facts the menu model is built from.
     let refused = craft::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photocraft-refused-commands"), &facts::MenuFacts::of(app), || refused(app));
@@ -91,7 +91,7 @@ struct GateProps {
 }
 
 /// [`command_gate`]'s test for one command, for callers that hold no gate.
-pub(crate) fn allows(app: &PhotocraftApp, command: &CommandRef) -> bool {
+pub(crate) fn allows(app: &StillroomApp, command: &CommandRef) -> bool {
     let (gate, rules) = menu_gate(app);
     let perspective = crate::perspective_crop_ui::menu_document(app).is_some();
     gated(&gate, &rules, &refused(app), perspective, command)
@@ -110,10 +110,10 @@ fn gated(gate: &Gate, rules: &ModalRules, refused: &[CommandRef], perspective: b
 
 pub(crate) use state::zoom_out_at_minimum;
 
-/// The framework commands PhotoCraft's state turns off now: the shell's screen modes its View › Screen Mode rows
+/// The framework commands Stillroom's state turns off now: the shell's screen modes its View › Screen Mode rows
 /// grey (no full screen without a document, #9349; none while type is edited), and the canvas colour keys of the
 /// held Hand while type is edited, and the document canvas's Zoom Out at its minimum.
-fn refused(app: &PhotocraftApp) -> Vec<CommandRef> {
+fn refused(app: &StillroomApp) -> Vec<CommandRef> {
     let screen_modes = crate::shortcut_dispatch::RUNTIME_COMMANDS
         .iter()
         .filter(|(id, _)| crate::shortcut_dispatch::is_screen_mode(id) && crate::view_cmds::is_enabled(app, id) == Some(false))
@@ -184,7 +184,7 @@ mod open_recent_tests {
 
     #[test]
     fn tracks_dedupes_caps_and_lists() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.push_recent("/tmp/a.png");
         app.push_recent("/tmp/b.psd");
         app.push_recent("/tmp/a.png"); // de-dupe → moves to front
@@ -238,7 +238,7 @@ mod open_recent_tests {
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
         let path = std::env::temp_dir().join("photocraft_recent_test.pcraft");
         std::fs::write(&path, b"x").unwrap();
         let p = path.to_string_lossy().to_string();
@@ -263,7 +263,7 @@ mod quick_export_label_tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         for (value, expected) in [("png", "PNG"), ("jpg", "JPG"), ("gif", "GIF"), ("webp", "WebP"), ("exr", "EXR")] {
             app.run("prefs.set", json!({"values": {"export.quickExportFormat": value}})).unwrap();
             let rows = menu_rows(&app);
@@ -286,7 +286,7 @@ mod reveal_label_tests {
 
     #[test]
     fn smart_objects_reveal_item_names_the_platform_file_manager() {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         let id = "layer.smartObjects.revealInFinder";
         let rows = menu_rows(&app);
         let reveal: Vec<_> = rows.iter().filter(|r| r.command.id == id).collect();
@@ -305,8 +305,8 @@ mod window_documents_tests {
     use super::*;
     use serde_json::json;
 
-    fn app(docs: usize) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app(docs: usize) -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         for _ in 0..docs {
             app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         }
@@ -315,7 +315,7 @@ mod window_documents_tests {
     }
 
     /// The rows after Window's last own item: a separator and the documents.
-    fn listed(app: &PhotocraftApp) -> Vec<(String, String, bool)> {
+    fn listed(app: &StillroomApp) -> Vec<(String, String, bool)> {
         let rows = menu_rows(app);
         let window: Vec<_> = rows.iter().filter(|r| r.path == ["Window"]).collect();
         let at = window.iter().position(|r| r.command.id.starts_with(DOCUMENT_ITEM)).unwrap_or(window.len());

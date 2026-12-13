@@ -8,12 +8,12 @@ use serde_json::json;
 
 use super::layers_replace_mask_tests::harness;
 use crate::{
-    PhotocraftApp,
+    StillroomApp,
     dialogs::{alerts, replace_vector_mask_prompt::ReplaceVectorMask},
     layers_panel_nodes::{drag, layer_id, name_point, thumb},
 };
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn setup() -> H {
     let mut session = Session::new();

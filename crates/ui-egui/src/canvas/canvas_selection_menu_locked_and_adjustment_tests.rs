@@ -7,11 +7,11 @@ use serde_json::json;
 
 use super::count_tests::right_click;
 use super::{MenuKind, Tool, choose, entry_enabled};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 /// The measured document: a white Background and a "Pixels" layer with a black rectangle.
-fn document() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> (Box<StillroomApp>, LayerId) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Pixels"})).unwrap();
     let pixels = app.session.active().unwrap().active_layer.unwrap();
@@ -22,7 +22,7 @@ fn document() -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// Selects a rectangle overlapping the black one and right-clicks it with `tool`.
-fn open_menu(app: &mut PhotocraftApp, tool: Tool) {
+fn open_menu(app: &mut StillroomApp, tool: Tool) {
     app.run("select.rect", json!({"x": 15, "y": 15, "width": 30, "height": 25})).unwrap();
     app.ui.tool = tool;
     app.sync_views();
@@ -31,12 +31,12 @@ fn open_menu(app: &mut PhotocraftApp, tool: Tool) {
     assert_eq!((menu.tool, &menu.kind, menu.has_selection), (tool, &MenuKind::Tool, true));
 }
 
-fn offered(app: &PhotocraftApp, command: &str) -> bool {
+fn offered(app: &StillroomApp, command: &str) -> bool {
     entry_enabled(app, app.ui.canvas_tool_menu.as_ref().expect("the menu is open"), command)
 }
 
 /// The pixels of `layer` (its mask with `mask`) over the canvas.
-fn read(app: &PhotocraftApp, layer: LayerId, mask: bool) -> Vec<[f32; 4]> {
+fn read(app: &StillroomApp, layer: LayerId, mask: bool) -> Vec<[f32; 4]> {
     let doc = &app.session.active().unwrap().doc;
     let l = doc.layer(layer).unwrap();
     let surface = if mask { &l.mask.as_ref().expect("the layer has a mask").surface } else { l.surface().expect("a pixel layer") };

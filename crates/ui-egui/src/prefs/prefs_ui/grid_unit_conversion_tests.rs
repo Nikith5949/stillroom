@@ -5,13 +5,13 @@ use photocraft_engine::prefs::{GuidesGridAndSlices, SavedPrefsExt, gridline_rang
 use serde_json::{Value, json};
 
 use super::{apply_window, open_preferences};
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<StillroomApp>>;
 
 fn window(unit: &str, spacing: f64) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        StillroomApp::setup_context(&cc.egui_ctx, Default::default());
         let mut session = photocraft_engine::Session::new();
         session
             .execute(
@@ -23,7 +23,7 @@ fn window(unit: &str, spacing: f64) -> H {
                 }}),
             )
             .unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         open_preferences(&mut app, "guidesGridAndSlices");
         app
     });

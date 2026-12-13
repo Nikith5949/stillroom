@@ -2,7 +2,7 @@
 //!
 //! Usage:
 //! ```sh
-//! cargo run --release -p photocraft-cli --example gpu_bench -- [options]
+//! cargo run --release -p stillroom-cli --example gpu_bench -- [options]
 //! ```
 
 use std::path::PathBuf;
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let layers = args.layers as usize;
     let warm_runs = args.warm_runs as usize;
 
-    println!("# PhotoCraft CLI Headless Rendering Benchmark");
+    println!("# Stillroom CLI Headless Rendering Benchmark");
     println!();
 
     const MAX_SYNTHETIC_PIXELS: u64 = 256 * 1024 * 1024;

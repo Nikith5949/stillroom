@@ -6,8 +6,8 @@ use crate::canvas::testing;
 
 const OPACITY: f32 = 0.473;
 
-fn app(vary: bool, disable: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(vary: bool, disable: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -19,7 +19,7 @@ fn app(vary: bool, disable: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn drag(app: &mut StillroomApp, x: f64, y: f64) {
     let chord = egui::Modifiers { alt: true, ctrl: true, ..Default::default() };
     testing::press(app, [100.0, 50.0], chord);
     testing::move_to(app, [x, y], chord);

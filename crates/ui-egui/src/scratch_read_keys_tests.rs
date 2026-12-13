@@ -8,12 +8,12 @@ use craft::layers::ui::thumbs::{LayerThumb, ThumbContents};
 use craft::ui::primitives::textures::{ThumbRequest, ThumbSource};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::channels_panel::Row;
 use crate::scratch_reads::tests::simulate_read_error_transition;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("paint.stroke", json!({"points": [[4, 4], [40, 30]], "size": 8, "color": "#2060c0"})).unwrap();
@@ -106,7 +106,7 @@ fn the_navigator_picture_draws_again_after_a_scratch_read_error_transition() {
     let ctx = app.ctx().clone();
     let doc = app.session.active().unwrap().doc.id;
     crate::canvas::navigator_texture(&mut app, &ctx, 0).unwrap();
-    let held = |app: &PhotocraftApp| app.navigator_textures.get(&doc).map(|(_, key, _, texture)| (*key, texture.id())).unwrap();
+    let held = |app: &StillroomApp| app.navigator_textures.get(&doc).map(|(_, key, _, texture)| (*key, texture.id())).unwrap();
     let before = held(&app);
     crate::canvas::navigator_texture(&mut app, &ctx, 0).unwrap();
     assert_eq!(held(&app), before, "nothing changed: the same picture");

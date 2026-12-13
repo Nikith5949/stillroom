@@ -28,7 +28,7 @@ use photocraft_doc::{ArtboardBackground, Layer, LayerContent, LayerId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::move_tool::MoveTool;
 use crate::canvas::tools::{FamilyTool, ToolScope};
@@ -89,13 +89,13 @@ fn pixel_edges(r: DocRect) -> [i64; 4] {
 }
 
 /// The selected board: the active layer's artboard, with its edges.
-fn active_board(app: &PhotocraftApp) -> Option<(LayerId, [i64; 4])> {
+fn active_board(app: &StillroomApp) -> Option<(LayerId, [i64; 4])> {
     let st = app.session.active()?;
     let id = st.doc.artboard_of(st.active_layer?)?;
     Some((id, edges(st.doc.layer(id).and_then(Layer::artboard)?.rect)))
 }
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut StillroomApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -127,7 +127,7 @@ fn shown_of(b: ArtboardBackground) -> Shown {
 }
 
 /// The boards, rebuilt from the document each pass.
-pub(crate) fn items(app: &PhotocraftApp) -> Boards {
+pub(crate) fn items(app: &StillroomApp) -> Boards {
     let mut out = Boards::default();
     let Some(st) = app.session.active() else { return out };
     let active = active_board(app).map(|b| b.0);
@@ -183,7 +183,7 @@ fn hidden_by_mask(layer: &Layer) -> bool {
 }
 
 /// The size a click places while Add New Artboard's mode is on.
-fn placing_size(app: &PhotocraftApp) -> Option<Size> {
+fn placing_size(app: &StillroomApp) -> Option<Size> {
     app.ui.artboard_tool.adding.then(|| {
         let [w, h] = bar::bar_size(app);
         Size::new(w as f64, h as f64)
@@ -205,7 +205,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut ArtboardTool, _h
 /// Takes the tool's events after the host ran. A press on an empty part of a board selects the Move tool and hands it
 /// the press: the host keeps the press open, so the Move tool takes its drag from the next pass (#19827). A press the
 /// host already ended in the same pass (a quick click) leaves the Move tool nothing to take.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut ArtboardTool, mover: &mut MoveTool, response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut StillroomApp, state: &mut ArtboardTool, mover: &mut MoveTool, response: &ToolHostResponse) {
     let mut events = state.take_events();
     let ended = matches!(response.gesture, Some(GesturePhase::Commit | GesturePhase::Cancel));
     events.retain(|event| match event {
@@ -225,7 +225,7 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut ArtboardTool, mover: &m
 /// runs. Its events are applied here; a "+" answer goes to the tool, which reports it with the tool's own events, and
 /// so do the snap lines of a board being moved, which the tool host draws as smart guides (#19826). The overlay
 /// outlines the boards a move lines up with in the Smart Guides colour.
-pub(crate) fn show_overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show_overlay(app: &mut StillroomApp, ui: &mut egui::Ui, rect: egui::Rect) {
     if app.ui.tool != Tool::Artboard || app.session.active().is_none() {
         return;
     }
@@ -269,7 +269,7 @@ fn finished<T: Copy>(event: &EditEvent<T>) -> Option<T> {
 }
 
 /// Turns the framework's events into engine commands, one undo step each.
-pub(crate) fn apply(app: &mut PhotocraftApp, events: Vec<ArtboardEvent>) {
+pub(crate) fn apply(app: &mut StillroomApp, events: Vec<ArtboardEvent>) {
     for event in events {
         let boards = items(app);
         let id_of = |i: usize| boards.ids.get(i).copied();
@@ -341,21 +341,21 @@ pub(crate) fn apply(app: &mut PhotocraftApp, events: Vec<ArtboardEvent>) {
 }
 
 /// The states of the Artboard tool's commands: Add New Artboard is checked while the placing mode is on.
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &StillroomApp) -> Vec<(CommandRef, CommandState)> {
     // PLAN: assumed `From<ArtboardCommand> for CommandRef` (the command derive).
     let state = CommandState::new().enabled(app.session.active().is_some()).checked(app.ui.artboard_tool.adding);
     vec![(ArtboardCommand::AddNew.into(), state)]
 }
 
 /// [`command_states`], derived from what it reads: whether a document is open, and the placing mode.
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &StillroomApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = (app.session.active().is_some(), app.ui.artboard_tool.adding);
     crate::app::framework::derived_states(app, name, &facts, || command_states(app))
 }
 
 /// Runs a fired Artboard command: Add New Artboard flips the placing mode and adds no board. `ctx` is the shape every
 /// command source takes.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut StillroomApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     let add_new: CommandRef = ArtboardCommand::AddNew.into();
     if *command != add_new {
         return false;
@@ -366,7 +366,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: 
 
 /// The Artboard tool's options bar: the bar's members, then the gear menu. Add New Artboard and the Align menu are
 /// members of the framework bar.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub fn options_bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if tool != Tool::Artboard {
         return false;
     }
@@ -387,8 +387,8 @@ mod tests {
     use super::*;
     use crate::canvas::{ToolEvent, tool_event};
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<StillroomApp> {
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.sync_views();
         app.ui.extras.snap = false;
@@ -397,7 +397,7 @@ mod tests {
         app
     }
 
-    fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+    fn drag(app: &mut StillroomApp, from: [f64; 2], to: [f64; 2]) {
         let m = egui::Modifiers::NONE;
         tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, m);
@@ -405,11 +405,11 @@ mod tests {
         tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
     }
 
-    fn boards(app: &PhotocraftApp) -> Vec<photocraft_geom::Rect> {
+    fn boards(app: &StillroomApp) -> Vec<photocraft_geom::Rect> {
         app.session.active().unwrap().doc.artboards().iter().map(|b| b.2.rect).collect()
     }
 
-    fn steps(app: &PhotocraftApp) -> usize {
+    fn steps(app: &StillroomApp) -> usize {
         app.session.active().unwrap().history.past_len()
     }
 

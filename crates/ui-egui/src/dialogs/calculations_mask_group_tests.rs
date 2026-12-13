@@ -7,18 +7,18 @@
 use craft::ui::dialog::DialogId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 
 const CALC: &str = "image.calculations";
 const MASK_ON: &str = "__mask";
 const MASK_INVERT: &str = "__maskInvert";
 
-fn run(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn run(app: &mut StillroomApp, id: &str, params: Value) {
     app.run(id, params).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
-fn documents() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn documents() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 400, "height": 300, "mode": "gray", "background": "#000000", "name": "gray"}));
     run(&mut app, "file.new", json!({"width": 400, "height": 300, "background": "#c86432", "name": "target"}));
     run(&mut app, "select.rect", json!({"x": 200, "y": 0, "width": 200, "height": 300}));
@@ -33,11 +33,11 @@ fn documents() -> Box<PhotocraftApp> {
     app
 }
 
-fn index_of(app: &PhotocraftApp, name: &str) -> usize {
+fn index_of(app: &StillroomApp, name: &str) -> usize {
     app.session.documents().iter().position(|st| st.doc.name == name).unwrap_or_else(|| panic!("no document {name}"))
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut StillroomApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, CALC, json!({})).unwrap();
     let want = reply["dialog"].as_str().expect("the reply names a dialog").to_owned();
@@ -46,24 +46,24 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
     id
 }
 
-fn fields(app: &PhotocraftApp, id: DialogId) -> Value {
+fn fields(app: &StillroomApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|open| open.id == id).and_then(|open| open.fields).expect("an open dialog")
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut StillroomApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
     crate::dialogs::testing::show(app);
 }
 
 /// The 8-bit value of the newest alpha channel at `(x, y)`.
-fn result_at(app: &PhotocraftApp, x: i32, y: i32) -> u8 {
+fn result_at(app: &StillroomApp, x: i32, y: i32) -> u8 {
     let st = app.session.active().unwrap();
     (st.doc.channels.last().expect("a result channel").surface.pixel(x, y)[0] * 255.0).round() as u8
 }
 
 /// Opens the dialog, reads Red as Source 1 and Green as Source 2 under Normal, applies `edit` and OK.
-fn ok_with(app: &mut PhotocraftApp, edit: impl FnOnce(&mut PhotocraftApp, DialogId)) {
+fn ok_with(app: &mut StillroomApp, edit: impl FnOnce(&mut StillroomApp, DialogId)) {
     let d = open(app);
     set(app, d, "blending", json!("normal"));
     set(app, d, "source1Channel", json!("Red"));
@@ -147,7 +147,7 @@ fn the_mask_is_not_carried_to_the_next_opening() {
 
 #[test]
 fn a_single_layer_document_still_starts_the_mask_at_merged() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     run(&mut app, "file.new", json!({"width": 40, "height": 30, "background": "#c86432", "name": "one layer"}));
     app.sync_views();
     let d = open(&mut app);

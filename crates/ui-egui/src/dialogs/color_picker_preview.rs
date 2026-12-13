@@ -16,7 +16,7 @@ use photocraft_doc::{DocId, Document, LayerId};
 use photocraft_geom::Rect;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::color_picker_ui::{PickTarget, hex};
 
 /// The commands previewed: the text colour (`type_tool::open_color_picker`) and a gradient fill
@@ -100,7 +100,7 @@ fn layer_area(doc: &Document, layers: &[LayerId]) -> Rect {
 
 /// What the canvas shows of the preview, for its version (`region_versions::canvas`): the colour of the previewed
 /// picker on top.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<crate::color_picker_ui::ShownKey> {
+pub(crate) fn canvas_key(app: &StillroomApp) -> Option<crate::color_picker_ui::ShownKey> {
     let dialog = crate::color_picker_ui::top(app).filter(|id| crate::color_picker_ui::target(app, *id).is_some_and(owns))?;
     crate::color_picker_ui::shown_key(app, dialog)
 }
@@ -108,7 +108,7 @@ pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<crate::color_picker_ui::
 /// The document to draw while a previewed Color Picker is the top dialog: a copy with the picked
 /// colour applied. `None` (draw the document itself) without such a picker, while it shows its
 /// opening colour, for another document, or when the command refuses the preview.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut StillroomApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     // Under Free Transform the canvas shows the transform's preview, with the layer drawn where
     // the box puts it: a copy of the document would show it at its old place as well.
     let picker = crate::color_picker_ui::top(app).filter(|_| app.ui.transform.is_none());
@@ -193,7 +193,7 @@ pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Do
 /// The active document and the preview key on screen when that preview is exactly what OK
 /// commits for these picker `fields`. OK then counts the canvas as showing the document, so the
 /// commit refreshes only the target layers instead of the whole canvas.
-pub(crate) fn shown_for(app: &PhotocraftApp, target: &PickTarget, picked: &PickedColor) -> Option<(DocId, u64)> {
+pub(crate) fn shown_for(app: &StillroomApp, target: &PickTarget, picked: &PickedColor) -> Option<(DocId, u64)> {
     let (_, params) = preview_params(target, picked, None)?;
     let st = app.session.active()?;
     let (p, params) = (app.color_picker_preview.as_ref()?, params.to_string());
@@ -203,7 +203,7 @@ pub(crate) fn shown_for(app: &PhotocraftApp, target: &PickTarget, picked: &Picke
 
 /// Drop the previewed copy (the picker closed or went back to its opening colour). The areas
 /// stay, so the canvas can still refresh just the text layer on its way back to the document.
-fn forget_shown(app: &mut PhotocraftApp) {
+fn forget_shown(app: &mut StillroomApp) {
     if let Some(p) = app.color_picker_preview.as_mut() {
         p.shown = None;
         p.key = 0;
@@ -212,7 +212,7 @@ fn forget_shown(app: &mut PhotocraftApp) {
 
 /// The canvas area that differs between the frames keyed `before` and `after` (0 is the document
 /// itself) of revision `revision`: the target layers' bounds. `None` when either isn't ours.
-pub(crate) fn damage(app: &PhotocraftApp, doc: DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
+pub(crate) fn damage(app: &StillroomApp, doc: DocId, revision: u64, before: u64, after: u64) -> Option<Rect> {
     if before == after {
         return None;
     }

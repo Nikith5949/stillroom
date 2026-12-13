@@ -4,15 +4,15 @@
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A red layer "Empty" over the Background ("New Layer" is the last document step), with the Remove tool collecting
 /// strokes.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("edit.fill", json!({"color": "#dc1e1e"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Empty"})).unwrap();
@@ -24,33 +24,33 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn stroke(app: &mut PhotocraftApp, y: f64) {
+fn stroke(app: &mut StillroomApp, y: f64) {
     stroke_with(app, y, Modifiers::NONE);
 }
 
-fn stroke_with(app: &mut PhotocraftApp, y: f64, mods: Modifiers) {
+fn stroke_with(app: &mut StillroomApp, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: 12.0, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: 40.0, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: 40.0, y }, mods);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &StillroomApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// Whether the waiting-stroke tint covers the middle of the stroke drawn at `y`.
-fn tinted(app: &PhotocraftApp, y: f64) -> bool {
+fn tinted(app: &StillroomApp, y: f64) -> bool {
     app.remove_trail.as_ref().is_some_and(|t| {
         let s = f64::from(t.scale());
         t.coverage((26.0 / s) as usize, (y / s) as usize) > 0
     })
 }
 
-fn undo(app: &mut PhotocraftApp) {
+fn undo(app: &mut StillroomApp) {
     testing::key(app, Key::Z, Modifiers::COMMAND);
 }
 
@@ -93,7 +93,7 @@ fn with_nothing_waiting_undo_steps_back_the_document() {
 
 #[test]
 fn undo_stays_enabled_while_strokes_wait() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.ui.tool = Tool::Remove;
     app.ui.tool_options.remove_after_each_stroke = false;

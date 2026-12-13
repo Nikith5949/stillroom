@@ -8,19 +8,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The options bar of a new document with `tool`.
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<StillroomApp>> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(2400.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        move |ui, app: &mut Box<PhotocraftApp>| {
+        move |ui, app: &mut Box<StillroomApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,
@@ -30,7 +30,7 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The field named `label`, with or without its caption's colon.
-fn field<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &str) -> egui_kittest::Node<'a> {
+fn field<'a>(h: &'a Harness<'static, Box<StillroomApp>>, label: &str) -> egui_kittest::Node<'a> {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().is_some_and(|l| l.trim_end_matches(':') == label))
         .unwrap_or_else(|| panic!("the {label} field"))
@@ -38,13 +38,13 @@ fn field<'a>(h: &'a Harness<'static, Box<PhotocraftApp>>, label: &str) -> egui_k
 
 /// The value the field named `label` holds, to a billionth (the field's own grid tolerance), so
 /// 50.999999 (an `f32` read as it is) stays apart from 51.
-fn shown(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f64 {
+fn shown(h: &Harness<'static, Box<StillroomApp>>, label: &str) -> f64 {
     let value = field(h, label).accesskit_node().numeric_value().unwrap_or_else(|| panic!("the {label} field's value"));
     (value * 1e9).round() / 1e9
 }
 
 /// Clicks into the field named `label`, types `text` over it and presses Enter; the focus stays in it.
-fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, Box<StillroomApp>>, label: &str, text: &str) {
     let at = field(h, label).rect().center();
     h.hover_at(at);
     h.run_steps(1);
@@ -60,7 +60,7 @@ fn type_into(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str, text: &s
 }
 
 /// Presses `key` with `mods` `times` times, letting the bar redraw from the stored value in between.
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, key: Key, mods: Modifiers, times: usize) {
+fn press(h: &mut Harness<'static, Box<StillroomApp>>, key: Key, mods: Modifiers, times: usize) {
     for _ in 0..times {
         h.key_press_modifiers(mods, key);
         h.run_steps(3);

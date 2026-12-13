@@ -1,7 +1,7 @@
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::canvas::testing::{key, move_to, press, release};
 use crate::state::Tool;
 use crate::tools::brush_refusal::brush_refusal_alert_tests::alerts;
@@ -10,42 +10,42 @@ pub(super) const ALERT: &str = "Could not use the gradient tool because the laye
 pub(super) const START: [f64; 2] = [25.0, 60.0];
 pub(super) const END: [f64; 2] = [175.0, 60.0];
 
-pub(super) fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "transparent"})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = false;
     app
 }
 
-pub(super) fn new_layer(app: &mut PhotocraftApp, command: &str, params: Value) -> u64 {
+pub(super) fn new_layer(app: &mut StillroomApp, command: &str, params: Value) -> u64 {
     app.run(command, params).unwrap()["layer"].as_u64().unwrap()
 }
 
-pub(super) fn select(app: &mut PhotocraftApp, layers: &[u64]) {
+pub(super) fn select(app: &mut StillroomApp, layers: &[u64]) {
     app.run("layer.select", json!({"layers": layers})).unwrap();
     let state = app.session.active().unwrap();
     assert_eq!(state.active_layer.map(|id| id.0), layers.last().copied());
     assert_eq!(state.selected_layers().len(), layers.len());
 }
 
-pub(super) fn lock_all(app: &mut PhotocraftApp, layer: u64) {
+pub(super) fn lock_all(app: &mut StillroomApp, layer: u64) {
     app.run("layer.setProps", json!({"layer": layer, "locks": {"all": true}})).unwrap();
 }
 
-pub(super) fn snapshot(app: &PhotocraftApp) -> (usize, usize) {
+pub(super) fn snapshot(app: &StillroomApp) -> (usize, usize) {
     let state = app.session.active().unwrap();
     (state.history.past_len(), state.doc.layer_count())
 }
 
-pub(super) fn drag(app: &mut PhotocraftApp) {
+pub(super) fn drag(app: &mut StillroomApp) {
     press(app, START, Modifiers::NONE);
     move_to(app, END, Modifiers::NONE);
     assert!(alerts(app).is_empty(), "this is a release-time alert");
     release(app, END, Modifiers::NONE);
 }
 
-pub(super) fn refused(app: &mut PhotocraftApp) {
+pub(super) fn refused(app: &mut StillroomApp) {
     let before = snapshot(app);
     let error = app.session.execute("gradient.fill.create", json!({"from": START, "to": END, "respectTargetLocks": true})).unwrap_err();
     assert_eq!(error.to_string(), ALERT);

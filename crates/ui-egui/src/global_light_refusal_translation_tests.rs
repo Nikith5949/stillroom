@@ -9,8 +9,8 @@ const ENGLISH: &str = "the document has only the Background layer";
 const CATALOG: &str = "\tthe document has only the Background layer\tle document n'a que le calque d'arrière-plan\n";
 const GLOBAL_LIGHT: &str = "layer.layerStyle.globalLight";
 
-fn background_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn background_app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
     app
 }

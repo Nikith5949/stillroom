@@ -4,7 +4,7 @@ use craft::layers::ui::tree::{LayerInfo, LayerProperties, LayerSelection, LayerT
 use craft::ui::contract::{Entry, PlainData, Tracked};
 use craft::ui::runtime::env::with_env;
 
-use super::{BlendMode, LayerId, PhotocraftApp};
+use super::{BlendMode, LayerId, StillroomApp};
 
 // ----------------------------------------------------------------------------- layers
 
@@ -15,7 +15,7 @@ pub(crate) fn blend_options(groups: bool, current: BlendMode) -> Vec<(BlendMode,
     std::iter::once(BlendMode::PassThrough).filter(|_| groups).chain(BlendMode::LAYER_MODES).chain(own).map(|m| (m, m.label())).collect()
 }
 
-pub(super) fn layers(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn layers(app: &mut StillroomApp, ui: &mut egui::Ui) {
     use craft::layers::ui::panel::LayersPanel;
     use craft::layers::ui::thumbs::LayerThumb;
     use craft::ui::contract::Bind;
@@ -142,7 +142,7 @@ fn is_arrow(event: &egui::Event) -> bool {
 /// canvas, and a nudge would move the layer outside the box. Arrows after a press on the panel in the same batch wait,
 /// in order, until the panel has taken the press: it may select another row, whose layers they then move. While the
 /// rows take the arrows, so do arrows after a press anywhere else (a canvas click may select other layers first).
-pub(crate) fn arrows_to_tool(app: &mut PhotocraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn arrows_to_tool(app: &mut StillroomApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     let rows_focus = app.layers_rows_focus;
     let focused = rows_focus.is_some() && ctx.memory(|m| m.focused()) == rows_focus;
     let canvas_box = app.ui.transform.is_some() || app.ui.symmetry_transform.is_some();
@@ -243,7 +243,7 @@ impl LayerTree for EmptyLayers {
 /// The Layers panel during a pending crop in default mode: the Crop Preview row (and the Background row) in place of
 /// the layers, the Kind filter, the locks, Fill and the footer greyed. The rows only show: what the user does in the
 /// panel changes nothing until the crop is committed or cancelled.
-fn crop_rows(app: &PhotocraftApp, ui: &mut egui::Ui, st: &craft::ui::contract::Tracked<photocraft_engine::DocState>, rows: crate::layer_row_ui::CropRows) {
+fn crop_rows(app: &StillroomApp, ui: &mut egui::Ui, st: &craft::ui::contract::Tracked<photocraft_engine::DocState>, rows: crate::layer_row_ui::CropRows) {
     use craft::layers::ui::panel::LayersPanel;
     use craft::layers::ui::thumbs::LayerThumb;
     use craft::ui::contract::Bind;

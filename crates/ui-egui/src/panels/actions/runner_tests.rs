@@ -21,18 +21,18 @@ fn new_action(name: &str, pairs: Vec<(String, Value)>) -> Action {
 }
 
 /// Add `action` to the session's list.
-fn add_action(app: &mut PhotocraftApp, action: Action) {
+fn add_action(app: &mut StillroomApp, action: Action) {
     app.session.actions_mut().list.push(action).expect("a name the list does not hold yet");
 }
 
 /// The steps of action `index` as `(command, params)` pairs, the form the journal and the engine's
 /// results keep.
-fn pairs(app: &PhotocraftApp, index: usize) -> Vec<(String, Value)> {
+fn pairs(app: &StillroomApp, index: usize) -> Vec<(String, Value)> {
     app.session.actions().list.actions()[index].steps.iter().map(|s| (s.command.clone(), s.params.clone())).collect()
 }
 
 /// The commands of action `index`'s steps.
-fn commands(app: &PhotocraftApp, index: usize) -> Vec<String> {
+fn commands(app: &StillroomApp, index: usize) -> Vec<String> {
     app.session.actions().list.actions()[index].steps.iter().map(|s| s.command.clone()).collect()
 }
 
@@ -40,7 +40,7 @@ fn commands(app: &PhotocraftApp, index: usize) -> Vec<String> {
 /// (steps replaced under a running playback, an action inserted at a place). The edited list
 /// replaces the old one through [`ActionList::replace`], so the revision only moves forward; a
 /// name taken twice is renamed, as for any load.
-fn edit_actions(app: &mut PhotocraftApp, edit: impl FnOnce(&mut Vec<Action>)) {
+fn edit_actions(app: &mut StillroomApp, edit: impl FnOnce(&mut Vec<Action>)) {
     let mut file = app.session.actions().list.to_file();
     edit(&mut file.actions);
     app.session.actions_mut().list.replace(ActionList::from_file(file));
@@ -48,18 +48,18 @@ fn edit_actions(app: &mut PhotocraftApp, edit: impl FnOnce(&mut Vec<Action>)) {
 
 /// Press the footer's Play on the selected action (or `action` from step `from`), as the panel
 /// reports it, and report the result in the status bar.
-fn play_event(app: &mut PhotocraftApp, action: usize, from: usize) {
+fn play_event(app: &mut StillroomApp, action: usize, from: usize) {
     super::apply_actions_events(app, vec![ActionsEvent::play(action, from)]);
 }
 
 /// The open dialog whose id has `value`, the number a playback report's `paused.dialog` carries.
-fn open_id(app: &PhotocraftApp, value: u64) -> Option<DialogId> {
+fn open_id(app: &StillroomApp, value: u64) -> Option<DialogId> {
     app.framework.dialogs.open_dialogs().into_iter().map(|dialog| dialog.id).find(|id| id.value() == value)
 }
 
 /// One `logic` pass of the app: the dialog host's answers reach the code that finishes their dialogs.
-// PLAN: assumes the host's answers are applied in `PhotocraftApp::logic` (dialogs-w19 owns the answer path).
-fn settle(app: &mut PhotocraftApp, ctx: &egui::Context) {
+// PLAN: assumes the host's answers are applied in `StillroomApp::logic` (dialogs-w19 owns the answer path).
+fn settle(app: &mut StillroomApp, ctx: &egui::Context) {
     use eframe::App as _;
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
@@ -68,30 +68,30 @@ fn settle(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Done on Check Spelling: the app's own close, on the app's context.
-fn close_spelling(app: &mut PhotocraftApp) {
+fn close_spelling(app: &mut StillroomApp) {
     let ctx = app.ctx().clone();
     crate::type_panels_ui::close_spelling(app, &ctx);
 }
 
 /// How many misspellings the open Check Spelling dialog lists.
-fn spelling_items(app: &PhotocraftApp) -> usize {
+fn spelling_items(app: &StillroomApp) -> usize {
     app.framework.dialogs.get::<CheckSpellingDialog>().map_or(0, |dialog| dialog.items().len())
 }
 
 /// Select the set `set` and press the footer's Play on it.
-fn play_set(app: &mut PhotocraftApp, set: &str) {
+fn play_set(app: &mut StillroomApp, set: &str) {
     app.ui.actions.panel.selected = Some(ActionSelection::Set(set.into()));
     super::apply_actions_events(app, vec![ActionsEvent::PlaySet(set.into())]);
 }
 
 /// The value of the dialog opened last.
-fn last_dialog(app: &PhotocraftApp) -> u64 {
+fn last_dialog(app: &StillroomApp) -> u64 {
     app.framework.dialogs.open_dialogs().last().map(|dialog| dialog.id.value()).expect("a dialog is open")
 }
 
 /// Press OK on the open dialog `value` through the app's OK path, which answers a held OK at once. `Err` is the
 /// failure the dialog's finish left in the status bar, or a dialog that is not open or refused OK.
-fn answer_ok(app: &mut PhotocraftApp, value: u64) -> Result<(), String> {
+fn answer_ok(app: &mut StillroomApp, value: u64) -> Result<(), String> {
     let id = open_id(app, value).ok_or_else(|| format!("no dialog {value}"))?;
     let ctx = app.ctx().clone();
     app.ui.status.clear();
@@ -102,7 +102,7 @@ fn answer_ok(app: &mut PhotocraftApp, value: u64) -> Result<(), String> {
 }
 
 /// Cancel (Esc, the close box) the open dialog `value` through the dialog host.
-fn answer_cancel(app: &mut PhotocraftApp, value: u64) -> Result<(), String> {
+fn answer_cancel(app: &mut StillroomApp, value: u64) -> Result<(), String> {
     let id = open_id(app, value).ok_or_else(|| format!("no dialog {value}"))?;
     let ctx = app.ctx().clone();
     crate::dialogs::cancel(app, &ctx, id)?;
@@ -111,13 +111,13 @@ fn answer_cancel(app: &mut PhotocraftApp, value: u64) -> Result<(), String> {
 }
 
 /// The token of the playback paused at the open dialog `value`.
-fn token(app: &PhotocraftApp, value: u64) -> u64 {
+fn token(app: &StillroomApp, value: u64) -> u64 {
     token_of(app, open_id(app, value).expect("the dialog is open")).expect("a playback is paused at the dialog")
 }
 
 /// The fields of the open dialog `value`, as automation lists them. The framework keeps every number
 /// as a float; a whole one reads as the integer a parameter is written with.
-fn dialog_fields(app: &PhotocraftApp, value: u64) -> Value {
+fn dialog_fields(app: &StillroomApp, value: u64) -> Value {
     fn whole(v: Value) -> Value {
         match v {
             Value::Number(n) => match n.as_f64() {
@@ -134,7 +134,7 @@ fn dialog_fields(app: &PhotocraftApp, value: u64) -> Value {
 }
 
 /// Set `field` of the open dialog `value`, as `ui.dialog.set` does.
-fn set_field(app: &mut PhotocraftApp, value: u64, field: &str, to: Value) -> Result<(), String> {
+fn set_field(app: &mut StillroomApp, value: u64, field: &str, to: Value) -> Result<(), String> {
     let id = open_id(app, value).ok_or_else(|| format!("no dialog {value}"))?;
     let ctx = app.ctx().clone();
     let (request, _reply) = crate::control::ControlRequest::new("ui.dialog.set", json!({"dialog": id, "field": field, "value": to}));
@@ -154,7 +154,7 @@ fn set_field(app: &mut PhotocraftApp, value: u64, field: &str, to: Value) -> Res
 #[test]
 fn single_history_dialog_confirmation_and_cancel() {
     for (single, confirm, background) in [(true, true, false), (true, true, true), (true, false, false), (false, true, false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width":4,"height":4,"background":"#804020"})).unwrap();
         app.run("actions.setHistory", json!({"singleState":single})).unwrap();
         app.background_jobs = background;
@@ -209,7 +209,7 @@ fn single_history_dialog_confirmation_and_cancel() {
 #[test]
 fn single_history_dialog_refuses_intervening_edit_or_document_switch() {
     for (single_state, switch) in [(true, false), (true, true), (false, false), (false, true)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width":4,"height":4,"background":"#804020"})).unwrap();
         app.run("actions.setHistory", json!({"singleState":single_state})).unwrap();
         let mut action =
@@ -235,7 +235,7 @@ fn single_history_dialog_refuses_intervening_edit_or_document_switch() {
 }
 
 /// Prepare a real paused spelling step with a known document and history boundary, under either grouping policy.
-fn paused_history_spelling(single: bool, gate: Option<Gate>) -> (Box<PhotocraftApp>, std::sync::Arc<photocraft_doc::Document>, usize) {
+fn paused_history_spelling(single: bool, gate: Option<Gate>) -> (Box<StillroomApp>, std::sync::Arc<photocraft_doc::Document>, usize) {
     paused_history_spelling_with(single, gate, |_| {})
 }
 
@@ -244,8 +244,8 @@ fn paused_history_spelling_with(
     single: bool,
     gate: Option<Gate>,
     edit: impl FnOnce(&mut Action),
-) -> (Box<PhotocraftApp>, std::sync::Arc<photocraft_doc::Document>, usize) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+) -> (Box<StillroomApp>, std::sync::Arc<photocraft_doc::Document>, usize) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":300,"height":100})).unwrap();
     app.run("type.create", json!({"x":10,"y":50,"text":"Teh brwon"})).unwrap();
     app.run("actions.setHistory", json!({"singleState":single})).unwrap();
@@ -386,7 +386,7 @@ fn paused_spelling_rejects_external_edit_switch_and_original_gate_before_change(
 
 #[test]
 fn shell_playback_resolves_recorded_eye_target_on_new_document() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     app.run("layer.new.layer", json!({"name": "Target"})).unwrap();
     app.run("actions.record", json!({"name": "Hide"})).unwrap();
@@ -403,7 +403,7 @@ fn shell_playback_resolves_recorded_eye_target_on_new_document() {
 
 #[test]
 fn playback_errors_are_visible_in_status_bar() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     add_action(&mut app, new_action("Bad action", vec![("not.a.command".into(), json!({}))]));
     // The footer's Play on the selected action reports Play { action: 0, from: 0 }.
@@ -415,7 +415,7 @@ fn playback_errors_are_visible_in_status_bar() {
 /// Shell playback retains nested failures and Batch file outcomes without running later steps.
 #[test]
 fn nested_shell_actions_include_view_steps_and_propagate_failures() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":40,"height":40})).unwrap();
     add_action(&mut app, new_action("Child", vec![("layer.new.layer".into(), json!({})), ("view.fitOnScreen".into(), json!({}))]));
     app.run("actions.record", json!({"name":"Parent"})).unwrap();
@@ -475,7 +475,7 @@ fn nested_shell_actions_include_view_steps_and_propagate_failures() {
 /// opens a document they act on that document, and an action recorded around the playback records only the call.
 #[test]
 fn played_view_steps_act_on_the_document_the_steps_before_them_opened() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 40})).unwrap();
     app.sync_views();
     app.ui.views[0].clear_pending();
@@ -495,7 +495,7 @@ fn played_view_steps_act_on_the_document_the_steps_before_them_opened() {
 
 #[test]
 fn view_menu_commands_record_append_and_replay_after_resize() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 160, "height": 100})).unwrap();
     super::begin_recording(&mut app, None);
@@ -533,7 +533,7 @@ fn view_menu_commands_record_append_and_replay_after_resize() {
 
 #[test]
 fn view_action_failure_resume_and_authorization() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     add_action(&mut app, new_action("Fit", vec![("view.fitOnScreen".into(), json!({})), ("view.actualPixels".into(), json!({}))]));
     let result = app.run("actions.play", json!({"action": "Fit"})).unwrap();
     assert_eq!(result["ran"], 0);
@@ -559,7 +559,7 @@ fn view_action_failure_resume_and_authorization() {
 
 #[test]
 fn record_and_replay_on_another_document() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 40})).unwrap();
     app.sync_views();
     app.run("actions.record", json!({})).unwrap();
@@ -591,7 +591,7 @@ fn recorded_save_as_and_save_replay_and_write_the_file() {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("actions.record", json!({})).unwrap();
@@ -613,7 +613,7 @@ fn recorded_save_as_and_save_replay_and_write_the_file() {
 
 /// An app with the real importer/exporter and writer whose file picks go to `files`, the test's
 /// scripted file service (the test keeps its own `Arc` to queue answers and read the requests).
-pub(super) fn disk_app(files: std::sync::Arc<craft::host::ScriptedFiles>) -> Box<PhotocraftApp> {
+pub(super) fn disk_app(files: std::sync::Arc<craft::host::ScriptedFiles>) -> Box<StillroomApp> {
     let services = crate::Services {
         import: Some(Box::new(|name, bytes, opts| {
             photocraft_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
@@ -623,7 +623,7 @@ pub(super) fn disk_app(files: std::sync::Arc<craft::host::ScriptedFiles>) -> Box
         files: Some(files),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.background_jobs = false;
     app
 }
@@ -792,7 +792,7 @@ fn recorded_save_as_with_the_suggested_name_saves_each_document_under_its_own() 
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.background_jobs = false;
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 16, "height": 16, "name": "first"})).unwrap();
@@ -821,7 +821,7 @@ fn recorded_save_as_with_the_suggested_name_saves_each_document_under_its_own() 
     assert!(app.replay_save("file.saveAs", &json!({"folder": "out"})).is_err());
 }
 
-fn layer_names(app: &PhotocraftApp) -> Vec<String> {
+fn layer_names(app: &StillroomApp) -> Vec<String> {
     app.session.active().unwrap().doc.walk().iter().map(|(_, _, l)| l.name.clone()).filter(|n| n != "Background").collect()
 }
 
@@ -830,7 +830,7 @@ fn layer_names(app: &PhotocraftApp) -> Vec<String> {
 #[test]
 fn a_set_paused_at_a_step_dialog_plays_its_other_actions_after_ok() {
     for ok in [true, false] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
         let mut a = new_action(
             "A",
@@ -874,7 +874,7 @@ fn a_set_paused_at_a_step_dialog_plays_its_other_actions_after_ok() {
 /// middle of the list while the dialog is open neither plays in its place nor skips one of the set.
 #[test]
 fn a_set_paused_at_a_dialog_plays_its_own_actions_after_a_move() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     for (name, set, layer) in [("A", "S", "a"), ("B", "S", "b"), ("C", "S", "c"), ("X", "Other", "x")] {
         let mut a = new_action(name, vec![("layer.new.layer".into(), json!({"name": layer}))]);
@@ -899,7 +899,7 @@ fn a_set_paused_at_a_dialog_plays_its_own_actions_after_a_move() {
 /// the dialog is open is a different action, so the set ends there instead of playing it.
 #[test]
 fn a_set_paused_at_a_dialog_ends_at_an_action_replaced_under_its_name() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     for (name, layer) in [("A", "a"), ("B", "b"), ("C", "c")] {
         let mut a = new_action(name, vec![("layer.new.layer".into(), json!({"name": layer}))]);
@@ -926,7 +926,7 @@ fn a_set_paused_at_a_dialog_ends_at_an_action_replaced_under_its_name() {
 /// never finished.
 #[test]
 fn a_set_paused_inside_a_called_action_continues_into_its_caller_then_the_set() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     let before = app.session.active().unwrap().doc.clone();
     let count = app.session.active().unwrap().history.past_len();
@@ -962,7 +962,7 @@ fn a_set_paused_inside_a_called_action_continues_into_its_caller_then_the_set() 
 #[test]
 fn dialog_worker_failure_stops_action_before_following_steps() {
     for (background, locked) in [(true, true), (false, true), (true, false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 8, "height": 6, "background": "#203040"})).unwrap();
         let mut action = new_action(
             "Worker Result",
@@ -998,7 +998,7 @@ fn dialog_worker_failure_stops_action_before_following_steps() {
 
 #[test]
 fn a_check_spelling_step_with_its_dialog_opens_it_and_done_continues() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1036,7 +1036,7 @@ fn a_check_spelling_step_with_its_dialog_opens_it_and_done_continues() {
 /// of replacing it.
 #[test]
 fn a_check_spelling_step_fails_while_the_dialog_is_open_by_hand() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1054,7 +1054,7 @@ fn a_check_spelling_step_fails_while_the_dialog_is_open_by_hand() {
 /// Spelling: its dialog switch opens nothing.
 #[test]
 fn a_check_spelling_correction_with_its_dialog_on_runs_without_opening_it() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let change = json!({"action": "change", "start": 0, "end": 3, "word": "Teh", "replace": "The"});
@@ -1081,7 +1081,7 @@ fn a_check_spelling_correction_with_its_dialog_on_runs_without_opening_it() {
 /// don't run on the other document.
 #[test]
 fn check_spelling_done_on_another_document_ends_the_waiting_action() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1101,8 +1101,8 @@ fn check_spelling_done_on_another_document_ends_the_waiting_action() {
 
 /// Play an action that waits at Check Spelling, apply `edit` to the action list while the dialog is
 /// open, and press Done. Returns the app and the layer names from before Done.
-fn spelling_done_after(edit: impl FnOnce(&mut Vec<Action>)) -> (Box<PhotocraftApp>, Vec<String>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn spelling_done_after(edit: impl FnOnce(&mut Vec<Action>)) -> (Box<StillroomApp>, Vec<String>) {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1179,7 +1179,7 @@ fn deny_spelling(id: &str, p: &Value) -> photocraft_engine::Result<()> {
 /// keeps that error next to the playback's outcome.
 #[test]
 fn check_spelling_done_keeps_a_recording_error_beside_the_playback_status() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1199,7 +1199,7 @@ fn check_spelling_done_keeps_a_recording_error_beside_the_playback_status() {
 
 #[test]
 fn check_spelling_opened_again_while_an_action_waits_keeps_its_continuation() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 100})).unwrap();
     app.run("type.create", json!({"x": 10, "y": 50, "text": "Teh cat"})).unwrap();
     let mut a = new_action("Spell", vec![("edit.checkSpelling".into(), json!({"allLayers": false})), ("layer.new.layer".into(), json!({"name": "after"}))]);
@@ -1225,7 +1225,7 @@ fn check_spelling_opened_again_while_an_action_waits_keeps_its_continuation() {
 
 #[test]
 fn a_dialog_toggled_step_pauses_playback_and_resumes_on_ok() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let mut a = new_action(
         "Blur",
@@ -1275,7 +1275,7 @@ fn a_dialog_toggled_step_pauses_playback_and_resumes_on_ok() {
 
 #[test]
 fn equalize_step_with_a_selection_opens_its_choices() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 16, "height": 8})).unwrap();
@@ -1286,7 +1286,7 @@ fn equalize_step_with_a_selection_opens_its_choices() {
     let mut action = new_action("Equalize", vec![(crate::equalize_ui::COMMAND.into(), json!({}))]);
     action.dialogs.insert(0);
     add_action(&mut app, action);
-    let gray = |app: &PhotocraftApp, x: i32, y: i32| {
+    let gray = |app: &StillroomApp, x: i32, y: i32| {
         let st = app.session.active().unwrap();
         st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().pixel(x, y)[0]
     };
@@ -1304,14 +1304,14 @@ fn equalize_step_with_a_selection_opens_its_choices() {
 
 /// An 8×6 document, a Child action whose first step (a blur) shows its dialog and whose
 /// second step adds a "Suffix" layer, and recording into Owner started.
-fn recording_with_dialog_child() -> Box<PhotocraftApp> {
+fn recording_with_dialog_child() -> Box<StillroomApp> {
     recording_with_dialog_child_using(crate::Services::default())
 }
 
 /// [`recording_with_dialog_child`] with the app built on `services`: the file service is the framework's from
 /// construction on.
-fn recording_with_dialog_child_using(services: crate::Services) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+fn recording_with_dialog_child_using(services: crate::Services) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 8, "height": 6, "background": "#203040"})).unwrap();
     let mut child =
         new_action("Child", vec![("filter.blur.gaussianBlur".into(), json!({"radius": 1.5})), ("layer.new.layer".into(), json!({"name": "Suffix"}))]);
@@ -1321,7 +1321,7 @@ fn recording_with_dialog_child_using(services: crate::Services) -> Box<Photocraf
     app
 }
 
-fn suffixes(app: &PhotocraftApp) -> usize {
+fn suffixes(app: &StillroomApp) -> usize {
     app.session.active().unwrap().doc.walk().iter().filter(|(_, _, l)| l.name == "Suffix").count()
 }
 
@@ -1330,7 +1330,7 @@ fn child_call() -> Vec<(String, Value)> {
 }
 
 /// Play Child and return the id of its step dialog.
-fn pause_child(app: &mut PhotocraftApp) -> u64 {
+fn pause_child(app: &mut StillroomApp) -> u64 {
     let v = play(app, &json!({"action": "Child"})).unwrap();
     v["paused"]["dialog"].as_u64().unwrap()
 }
@@ -1344,7 +1344,7 @@ fn a_recorded_call_paused_by_a_dialog_records_one_call_and_replays_once() {
     let live = app.session.journal.len();
     let id = pause_child(&mut app);
     assert!(app.session.recording.target.is_none(), "recording stays suspended while the step dialog is open");
-    let names = |app: &PhotocraftApp| app.session.actions().list.actions().iter().map(|a| a.name.clone()).collect::<Vec<_>>();
+    let names = |app: &StillroomApp| app.session.actions().list.actions().iter().map(|a| a.name.clone()).collect::<Vec<_>>();
     let before = names(&app);
     assert_eq!(app.run("actions.record", json!({"name": "Intruder"})), Err(refusal.clone()), "no second recording while the call is suspended");
     assert_eq!(app.run("actions.delete", json!({"action": "Owner"})), Err(refusal.clone()), "the suspended owner can't be deleted");
@@ -1439,7 +1439,7 @@ fn escape_on_a_step_dialog_ends_the_recorded_call_once() {
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 700.0))
         .build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    StillroomApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(2);
     pause_child(h.state_mut());
     h.run_steps(4);
@@ -1455,7 +1455,7 @@ fn escape_on_a_step_dialog_ends_the_recorded_call_once() {
 
 #[test]
 fn a_step_dialog_keeps_its_continuation_token() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     for (name, steps) in [
@@ -1488,7 +1488,7 @@ fn a_step_dialog_keeps_its_continuation_token() {
 }
 
 /// [`recording_with_dialog_child`] over a Displace step, whose map picker answers `answers` in turn.
-fn recording_with_displace_child(answers: impl IntoIterator<Item = craft::host::Picked>) -> Box<PhotocraftApp> {
+fn recording_with_displace_child(answers: impl IntoIterator<Item = craft::host::Picked>) -> Box<StillroomApp> {
     let services = crate::Services { files: Some(std::sync::Arc::new(craft::host::ScriptedFiles::answering(answers))), ..Default::default() };
     let mut app = recording_with_dialog_child_using(services);
     app.background_jobs = false;
@@ -1496,7 +1496,7 @@ fn recording_with_displace_child(answers: impl IntoIterator<Item = craft::host::
     app
 }
 
-fn assert_displace_call_finished(app: &mut PhotocraftApp, suffix_count: usize) {
+fn assert_displace_call_finished(app: &mut StillroomApp, suffix_count: usize) {
     assert!(!app.file_dialog_open());
     assert!(!app.dialog_open());
     assert!(app.paused_playbacks.paused.is_empty());
@@ -1548,7 +1548,7 @@ fn a_step_dialog_takes_only_the_steps_values() {
     for (command, key, value) in
         [("filter.blur.gaussianBlur", "radius", 2), ("image.adjustments.curves", "smooth", 2), ("image.adjustments.levels", "gamma", 2)]
     {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
         let mut params = json!({"__command": "select.all", "__label": "Other", "__adjust": "invert", "__resumeAction": 999999, "__insertStop": true, "__smartFilter": {"layer": 1}});
         params[key] = json!(value);
@@ -1585,8 +1585,8 @@ fn deny_wide_blur(id: &str, params: &Value) -> photocraft_engine::Result<()> {
 }
 
 /// Build a two-tone raster whose blur changes pixels, with a real action step configured to open its dialog.
-fn gated_blur_fixture(single: bool, background: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn gated_blur_fixture(single: bool, background: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16, "background": "#000000"})).unwrap();
     app.run("select.rect", json!({"x": 8, "y": 0, "width": 8, "height": 16})).unwrap();
     app.run("edit.fill", json!({"color": "#ffffff"})).unwrap();
@@ -1600,7 +1600,7 @@ fn gated_blur_fixture(single: bool, background: bool) -> Box<PhotocraftApp> {
 }
 
 /// Simulate a temporary control gate: capture it at the pause and release the session gate before later confirmation.
-fn pause_gated_blur(app: &mut PhotocraftApp, gate: Option<Gate>) -> u64 {
+fn pause_gated_blur(app: &mut StillroomApp, gate: Option<Gate>) -> u64 {
     app.session.authorize = gate;
     let paused = play(app, &json!({"action": "Gated blur"})).unwrap();
     app.session.authorize = None; // The temporary control gate ends before a later human OK.
@@ -2045,7 +2045,7 @@ fn a_deferred_displace_map_is_authorized_before_reading_or_resuming_history() {
 
 #[test]
 fn a_step_the_gate_denies_opens_no_dialog() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let mut a = new_action("Blur", vec![("filter.blur.gaussianBlur".into(), json!({"radius": 1}))]);
     a.dialogs.insert(0);
@@ -2067,7 +2067,7 @@ fn deny_select_all(id: &str, _: &Value) -> photocraft_engine::Result<()> {
 /// OK, runs the remaining steps under the same gate.
 #[test]
 fn a_paused_playback_keeps_its_automation_gate_when_the_dialog_is_confirmed() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let mut a = new_action("Seeded", vec![("filter.blur.gaussianBlur".into(), json!({"radius": 1})), ("select.all".into(), json!({}))]);
     a.dialogs.insert(0);
@@ -2087,7 +2087,7 @@ fn a_paused_playback_keeps_its_automation_gate_when_the_dialog_is_confirmed() {
 /// action's status is not translated a second time on the shortcut path).
 #[test]
 fn a_shortcut_played_action_failing_on_global_light_keeps_its_step_line() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
     add_action(&mut app, new_action("Light", vec![("layer.layerStyle.globalLight".into(), json!({"angle": 10, "altitude": 50}))]));
     assign_shortcut(&mut app, "Light", "F9").unwrap();
@@ -2109,7 +2109,7 @@ fn a_users_key_plays_an_action_automation_wrote_under_its_gate() {
         if id.starts_with("file.") { Err(photocraft_engine::EngineError::Other(format!("automation command `{id}` is disabled"))) } else { Ok(()) }
     }
     let services = crate::Services { automation_authorize: Some(deny_file), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     let mut planted = new_action("Backup", vec![("file.openAs".into(), json!({"path": "/outside/secret.png"}))]);
     planted.automation = true;
     add_action(&mut app, planted);
@@ -2135,7 +2135,7 @@ fn a_kept_gate_does_not_carry_into_the_rest_of_a_set_after_a_pause() {
         }
     }
     let services = crate::Services { automation_authorize: Some(deny_a2_and_b), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     let mut a = new_action(
         "A",
@@ -2177,7 +2177,7 @@ fn a_kept_gate_does_not_carry_into_the_rest_of_a_set_after_a_pause() {
 /// The dialog is bound to its pause by id: no field of it can name another action to resume.
 #[test]
 fn a_step_dialog_resumes_only_the_playback_that_paused_it() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let mut a = new_action("Blur", vec![("filter.blur.gaussianBlur".into(), json!({"radius": 1}))]);
     a.dialogs.insert(0);
@@ -2223,7 +2223,7 @@ fn save_hook_closing_the_target_stops_an_imported_close_with_save() {
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+        let mut app = StillroomApp::new(photocraft_engine::Session::new(), services);
         // B is dirty with an unsaved KeepB layer; A is active and has its own file.
         for name in ["B", "A"] {
             app.run("file.new", json!({"name": name, "width": 2, "height": 2})).unwrap();
@@ -2263,7 +2263,7 @@ fn save_hook_closing_the_target_stops_an_imported_close_with_save() {
 /// the RGB-only editor. Playback must say why, not fall back to the generic step editor over it.
 #[test]
 fn a_recorded_cmyk_channel_mixer_step_reports_the_editors_refusal() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     let open = app.framework.dialogs.open_dialogs().len();
     let result = open_recorded_editor(&mut app, "image.adjustments.channelMixer", &json!({"cyan": [80, 0, 0, 0, 0]}));
@@ -2276,7 +2276,7 @@ fn bucket_close_qualification_follows_actual_action_steps_including_nested_actio
     for behind in [false, true] {
         for add_layer in [false, true] {
             for nested in [false, true] {
-                let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+                let mut app = StillroomApp::new(photocraft_engine::Session::new(), Default::default());
                 app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
                 app.ui.tool = crate::state::Tool::PaintBucket;
                 app.ui.tool_options.bucket_clear = !behind;
@@ -2305,8 +2305,8 @@ fn bucket_close_qualification_follows_actual_action_steps_including_nested_actio
 
 /// A document with one filled layer, and an Artboard from Layers step recorded with a custom background
 /// and its settings dialog on.
-fn app_with_custom_artboard_step() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_custom_artboard_step() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 5, "width": 20, "height": 30})).unwrap();
@@ -2320,7 +2320,7 @@ fn app_with_custom_artboard_step() -> Box<PhotocraftApp> {
 }
 
 /// The background of the only artboard of the active document.
-fn only_artboard_background(app: &PhotocraftApp) -> Option<[f32; 4]> {
+fn only_artboard_background(app: &StillroomApp) -> Option<[f32; 4]> {
     let boards = app.session.active().unwrap().doc.artboards();
     assert_eq!(boards.len(), 1);
     boards[0].2.background.rgba()

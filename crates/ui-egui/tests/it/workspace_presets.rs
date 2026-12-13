@@ -3,7 +3,7 @@
 use photocraft_engine::Session;
 use photocraft_engine::prefs::SavedPrefsExt;
 use photocraft_ui_egui::dock;
-use photocraft_ui_egui::{PhotocraftApp, menus};
+use photocraft_ui_egui::{StillroomApp, menus};
 use serde_json::{Value, json};
 
 /// The panels the presets differ in, in the order [`shown`] reports them.
@@ -18,29 +18,29 @@ const PRESETS: [(&str, &str, &[&str], bool); 6] = [
     ("motion", "Motion", &["properties", "layers"], true),
 ];
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(Session::new(), Default::default())
+fn app() -> Box<StillroomApp> {
+    StillroomApp::new(Session::new(), Default::default())
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, id, params).unwrap();
 }
 
-fn select(app: &mut PhotocraftApp, suffix: &str) {
+fn select(app: &mut StillroomApp, suffix: &str) {
     invoke(app, &format!("window.workspace.{suffix}"), json!({}));
 }
 
 /// Whether the workspace holds `panel`, in a column of icons or not.
-fn is_open(app: &PhotocraftApp, panel: &str) -> bool {
+fn is_open(app: &StillroomApp, panel: &str) -> bool {
     app.ui.docking.layout().contains(&panel.to_owned())
 }
 
-fn shown(app: &PhotocraftApp) -> Vec<&'static str> {
+fn shown(app: &StillroomApp) -> Vec<&'static str> {
     PANELS.into_iter().filter(|panel| is_open(app, panel)).collect()
 }
 
-fn layout(app: &PhotocraftApp) -> Value {
+fn layout(app: &StillroomApp) -> Value {
     json!({"current": app.workspaces.set.current, "shown": shown(app), "timeline": is_open(app, "timeline"), "dock": app.ui.docking})
 }
 
@@ -105,7 +105,7 @@ fn preset_layouts_round_trip_through_remembered_preferences() {
         dock::persist(&mut app);
         let mut session = Session::new();
         session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
-        let mut restored = PhotocraftApp::new(session, Default::default());
+        let mut restored = StillroomApp::new(session, Default::default());
         dock::restore(&mut restored);
         assert_eq!(layout(&restored), expected, "restore {suffix}");
     }
@@ -121,7 +121,7 @@ fn open_timeline_is_saved_without_saving_playback() {
     let prefs = app.session.prefs_to_json();
     let mut session = Session::new();
     session.load_prefs_json(&prefs).unwrap();
-    let mut restored = PhotocraftApp::new(session, Default::default());
+    let mut restored = StillroomApp::new(session, Default::default());
     dock::restore(&mut restored);
     assert!(is_open(&restored, "timeline"));
     assert!(!restored.ui.timeline.playing());
@@ -141,7 +141,7 @@ fn custom_workspaces_restore_timeline_visibility_and_dock_after_presets() {
         invoke(&mut app, "workspace.new", json!({"name": name}));
         let mut session = Session::new();
         session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
-        let mut restored = PhotocraftApp::new(session, Default::default());
+        let mut restored = StillroomApp::new(session, Default::default());
         select(&mut restored, if suffix == "motion" { "essentials" } else { "motion" });
         invoke(&mut restored, "window.workspace.select", json!({"name": name}));
         assert_eq!(shown(&restored), shown(&app), "custom select {name}");

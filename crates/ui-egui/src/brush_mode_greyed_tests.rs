@@ -12,14 +12,14 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use photocraft_doc::BlendMode;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::app::framework::BuildApp as _;
 use crate::blend_keys::{fired, test_fired};
 use crate::brush_mode_menu::{Item, PaintModes, choices, enabled};
 use crate::state::Tool;
 
-fn app(new: serde_json::Value, layer: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(new: serde_json::Value, layer: bool) -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", new).unwrap();
     if layer {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -29,7 +29,7 @@ fn app(new: serde_json::Value, layer: bool) -> Box<PhotocraftApp> {
 }
 
 /// The labels of the greyed options-bar choices, in list order.
-fn greyed(app: &PhotocraftApp) -> Vec<&'static str> {
+fn greyed(app: &StillroomApp) -> Vec<&'static str> {
     let modes = PaintModes::of(app);
     choices().into_iter().filter(|(c, _)| modes.disabled.contains(c)).map(|(_, l)| l).collect()
 }
@@ -77,7 +77,7 @@ fn other_documents_keep_every_entry() {
 
 #[test]
 fn indexed_and_bitmap_keep_threshold_and_a_few_modes() {
-    let enabled_labels = |a: &PhotocraftApp| {
+    let enabled_labels = |a: &StillroomApp| {
         let modes = PaintModes::of(a);
         choices().into_iter().filter(|(c, _)| !modes.disabled.contains(c)).map(|(_, l)| l).collect::<Vec<_>>()
     };
@@ -104,7 +104,7 @@ fn the_canvas_menu_and_inspect_share_the_rule() {
 }
 
 /// One ⇧+ (`Next`) or ⇧− (`Previous`) press.
-fn press(a: &mut PhotocraftApp, step: BlendStep) {
+fn press(a: &mut StillroomApp, step: BlendStep) {
     assert!(fired(a, &test_fired(step.into())), "{step:?} is taken");
 }
 
@@ -132,14 +132,14 @@ fn shift_plus_and_minus_step_on_from_a_greyed_current_mode() {
     assert_eq!(a.session.tools.brush.mode, BlendMode::Lighten);
 }
 
-fn bar(a: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(a: Box<StillroomApp>) -> Harness<'static, Box<StillroomApp>> {
     let mut h = Harness::builder().with_size(vec2(1800.0, 900.0)).with_step_dt(1.0 / 60.0).build_app(|ui, app| crate::panels::options_bar(app, ui), a);
     h.run_steps(4);
     h
 }
 
 /// The options bar's Mode dropdown.
-fn mode<'h>(h: &'h Harness<'static, Box<PhotocraftApp>>) -> egui_kittest::Node<'h> {
+fn mode<'h>(h: &'h Harness<'static, Box<StillroomApp>>) -> egui_kittest::Node<'h> {
     h.get_by_role_and_label(Role::ComboBox, "Mode")
 }
 

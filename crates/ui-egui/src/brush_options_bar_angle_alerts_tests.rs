@@ -12,7 +12,7 @@ const RANGE: &str = "An integer between";
 const INVALID: &str = "Invalid numeric entry. An integer between";
 
 /// The Brush's options bar with the brush angle at `degrees`.
-fn at(degrees: f64) -> egui_kittest::Harness<'static, Box<crate::PhotocraftApp>> {
+fn at(degrees: f64) -> egui_kittest::Harness<'static, Box<crate::StillroomApp>> {
     let mut h = bar(Tool::Brush);
     h.state_mut().run("tools.setBrush", json!({"brush": {"angle": degrees}})).unwrap();
     h.run_steps(2);

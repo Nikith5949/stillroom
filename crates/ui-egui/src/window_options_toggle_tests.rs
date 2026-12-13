@@ -3,18 +3,18 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::control::{ControlRequest, Reply, handle};
 
 /// An app with a document open, so the options bar has a tool to show.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app
 }
 
 /// The control channel's whole reply to `method` with `params`.
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut StillroomApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _reply) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, &ctx, &request) else { panic!("{method} should reply at once") };
@@ -23,21 +23,21 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
 
 /// Chooses menu item `id` through the control channel with the command's `params`, as a click on it does; its
 /// result.
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) -> Value {
+fn invoke(app: &mut StillroomApp, id: &str, params: Value) -> Value {
     let reply = control(app, "ui.menu.invoke", json!({"id": id, "params": params}));
     assert_eq!(reply["ok"], true, "{id}: {reply}");
     reply["result"].clone()
 }
 
 /// Whether the menu shows `id` checked, as `ui.menu.list` reports it.
-fn checked(app: &mut PhotocraftApp, id: &str) -> Value {
+fn checked(app: &mut StillroomApp, id: &str) -> Value {
     let list = control(app, "ui.menu.list", json!({}));
     let rows = list["result"].as_array().cloned().unwrap_or_default();
     rows.into_iter().find(|row| row["id"] == id).map_or(Value::Null, |row| row["checked"].clone())
 }
 
 /// Whether the options bar is on (Window › Options), as `ui.inspect` reports it.
-fn bar_shown(app: &mut PhotocraftApp) -> Value {
+fn bar_shown(app: &mut StillroomApp) -> Value {
     control(app, "ui.inspect", json!({}))["result"]["optionsBar"]["enabled"].clone()
 }
 

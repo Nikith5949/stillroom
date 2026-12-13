@@ -5,17 +5,17 @@ use craft::ui::dialog::{DialogId, HostedAlert, StackDialog};
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, Services};
+use crate::{StillroomApp, Services};
 
-fn app() -> PhotocraftApp {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> StillroomApp {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 16, "height": 16, "name": "doc.jpg"})).unwrap();
     app.run("edit.fill", json!({"color": "#000000"})).unwrap();
     app.run("select.rect", json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap();
     *app
 }
 
-fn open(app: &mut PhotocraftApp, command: &str) -> DialogId {
+fn open(app: &mut StillroomApp, command: &str) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, command, Value::Null).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -24,16 +24,16 @@ fn open(app: &mut PhotocraftApp, command: &str) -> DialogId {
     id
 }
 
-fn set_name(app: &mut PhotocraftApp, id: DialogId, name: &str) {
+fn set_name(app: &mut StillroomApp, id: DialogId, name: &str) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "name", json!(name)).unwrap();
 }
 
-fn still_open(app: &PhotocraftApp, id: DialogId) -> bool {
+fn still_open(app: &StillroomApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some()
 }
 
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &StillroomApp) -> usize {
     app.framework.dialogs.open_dialogs().len() - usize::from(app.framework.dialogs.get::<HostedParamDialog>().is_some())
 }
 

@@ -15,7 +15,7 @@ use egui::load::SizedTexture;
 use photocraft_engine::web_cmds::{self, WebSettings};
 use serde_json::{Value, json};
 
-use super::{PhotocraftApp, web_preview};
+use super::{StillroomApp, web_preview};
 
 /// The engine's name of each format; the one table `options_of` and `params_of` share.
 const WEB_FORMATS: [(WebFormat, &str); 6] = [
@@ -287,7 +287,7 @@ fn original_texture(ctx: &egui::Context, doc: &photocraft_doc::Document) -> Size
 /// own full size.
 ///
 /// `None` without a document.
-pub fn open_web(app: &mut PhotocraftApp) -> Option<DialogId> {
+pub fn open_web(app: &mut StillroomApp) -> Option<DialogId> {
     let ctx = app.ctx().clone();
     let doc = app.session.active()?.doc.clone();
     let mut seed = app.session.prefs().dialogs.get(WEB_COMMAND).cloned().unwrap_or_else(|| json!({}));
@@ -351,7 +351,7 @@ pub(super) fn web_frame_document(doc: &photocraft_doc::Document, frame: Option<u
 
 /// The picture of one wanted pane: the options' encode of the document's `frame`, reduced to a proxy of at most
 /// 2048 px, with the size and palette the dialog shows and the table's `shifted` colours.
-fn encode(ctx: &egui::Context, app: &PhotocraftApp, wanted: &WantedVariant, frame: Option<usize>, shifted: &[([u8; 3], [u8; 3])]) -> WebVariant {
+fn encode(ctx: &egui::Context, app: &StillroomApp, wanted: &WantedVariant, frame: Option<usize>, shifted: &[([u8; 3], [u8; 3])]) -> WebVariant {
     let (index, revision) = (wanted.index, wanted.request.revision);
     let fail = |message: String| WebVariant::failed(index, revision, message);
     let Some(st) = app.session.active() else { return fail("no document".into()) };
@@ -388,11 +388,11 @@ fn encode(ctx: &egui::Context, app: &PhotocraftApp, wanted: &WantedVariant, fram
     variant
 }
 
-fn has_slices(app: &PhotocraftApp) -> bool {
+fn has_slices(app: &StillroomApp) -> bool {
     app.session.active().is_some_and(|st| !st.doc.slices.is_empty())
 }
 
-fn report(app: &mut PhotocraftApp, error: String) {
+fn report(app: &mut StillroomApp, error: String) {
     app.ui.status = error;
     app.ui.status_error = true;
 }
@@ -405,7 +405,7 @@ fn engine_ext(options: &SaveForWebOptions) -> String {
 /// Answers what the open Save for Web dialog asked for since the last call: the panes to encode, the colour
 /// pick (the matte and the colour-table cells), the save path, and OK. Each request is taken once, so a second
 /// pass in the same frame finds nothing left.
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut StillroomApp, ctx: &egui::Context) {
     if let Some(result) = app.framework.dialogs.take::<HostedSaveForWeb>() {
         if let DialogResult::Ok(result) = result {
             finish(app, ctx, result);
@@ -451,11 +451,11 @@ pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Save… was pressed: the export policy judges the parameters (with the generated palette) before any picker
 /// opens, then the save picker answers the dialog's path request `key`.
-fn pick_save(app: &mut PhotocraftApp, id: DialogId, key: String, current: &SaveForWebOptions) {
+fn pick_save(app: &mut StillroomApp, id: DialogId, key: String, current: &SaveForWebOptions) {
     let slices = has_slices(app);
     let shifted = app.ui.web_table.of(id).to_vec();
     let checked = web_params(current, slices).and_then(|p| checked_params(app, &p, &shifted));
-    let refuse = |app: &mut PhotocraftApp, error: String| {
+    let refuse = |app: &mut StillroomApp, error: String| {
         if let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedSaveForWeb>(id) {
             dialog.cancel_requests();
         }
@@ -483,7 +483,7 @@ fn pick_save(app: &mut PhotocraftApp, id: DialogId, key: String, current: &SaveF
 
 /// OK: the export runs with the confirmed options and the picked path; the settings are remembered once it succeeded.
 /// Done writes nothing and remembers the settings.
-fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, result: SaveForWebResult) {
+fn finish(app: &mut StillroomApp, ctx: &egui::Context, result: SaveForWebResult) {
     let shifted = std::mem::take(&mut app.ui.web_table).shifted;
     let Some(picked) = result.path.as_deref() else { return result.remember(ctx) };
     let slices = has_slices(app);
@@ -516,7 +516,7 @@ fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, result: SaveForWebResult
 
 /// Whether the export policy lets `p` through. Checked while the control/input policy is still installed,
 /// before an asynchronous picker can outlive the request.
-fn authorize_web(app: &PhotocraftApp, p: &Value) -> Result<(), String> {
+fn authorize_web(app: &StillroomApp, p: &Value) -> Result<(), String> {
     if let Some(authorize) = app.session.authorize.or(if app.automation_input { app.services.automation_authorize } else { None }) {
         authorize(WEB_COMMAND, p).map_err(|e| e.to_string())?;
     }
@@ -530,7 +530,7 @@ fn authorize_web(app: &PhotocraftApp, p: &Value) -> Result<(), String> {
 
 /// `p` with its generated palette, after the policy approved both the request and the palette-bearing parameters.
 /// The table's `shifted` colours become `colorTableEdits` over that palette.
-fn checked_params(app: &PhotocraftApp, p: &Value, shifted: &[([u8; 3], [u8; 3])]) -> Result<Value, String> {
+fn checked_params(app: &StillroomApp, p: &Value, shifted: &[([u8; 3], [u8; 3])]) -> Result<Value, String> {
     authorize_web(app, p)?;
     let mut prepared = p.clone();
     web_preview::prepare_table(app, &mut prepared)?;
@@ -549,7 +549,7 @@ fn checked_params(app: &PhotocraftApp, p: &Value, shifted: &[([u8; 3], [u8; 3])]
 }
 
 /// Runs Save for Web with the final parameters `p`, which say where to write.
-pub(super) fn web_confirm(app: &mut PhotocraftApp, p: &Value, shifted: &[([u8; 3], [u8; 3])]) -> Result<Value, String> {
+pub(super) fn web_confirm(app: &mut StillroomApp, p: &Value, shifted: &[([u8; 3], [u8; 3])]) -> Result<Value, String> {
     let p = checked_params(app, p, shifted)?;
     save_for_web(app, p)
 }
@@ -564,7 +564,7 @@ fn kept_name_folder(path: &str, base: &str, ext: &str) -> Option<String> {
 }
 
 /// Runs Save for Web with `p`, which says where to write.
-fn save_for_web(app: &mut PhotocraftApp, p: Value) -> Result<Value, String> {
+fn save_for_web(app: &mut StillroomApp, p: Value) -> Result<Value, String> {
     #[cfg(target_arch = "wasm32")]
     let result = download_for_web(app, p);
     #[cfg(not(target_arch = "wasm32"))]
@@ -585,7 +585,7 @@ fn save_for_web(app: &mut PhotocraftApp, p: Value) -> Result<Value, String> {
 }
 
 #[cfg(any(test, target_arch = "wasm32"))]
-pub(super) fn download_for_web(app: &mut PhotocraftApp, mut p: Value) -> Result<Value, String> {
+pub(super) fn download_for_web(app: &mut StillroomApp, mut p: Value) -> Result<Value, String> {
     // Browser downloads have no directory hierarchy. Keep the HTML's image and spacer URLs
     // beside the downloaded page, matching the names handed to the platform service.
     p["imagesFolder"] = json!("");

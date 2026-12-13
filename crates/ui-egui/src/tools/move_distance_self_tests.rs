@@ -4,13 +4,13 @@ use craft::behavior::kurbo::Rect;
 use serde_json::json;
 
 use super::current;
-use crate::PhotocraftApp;
+use crate::StillroomApp;
 use crate::state::Tool;
 
 /// The issue's document: 1000×800 with a white Background and layers A (100,100 to 300,260),
 /// C (400,100 to 500,200) and B (600,400 to 750,520, top and selected).
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<StillroomApp> {
+    let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     for (name, x, y, width, height) in [("A", 100, 100, 200, 160), ("C", 400, 100, 100, 100), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();

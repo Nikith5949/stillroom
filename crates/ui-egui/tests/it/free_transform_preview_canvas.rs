@@ -10,11 +10,11 @@
 use craft::behavior::kurbo::Point;
 use egui::{Modifiers, PointerButton, Pos2};
 use photocraft_geom::Rect;
-use photocraft_ui_egui::PhotocraftApp;
+use photocraft_ui_egui::StillroomApp;
 use photocraft_ui_egui::control::{ControlRequest, handle};
 use serde_json::{Value, json};
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<StillroomApp>>;
 
 /// The red square on the layer, in document pixels: x 100..200, y 100..200 of a 400 × 300 document.
 fn square() -> Rect {
@@ -29,8 +29,8 @@ fn harness(gpu_canvas: bool) -> Option<Harness> {
     let built = std::panic::catch_unwind(move || {
         egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 640.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(move |cc| {
             flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            StillroomApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = StillroomApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
             if gpu_canvas && let Some(rs) = cc.wgpu_render_state.as_ref() {
                 app.set_wgpu(rs.clone());
             }
