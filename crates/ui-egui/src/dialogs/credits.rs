@@ -85,17 +85,17 @@ pub fn about_info(_app: &StillroomApp) -> AboutInfo {
 fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
     let mut links = vec![
-        AboutLink::new(tl!("Stillroom website"), crate::links::APP_PAGE),
+        AboutLink::new(tl!("Stillroom releases"), crate::links::APP_PAGE),
         AboutLink::new(tl!("GitHub"), crate::links::GITHUB),
-        AboutLink::new(tl!("ArtCraft"), crate::links::ARTCRAFT_WEBSITE),
+        AboutLink::new(tl!("Credits: ArtCraft"), crate::links::ARTCRAFT_WEBSITE),
     ];
     if nightly {
         // Opens only after a user click. No diagnostics, paths or documents are sent automatically.
         links.push(AboutLink::new(tl!("Report a problem"), crate::links::ISSUES));
     }
     let version = if nightly { nightly_about_version(&version, commit) } else { version };
-    AboutInfo::new(crate::os_window::name_for(identity), tl!("Stillroom — an open-source, native image editor written in Rust."), version)
-        .community(AboutLink::new(tl!("Join us on Discord"), crate::links::DISCORD))
+    AboutInfo::new(crate::os_window::name_for(identity), tl!("Stillroom — Jarvis's open-source, native image editor written in Rust, forked from ArtCraft's PhotoCraft."), version)
+        .community(AboutLink::new(tl!("Jarvis on GitHub"), crate::links::JARVIS))
         .links(links)
         .built_with("egui · wgpu · photocraft-engine")
 }
@@ -144,7 +144,7 @@ mod nightly_about_tests {
             info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(),
             [crate::links::APP_PAGE, crate::links::GITHUB, crate::links::ARTCRAFT_WEBSITE]
         );
-        assert_eq!(info.community.unwrap().url, crate::links::DISCORD);
+        assert_eq!(info.community.unwrap().url, crate::links::JARVIS);
     }
 
     #[test]
@@ -157,7 +157,7 @@ mod nightly_about_tests {
         assert_eq!(info.version, expected.version);
         assert_eq!(info.links.len(), 4);
         assert_eq!(info.links.last().unwrap().url, crate::links::ISSUES);
-        assert_eq!(info.community.unwrap().url, crate::links::DISCORD);
+        assert_eq!(info.community.unwrap().url, crate::links::JARVIS);
     }
 
     #[test]

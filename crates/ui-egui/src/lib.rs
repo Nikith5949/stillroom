@@ -15,7 +15,10 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png")),
     accent: Some([0x2f, 0x7b, 0xf5]),
-    ..craft::update::suite::PHOTOCRAFT
+    developer: "Jarvis",
+    bundle_id_override: Some("ai.jarvis.stillroom"),
+    // Updates come only from the fork's own releases, never from upstream PhotoCraft.
+    ..craft::update::app::App::new("stillroom", "Stillroom", "Image editing", "Nikith5949/stillroom")
 };
 
 /// Translate a string literal into the current UI language: `tl!("Image Size…")`.

@@ -31,3 +31,12 @@ library is forked too.
   "Jarvis (Light)" in Appearance settings. It is the default dark theme for new users
   (`DEFAULT_DARK`, `Interface::default`); Photoshop's brightness levels are still there.
 - `README.md` lists the tools again (the `readme_tool_list_matches_tool_all` test reads it).
+
+## Own links and updates
+
+- Help, About and Home link to `github.com/Nikith5949/stillroom` (source, releases, issues) and to
+  Jarvis, with one "Credits: ArtCraft" link to the upstream project.
+- The Home rail's Website / Discord links are now Releases / Jarvis; Learn opens the repo's docs.
+- The updater (`UPDATE_APP` in `crates/ui-egui/src/lib.rs`) checks only `Nikith5949/stillroom`
+  releases, as "Stillroom" by Jarvis (`ai.jarvis.stillroom`), so it can never replace the app with
+  upstream PhotoCraft.

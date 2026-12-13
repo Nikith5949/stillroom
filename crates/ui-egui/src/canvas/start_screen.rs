@@ -88,9 +88,9 @@ fn links() -> [StartLink; 2] {
 /// The community pages, at the bottom of the Home rail.
 fn footer_links() -> [StartLink; 3] {
     [
-        StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
+        StartLink::url(tl!("Releases"), Some(IconId::new("link")), crate::links::APP_PAGE),
         // A speech bubble and a chain link, as the rail showed before the framework move (#15449).
-        StartLink::url(tl!("Discord"), Some(IconId::new("note")), crate::links::DISCORD),
+        StartLink::url(tl!("Jarvis"), Some(IconId::new("note")), crate::links::JARVIS),
         StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
     ]
 }
