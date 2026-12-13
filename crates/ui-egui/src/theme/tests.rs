@@ -190,3 +190,12 @@ fn every_palette_holds_text_contrast() {
         assert!(contrast(t.caption_close_text, t.caption_close) >= 4.0, "{kind:?}: close button glyph");
     }
 }
+
+#[test]
+fn the_jarvis_theme_parses() {
+    let studio = ThemeId::parse("craft.studio").unwrap();
+    let def = jarvis_theme(&studio).expect("jarvis_theme.json parses");
+    assert_eq!(def.name, "Jarvis");
+    assert!(jarvis_theme(&ThemeId::parse("craft.pro").unwrap()).is_none(), "only Studio is drawn with the Jarvis palette");
+    assert_eq!(AppTheme::default().id().as_str(), "craft.studio", "Jarvis (Dark) is the default");
+}

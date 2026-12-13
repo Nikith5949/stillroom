@@ -224,7 +224,7 @@ fn rendering_mode_display_respects_explicit_mode_and_legacy_disable() {
 #[test]
 fn appearance_resolves_both_saved_themes_and_follows_system() {
     let mut interface = prefs::Interface { appearance_mode: AppearanceMode::Auto, ..prefs::Interface::default() };
-    assert_eq!(selected_theme(&interface, Some(egui::Theme::Dark)), shown(AppTheme::pro_medium()));
+    assert_eq!(selected_theme(&interface, Some(egui::Theme::Dark)), shown(AppTheme::studio()));
     assert_eq!(selected_theme(&interface, Some(egui::Theme::Light)), shown(AppTheme::pro_light()));
     interface.dark_theme = "craft.studio".into();
     interface.light_theme = "craft.classic".into();
@@ -294,6 +294,8 @@ fn next_appearance_mode_cycles_modes_without_losing_theme_choices() {
 fn darken_and_lighten_interface_step_through_photoshops_brightnesses_and_stop_at_the_ends() {
     let mut app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
+    // Stillroom starts on Jarvis (Dark); the brightness steps start from Photoshop's default, Pro (Medium Gray).
+    app.run("prefs.set", json!({"values": {"interface.darkTheme": "craft.artcraft"}})).unwrap();
     sync_appearance(&mut app, &ctx);
     assert_eq!(app.ui.theme, AppTheme::pro_medium(), "Photoshop's default brightness");
     let press = |app: &mut StillroomApp, id: &str| crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
@@ -670,19 +672,19 @@ fn failed_preference_saves_are_retried() {
     let ctx = egui::Context::default();
     tick(&mut app, &ctx);
     files.fail_writes(true);
-    app.run("prefs.set", json!({"values": {"interface.darkTheme": "craft.studio"}})).unwrap();
+    app.run("prefs.set", json!({"values": {"interface.darkTheme": "craft.soft"}})).unwrap();
     // The trial passes the store's backoff as an `Instant` instead of sleeping.
     let start = Instant::now();
     super::save::tick(&mut app, &ctx, start);
     assert!(crate::notices::shown_titled(&app, SAVE_NOTICE), "a failed write is reported");
-    assert!(saved_text(&files).is_none_or(|text| !text.contains("craft.studio")));
+    assert!(saved_text(&files).is_none_or(|text| !text.contains("craft.soft")));
     // A second failure keeps the one notice.
     super::save::tick(&mut app, &ctx, start + retry_delay(1));
     assert!(crate::notices::shown_titled(&app, SAVE_NOTICE));
     // Storage works again: the pending change is written once the backoff has passed, with no new edit.
     files.fail_writes(false);
     super::save::tick(&mut app, &ctx, start + retry_delay(1) + retry_delay(2));
-    assert_eq!(stored(&files)["interface"]["darkTheme"], "craft.studio");
+    assert_eq!(stored(&files)["interface"]["darkTheme"], "craft.soft");
     assert!(!crate::notices::shown_titled(&app, SAVE_NOTICE), "the notice goes once preferences are saved");
 }
 

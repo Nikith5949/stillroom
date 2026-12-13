@@ -1,0 +1,104 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "craft.studio",
+  "name": "Jarvis",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#9fc0ea",
+    "neutral": "#121318",
+    "status": {
+      "bad": "#e79a9a",
+      "good": "#93d4b4",
+      "info": "#9fc0ea",
+      "warn": "#e2c088"
+    }
+  },
+  "shape": {
+    "button_radius": 7.0
+  },
+  "light": {
+    "accent.border": "#4f6fa878",
+    "accent.soft": "#4f6fa824",
+    "accent.solid": "#4f6fa8",
+    "accent.strong": "#141418",
+    "accent.text": "#38568c",
+    "caption.close_hover": "#c42b1c",
+    "caption.close_text": "#ffffff",
+    "line.border": "#dedee4",
+    "line.control_edge": "#d6d6dc",
+    "line.divider": "#e2e2e8",
+    "state.hover": "#e8e8ed",
+    "state.pressed": "#dcdce2",
+    "state.selected": "{accent.soft}",
+    "state.selected_hover": "{accent.soft}",
+    "surface.background": "#f0f0f3",
+    "surface.canvas": "#e2e2e6",
+    "surface.canvas_pattern": "#c8c8ce",
+    "surface.chrome": "#f6f6f8",
+    "surface.panel": "#fcfcfd",
+    "surface.sunken": "#f2f2f5",
+    "text.faint": "#60606b",
+    "text.muted": "#51515a",
+    "text.normal": "#18181c",
+    "text.on_strong": "#fafafc"
+  },
+  "dark": {
+    "accent.border": "#9fc0ea66",
+    "accent.soft": "#9fc0ea24",
+    "accent.solid": "#7f9fd6",
+    "accent.strong": "#e7e9ee",
+    "accent.text": "#b9d1f0",
+    "caption.close_hover": "#c42b1c",
+    "caption.close_text": "#ffffff",
+    "data.scope": "#07080b",
+    "line.border": "#1f2128",
+    "line.control_edge": "#2a2d36",
+    "line.divider": "#1a1c22",
+    "line.focus": "#9fc0ea",
+    "state.hover": "#1c1e25",
+    "state.pressed": "#252832",
+    "state.selected": "{accent.soft}",
+    "state.selected_hover": "{accent.soft}",
+    "status.bad.fg": "#e79a9a",
+    "status.warn.fg": "#e2c088",
+    "surface.background": "#07080b",
+    "surface.canvas": "#0b0c10",
+    "surface.canvas_pattern": "#1c1e25",
+    "surface.chrome": "#0e0f13",
+    "surface.panel": "#121318",
+    "surface.shadow": "#000000a0",
+    "surface.sunken": "#181920",
+    "text.faint": "#8d94a1",
+    "text.muted": "#b4b9c3",
+    "text.normal": "#e7e9ee",
+    "text.on_accent": "#07080b",
+    "text.on_strong": "#07080b"
+  },
+  "apps": {
+    "filmcraft": {
+      "dark": {
+        "data.clip_neutral": "#262a36",
+        "data.luma": "#ffffff",
+        "overlay.caret": "#ffffff",
+        "overlay.ghost": "#ffffff",
+        "overlay.guide": "#9fc0ea",
+        "overlay.guide_drag": "#9fc0ea",
+        "state.stripe": "#0e0f13",
+        "state.text_selection": "#4f6fa8",
+        "state.text_selection_ink": "#ffffff",
+        "surface.lane": "#0e0f13"
+      }
+    },
+    "photocraft": {
+      "light": {
+        "overlay.cursor": "#ffffff"
+      },
+      "dark": {
+        "overlay.cursor": "#ffffff"
+      }
+    }
+  }
+}

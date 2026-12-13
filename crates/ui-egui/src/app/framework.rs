@@ -264,8 +264,8 @@ fn suite_size(density: UiDensity) -> Size {
     }
 }
 
-/// Stillroom's theme in the dark mode when nobody chose one: Pro (Medium Gray).
-const DEFAULT_DARK: &str = "craft.artcraft";
+/// Stillroom's theme in the dark mode when nobody chose one: Jarvis (Dark), the Studio slot.
+const DEFAULT_DARK: &str = "craft.studio";
 /// Stillroom's theme in the light mode when nobody chose one: Pro (Light).
 const DEFAULT_LIGHT: &str = "craft.pro";
 
@@ -417,7 +417,10 @@ impl Framework {
         let rtl = i18n::framework_i18n().from_code(lang).is_some_and(|l| i18n::framework_i18n().rtl(l));
         let root = match theme.library() {
             Some(def) => base_root().library_theme(Arc::clone(def)),
-            None => base_root().theme(theme.id().clone()),
+            None => match crate::theme::jarvis_theme(theme.id()) {
+                Some(def) => base_root().library_theme(def),
+                None => base_root().theme(theme.id().clone()),
+            },
         };
         let mut root = root
             .mode(if theme.is_dark() { ModeChoice::Dark } else { ModeChoice::Light })

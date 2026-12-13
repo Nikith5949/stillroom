@@ -17,3 +17,17 @@ were changed. Every change is in git history (`git log upstream/main..`).
 
 Kept on purpose, so existing documents and tools keep working: crate names (`photocraft-*`), the
 `.pcraft` document format and the `PHOTOCRAFT_*` environment variables.
+
+Still says PhotoCraft: the names of three built-in colour profiles from the shared `craft-libs`
+library (for example "Dot Gain 20%-compatible (gamma 1.732, PhotoCraft)"). They change when that
+library is forked too.
+
+## Jarvis look
+
+- `crates/ui-egui/src/jarvis_theme.json`: the Jarvis palette (near-black ink surfaces, cool blue
+  accent, the same token names as the suite's Studio theme), which the shared widgets draw the
+  Studio slot with (`theme::jarvis_theme`, applied in `app/framework.rs`).
+- Stillroom's own Studio palette (`theme.rs`) uses the same colours and is named "Jarvis (Dark)" /
+  "Jarvis (Light)" in Appearance settings. It is the default dark theme for new users
+  (`DEFAULT_DARK`, `Interface::default`); Photoshop's brightness levels are still there.
+- `README.md` lists the tools again (the `readme_tool_list_matches_tool_all` test reads it).

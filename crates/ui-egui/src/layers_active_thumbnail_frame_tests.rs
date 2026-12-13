@@ -85,6 +85,10 @@ fn contrast(a: Color32, b: Color32) -> f32 {
 #[test]
 fn the_line_reads_against_the_highlighted_row_in_every_theme() {
     let mut h = harness(two_layers());
+    // Each pass swaps Stillroom's own colours only; the shared widgets keep the window's theme, pinned here to
+    // Pro (Medium Gray), whose opaque row highlight the line is measured against.
+    h.state_mut().run("prefs.set", json!({"values": {"interface.darkTheme": "craft.artcraft"}})).unwrap();
+    h.run_steps(4);
     for theme in crate::theme::AppTheme::all() {
         crate::theme::apply(&h.ctx, &theme);
         h.run_steps(4);

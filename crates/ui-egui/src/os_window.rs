@@ -74,7 +74,7 @@ pub fn builder() -> egui::ViewportBuilder {
 mod tests {
     #[test]
     fn extra_windows_carry_the_app_id() {
-        assert_eq!(super::builder().app_id.as_deref(), Some("ai.storyteller.photocraft"));
+        assert_eq!(super::builder().app_id.as_deref(), Some("ai.jarvis.stillroom"));
     }
 }
 
