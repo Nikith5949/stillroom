@@ -211,23 +211,28 @@ pub(crate) fn stroke_seed(points: &[[f64; 3]]) -> u64 {
     photocraft_engine::paint::rng::seed_from_bytes(first.as_bytes())
 }
 
-/// A Clone Stamp press with no source point yet: the reference application's alert, opened at
-/// the press (#12609) and once while it is up. Returns whether it refused the stroke. After the
-/// desktop took an ⌥-click (`alt_grab`), the alert also says so and how to get ⌥-click back
-/// (#21421): the status bar's line is easy to miss behind the alert.
+/// A Clone Stamp press with no source point yet refuses the stroke and says how to set one in the status bar, as
+/// the Healing Brush does (Jarvis: one quiet line instead of a blocking alert; the options bar shows the same hint).
+/// Only when the desktop took the ⌥-click (`alt_grab`, #21421) does it open the alert, which also says how to get
+/// ⌥-click back: a status line could not. Returns whether it refused the stroke.
 pub(crate) fn clone_stamp_without_source(app: &mut StillroomApp, tool: Tool) -> bool {
     if tool != Tool::CloneStamp || clone_params(app).is_some() {
         return false;
     }
-    let message = if cfg!(target_os = "macos") {
-        tl!("Could not use the clone stamp tool because the area to clone has not been defined (Option-click to define a source point).")
+    // macOS doesn't move windows with Option-drag, so the grab can only be a false detection there.
+    if app.ui.alt_click_grabbed && !cfg!(target_os = "macos") {
+        let message =
+            tl!("Could not use the clone stamp tool because the area to clone has not been defined (Alt-click to define a source point).");
+        let _ = crate::dialogs::alerts::alert(app, format!("{message}\n\n{}", crate::alt_grab::message()));
+        return true;
+    }
+    app.ui.status = if cfg!(target_os = "macos") {
+        tl!("Option-click to define a source point to clone from")
     } else {
-        tl!("Could not use the clone stamp tool because the area to clone has not been defined (Alt-click to define a source point).")
-    };
-    // macOS doesn't move windows with Option-drag, so the hint can only be a false detection there.
-    let message =
-        if app.ui.alt_click_grabbed && !cfg!(target_os = "macos") { format!("{message}\n\n{}", crate::alt_grab::message()) } else { message.to_string() };
-    let _ = crate::dialogs::alerts::alert(app, message);
+        tl!("Alt-click to define a source point to clone from")
+    }
+    .into();
+    app.ui.status_error = true;
     true
 }
 

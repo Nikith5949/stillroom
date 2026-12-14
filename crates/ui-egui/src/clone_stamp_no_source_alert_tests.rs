@@ -1,6 +1,5 @@
-//! #12609: a Clone Stamp press before any Alt-click opens the reference application's alert with
-//! OK at the press, instead of a status-bar line, and paints nothing. The Healing Brush keeps its
-//! own behaviour.
+//! A Clone Stamp press before any Alt-click paints nothing and says how to set a source in the
+//! status bar, as the Healing Brush does (Jarvis replaced upstream's blocking alert, #12609).
 
 use egui::Modifiers;
 use serde_json::json;
@@ -10,12 +9,6 @@ use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{alerts, app, steps, stroke};
 
-const MESSAGE: &str = if cfg!(target_os = "macos") {
-    "Could not use the clone stamp tool because the area to clone has not been defined (Option-click to define a source point)."
-} else {
-    "Could not use the clone stamp tool because the area to clone has not been defined (Alt-click to define a source point)."
-};
-
 /// The active layer's pixels.
 fn pixels(app: &StillroomApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
@@ -23,22 +16,17 @@ fn pixels(app: &StillroomApp) -> Vec<f32> {
 }
 
 #[test]
-fn a_stroke_without_a_source_alerts_once_and_paints_nothing() {
+fn a_stroke_without_a_source_says_how_in_the_status_bar_and_paints_nothing() {
     let mut app = app(Tool::CloneStamp);
     let before = pixels(&app);
     tool_event(&mut app, ToolEvent::Down { x: 20.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
-    assert_eq!(alerts(&app), [MESSAGE], "at the press, before any move");
+    assert!(alerts(&app).is_empty(), "no blocking alert");
+    assert!(app.ui.status_error && app.ui.status.contains("source point to clone from"), "{}", app.ui.status);
     assert!(app.live_stroke.is_none(), "the press starts no stroke");
-    // Closed before the drag, so an alert from the move or the release would show.
-    let id = app.framework.dialogs.open_dialogs().last().map(|d| d.id).unwrap();
-    let ctx = crate::canvas::testing::ctx(&app);
-
-    crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
     tool_event(&mut app, ToolEvent::Move { x: 44.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(&mut app, ToolEvent::Up { x: 44.0, y: 32.0 }, Modifiers::NONE);
     assert!(alerts(&app).is_empty(), "neither the drag nor the release alerts");
-    assert!(!app.ui.status_error, "no status-bar error as well: {}", app.ui.status);
-    assert!(pixels(&app) == before, "after OK the document is unchanged");
+    assert!(pixels(&app) == before, "the document is unchanged");
 }
 
 #[test]

@@ -99,15 +99,17 @@ fn bar(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen
     if matches!(tool, Tool::PathSelection | Tool::DirectSelection) && target.is_none() {
         if tool == Tool::PathSelection {
             hint(ui, if app.ui.vector_mask_target { "Drag to move the targeted vector mask" } else { tl!("Drag to move the selected path") });
+        } else {
+            hint(ui, tl!("Click a point or segment to select it · Drag to move it"));
         }
         return;
     }
     if tool == Tool::AddAnchorPoint {
-        hint(ui, tl!("No options for the Add Anchor Point Tool."));
+        hint(ui, tl!("Click a path to add a point"));
         return;
     }
     if tool == Tool::DeleteAnchorPoint {
-        hint(ui, tl!("No options for the Delete Anchor Point Tool."));
+        hint(ui, tl!("Click a point to delete it"));
         return;
     }
     if matches!(tool, Tool::Pen | Tool::FreeformPen | Tool::CurvaturePen) {

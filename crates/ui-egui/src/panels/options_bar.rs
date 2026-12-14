@@ -243,6 +243,61 @@ fn body(app: &mut StillroomApp, ui: &mut egui::Ui) {
         crate::option_cells::hint(ui, tl!("This tool has no options."));
         return;
     }
+    tool_members(app, ui, tool);
+    // A one-line "how to use it" for the tools whose bar would not say (Jarvis: every tool explains itself).
+    // Only in a wide window: the bar measures its members before it lays them out, so a hint in a narrow one would
+    // push the tool's own controls (Select Subject, Select and Mask) off the bar.
+    if let Some(h) = usage_hint(app, tool).filter(|_| ui.ctx().content_rect().width() >= HINT_WINDOW) {
+        crate::option_cells::hint(ui, crate::i18n::t(h).to_string());
+    }
+}
+
+/// The narrowest window that shows the usage hint: every tool's controls and its hint fit from here.
+const HINT_WINDOW: f32 = 1500.0;
+
+/// The short "how to use it" line for a tool whose own bar shows no hint: only the action and its one or two
+/// modifiers, so the bar stays quiet. `None` for tools that explain themselves (their bar has a hint, or their
+/// name says it: brushes, the marquees).
+pub(crate) fn usage_hint(app: &StillroomApp, tool: Tool) -> Option<&'static str> {
+    // Tools that are mid-way through an outline or a pending edit show their own step-by-step hint instead.
+    if app.canvas_tools.selection.outline_open() || ending(app, tool).is_some() {
+        return None;
+    }
+    Some(match tool {
+        Tool::Move => "Drag to move the layer · Alt-drag to copy it",
+        Tool::PolygonLasso => "Click to add points · Double-click to close",
+        Tool::MagneticLasso => "Click, then trace along an edge · Double-click to close",
+        Tool::MagicWand => "Click a colour to select it · Shift adds · Alt subtracts",
+        Tool::ObjectSelection => "Drag a box around an object",
+        Tool::Crop => "Drag to crop · Enter applies",
+        Tool::PerspectiveCrop => "Click the four corners · Enter applies",
+        Tool::Remove => "Paint over what to remove",
+        Tool::SpotHealing => "Paint over a blemish",
+        Tool::Gradient => "Drag to draw the gradient",
+        Tool::PaintBucket => "Click to fill similar colours",
+        Tool::SelectionBrush => "Paint to select",
+        Tool::Type | Tool::VerticalType => "Click to type · Drag for a text box",
+        Tool::HorizontalTypeMask | Tool::VerticalTypeMask => "Click to type a selection in the shape of text",
+        Tool::Rectangle | Tool::EllipseShape | Tool::Triangle | Tool::Polygon | Tool::Star | Tool::CustomShape => {
+            "Drag to draw · Shift keeps proportions"
+        }
+        Tool::Line => "Drag to draw a line · Shift snaps the angle",
+        Tool::Zoom => "Click to zoom in · Alt-click to zoom out",
+        Tool::Hand => "Drag to scroll · Hold Space to use it with any tool",
+        Tool::RotateView => "Drag to rotate the view",
+        Tool::Ruler => "Drag to measure a distance and angle",
+        Tool::Count => "Click to count an item",
+        Tool::Note => "Click to add a note",
+        Tool::Slice => "Drag to make a slice",
+        Tool::SliceSelect => "Click a slice to select it",
+        Tool::Frame => "Drag to draw a frame for an image",
+        Tool::ConvertPoint => "Click a point to switch it between smooth and corner",
+        _ => return None,
+    })
+}
+
+/// The active tool's own members of the bar.
+fn tool_members(app: &mut StillroomApp, ui: &mut egui::Ui, tool: Tool) {
     // The bar shows the active tool's brush: switch it in before drawing, so a tool change swaps the brush with it
     // (Photoshop keeps one per tool).
     crate::paint_mouse::sync_tool_brush(app);
@@ -567,3 +622,22 @@ mod options_bar_workspace_switcher_tests;
 #[cfg(test)]
 #[path = "options_bar/history_brush_indexed_mode_menu_tests.rs"]
 mod history_brush_indexed_mode_menu_tests;
+
+#[cfg(test)]
+mod usage_hint_tests {
+    use super::usage_hint;
+    use crate::StillroomApp;
+    use crate::state::Tool;
+
+    #[test]
+    fn tools_without_their_own_hint_say_how_to_use_them() {
+        let app = StillroomApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        for tool in [Tool::MagicWand, Tool::Crop, Tool::Remove, Tool::Gradient, Tool::Zoom, Tool::Rectangle, Tool::Type] {
+            assert!(usage_hint(&app, tool).is_some_and(|h| !h.is_empty()), "{tool:?} has no hint");
+        }
+        // Tools whose bar or name already says it stay quiet.
+        for tool in [Tool::Brush, Tool::RectMarquee, Tool::Lasso, Tool::Healing, Tool::Pen] {
+            assert_eq!(usage_hint(&app, tool), None, "{tool:?}");
+        }
+    }
+}

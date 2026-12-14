@@ -434,7 +434,7 @@ impl Tool {
             let mut names = std::collections::HashMap::new();
             for t in Tool::ALL.into_iter().chain([Tool::EditToolbar]) {
                 let a = format!("{t:?}").to_ascii_lowercase();
-                for spelling in [a.replace("marquee", ""), t.label().to_ascii_lowercase().replace(' ', ""), a] {
+                for spelling in [a.replace("marquee", ""), t.label().to_ascii_lowercase().replace([' ', '-'], ""), a] {
                     names.entry(spelling).or_insert(t);
                 }
             }

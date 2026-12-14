@@ -330,8 +330,8 @@ fn an_alt_click_the_window_manager_took_says_so() {
     }
 }
 
-/// #21421: the Clone Stamp's no-source alert covers the status bar's line, so after the desktop
-/// took the ⌥-click the alert itself says how to get ⌥-click back; without a grab it doesn't.
+/// #21421: after the desktop took the ⌥-click, the Clone Stamp's no-source press opens an alert that says how to get
+/// ⌥-click back; without a grab it only says how to set a source in the status bar, as the Healing Brush does.
 #[test]
 fn the_no_source_alert_after_a_grabbed_alt_click_names_the_remedy() {
     let alerts = |h: &Harness<'static, Box<StillroomApp>>| -> Vec<String> {
@@ -352,10 +352,15 @@ fn the_no_source_alert_after_a_grabbed_alt_click_names_the_remedy() {
         }
         click(&mut h, 60.0, 50.0, Modifiers::NONE);
         let shown = alerts(&h);
-        assert_eq!(shown.len(), 1, "grabbed={grabbed} brush={brush_alt_click}: one alert: {shown:?}");
-        // macOS doesn't move windows with Option-drag: no hint there.
-        let hint = grabbed && !brush_alt_click && !cfg!(target_os = "macos");
-        assert_eq!(shown[0].contains(crate::alt_grab::message()), hint, "grabbed={grabbed} brush={brush_alt_click}: {shown:?}");
+        // macOS doesn't move windows with Option-drag: no grab there.
+        let grab = grabbed && !brush_alt_click && !cfg!(target_os = "macos");
+        if grab {
+            assert_eq!(shown.len(), 1, "grabbed={grabbed} brush={brush_alt_click}: one alert: {shown:?}");
+            assert!(shown[0].contains(crate::alt_grab::message()), "grabbed={grabbed} brush={brush_alt_click}: {shown:?}");
+        } else {
+            assert!(shown.is_empty(), "grabbed={grabbed} brush={brush_alt_click}: no alert: {shown:?}");
+            assert!(h.state().ui.status.contains("source point to clone from"), "{}", h.state().ui.status);
+        }
     }
 }
 
