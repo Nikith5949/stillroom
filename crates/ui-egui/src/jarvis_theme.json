@@ -71,9 +71,9 @@
     "surface.panel": "#121318",
     "surface.shadow": "#000000a0",
     "surface.sunken": "#181920",
-    "text.faint": "#8d94a1",
-    "text.muted": "#b4b9c3",
-    "text.normal": "#e7e9ee",
+    "text.faint": "#a0a7b4",
+    "text.muted": "#c4c9d3",
+    "text.normal": "#f1f3f7",
     "text.on_accent": "#07080b",
     "text.on_strong": "#07080b"
   },

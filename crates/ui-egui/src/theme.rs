@@ -485,10 +485,10 @@ impl Tokens {
                 field_border: Color32::from_rgb(42, 45, 54),
                 hover: Color32::from_rgb(28, 30, 37),
                 pressed: Color32::from_rgb(37, 40, 50),
-                text: Color32::from_rgb(231, 233, 238),
-                text_dim: Color32::from_rgb(180, 185, 195),
-                text_faint: Color32::from_rgb(141, 148, 161),
-                icon: Color32::from_rgb(198, 202, 212),
+                text: Color32::from_rgb(241, 243, 247),
+                text_dim: Color32::from_rgb(196, 201, 211),
+                text_faint: Color32::from_rgb(160, 167, 180),
+                icon: Color32::from_rgb(214, 218, 227),
                 accent: Color32::from_rgb(127, 159, 214),
                 accent_soft: Color32::from_rgba_unmultiplied(159, 192, 234, 36),
                 accent_border: Color32::from_rgba_unmultiplied(159, 192, 234, 102),
@@ -1019,6 +1019,17 @@ pub fn install_runtime(ctx: &egui::Context, frame: Option<craft::window::policy:
     install_font_stack(ctx, &fonts);
 }
 
+/// Hinting for a sharp screen at 100% scaling: the stems of letters are fitted to whole pixels. egui's default keeps
+/// them where the outline has them, so at 1x a stem spreads over two grey columns. Spacing comes from the font's own
+/// advances either way, so the layout does not change.
+fn crisp_hinting() -> egui::epaint::text::HintingTarget {
+    egui::epaint::text::HintingTarget::Smooth(egui::epaint::text::SmoothHinting {
+        light: false,
+        symmetric_rendering: false,
+        preserve_linear_metrics: false,
+    })
+}
+
 /// Every face of `fonts` at Interface › UI Font Size, egui's default faces the framework adds
 /// included, with the plugin that follows size changes and the loader of system fonts for scripts
 /// nothing else covers. The runtime's install takes no edited stack, so after it this replaces the
@@ -1029,6 +1040,7 @@ fn install_font_stack(ctx: &egui::Context, fonts: &UiFonts<'_>) {
     for (name, data) in stack.flat_definitions().font_data {
         let mut data = (*data).clone();
         size_ui_font(ctx, &name, &mut data);
+        data.tweak.hinting_target = crisp_hinting();
         stack.replace(&name, data);
     }
     stack.install(ctx);
@@ -1202,6 +1214,8 @@ pub fn apply(ctx: &egui::Context, theme: &AppTheme) {
         wv.corner_radius = r;
         wv.expansion = 0.0;
     }
+    // Letters start on whole pixels: at fractions of a pixel (egui's default) small text looks soft.
+    v.text_options.subpixel_binning = false;
     ctx.set_visuals(v);
     ctx.global_style_mut(|s| {
         s.text_styles = [

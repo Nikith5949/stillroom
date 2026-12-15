@@ -64,3 +64,9 @@ library is forked too.
 - The app and the CLI read HEIC/HEIF (`heif`), and read and write JPEG XL and AVIF
   (`modern-images`) by default. Upstream's plain build leaves them out: iPhone photos did not open,
   and a saved JPEG XL file could not be opened again.
+
+## Sharper text and icons
+
+- Letters are hinted to whole pixels and start on whole pixels, so small text is not soft at 100% scaling (`crisp_hinting` in `crates/ui-egui/src/theme.rs`).
+- Icon lines have their full weight (`stroke.icon` in `sizes.json`), and the title bar mark is drawn from the small SVG at its exact size.
+- Dim labels and icons are brighter in the dark theme.
