@@ -40,3 +40,27 @@ library is forked too.
 - The updater (`UPDATE_APP` in `crates/ui-egui/src/lib.rs`) checks only `Nikith5949/stillroom`
   releases, as "Stillroom" by Jarvis (`ai.jarvis.stillroom`), so it can never replace the app with
   upstream PhotoCraft.
+
+## AI background removal
+
+- New crate `crates/ai`: BiRefNet lite (MIT) run by ONNX Runtime on the CPU. The model (224 MB) is
+  not shipped: the person downloads it once, checked against its SHA-256, into
+  `%APPDATA%\Stillroom\models` (`STILLROOM_MODELS_DIR` overrides the folder).
+- New commands `layer.removeBackgroundAI`, `ai.model.status` and `ai.model.download`
+  (`engine-core/src/cmd/ai_cutout_cmds.rs`), behind the engine's `ai` feature, which the app and the
+  CLI turn on. The classic Remove Background and the selection tools are unchanged.
+- An "AI" button beside Remove background in the contextual task bar, and Layer > Remove Background
+  (AI). Both ask before downloading the model.
+
+## Every tool says how to use it
+
+- Tools whose options bar said nothing show one faint usage line in windows at least 1500 px wide
+  (`usage_hint` in `panels/options_bar.rs`). Clone Stamp without a source shows the status-bar line
+  the Healing Brush shows instead of an alert.
+- New app icon (`assets/app-icon/`, see `LICENSE.txt` there).
+
+## Image formats
+
+- The app and the CLI read HEIC/HEIF (`heif`), and read and write JPEG XL and AVIF
+  (`modern-images`) by default. Upstream's plain build leaves them out: iPhone photos did not open,
+  and a saved JPEG XL file could not be opened again.

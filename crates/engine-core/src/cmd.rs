@@ -57,6 +57,15 @@ mod count_record_label_tests;
 #[cfg(test)]
 mod count_resize_tests;
 pub mod cutout_cmds;
+#[cfg(all(feature = "ai", not(target_arch = "wasm32")))]
+pub mod ai_cutout_cmds;
+/// Without the `ai` feature, and on the web (no ONNX Runtime): no AI commands.
+#[cfg(not(all(feature = "ai", not(target_arch = "wasm32"))))]
+pub mod ai_cutout_cmds {
+    pub fn specs() -> Vec<crate::commands::CommandSpec> {
+        Vec::new()
+    }
+}
 pub mod distort_cmds;
 pub mod document_preset_cmds;
 pub mod edit_cmds;

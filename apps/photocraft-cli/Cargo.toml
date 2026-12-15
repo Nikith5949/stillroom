@@ -7,7 +7,9 @@ license.workspace = true
 build = "build.rs"
 
 [features]
-default = ["gpu"]
+default = ["gpu", "heif", "modern-images"]
+# JPEG XL and AVIF, read and written (Stillroom's fork: on by default, as HEIC is).
+modern-images = ["photocraft-codecs/jxl", "photocraft-codecs/avif", "photocraft-codecs/avif-decode"]
 # Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
 # it; official builds (CI, packaging/, release) build with `--features heif`.
 heif = ["photocraft-codecs/heif"]
@@ -34,7 +36,7 @@ photocraft-automation = { path = "../../crates/automation" }
 # The suite's AI-MCP flag (`craft::automation::agents::mcp_flag`): `mcp` reaches the open window only with it.
 craft = { workspace = true, features = ["automation-agents"] }
 photocraft-doc = { workspace = true }
-photocraft-engine = { workspace = true }
+photocraft-engine = { workspace = true, features = ["ai"] }
 photocraft-io = { workspace = true, features = ["pdf-editable"] }
 photocraft-raster = { workspace = true }
 photocraft-format = { path = "../../crates/format" }

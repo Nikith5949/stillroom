@@ -12,6 +12,9 @@ name = "stillroom"
 path = "src/main.rs"
 
 [features]
+default = ["heif", "modern-images"]
+# JPEG XL and AVIF, read and written (Stillroom's fork: on by default, as HEIC is).
+modern-images = ["photocraft-codecs/jxl", "photocraft-codecs/avif", "photocraft-codecs/avif-decode"]
 # Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
 # it; official builds (CI, packaging/, release) build with `--features heif`.
 heif = ["photocraft-codecs/heif"]
@@ -25,7 +28,7 @@ photocraft-color = { workspace = true }
 photocraft-raster = { workspace = true }
 photocraft-geom = { workspace = true }
 photocraft-compose = { workspace = true }
-photocraft-engine = { workspace = true }
+photocraft-engine = { workspace = true, features = ["ai"] }
 photocraft-codecs = { workspace = true }
 photocraft-io = { workspace = true }
 photocraft-format = { workspace = true }

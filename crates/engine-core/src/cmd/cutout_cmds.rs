@@ -21,7 +21,7 @@ const CMD: &str = "layer.removeBackground";
 const REFINE: RefineParams = RefineParams { radius: 2.0, smart_radius: true, smooth: 10.0, feather: 0.5, contrast: 10.0, shift_edge: 0.0 };
 
 /// Remove Background needs an unlocked pixel layer.
-fn check(doc: &Document, l: &Layer) -> std::result::Result<(), String> {
+pub(crate) fn check(doc: &Document, l: &Layer) -> std::result::Result<(), String> {
     if !matches!(l.content, LayerContent::Raster(_)) {
         return Err(format!("the layer is {} {} layer, not a pixel layer", l.content.article(), l.content.kind_name()));
     }
@@ -42,7 +42,7 @@ fn enabled(s: &Session) -> std::result::Result<(), String> {
 /// empty canvas around it as the subject, and the mask would reveal its whole rectangle, which a
 /// Stroke then outlines (#8235). The whole canvas when sampling all layers. [`find_subject`]
 /// widens it to the canvas for one opaque object that fills these bounds (#19672).
-fn subject_area(l: &Layer, canvas: Rect, sample_all: bool) -> Rect {
+pub(crate) fn subject_area(l: &Layer, canvas: Rect, sample_all: bool) -> Rect {
     let Some(s) = l.surface().filter(|_| !sample_all) else { return canvas };
     let empty_around = s.format().alpha && s.default_pixel().last().is_some_and(|a| *a <= 0.0);
     let b = s.content_bounds().intersect(&canvas);
@@ -154,7 +154,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The new mask becomes the edit target, as after Add Layer Mask (#19673): the next brush stroke
 /// edits it. Undo targets what was before. Only for the active layer: the target is its mask.
-fn target_new_mask(s: &mut Session, id: LayerId, view_before: Option<(u64, crate::channel_cmds::ChannelView)>) {
+pub(crate) fn target_new_mask(s: &mut Session, id: LayerId, view_before: Option<(u64, crate::channel_cmds::ChannelView)>) {
     if s.active().and_then(|st| st.active_layer) == Some(id) {
         crate::channel_cmds::keep_view_for_undo(s, view_before);
         crate::channel_cmds::target_layer_mask(s);

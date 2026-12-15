@@ -94,6 +94,11 @@ pub fn invoke(app: &mut StillroomApp, ctx: &egui::Context, id: &str, params: Val
     {
         return prompt.map(dialog_reply);
     }
+    // Remove Background (AI) from the menu: the task bar's button does the same (it asks to download the model first).
+    if id == "layer.removeBackgroundAI" && !app.automation_input {
+        crate::tools::place_action_bar::remove_background_ai(app, params);
+        return Ok(Value::Null);
+    }
     // A held Type box handle applies its box before any command that may read or edit the
     // document runs; a command that edits it first would make the drag's box stale and lose it.
     if !keeps_box_drag(id) {

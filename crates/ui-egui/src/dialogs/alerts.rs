@@ -95,6 +95,22 @@ pub(crate) fn restored(app: &StillroomApp, pref: &str) -> bool {
     app.session.prefs().dialogs.get(pref).and_then(|value| value.get(WARNING_DIALOG_RESTORED)).and_then(Value::as_bool) == Some(true)
 }
 
+/// The question before Remove Background (AI) downloads its model.
+pub(crate) struct DownloadAiModel;
+
+/// Asks to download the AI background-removal model (it is not shipped with the app).
+pub(crate) fn ask_download_ai_model(app: &mut StillroomApp) {
+    let prompt = StandardPrompt::custom(tl!(
+        "Remove Background (AI) needs its AI model: BiRefNet lite (MIT licence), 224 MB, downloaded once from Hugging Face and checked before it is installed. Download it now?"
+    ))
+    .title(tl!("Remove Background (AI)"))
+    .icon(IconId::new("sparkles"))
+    .button(PromptChoice::Proceed, tl!("Download"))
+    .button(PromptChoice::Cancel, tl!("Cancel"))
+    .tag(DownloadAiModel);
+    let _ = open_prompt(app, prompt);
+}
+
 /// Confirms the immediate reset independently of the Preferences window's draft.
 pub(crate) fn ask_reset_warning_dialogs(app: &mut StillroomApp) {
     let prompt = StandardPrompt::custom(tl!("Show previously dismissed warning dialogs again?"))
@@ -210,6 +226,13 @@ pub(crate) fn report(app: &mut StillroomApp, result: Result<Value, String>) {
 /// The `PROMPTS` entry of [`alert_once`]: stores a ticked box. `false` when the answer is another
 /// family's.
 pub(crate) fn answer(app: &mut StillroomApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+    if answer.take_tag::<DownloadAiModel>().is_some() {
+        if answer.choice == PromptChoice::Proceed {
+            let result = app.run("ai.model.download", json!({}));
+            report(app, result);
+        }
+        return true;
+    }
     if answer.take_tag::<ResetWarningDialogs>().is_some() {
         if answer.choice == PromptChoice::Proceed {
             let result = app.run(RESET_WARNING_DIALOGS, json!({})).and_then(|_| crate::prefs_ui::save_preferences(app));

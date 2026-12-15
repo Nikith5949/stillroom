@@ -8,6 +8,8 @@ license.workspace = true
 workspace = true
 
 [features]
+# Remove Background (AI) and its model download (links ONNX Runtime).
+ai = ["dep:photocraft-ai"]
 # Exposes the allocation failpoints (`allocation::fail_next_for_test`) to other engine crates' tests; only dev-dependencies turn it on.
 failpoints = []
 
@@ -23,6 +25,8 @@ craft-pcraft-tip = { package = "craft-pcraft-format", git = "https://github.com/
 photocraft-raster = { workspace = true }
 photocraft-doc = { workspace = true }
 photocraft-ops = { workspace = true }
+# Remove Background (AI): BiRefNet run by ONNX Runtime (the `ai` feature; the apps turn it on).
+photocraft-ai = { workspace = true, optional = true }
 photocraft-compose = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

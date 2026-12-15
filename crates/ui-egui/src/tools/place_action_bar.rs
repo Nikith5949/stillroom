@@ -80,6 +80,18 @@ pub fn eligible(app: &StillroomApp) -> bool {
     wanted(app)
 }
 
+/// Remove Background (AI) on the layer in `params`, or the question to download its model first.
+pub(crate) fn remove_background_ai(app: &mut StillroomApp, params: serde_json::Value) {
+    let installed = app.run("ai.model.status", json!({})).ok().and_then(|v| v["installed"].as_bool()).unwrap_or(false);
+    if !installed {
+        crate::dialogs::alerts::ask_download_ai_model(app);
+        return;
+    }
+    if let Err(e) = app.run("layer.removeBackgroundAI", params) {
+        crate::notices::error(app, e);
+    }
+}
+
 /// Whether Remove background can run: not in Indexed Color, nor on a layer the command refuses (a smart
 /// object, a locked layer).
 fn can_remove_background(app: &StillroomApp) -> bool {
@@ -186,9 +198,22 @@ fn contents(app: &mut StillroomApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, c
         // 1. Remove background (text button)
         if Button::new(tl!("Remove background")).icon(IconSpec::svg(IconId::new("scissors"))).enabled(can_remove).show(ui).clicked() {
             set_active(app);
-            if let Err(e) = app.run("layer.removeBackground", layer_param) {
+            if let Err(e) = app.run("layer.removeBackground", layer_param.clone()) {
                 crate::notices::error(app, e);
             }
+        }
+
+        // 1b. Remove background (AI): a separate tool beside the classic one, which stays as it is.
+        // Short, so the bar stays as narrow as it was: the tooltip and the Layer menu give the full name.
+        if Button::new(tl!("AI"))
+            .icon(IconSpec::svg(IconId::new("sparkles")))
+            .tooltip(tl!("Remove background (AI): an AI model (BiRefNet) finds the subject, keeping hair and fine edges"))
+            .enabled(can_remove)
+            .show(ui)
+            .clicked()
+        {
+            set_active(app);
+            remove_background_ai(app, layer_param.clone());
         }
 
         // 2. Select Subject icon
